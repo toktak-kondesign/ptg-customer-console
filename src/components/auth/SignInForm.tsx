@@ -30,23 +30,21 @@ export default function SignInForm() {
 
     const success = login({ username, password });
     if (success) {
-      router.push('/admin');
+      router.push('/');
     } else {
       setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
     }
   };
 
   return (
-    <div className="flex flex-col flex-1 lg:w-1/2 w-full">
-      {/* ... ส่วนหัวไม่เปลี่ยนแปลง ... */}
-
-      <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
+    <div className="flex min-h-screen w-full items-center justify-end p-4 sm:p-6 md:p-10">
+      <div className="flex flex-col rounded-xl bg-white/9 border-white/10 border backdrop-blur-sm shadow-lg p-8 max-w-md w-full me-20">
         <div>
           <div className="mb-5 sm:mb-8">
-            <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
+            <h1 className="mb-2 font-semibold text-white text-title-sm dark:text-white sm:text-title-md">
               เข้าสู่ระบบ
             </h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-white dark:text-gray-400">
               กรอกอีเมลและรหัสผ่านเพื่อเข้าสู่ระบบ!
             </p>
           </div>
@@ -62,23 +60,25 @@ export default function SignInForm() {
               )}
 
               <div>
-                <Label>
+                <Label className="text-white dark:text-gray-400">
                   อีเมล <span className="text-error-500">*</span>{" "}
                 </Label>
                 <Input
-                  placeholder="adminptg@example.com"
-                  type="email"
+                  className="text-white dark:text-gray-400"
+                  placeholder="adminptg"
+                  type="text"
                   defaultValue={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
 
               <div>
-                <Label>
+                <Label className="text-white dark:text-gray-400">
                   รหัสผ่าน <span className="text-error-500">*</span>{" "}
                 </Label>
                 <div className="relative">
                   <Input
+                    className="text-white dark:text-gray-400"
                     type={showPassword ? "text" : "password"}
                     placeholder="กรอกรหัสผ่านของคุณ"
                     defaultValue={password}

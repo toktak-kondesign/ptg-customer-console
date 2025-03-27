@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import Cookies from 'js-cookie';
 
 type User = {
   username: string;
@@ -45,6 +46,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       // Store user data in localStorage
       localStorage.setItem('user', JSON.stringify(userData));
+      // Store user data in cookies for middleware
+      Cookies.set('user', JSON.stringify(userData), { expires: 7 });
       setUser(userData);
       return true;
     }
@@ -53,6 +56,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = () => {
     localStorage.removeItem('user');
+    // Remove from cookies too
+    Cookies.remove('user');
     setUser(null);
     router.push('/login');
   };
