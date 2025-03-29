@@ -1,114 +1,94 @@
 {
-  "menuItems": [                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+  "categories": [
     {
-      "icon": "GridIcon",
-      "name": "Dashboard",
-      "subItems": [
+      "id": "main",
+      "title": "หน้าหลัก",
+      "items": [
         {
-          "name": "Ecommerce",
-          "path": "/",
-          "pro": false
+          "title": "Dashboard",
+          "icon": "GridIcon",
+          "items": [
+            {
+              "title": "Ecommerce",
+              "link": "/",
+              "badge": "pro"
+            }
+          ]
+        },
+        {
+          "title": "Calendar",
+          "icon": "CalenderIcon",
+          "link": "/calendar"
+        },
+        {
+          "title": "User Profile",
+          "icon": "UserCircleIcon",
+          "link": "/profile"
+        },
+        {
+          "title": "Pages",
+          "icon": "PageIcon",
+          "items": [
+            {
+              "title": "Login",
+              "link": "/login"
+            },
+            {
+              "title": "Register",
+              "link": "/register"
+            },
+            {
+              "title": "404",
+              "link": "/404"
+            }
+          ]
         }
       ]
     },
     {
-      "icon": "CalenderIcon",
-      "name": "Calendar",
-      "path": "/calendar"
-    },
-    {
-      "icon": "UserCircleIcon",
-      "name": "User Profile",
-      "path": "/profile"
-    },
-    {
-      "icon": "PageIcon",
-      "name": "Pages",
-      "subItems": [
+      "id": "configurations",
+      "title": "ตั้งค่าข้อมูลพื้นฐาน",
+      "items": [
         {
-          "name": "Login",
-          "path": "/login"
-        },
-        {
-          "name": "Register",
-          "path": "/register"
-        },
-        {
-          "name": "404",
-          "path": "/404"
+          "title": "Tables",
+          "icon": "TableIcon",
+          "items": [
+            {
+              "title": "Basic Tables",
+              "link": "/tables/basic-tables"
+            },
+            {
+              "title": "Data Tables",
+              "link": "/tables/data-tables",
+              "badge": "new"
+            }
+          ]
         }
       ]
     },
     {
-      "icon": "TableIcon",
-      "name": "Tables",
-      "subItems": [
+      "id": "permissions",
+      "title": "กำหนดสิทธิ์การเข้าใช้งาน",
+      "items": [
         {
-          "name": "Basic Tables",
-          "path": "/tables/basic-tables"
+          "title": "ข้อมูลหน่วยงาน",
+          "icon": "TableIcon",
+          "link": "/"
         },
         {
-          "name": "Data Tables",
-          "path": "/tables/data-tables",
-          "new": true
-        }
-      ]
-    },
-    {
-      "icon": "ListIcon",
-      "name": "Forms",
-      "path": "/forms"
-    },
-    {
-      "icon": "PieChartIcon",
-      "name": "Charts",
-      "path": "/charts"
-    },
-    {
-      "icon": "BoxCubeIcon",
-      "name": "UI Elements",
-      "subItems": [
-        {
-          "name": "Alerts",
-          "path": "/ui/alerts"
+          "title": "กลุ่มผู้เข้าใช้งาน",
+          "icon": "ListIcon",
+          "link": "/user-groups"
         },
         {
-          "name": "Buttons",
-          "path": "/ui/buttons"
+          "title": "รายชื่อผู้เข้าใช้งาน",
+          "icon": "PieChartIcon",
+          "link": "/users"
         },
         {
-          "name": "Cards",
-          "path": "/ui/cards"
-        }
-      ]
-    },
-    {
-      "icon": "PlugInIcon",
-      "name": "Plugins",
-      "subItems": [
-        {
-          "name": "Map",
-          "path": "/plugins/maps",
-          "pro": true
-        },
-        {
-          "name": "Calendar",
-          "path": "/plugins/calendar"
-        }
-      ]
-    },
-    {
-      "icon": "HorizontaLDots",
-      "name": "Others",
-      "subItems": [
-        {
-          "name": "Menu Level",
-          "path": "/others/menu-level"
-        },
-        {
-          "name": "Disabled Menu",
-          "path": "/others/disabled-menu",
-          "disabled": true
+          "title": "ประวัติการเข้าใช้งาน",
+          "icon": "BoxCubeIcon",
+          "link": "/access-log"
         }
       ]
     }

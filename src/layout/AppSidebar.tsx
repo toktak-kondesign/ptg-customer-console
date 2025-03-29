@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
-import { useAuth } from "../context/auth/AuthContext";
 import {
   BoxCubeIcon,
   CalenderIcon,
@@ -19,97 +18,181 @@ import {
   UserCircleIcon,
 } from "../icons/index";
 
-// Import the sidebar menu data (will be fetched from API in the future)
+// Import sidebar menu data
 import sidebarMenuData from "../data/sidebar-menu.json";
 
-// Type definitions for our menu structure
-type SubMenuItem = {
-  name: string;
-  path: string;
-  pro?: boolean;
-  new?: boolean;
+// Define types for menu items from JSON
+type MenuItem = {
+  title: string;
+  icon?: string;
+  link?: string;
+  items?: SubMenuItem[];
   disabled?: boolean;
 };
 
-type MenuItem = {
-  icon: string;
-  name: string;
-  path?: string;
-  subItems?: SubMenuItem[];
+type SubMenuItem = {
+  title: string;
+  link?: string;
+  badge?: string;
+  disabled?: boolean;
+  items?: SubMenuItem[];
+};
+
+type MenuCategory = {
+  id: string;
+  title: string;
+  items: MenuItem[];
 };
 
 type NavItem = {
   name: string;
   icon: React.ReactNode;
   path?: string;
-  subItems?: SubMenuItem[];
+  disabled?: boolean;
+  subItems?: {
+    name: string;
+    path: string;
+    pro?: boolean;
+    new?: boolean;
+    disabled?: boolean;
+    subItems?: {
+      name: string;
+      path: string;
+      pro?: boolean;
+      new?: boolean;
+      disabled?: boolean;
+    }[];
+  }[];
 };
 
-// Icon mapping function to convert string icon names to actual React components
-const getIconComponent = (iconName: string): React.ReactNode => {
-  const iconMap: Record<string, React.ReactNode> = {
-    BoxCubeIcon: <BoxCubeIcon />,
-    CalenderIcon: <CalenderIcon />,
-    GridIcon: <GridIcon />,
-    HorizontaLDots: <HorizontaLDots />,
-    ListIcon: <ListIcon />,
-    PageIcon: <PageIcon />,
-    PieChartIcon: <PieChartIcon />,
-    PlugInIcon: <PlugInIcon />,
-    TableIcon: <TableIcon />,
-    UserCircleIcon: <UserCircleIcon />,
-  };
-  
-  return iconMap[iconName] || <div>Icon not found</div>;
+// Transform string icon names to React components
+const getIconComponent = (iconName: string | undefined): React.ReactNode => {
+  if (!iconName) return <HorizontaLDots />;
+
+  switch (iconName) {
+    case "GridIcon":
+      return <GridIcon />;
+    case "CalenderIcon":
+      return <CalenderIcon />;
+    case "UserCircleIcon":
+      return <UserCircleIcon />;
+    case "ListIcon":
+      return <ListIcon />;
+    case "TableIcon":
+      return <TableIcon />;
+    case "PageIcon":
+      return <PageIcon />;
+    case "PieChartIcon":
+      return <PieChartIcon />;
+    case "BoxCubeIcon":
+      return <BoxCubeIcon />;
+    case "PlugInIcon":
+      return <PlugInIcon />;
+    case "HorizontaLDots":
+      return <HorizontaLDots />;
+    default:
+      return <HorizontaLDots />;
+  }
 };
+
+// Transform JSON menu data to the format needed for the sidebar
+const transformMenuItems = (menuItems: MenuItem[]): NavItem[] => {
+  return menuItems.map((item) => {
+    const navItem: NavItem = {
+      name: item.title,
+      icon: getIconComponent(item.icon),
+      disabled: item.disabled,
+    };
+
+    if (item.link) {
+      navItem.path = item.link;
+    }
+
+    if (item.items && item.items.length > 0) {
+      navItem.subItems = item.items.map((subItem) => {
+        const transformedSubItem: {
+          name: string;
+          path: string;
+          pro?: boolean;
+          new?: boolean;
+          disabled?: boolean;
+          subItems?: {
+            name: string;
+            path: string;
+            pro?: boolean;
+            new?: boolean;
+            disabled?: boolean;
+          }[];
+        } = {
+          name: subItem.title,
+          path: subItem.link || "",
+          disabled: subItem.disabled,
+        };
+
+        if (subItem.badge === "pro") {
+          transformedSubItem.pro = true;
+        }
+
+        if (subItem.badge === "new") {
+          transformedSubItem.new = true;
+        }
+
+        if (subItem.items && subItem.items.length > 0) {
+          transformedSubItem.subItems = subItem.items.map((nestedSubItem) => ({
+            name: nestedSubItem.title,
+            path: nestedSubItem.link || "",
+            pro: nestedSubItem.badge === "pro",
+            new: nestedSubItem.badge === "new",
+            disabled: nestedSubItem.disabled,
+          }));
+        }
+
+        return transformedSubItem;
+      });
+    }
+
+    return navItem;
+  });
+};
+
+// Get menu items from JSON data
+const menuCategories: MenuCategory[] = sidebarMenuData.categories;
+
+// Map to store transformed menu items by category ID
+const menuItemsByCategory: Record<string, NavItem[]> = {};
+
+// Transform all categories
+menuCategories.forEach((category) => {
+  menuItemsByCategory[category.id] = transformMenuItems(category.items);
+});
+
+// Get main menu items and other categories
+const navItems = menuItemsByCategory["main"] || [];
+const configurationItems = menuItemsByCategory["configurations"] || [];
+const permissionItems = menuItemsByCategory["permissions"] || [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const pathname = usePathname();
-  const { user } = useAuth();
-  
-  // State to store menu items after transformation
-  const [mainMenuItems, setMainMenuItems] = useState<NavItem[]>([]);
-  const [otherMenuItems, setOtherMenuItems] = useState<NavItem[]>([]);
-  
-  // Load menu items from JSON and transform them
-  useEffect(() => {
-    // Transform the menu data to include actual React components for icons
-    const allMenuItems = sidebarMenuData.menuItems.map((item: MenuItem) => ({
-      ...item,
-      icon: getIconComponent(item.icon)
-    }));
-    
-    // In a real application, you would filter items based on user role here
-    // For now, let's split into main and other menu items based on position
-    // First 6 items are main menu, the rest are others (just as an example)
-    const mainItems = allMenuItems.slice(0, 6);
-    const others = allMenuItems.slice(6);
-    
-    setMainMenuItems(mainItems);
-    setOtherMenuItems(others);
-    
-    // In the future, add filtering logic based on user roles
-    // Example: if (user && user.role === 'admin') show all items, else filter
-  }, [user]);
 
   const renderMenuItems = (
     navItems: NavItem[],
-    menuType: "main" | "others"
+    menuType: string
   ) => (
     <ul className="flex flex-col gap-4">
-      {navItems.map((nav: NavItem, index: number) => (
+      {navItems.map((nav, index) => (
         <li key={nav.name}>
           {nav.subItems ? (
             <button
               onClick={() => handleSubmenuToggle(index, menuType)}
+              disabled={nav.disabled}
               className={`menu-item group  ${openSubmenu?.type === menuType && openSubmenu?.index === index
                 ? "menu-item-active"
                 : "menu-item-inactive"
                 } cursor-pointer ${!isExpanded && !isHovered
                   ? "lg:justify-center"
                   : "lg:justify-start"
-                }`}
+                } ${nav.disabled ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               <span
                 className={` ${openSubmenu?.type === menuType && openSubmenu?.index === index
@@ -137,7 +220,7 @@ const AppSidebar: React.FC = () => {
               <Link
                 href={nav.path}
                 className={`menu-item group ${isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"
-                  }`}
+                  } ${nav.disabled ? "opacity-50 pointer-events-none" : ""}`}
               >
                 <span
                   className={`${isActive(nav.path)
@@ -167,39 +250,84 @@ const AppSidebar: React.FC = () => {
               }}
             >
               <ul className="mt-2 space-y-1 ml-9">
-                {nav.subItems.map((subItem: SubMenuItem) => (
+                {nav.subItems.map((subItem) => (
                   <li key={subItem.name}>
-                    <Link
-                      href={subItem.path}
-                      className={`menu-dropdown-item ${isActive(subItem.path)
-                        ? "menu-dropdown-item-active"
-                        : "menu-dropdown-item-inactive"
-                        }`}
-                    >
-                      {subItem.name}
-                      <span className="flex items-center gap-1 ml-auto">
-                        {subItem.new && (
-                          <span
-                            className={`ml-auto ${isActive(subItem.path)
-                              ? "menu-dropdown-badge-active"
-                              : "menu-dropdown-badge-inactive"
-                              } menu-dropdown-badge `}
-                          >
-                            new
-                          </span>
-                        )}
-                        {subItem.pro && (
-                          <span
-                            className={`ml-auto ${isActive(subItem.path)
-                              ? "menu-dropdown-badge-active"
-                              : "menu-dropdown-badge-inactive"
-                              } menu-dropdown-badge `}
-                          >
-                            pro
-                          </span>
-                        )}
-                      </span>
-                    </Link>
+                    {subItem.subItems ? (
+                      <div className="mb-2">
+                        <span className="text-sm font-medium text-gray-500 dark:text-gray-400 block mb-1">
+                          {subItem.name}
+                        </span>
+                        <ul className="space-y-1 ml-2">
+                          {subItem.subItems.map((nestedItem) => (
+                            <li key={nestedItem.name}>
+                              <Link
+                                href={nestedItem.path}
+                                className={`menu-dropdown-item ${isActive(nestedItem.path)
+                                  ? "menu-dropdown-item-active"
+                                  : "menu-dropdown-item-inactive"
+                                  } ${nestedItem.disabled ? "opacity-50 pointer-events-none" : ""}`}
+                              >
+                                {nestedItem.name}
+                                <span className="flex items-center gap-1 ml-auto">
+                                  {nestedItem.new && (
+                                    <span
+                                      className={`ml-auto ${isActive(nestedItem.path)
+                                        ? "menu-dropdown-badge-active"
+                                        : "menu-dropdown-badge-inactive"
+                                        } menu-dropdown-badge `}
+                                    >
+                                      new
+                                    </span>
+                                  )}
+                                  {nestedItem.pro && (
+                                    <span
+                                      className={`ml-auto ${isActive(nestedItem.path)
+                                        ? "menu-dropdown-badge-active"
+                                        : "menu-dropdown-badge-inactive"
+                                        } menu-dropdown-badge `}
+                                    >
+                                      pro
+                                    </span>
+                                  )}
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <Link
+                        href={subItem.path}
+                        className={`menu-dropdown-item ${isActive(subItem.path)
+                          ? "menu-dropdown-item-active"
+                          : "menu-dropdown-item-inactive"
+                          } ${subItem.disabled ? "opacity-50 pointer-events-none" : ""}`}
+                      >
+                        {subItem.name}
+                        <span className="flex items-center gap-1 ml-auto">
+                          {subItem.new && (
+                            <span
+                              className={`ml-auto ${isActive(subItem.path)
+                                ? "menu-dropdown-badge-active"
+                                : "menu-dropdown-badge-inactive"
+                                } menu-dropdown-badge `}
+                            >
+                              new
+                            </span>
+                          )}
+                          {subItem.pro && (
+                            <span
+                              className={`ml-auto ${isActive(subItem.path)
+                                ? "menu-dropdown-badge-active"
+                                : "menu-dropdown-badge-inactive"
+                                } menu-dropdown-badge `}
+                            >
+                              pro
+                            </span>
+                          )}
+                        </span>
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -211,7 +339,7 @@ const AppSidebar: React.FC = () => {
   );
 
   const [openSubmenu, setOpenSubmenu] = useState<{
-    type: "main" | "others";
+    type: string;
     index: number;
   } | null>(null);
   const [subMenuHeight, setSubMenuHeight] = useState<Record<string, number>>(
@@ -225,19 +353,53 @@ const AppSidebar: React.FC = () => {
   useEffect(() => {
     // Check if the current path matches any submenu item
     let submenuMatched = false;
-    ["main", "others"].forEach((menuType) => {
-      const items = menuType === "main" ? mainMenuItems : otherMenuItems;
+    const menuTypes = ["main", "configurations", "permissions"];
+
+    menuTypes.forEach((menuType) => {
+      let items: NavItem[];
+      switch (menuType) {
+        case "main":
+          items = navItems;
+          break;
+        case "configurations":
+          items = configurationItems;
+          break;
+        case "permissions":
+          items = permissionItems;
+          break;
+        default:
+          items = [];
+      }
+
       items.forEach((nav, index) => {
         if (nav.subItems) {
-          nav.subItems.forEach((subItem) => {
-            if (isActive(subItem.path)) {
+          // Check for direct submenu items
+          for (const subItem of nav.subItems) {
+            // Check the link of this subitem
+            if (subItem.path && isActive(subItem.path)) {
               setOpenSubmenu({
-                type: menuType as "main" | "others",
+                type: menuType,
                 index,
               });
               submenuMatched = true;
+              break;
             }
-          });
+
+            // Check nested subitems if they exist
+            if (subItem.subItems) {
+              for (const nestedItem of subItem.subItems) {
+                if (isActive(nestedItem.path)) {
+                  setOpenSubmenu({
+                    type: menuType,
+                    index,
+                  });
+                  submenuMatched = true;
+                  break;
+                }
+              }
+              if (submenuMatched) break;
+            }
+          }
         }
       });
     });
@@ -246,7 +408,7 @@ const AppSidebar: React.FC = () => {
     if (!submenuMatched) {
       setOpenSubmenu(null);
     }
-  }, [pathname, isActive, mainMenuItems, otherMenuItems]);
+  }, [pathname, isActive]);
 
   useEffect(() => {
     // Set the height of the submenu items when the submenu is opened
@@ -261,7 +423,7 @@ const AppSidebar: React.FC = () => {
     }
   }, [openSubmenu]);
 
-  const handleSubmenuToggle = (index: number, menuType: "main" | "others") => {
+  const handleSubmenuToggle = (index: number, menuType: string) => {
     setOpenSubmenu((prevOpenSubmenu) => {
       if (
         prevOpenSubmenu &&
@@ -301,6 +463,7 @@ const AppSidebar: React.FC = () => {
                 alt="Logo"
                 width={150}
                 height={40}
+                priority
               />
               <Image
                 className="hidden dark:block"
@@ -308,6 +471,7 @@ const AppSidebar: React.FC = () => {
                 alt="Logo"
                 width={150}
                 height={40}
+                priority
               />
             </>
           ) : (
@@ -316,6 +480,7 @@ const AppSidebar: React.FC = () => {
               alt="Logo"
               width={32}
               height={32}
+              priority
             />
           )}
         </Link>
@@ -323,40 +488,62 @@ const AppSidebar: React.FC = () => {
       <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
         <nav className="mb-6">
           <div className="flex flex-col gap-4">
+            {/* Main Menu */}
             <div>
               <h2
-                className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${!isExpanded && !isHovered
+                className={`mb-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${!isExpanded && !isHovered
                   ? "lg:justify-center"
                   : "justify-start"
                   }`}
               >
                 {isExpanded || isHovered || isMobileOpen ? (
-                  "Menu"
+                  menuCategories.find(cat => cat.id === "main")?.title || "หน้าหลัก"
                 ) : (
                   <HorizontaLDots />
                 )}
               </h2>
-              {renderMenuItems(mainMenuItems, "main")}
+              {renderMenuItems(navItems, "main")}
             </div>
 
-            <div className="">
-              <h2
-                className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${!isExpanded && !isHovered
-                  ? "lg:justify-center"
-                  : "justify-start"
-                  }`}
-              >
-                {isExpanded || isHovered || isMobileOpen ? (
-                  "Others"
-                ) : (
-                  <HorizontaLDots />
-                )}
-              </h2>
-              {renderMenuItems(otherMenuItems, "others")}
-            </div>
+            {/* Configuration Menu */}
+            {configurationItems.length > 0 && (
+              <div>
+                <h2
+                  className={`mb-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${!isExpanded && !isHovered
+                    ? "lg:justify-center"
+                    : "justify-start"
+                    }`}
+                >
+                  {isExpanded || isHovered || isMobileOpen ? (
+                    menuCategories.find(cat => cat.id === "configurations")?.title || "ตั้งค่าข้อมูลพื้นฐาน"
+                  ) : (
+                    <HorizontaLDots />
+                  )}
+                </h2>
+                {renderMenuItems(configurationItems, "configurations")}
+              </div>
+            )}
+
+            {/* Permissions Menu */}
+            {permissionItems.length > 0 && (
+              <div>
+                <h2
+                  className={`mb-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${!isExpanded && !isHovered
+                    ? "lg:justify-center"
+                    : "justify-start"
+                    }`}
+                >
+                  {isExpanded || isHovered || isMobileOpen ? (
+                    menuCategories.find(cat => cat.id === "permissions")?.title || "กำหนดสิทธิ์การเข้าใช้งาน"
+                  ) : (
+                    <HorizontaLDots />
+                  )}
+                </h2>
+                {renderMenuItems(permissionItems, "permissions")}
+              </div>
+            )}
           </div>
         </nav>
-        {/* {isExpanded || isHovered || isMobileOpen ? <SidebarWidget /> : null} */}
       </div>
     </aside>
   );

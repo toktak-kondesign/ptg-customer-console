@@ -4,6 +4,7 @@ import './globals.css';
 import { SidebarProvider } from '@/context/SidebarContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { AuthProvider } from '@/context/auth/AuthContext';
+import { TooltipProvider } from '@radix-ui/react-tooltip';
 
 
 
@@ -22,7 +23,11 @@ export default function RootLayout({
       <body className={`${sarabun.className} dark:bg-gray-900`}>
         <ThemeProvider>
           <AuthProvider>
-            <SidebarProvider>{children}</SidebarProvider>
+            <TooltipProvider>
+              <SidebarProvider>
+                {children}
+              </SidebarProvider>
+            </TooltipProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

@@ -744,3 +744,29 @@ span.flatpickr-weekday,
   opacity: 0.8;
   cursor: grabbing; /* Changes the cursor to indicate dragging */
 }
+.primary-root {
+  background-color:  #1d3261;
+}
+.dataTable th{
+    @apply bg-gray-200 p-2 dark:bg-gray-800 mb-3 border-b relative;
+}
+.dataTable td{
+    @apply p-2 dark:bg-gray-800;
+}
+
+/* Sort indicator styles */
+.dataTable th.dt-orderable-asc:hover::after,
+.dataTable th.dt-orderable-desc:hover::after {
+    content: '↕';
+    @apply absolute ml-1 text-gray-500 text-xs;
+}
+
+.dataTable th.dt-ordering-asc::after {
+    content: '↑';
+    @apply absolute ml-1 text-blue-600 text-xs;
+}
+
+.dataTable th.dt-ordering-desc::after {
+    content: '↓';
+    @apply absolute ml-1 text-blue-600 text-xs;
+}
