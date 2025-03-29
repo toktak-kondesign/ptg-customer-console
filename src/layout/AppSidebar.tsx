@@ -179,7 +179,7 @@ const AppSidebar: React.FC = () => {
     navItems: NavItem[],
     menuType: string
   ) => (
-    <ul className="flex flex-col gap-4">
+    <ul className="flex flex-col gap-2">
       {navItems.map((nav, index) => (
         <li key={nav.name}>
           {nav.subItems ? (
@@ -464,6 +464,7 @@ const AppSidebar: React.FC = () => {
                 width={150}
                 height={40}
                 priority
+                style={{ height: 'auto' }}
               />
               <Image
                 className="hidden dark:block"
@@ -472,6 +473,7 @@ const AppSidebar: React.FC = () => {
                 width={150}
                 height={40}
                 priority
+                style={{ height: 'auto' }}
               />
             </>
           ) : (
@@ -481,17 +483,18 @@ const AppSidebar: React.FC = () => {
               width={32}
               height={32}
               priority
+              style={{ height: 'auto' }}
             />
           )}
         </Link>
       </div>
       <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
         <nav className="mb-6">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-">
             {/* Main Menu */}
             <div>
               <h2
-                className={`mb-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${!isExpanded && !isHovered
+                className={`mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${!isExpanded && !isHovered
                   ? "lg:justify-center"
                   : "justify-start"
                   }`}
@@ -509,7 +512,7 @@ const AppSidebar: React.FC = () => {
             {configurationItems.length > 0 && (
               <div>
                 <h2
-                  className={`mb-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${!isExpanded && !isHovered
+                  className={`mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${!isExpanded && !isHovered
                     ? "lg:justify-center"
                     : "justify-start"
                     }`}
@@ -528,7 +531,7 @@ const AppSidebar: React.FC = () => {
             {permissionItems.length > 0 && (
               <div>
                 <h2
-                  className={`mb-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${!isExpanded && !isHovered
+                  className={`mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${!isExpanded && !isHovered
                     ? "lg:justify-center"
                     : "justify-start"
                     }`}

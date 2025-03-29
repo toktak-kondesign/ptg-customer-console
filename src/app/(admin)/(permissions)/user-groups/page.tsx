@@ -1,6 +1,9 @@
 'use client';
 import * as React from "react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Swal from 'sweetalert2';
+import type { SweetAlertResult } from 'sweetalert2';
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
@@ -11,6 +14,8 @@ import TableActions from "@/components/ui/table/TableActions";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
 
 export default function UserGroupPage() {
+    const router = useRouter();
+
     // State for search filters
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [statusFilter, setStatusFilter] = useState<string>('');
@@ -38,11 +43,29 @@ export default function UserGroupPage() {
     // Handler for deleting user groups
     const handleDelete = (id: string | number) => {
         console.log(`Delete user group with ID: ${id}`);
-        // Show confirmation dialog and handle deletion logic
-        if (window.confirm('คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?')) {
-            // Delete logic here
-            console.log(`Confirmed delete for ID: ${id}`);
-        }
+        // Show confirmation dialog with SweetAlert2
+        Swal.fire({
+            title: 'คุณแน่ใจหรือไม่?',
+            text: 'คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'ใช่, ลบเลย!',
+            cancelButtonText: 'ยกเลิก'
+        }).then((result: SweetAlertResult) => {
+            if (result.isConfirmed) {
+                // Delete logic here
+                console.log(`Confirmed delete for ID: ${id}`);
+
+                // Show success message
+                Swal.fire(
+                    'ลบแล้ว!',
+                    'กลุ่มผู้ใช้ถูกลบเรียบร้อยแล้ว',
+                    'success'
+                );
+            }
+        });
     };
 
     // Handler for search
@@ -54,7 +77,7 @@ export default function UserGroupPage() {
 
     return (
         <div className="p-6">
-            <PageBreadCrumb pageTitle="กลุ่มผู้เข้าใช้งาน" pageName={["กำหนดสิทธิ์การเข้าใช้งาน", "กลุ่มผู้เข้าใช้งาน"]} />
+            <PageBreadCrumb pageTitle="กลุ่มผู้เข้าใช้งาน" pageName={["กำหนดสิทธิ์การเข้าใช้งาน", "กลุ่มผู้เข้าใช้งาน"]} paths={['/user-groups']} />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 {/* Search and Filter */}
                 <div className="flex justify-evenly space-y-6 gap-4 p-6 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
@@ -94,7 +117,12 @@ export default function UserGroupPage() {
                 {/* Search and Filter */}
 
                 <div className="flex justify-end">
-                    <Button size="sm" variant="secondary" className="mt-6">
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        className="mt-6"
+                        onClick={() => router.push('/user-groups/form/new')}
+                    >
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                         </svg>
@@ -117,7 +145,7 @@ export default function UserGroupPage() {
                                 renderCell: (_, row) => (
                                     <TableActions
                                         id={row.id}
-                                        permissionsHref="/permissions/user-groups/settings"
+                                        permissionsHref="/user-groups/settings"
                                     />
                                 )
                             },
@@ -139,13 +167,16 @@ export default function UserGroupPage() {
                                 renderCell: (_, row) => (
                                     <TableActions
                                         id={row.id}
-                                        editHref="/permissions/user-groups/form"
+                                        editHref="/user-groups/form"
                                         onDelete={(id) => handleDelete(id)}
                                     />
                                 )
                             },
                         ]}
                         data={userGroups}
+                        hasPagination={true}
+                        initialPageSize={10}
+                        pageSizeOptions={[10, 25, 50, 100]}
                     />
                 </div>
             </div>

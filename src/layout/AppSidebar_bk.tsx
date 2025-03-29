@@ -306,6 +306,7 @@ const AppSidebar: React.FC = () => {
                 width={150}
                 height={40}
                 priority
+                style={{ height: 'auto' }}
               />
               <Image
                 className="hidden dark:block"
@@ -314,6 +315,7 @@ const AppSidebar: React.FC = () => {
                 width={150}
                 height={40}
                 priority
+                style={{ height: 'auto' }}
               />
             </>
           ) : (
@@ -323,6 +325,7 @@ const AppSidebar: React.FC = () => {
               width={32}
               height={32}
               priority
+              style={{ height: 'auto' }}
             />
           )}
         </Link>

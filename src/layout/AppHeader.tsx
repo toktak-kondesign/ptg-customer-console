@@ -91,6 +91,7 @@ const AppHeader: React.FC = () => {
               src="./images/logo/logo.svg"
               alt="Logo"
               priority
+              style={{ height: 'auto' }}
             />
             <Image
               width={154}
@@ -99,6 +100,7 @@ const AppHeader: React.FC = () => {
               src="./images/logo/logo-dark.svg"
               alt="Logo"
               priority
+              style={{ height: 'auto' }}
             />
           </Link>
 

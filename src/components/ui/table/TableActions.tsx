@@ -53,7 +53,7 @@ const TableActions: React.FC<TableActionProps> = ({
         permissionsHref ? (
           <Tooltip content="กำหนดสิทธิ์การใช้งาน">
             <Link
-              href={`${permissionsHref}${permissionsHref.includes('?') ? '&' : '?'}id=${id}`}
+              href={`${permissionsHref}/${id}`}
               className="inline-flex items-center justify-center font-medium rounded-sm transition mb-2 p-1 bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
               onClick={handlePermissionsClick}
             >
@@ -81,7 +81,7 @@ const TableActions: React.FC<TableActionProps> = ({
         editHref ? (
           <Tooltip content="แก้ไข">
             <Link
-              href={`${editHref}${editHref.includes('?') ? '&' : '?'}id=${id}`}
+              href={`${editHref}/${id}`}
               className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
               onClick={handleEditClick}
             >
