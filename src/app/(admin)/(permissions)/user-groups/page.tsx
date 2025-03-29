@@ -12,6 +12,7 @@ import Button from "@/components/ui/button/Button";
 import DataTable, { RowData } from "@/components/ui/table/DataTable";
 import TableActions from "@/components/ui/table/TableActions";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
+import { encryptId, decryptId } from "@/utils/idEncryption";
 
 export default function UserGroupPage() {
     const router = useRouter();
@@ -20,8 +21,8 @@ export default function UserGroupPage() {
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [statusFilter, setStatusFilter] = useState<string>('');
 
-    // Mock data for user groups
-    const userGroups: RowData[] = [
+    // Original data from API (with numeric IDs)
+    const originalData = [
         {
             id: 1,
             name: 'เจ้าหน้าที่',
@@ -40,9 +41,14 @@ export default function UserGroupPage() {
         }
     ];
 
+    // Use original data with numeric IDs for display
+    const userGroups: RowData[] = originalData;
+
     // Handler for deleting user groups
     const handleDelete = (id: string | number) => {
-        console.log(`Delete user group with ID: ${id}`);
+        // If id is an encrypted string, decrypt it to get the original numeric ID
+        const numericId = typeof id === 'string' ? decryptId(id) : id;
+        console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
         // Show confirmation dialog with SweetAlert2
         Swal.fire({
             title: 'คุณแน่ใจหรือไม่?',
@@ -144,7 +150,7 @@ export default function UserGroupPage() {
                                 sortable: false,
                                 renderCell: (_, row) => (
                                     <TableActions
-                                        id={row.id}
+                                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
                                         permissionsHref="/user-groups/settings"
                                     />
                                 )
@@ -166,7 +172,7 @@ export default function UserGroupPage() {
                                 sortable: false,
                                 renderCell: (_, row) => (
                                     <TableActions
-                                        id={row.id}
+                                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
                                         editHref="/user-groups/form"
                                         onDelete={(id) => handleDelete(id)}
                                     />

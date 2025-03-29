@@ -4,7 +4,7 @@ import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import Link from 'next/link';
 
 interface TableActionProps {
-  id: string | number;
+  id: string | number; // Support both string (encrypted) or number IDs
   onEdit?: (id: string | number) => void;
   onDelete?: (id: string | number) => void;
   onPermissions?: (id: string | number) => void;

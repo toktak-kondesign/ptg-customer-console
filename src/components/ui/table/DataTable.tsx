@@ -14,7 +14,7 @@ export interface Column {
 
 // Define row data type
 export interface RowData {
-  id: string | number;
+  id: string | number; // Support both string (encrypted) and number IDs
   [key: string]: string | number; // Allow any properties on rows
 }
 
