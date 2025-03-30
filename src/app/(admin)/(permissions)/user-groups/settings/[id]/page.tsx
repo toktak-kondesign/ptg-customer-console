@@ -108,13 +108,13 @@ export default function UserGroupSettingsPage() {
     }, [isEditMode, originalId]);
 
     // Handle input changes for group details
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        const { name, value } = e.target;
-        setGroupDetails(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
+    // const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    //     const { name, value } = e.target;
+    //     setGroupDetails(prev => ({
+    //         ...prev,
+    //         [name]: value
+    //     }));
+    // };
 
     // Handle permission changes
     const handlePermissionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
