@@ -2,46 +2,32 @@
   "categories": [
     {
       "id": "main",
-      "title": "หน้าหลัก",
+      "title": "วางแผนการบำรุงรักษา",
       "items": [
         {
-          "title": "Dashboard",
+          "title": "จัดการแผนบำรุงรักษา",
           "icon": "GridIcon",
-          "items": [
-            {
-              "title": "Ecommerce",
-              "link": "/",
-              "badge": "pro"
-            }
-          ]
+          "link": "/"
         },
         {
-          "title": "ตั้งค่าข้อมูล",
-          "icon": "CalenderIcon",
-          "link": "/calendar"
+          "title": "ตรวจสอบรายการตามแผน",
+          "icon": "TaskIcon",
+          "link": "/"
         },
         {
-          "title": "User Profile",
+          "title": "บันทึกแจ้งซ่อม",
           "icon": "UserCircleIcon",
-          "link": "/profile"
+          "link": "/"
         },
         {
-          "title": "Pages",
+          "title": "จัดการงานซ่อม",
           "icon": "PageIcon",
-          "items": [
-            {
-              "title": "Login",
-              "link": "/login"
-            },
-            {
-              "title": "Register",
-              "link": "/register"
-            },
-            {
-              "title": "404",
-              "link": "/404"
-            }
-          ]
+          "link": "/"
+        },
+        {
+          "title": "บันทึกผลการซ่อม",
+          "icon": "PageIcon",
+          "link": "/"
         }
       ]
     },
@@ -50,25 +36,84 @@
       "title": "ตั้งค่าข้อมูลพื้นฐาน",
       "items": [
         {
-          "title": "Tables",
+          "title": "ประเภทงานซ่อม",
+          "icon": "TableIcon",
+          "link": "/"
+        },
+        {
+          "title": "ข้อมูลอุปกรณ์",
           "icon": "TableIcon",
           "items": [
             {
-              "title": "Basic Tables",
+              "title": "ประเภทอุปกรณ์",
               "link": "/tables/basic-tables"
             },
             {
-              "title": "Data Tables",
-              "link": "/tables/data-tables",
-              "badge": "new"
+              "title": "ประเภทน้ำมัน",
+              "link": "/tables/data-tables"
+            },
+            {
+              "title": "ชนิดแก๊ส",
+              "link": "/tables/data-tables"
+            },
+            {
+              "title": "รายการอุปกรณ์",
+              "link": "/tables/data-tables"
             }
           ]
+        },{
+          "title": "Supplier",
+          "icon": "TableIcon",
+          "link": "/"
+        },{
+          "title": "บริษัทในเครือ",
+          "icon": "TableIcon",
+          "link": "/"
+        },{
+          "title": "บริษัทผู้รับเหมา",
+          "icon": "TableIcon",
+          "link": "/"
+        }
+      ]
+    },
+    {
+      "id": "reports",
+      "title": "รายงาน",
+      "items": [
+        {
+          "title": "รายงานสรุปงานซ่อมบำรุง",
+          "icon": "PageIcon",
+          "link": "/"
+        },{
+          "title": "รายงานค่าใช้จ่าย BOQ",
+          "icon": "PageIcon",
+          "link": "/"
+        },{
+          "title": "รายได้พนักงาน",
+          "icon": "PageIcon",
+          "link": "/"
+        },{
+          "title": "รายงานการใช้และสต็อกอะไหล่",
+          "icon": "PageIcon",
+          "link": "/"
+        },{
+          "title": "รายงานเวลาการดำเนินการซ่อม",
+          "icon": "PageIcon",
+          "link": "/"
+        },{
+          "title": "รายงานสถานะ GPS ยานพาหนะ",
+          "icon": "PageIcon",
+          "link": "/"
+        },{
+          "title": "รายงานความคืบหน้างานก่อสร้าง",
+           "icon": "PageIcon",
+          "link": "/"
         }
       ]
     },
     {
       "id": "permissions",
-      "title": "กำหนดสิทธิ์การเข้าใช้งาน",
+      "title": "จัดการผู้ใช้งาน",
       "items": [
         {
           "title": "ข้อมูลหน่วยงาน",

@@ -770,3 +770,6 @@ span.flatpickr-weekday,
     content: '↓';
     @apply absolute ml-1 text-blue-600 text-xs;
 }
+.menu-dropdown-item.menu-dropdown-item-inactive {
+  @apply border-b border-l-2 border-gray-300 dark:border-gray-800;
+}

@@ -16,6 +16,7 @@ import {
   PlugInIcon,
   TableIcon,
   UserCircleIcon,
+  TaskIcon
 } from "../icons/index";
 
 // Import sidebar menu data
@@ -90,6 +91,8 @@ const getIconComponent = (iconName: string | undefined): React.ReactNode => {
       return <PlugInIcon />;
     case "HorizontaLDots":
       return <HorizontaLDots />;
+    case "TaskIcon":
+      return <TaskIcon />;
     default:
       return <HorizontaLDots />;
   }
@@ -170,6 +173,7 @@ menuCategories.forEach((category) => {
 const navItems = menuItemsByCategory["main"] || [];
 const configurationItems = menuItemsByCategory["configurations"] || [];
 const permissionItems = menuItemsByCategory["permissions"] || [];
+const reportsItems = menuItemsByCategory["reports"] || [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
@@ -524,6 +528,24 @@ const AppSidebar: React.FC = () => {
                   )}
                 </h2>
                 {renderMenuItems(configurationItems, "configurations")}
+              </div>
+            )}
+            {/* Reports Menu */}
+            {reportsItems.length > 0 && (
+              <div>
+                <h2
+                  className={`mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${!isExpanded && !isHovered
+                    ? "lg:justify-center"
+                    : "justify-start"
+                    }`}
+                >
+                  {isExpanded || isHovered || isMobileOpen ? (
+                    menuCategories.find(cat => cat.id === "reports")?.title || "รายงาน"
+                  ) : (
+                    <HorizontaLDots />
+                  )}
+                </h2>
+                {renderMenuItems(reportsItems, "reports")}
               </div>
             )}
 
