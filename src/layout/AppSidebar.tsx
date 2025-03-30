@@ -7,7 +7,6 @@ import { useSidebar } from "../context/SidebarContext";
 import {
   BoxCubeIcon,
   CalenderIcon,
-  ChevronDownIcon,
   GridIcon,
   HorizontaLDots,
   ListIcon,
@@ -16,7 +15,8 @@ import {
   PlugInIcon,
   TableIcon,
   UserCircleIcon,
-  TaskIcon
+  TaskIcon,
+  ChevronRightIcon
 } from "../icons/index";
 
 // Import sidebar menu data
@@ -210,10 +210,10 @@ const AppSidebar: React.FC = () => {
                 <span className={`menu-item-text`}>{nav.name}</span>
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
-                <ChevronDownIcon
+                <ChevronRightIcon
                   className={`ml-auto w-5 h-5 transition-transform duration-200  ${openSubmenu?.type === menuType &&
                     openSubmenu?.index === index
-                    ? "rotate-180 text-brand-500"
+                    ? "rotate-90 text-brand-500"
                     : ""
                     }`}
                 />
