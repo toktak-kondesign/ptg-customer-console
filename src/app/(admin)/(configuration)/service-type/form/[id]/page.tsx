@@ -80,7 +80,7 @@ export default function UserGroupFormPage() {
             <PageBreadCrumb
                 pageTitle="ประเภทงานซ่อม"
                 pageName={[
-                    "กำหนดสิทธิ์การเข้าใช้งาน",
+                    "ตั้งค่าข้อมูลพื้นฐาน",
                     "ประเภทงานซ่อม",
                     isEditMode ? "แก้ไขประเภทงานซ่อม" : "เพิ่มประเภทงานซ่อม"
                 ]}

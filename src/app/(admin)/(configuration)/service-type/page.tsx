@@ -71,7 +71,7 @@ export default function ServiceTypePage() {
         // Show confirmation dialog with SweetAlert2
         Swal.fire({
             title: 'คุณแน่ใจหรือไม่?',
-            text: 'คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?',
+            text: 'คุณต้องการลบประเภทงานซ่อมนี้ใช่หรือไม่?',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#3085d6',
@@ -86,7 +86,7 @@ export default function ServiceTypePage() {
                 // Show success message
                 Swal.fire(
                     'ลบแล้ว!',
-                    'กลุ่มผู้ใช้ถูกลบเรียบร้อยแล้ว',
+                    'ประเภทงานซ่อมถูกลบเรียบร้อยแล้ว',
                     'success'
                 );
             }
@@ -102,7 +102,7 @@ export default function ServiceTypePage() {
 
     return (
         <div className="p-4">
-            <PageBreadCrumb pageTitle="ประเภทงานซ่อม" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ประเภทงานซ่อม"]} paths={['/service-type']} />
+            <PageBreadCrumb pageTitle="ประเภทงานซ่อม" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ประเภทงานซ่อม"]} paths={['','']} />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 {/* Search and Filter */}
                 <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
