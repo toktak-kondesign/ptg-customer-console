@@ -91,7 +91,7 @@
         {
           "title": "ประเภทงานซ่อม",
           "icon": "TableIcon",
-          "link": "/configuration/service-type"
+          "link": "/service-type"
         },
         {
           "title": "ข้อมูลอุปกรณ์",

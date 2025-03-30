@@ -8,8 +8,10 @@ interface TableActionProps {
   onEdit?: (id: string | number) => void;
   onDelete?: (id: string | number) => void;
   onPermissions?: (id: string | number) => void;
+  onList?: (id: string | number) => void;
   editHref?: string;
   permissionsHref?: string;
+  listHref?: string;
   className?: string;
 }
 
@@ -18,8 +20,10 @@ const TableActions: React.FC<TableActionProps> = ({
   onEdit,
   onDelete,
   onPermissions,
+  onList,
   editHref,
   permissionsHref,
+  listHref,
   className = '',
 }) => {
   // Handle edit click if no href provided
@@ -37,6 +41,14 @@ const TableActions: React.FC<TableActionProps> = ({
       onPermissions(id);
     }
   };
+
+    // Handle permissions click if no href provided
+    const handleListClick = (e: React.MouseEvent) => {
+      if (!listHref && onList) {
+        e.preventDefault();
+        onList(id);
+      }
+    };
 
   // Handle delete button click
   const handleDeleteClick = (e: React.MouseEvent) => {
@@ -71,6 +83,34 @@ const TableActions: React.FC<TableActionProps> = ({
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
               </svg>
+            </button>
+          </Tooltip>
+        )
+      )}
+
+           {/* List Button */}
+           {(onList || listHref) && (
+        listHref ? (
+          <Tooltip content="รายการ">
+            <Link
+              href={`${listHref}/${id}`}
+              className="inline-flex items-center justify-center font-medium rounded-sm transition mb-2 p-1 bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
+              onClick={handleListClick}
+            >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="รายการ">
+            <button
+              onClick={handleListClick}
+              className="inline-flex items-center justify-center font-medium rounded-sm transition mb-2 p-2 bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
+            >
+             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
             </button>
           </Tooltip>
         )
