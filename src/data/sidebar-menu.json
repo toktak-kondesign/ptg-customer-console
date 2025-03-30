@@ -2,27 +2,80 @@
   "categories": [
     {
       "id": "main",
-      "title": "วางแผนการบำรุงรักษา",
+      "title": "เมนูหลัก",
       "items": [
         {
-          "title": "จัดการแผนบำรุงรักษา",
+          "title": "Dashboard",
           "icon": "GridIcon",
           "link": "/"
         },
         {
-          "title": "ตรวจสอบรายการตามแผน",
-          "icon": "TaskIcon",
-          "link": "/"
+          "title": "วางแผนการบำรุงรักษา",
+          "icon": "GridIcon",
+          "items": [
+            {
+              "title": "จัดการแผนบำรุงรักษา",
+              "icon": "GridIcon",
+              "link": "/"
+            },
+            {
+              "title": "ตรวจสอบรายการตามแผน",
+              "icon": "TaskIcon",
+              "link": "/"
+            }
+          ]
         },
         {
           "title": "บันทึกแจ้งซ่อม",
           "icon": "UserCircleIcon",
-          "link": "/"
+          "items": [
+            {
+              "title": "บันทึกรายการแจ้งซ่อม",
+              "icon": "GridIcon",
+              "link": "/"
+            },
+            {
+              "title": "รายการรอเปิดใบแจ้งซ่อม",
+              "icon": "TaskIcon",
+              "link": "/"
+            },
+            {
+              "title": "ติดตามสถานะงานซ่อม",
+              "icon": "PageIcon",
+              "link": "/"
+            }
+          ]
         },
         {
           "title": "จัดการงานซ่อม",
           "icon": "PageIcon",
-          "link": "/"
+          "items": [
+            {
+              "title": "อนุมัติใบแจ้งซ่อม (ผู้จัดการฝ่าย)",
+              "icon": "GridIcon",
+              "link": "/"
+            },
+            {
+              "title": "รอมอบหมายงานช่าง",
+              "icon": "TaskIcon",
+              "link": "/"
+            },
+            {
+              "title": "รายการซ่อมส่งงานช่าง",
+              "icon": "PageIcon",
+              "link": "/"
+            },
+            {
+              "title": "รายการซ่อมรออนุมัติ",
+              "icon": "GridIcon",
+              "link": "/"
+            },
+            {
+              "title": "รายการส่งซ่อมภายนอก",
+              "icon": "TaskIcon",
+              "link": "/"
+            }
+          ]
         },
         {
           "title": "บันทึกผลการซ่อม",

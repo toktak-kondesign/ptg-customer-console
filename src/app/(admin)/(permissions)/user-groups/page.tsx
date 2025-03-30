@@ -82,11 +82,11 @@ export default function UserGroupPage() {
     };
 
     return (
-        <div className="p-6">
+        <div className="p-4">
             <PageBreadCrumb pageTitle="กลุ่มผู้เข้าใช้งาน" pageName={["กำหนดสิทธิ์การเข้าใช้งาน", "กลุ่มผู้เข้าใช้งาน"]} paths={['/user-groups']} />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 {/* Search and Filter */}
-                <div className="flex justify-evenly space-y-6 gap-4 p-6 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
+                <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
                     <div className="relative w-6/12">
                         <Label>ค้นหา</Label>
                         <Input
@@ -181,7 +181,7 @@ export default function UserGroupPage() {
                         ]}
                         data={userGroups}
                         hasPagination={true}
-                        initialPageSize={10}
+                        initialPageSize={1}
                         pageSizeOptions={[10, 25, 50, 100]}
                     />
                 </div>

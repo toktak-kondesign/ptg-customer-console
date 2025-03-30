@@ -94,7 +94,7 @@ export default function UserGroupFormPage() {
                     <div className="space-y-6">
                         <div className="flex items-center gap-4">
                             <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                                ชื่อกลุ่ม (TH) :<span className="text-red-500"> *</span>
+                                ชื่อกลุ่ม  :<span className="text-red-500"> *</span>
                             </label>
                             <div className="w-10/12 md:w-10/12">
                                 <input
@@ -110,7 +110,7 @@ export default function UserGroupFormPage() {
                         </div>
                         <div className="flex items-start gap-4">
                             <label htmlFor="description" className="w-2/12 md:w-2/12 text-sm font-medium mt-2">
-                                คำอธิบาย (TH) :
+                                คำอธิบาย  :
                             </label>
                             <div className="w-10/12 md:w-10/12">
                                 <textarea
@@ -157,11 +157,11 @@ export default function UserGroupFormPage() {
                                 type="submit"
                                 className="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition primary-root text-white hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300"
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+                                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                </svg>
+                                </svg> */}
 
-                                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'เพิ่มกลุ่ม'}
+                                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
                             </button>
 
                             <button
@@ -169,9 +169,9 @@ export default function UserGroupFormPage() {
                                 onClick={handleCancel}
                                 className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-red-800 border-gray-300 text-white hover:bg-red-700 transition"
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+                                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                                </svg>
+                                </svg> */}
 
                                 ยกเลิก
                             </button>
