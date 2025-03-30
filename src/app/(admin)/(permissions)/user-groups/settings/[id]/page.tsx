@@ -419,50 +419,17 @@ export default function UserGroupSettingsPage() {
                         </AccordionItem>
 
                         {/* User Group Permission Section */}
-                        <AccordionItem header="การจัดการกลุ่มผู้ใช้งาน (User Group Management)">
+                        <AccordionItem header="รายงาน">
                             <div className="ml-4">
-                                <PermissionCheckbox
-                                    label="ดูรายการกลุ่มผู้ใช้งาน"
-                                    name="viewUserGroups"
-                                    checked={permissions.viewUserGroups}
-                                    onChange={handlePermissionChange}
-                                />
-                                <PermissionCheckbox
-                                    label="เพิ่มกลุ่มผู้ใช้งาน"
-                                    name="createUserGroups"
-                                    checked={permissions.createUserGroups}
-                                    onChange={handlePermissionChange}
-                                />
-                                <PermissionCheckbox
-                                    label="แก้ไขกลุ่มผู้ใช้งาน"
-                                    name="editUserGroups"
-                                    checked={permissions.editUserGroups}
-                                    onChange={handlePermissionChange}
-                                />
-                                <PermissionCheckbox
-                                    label="ลบกลุ่มผู้ใช้งาน"
-                                    name="deleteUserGroups"
-                                    checked={permissions.deleteUserGroups}
-                                    onChange={handlePermissionChange}
-                                />
+
+
                             </div>
                         </AccordionItem>
 
                         {/* System Settings Permission Section */}
-                        <AccordionItem header="การตั้งค่าระบบ (System Settings)">
+                        <AccordionItem header="จัดการผู้ใช้งาน">
                             <div className="ml-4">
-                                <PermissionCheckbox
-                                    label="ดูการตั้งค่าระบบ"
-                                    name="viewSettings"
-                                    checked={permissions.viewSettings}
-                                    onChange={handlePermissionChange}
-                                />
-                                <PermissionCheckbox
-                                    label="แก้ไขการตั้งค่าระบบ"
-                                    name="editSettings"
-                                    checked={permissions.editSettings}
-                                    onChange={handlePermissionChange}
-                                />
+
                             </div>
                         </AccordionItem>
                     </Accordion>

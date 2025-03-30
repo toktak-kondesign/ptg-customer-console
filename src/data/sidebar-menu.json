@@ -11,7 +11,7 @@
         },
         {
           "title": "วางแผนการบำรุงรักษา",
-          "icon": "GridIcon",
+          "icon": "TaskIcon",
           "items": [
             {
               "title": "จัดการแผนบำรุงรักษา",

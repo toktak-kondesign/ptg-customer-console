@@ -7,6 +7,7 @@ import { useSidebar } from "../context/SidebarContext";
 import {
   BoxCubeIcon,
   CalenderIcon,
+  CalendarCheckIcon,
   GridIcon,
   HorizontaLDots,
   ListIcon,
@@ -93,6 +94,8 @@ const getIconComponent = (iconName: string | undefined): React.ReactNode => {
       return <HorizontaLDots />;
     case "TaskIcon":
       return <TaskIcon />;
+    case "CalendarCheckIcon":
+      return <CalendarCheckIcon />;
     default:
       return <HorizontaLDots />;
   }
