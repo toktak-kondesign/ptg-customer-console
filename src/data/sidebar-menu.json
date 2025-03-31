@@ -117,7 +117,7 @@
         },{
           "title": "Supplier",
           "icon": "faPersonShelter",
-          "link": "/"
+          "link": "/supplier"
         },{
           "title": "บริษัทในเครือ",
           "icon": "faPeopleRoof",

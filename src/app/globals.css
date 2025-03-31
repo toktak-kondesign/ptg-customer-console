@@ -167,6 +167,44 @@
   --z-index-999999: 999999;
 }
 
+/* Sticky table column classes */
+.sticky-column-right {
+  position: sticky !important;
+  right: 0 !important;
+  z-index: 10 !important;
+  background-color: white !important;
+}
+
+.dark .sticky-column-right {
+  background-color: #1f2937 !important; /* dark:bg-gray-800 */
+}
+
+.sticky-column-right::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  width: 8px;
+  box-shadow: inset -10px 0 8px -8px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+}
+
+/* Specific selector for users-table actions column */
+table#users-table tr th:last-child,
+table#users-table tr td:last-child {
+  position: sticky !important;
+  right: 0 !important;
+  z-index: 10 !important;
+  background-color: white !important;
+  box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+}
+
+.dark table#users-table tr th:last-child,
+.dark table#users-table tr td:last-child {
+  background-color: #1f2937 !important; /* dark:bg-gray-800 */
+}
+
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
