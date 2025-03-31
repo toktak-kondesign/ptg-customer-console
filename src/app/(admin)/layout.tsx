@@ -32,7 +32,7 @@ export default function AdminLayout({
         {/* Header */}
         <AppHeader />
         {/* Page Content */}
-        <div className="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-4">{children}</div>
+        <div className="p-4 mx-auto max-w-[calc(100vw-290px)] md:p-4">{children}</div>
       </div>
     </div>
   );

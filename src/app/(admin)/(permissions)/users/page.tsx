@@ -215,62 +215,63 @@ export default function UserStaffPage() {
 
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <SearchForm />
-            </div>
 
-            <div className="mt-3">
-                <div className="flex justify-end">
-                    <Button
-                        size="sm"
-                        variant="secondary"
-                        className="mt-6"
-                        onClick={() => router.push('/user-groups/form/new')}
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        เพิ่มข้อมูล
-                    </Button>
+
+                <div className="mt-3">
+                    <div className="flex justify-end mb-3">
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            className="mt-4"
+                            onClick={() => router.push('/user-groups/form/new')}
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                            </svg>
+                            เพิ่มข้อมูล
+                        </Button>
+                    </div>
+                    <DataTable
+                        className="text-sm"
+                        id="users-table"
+                        columns={[
+                            { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+                            { id: 'thai_name', label: 'ชื่อ-นามสกุล (ไทย)', align: 'left', nowrap: true, sortable: true },
+                            { id: 'eng_name', label: 'ชื่อ-นามสกุล (อังกฤษ)', align: 'left', nowrap: true, sortable: true },
+                            { id: 'email', label: 'อีเมล', align: 'left', nowrap: true, sortable: true },
+                            { id: 'user_group', label: 'กลุ่มผู้ใช้งานระบบ', align: 'left', nowrap: true, sortable: true },
+                            {
+                                id: 'status',
+                                label: 'สถานะ',
+                                align: 'center',
+                                sortable: true,
+                                renderCell: (value) => <StatusBadge className="text-center whitespace-nowrap px-4" status={value as string} />
+                            },
+                            { id: 'record_date', label: 'วันที่บันทึก', align: 'center', nowrap: true, sortable: true },
+                            { id: 'last_login', label: 'เข้าใช้งานล่าสุด', align: 'center', nowrap: true, sortable: true },
+                            { id: 'creator', label: 'ผู้บันทึกรายการ', align: 'left', nowrap: true, sortable: true },
+                            { id: 'created_at', label: 'วันที่ดำเนินการ', align: 'center', nowrap: true, sortable: true },
+                            {
+                                id: 'actions',
+                                label: 'ดำเนินการ',
+                                align: 'center',
+                                nowrap: true,
+                                sortable: false,
+                                renderCell: (_, row) => (
+                                    <TableActions
+                                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                                        editHref="/users/form"
+                                        onDelete={(id) => handleDelete(id)}
+                                    />
+                                )
+                            },
+                        ]}
+                        data={userGroups}
+                        hasPagination={true}
+                        initialPageSize={10}
+                        pageSizeOptions={[10, 25, 50, 100]}
+                    />
                 </div>
-                <DataTable
-                    className="w-full text-sm"
-                    id="users-table"
-                    columns={[
-                        { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
-                        { id: 'thai_name', label: 'ชื่อ-นามสกุล (ไทย)', align: 'left', nowrap: true, sortable: true },
-                        { id: 'eng_name', label: 'ชื่อ-นามสกุล (อังกฤษ)', align: 'left', nowrap: true, sortable: true },
-                        { id: 'email', label: 'อีเมล', align: 'left', nowrap: true, sortable: true },
-                        { id: 'user_group', label: 'กลุ่มผู้ใช้งานระบบ', align: 'left', nowrap: true, sortable: true },
-                        {
-                            id: 'status',
-                            label: 'สถานะ',
-                            align: 'center',
-                            sortable: true,
-                            renderCell: (value) => <StatusBadge className="text-center whitespace-nowrap px-4" status={value as string} />
-                        },
-                        { id: 'record_date', label: 'วันที่บันทึก', align: 'center', nowrap: true, sortable: true },
-                        { id: 'last_login', label: 'เข้าใช้งานล่าสุด', align: 'center', nowrap: true, sortable: true },
-                        { id: 'creator', label: 'ผู้บันทึกรายการ', align: 'left', nowrap: true, sortable: true },
-                        { id: 'created_at', label: 'วันที่ดำเนินการ', align: 'center', nowrap: true, sortable: true },
-                        {
-                            id: 'actions',
-                            label: 'ดำเนินการ',
-                            align: 'center',
-                            nowrap: true,
-                            sortable: false,
-                            renderCell: (_, row) => (
-                                <TableActions
-                                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                                    editHref="/users/form"
-                                    onDelete={(id) => handleDelete(id)}
-                                />
-                            )
-                        },
-                    ]}
-                    data={userGroups}
-                    hasPagination={true}
-                    initialPageSize={10}
-                    pageSizeOptions={[10, 25, 50, 100]}
-                />
             </div>
         </div>
     );
