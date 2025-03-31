@@ -7,7 +7,6 @@ import { useSidebar } from "../context/SidebarContext";
 import {
   BoxCubeIcon,
   CalenderIcon,
-  CalendarCheckIcon,
   GridIcon,
   HorizontaLDots,
   ListIcon,
@@ -19,7 +18,8 @@ import {
   TaskIcon,
   ChevronRightIcon
 } from "../icons/index";
-
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBusinessTime } from "@fortawesome/free-solid-svg-icons";
 // Import sidebar menu data
 import sidebarMenuData from "../data/sidebar-menu.json";
 
@@ -94,8 +94,8 @@ const getIconComponent = (iconName: string | undefined): React.ReactNode => {
       return <HorizontaLDots />;
     case "TaskIcon":
       return <TaskIcon />;
-    case "CalendarCheckIcon":
-      return <CalendarCheckIcon />;
+    case "faBusinessTime":
+      return <FontAwesomeIcon icon={faBusinessTime} />;
     default:
       return <HorizontaLDots />;
   }

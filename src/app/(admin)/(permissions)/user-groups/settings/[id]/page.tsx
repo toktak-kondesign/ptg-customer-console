@@ -107,23 +107,6 @@ export default function UserGroupSettingsPage() {
         }
     }, [isEditMode, originalId]);
 
-    // Handle input changes for group details
-    // const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    //     const { name, value } = e.target;
-    //     setGroupDetails(prev => ({
-    //         ...prev,
-    //         [name]: value
-    //     }));
-    // };
-
-    // Handle permission changes
-    const handlePermissionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const { name, checked } = e.target;
-        setPermissions(prev => ({
-            ...prev,
-            [name]: checked
-        }));
-    };
 
     // Handle form submission
     const handleSubmit = (e: React.FormEvent) => {
@@ -219,31 +202,7 @@ export default function UserGroupSettingsPage() {
     ]);
 
     // Permission checkbox component to standardize the UI
-    const PermissionCheckbox = ({
-        label,
-        name,
-        checked,
-        onChange
-    }: {
-        label: string;
-        name: string;
-        checked: boolean;
-        onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
-    }) => (
-        <div className="flex items-center mb-3">
-            <input
-                id={name}
-                name={name}
-                type="checkbox"
-                checked={checked}
-                onChange={onChange}
-                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-            />
-            <label htmlFor={name} className="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300">
-                {label}
-            </label>
-        </div>
-    );
+
 
     return (
         <div className="p-6">
@@ -441,9 +400,7 @@ export default function UserGroupSettingsPage() {
                             size="sm"
                             className="primary-root"
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
+
 
                             บันทึก
                         </Button>
@@ -452,9 +409,7 @@ export default function UserGroupSettingsPage() {
                             size="sm"
                             onClick={() => router.push('/user-groups')}
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                            </svg>
+
 
                             ยกเลิก
                         </Button>

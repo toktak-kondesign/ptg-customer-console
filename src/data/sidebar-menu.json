@@ -11,7 +11,7 @@
         },
         {
           "title": "วางแผนการบำรุงรักษา",
-          "icon": "TaskIcon",
+          "icon": "faBusinessTime",
           "items": [
             {
               "title": "จัดการแผนบำรุงรักษา",
