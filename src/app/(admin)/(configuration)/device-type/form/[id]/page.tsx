@@ -91,7 +91,8 @@ export default function UserGroupFormPage() {
                 ]}
                 paths={[
                     '',
-                    '/service-type'
+                    '',
+                    '/device-type'
                 ]}
             />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">

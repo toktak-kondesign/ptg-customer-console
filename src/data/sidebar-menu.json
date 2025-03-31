@@ -103,15 +103,15 @@
             },
             {
               "title": "ประเภทน้ำมัน",
-              "link": "/tables/data-tables"
+              "link": "/oil-type"
             },
             {
               "title": "ชนิดแก๊ส",
-              "link": "/tables/data-tables"
+              "link": "/gas-type"
             },
             {
               "title": "รายการอุปกรณ์",
-              "link": "/tables/data-tables"
+              "link": "/device-list"
             }
           ]
         },{
