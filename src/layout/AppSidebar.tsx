@@ -19,7 +19,7 @@ import {
   ChevronRightIcon
 } from "../icons/index";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBusinessTime } from "@fortawesome/free-solid-svg-icons";
+import { faBusinessTime, faListCheck, faScrewdriverWrench, faPeopleGroup, faUserGear, faPeopleRoof, faPeopleCarryBox, faPersonShelter, faClockRotateLeft, faBuildingUser, faPenToSquare, faObjectGroup, faWrench, faKeyboard, faShapes, faNewspaper, faWallet, faTruckFast, faChartLine, faClock, faBuildingCircleCheck, faSwatchbook, faGrip } from "@fortawesome/free-solid-svg-icons";
 // Import sidebar menu data
 import sidebarMenuData from "../data/sidebar-menu.json";
 
@@ -96,6 +96,50 @@ const getIconComponent = (iconName: string | undefined): React.ReactNode => {
       return <TaskIcon />;
     case "faBusinessTime":
       return <FontAwesomeIcon icon={faBusinessTime} />;
+    case "faListCheck":
+      return <FontAwesomeIcon icon={faListCheck} />;
+    case "faScrewdriverWrench":
+      return <FontAwesomeIcon icon={faScrewdriverWrench} />;
+    case "faPeopleGroup":
+      return <FontAwesomeIcon icon={faPeopleGroup} />;
+    case "faUserGear":
+      return <FontAwesomeIcon icon={faUserGear} />;
+    case "faPeopleRoof":
+      return <FontAwesomeIcon icon={faPeopleRoof} />;
+    case "faPeopleCarryBox":
+      return <FontAwesomeIcon icon={faPeopleCarryBox} />;
+    case "faPersonShelter":
+      return <FontAwesomeIcon icon={faPersonShelter} />;
+    case "faClockRotateLeft":
+      return <FontAwesomeIcon icon={faClockRotateLeft} />;
+    case "faBuildingUser":
+      return <FontAwesomeIcon icon={faBuildingUser} />;
+    case "faPenToSquare":
+      return <FontAwesomeIcon icon={faPenToSquare} />;
+    case "faObjectGroup":
+      return <FontAwesomeIcon icon={faObjectGroup} />;
+    case "faWrench":
+      return <FontAwesomeIcon icon={faWrench} />;
+    case "faKeyboard":
+      return <FontAwesomeIcon icon={faKeyboard} />;
+    case "faShapes":
+      return <FontAwesomeIcon icon={faShapes} />
+    case "faNewspaper":
+      return <FontAwesomeIcon icon={faNewspaper} />
+    case "faWallet":
+      return <FontAwesomeIcon icon={faWallet} />
+    case "faTruckFast":
+      return <FontAwesomeIcon icon={faTruckFast} />
+    case "faChartLine":
+      return <FontAwesomeIcon icon={faChartLine} />
+    case "faClock":
+      return <FontAwesomeIcon icon={faClock} />
+    case "faBuildingCircleCheck":
+      return <FontAwesomeIcon icon={faBuildingCircleCheck} />
+    case "faSwatchbook":
+      return <FontAwesomeIcon icon={faSwatchbook} />
+    case "faGrip":
+      return <FontAwesomeIcon icon={faGrip} />
     default:
       return <HorizontaLDots />;
   }

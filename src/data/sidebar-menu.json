@@ -6,12 +6,12 @@
       "items": [
         {
           "title": "Dashboard",
-          "icon": "GridIcon",
+          "icon": "faGrip",
           "link": "/"
         },
         {
           "title": "วางแผนการบำรุงรักษา",
-          "icon": "faBusinessTime",
+          "icon": "faListCheck",
           "items": [
             {
               "title": "จัดการแผนบำรุงรักษา",
@@ -27,7 +27,7 @@
         },
         {
           "title": "บันทึกแจ้งซ่อม",
-          "icon": "UserCircleIcon",
+          "icon": "faScrewdriverWrench",
           "items": [
             {
               "title": "บันทึกรายการแจ้งซ่อม",
@@ -48,7 +48,7 @@
         },
         {
           "title": "จัดการงานซ่อม",
-          "icon": "PageIcon",
+          "icon": "faWrench",
           "items": [
             {
               "title": "อนุมัติใบแจ้งซ่อม (ผู้จัดการฝ่าย)",
@@ -79,7 +79,7 @@
         },
         {
           "title": "บันทึกผลการซ่อม",
-          "icon": "PageIcon",
+          "icon": "faPenToSquare",
           "link": "/"
         }
       ]
@@ -90,12 +90,12 @@
       "items": [
         {
           "title": "ประเภทงานซ่อม",
-          "icon": "TableIcon",
+          "icon": "faShapes",
           "link": "/service-type"
         },
         {
           "title": "ข้อมูลอุปกรณ์",
-          "icon": "TableIcon",
+          "icon": "faObjectGroup",
           "items": [
             {
               "title": "ประเภทอุปกรณ์",
@@ -116,15 +116,15 @@
           ]
         },{
           "title": "Supplier",
-          "icon": "TableIcon",
+          "icon": "faPersonShelter",
           "link": "/"
         },{
           "title": "บริษัทในเครือ",
-          "icon": "TableIcon",
+          "icon": "faPeopleRoof",
           "link": "/"
         },{
           "title": "บริษัทผู้รับเหมา",
-          "icon": "TableIcon",
+          "icon": "faPeopleCarryBox",
           "link": "/"
         }
       ]
@@ -135,31 +135,31 @@
       "items": [
         {
           "title": "รายงานสรุปงานซ่อมบำรุง",
-          "icon": "PageIcon",
+          "icon": "faNewspaper",
           "link": "/"
         },{
           "title": "รายงานค่าใช้จ่าย BOQ",
-          "icon": "PageIcon",
+          "icon": "faBuildingCircleCheck",
           "link": "/"
         },{
           "title": "รายได้พนักงาน",
-          "icon": "PageIcon",
+          "icon": "faWallet",
           "link": "/"
         },{
           "title": "รายงานการใช้และสต็อกอะไหล่",
-          "icon": "PageIcon",
+          "icon": "faSwatchbook",
           "link": "/"
         },{
           "title": "รายงานเวลาการดำเนินการซ่อม",
-          "icon": "PageIcon",
+          "icon": "faClock",
           "link": "/"
         },{
           "title": "รายงานสถานะ GPS ยานพาหนะ",
-          "icon": "PageIcon",
+          "icon": "faTruckFast",
           "link": "/"
         },{
           "title": "รายงานความคืบหน้างานก่อสร้าง",
-           "icon": "PageIcon",
+           "icon": "faChartLine",
           "link": "/"
         }
       ]
@@ -170,22 +170,22 @@
       "items": [
         {
           "title": "ข้อมูลหน่วยงาน",
-          "icon": "TableIcon",
+          "icon": "faBuildingUser",
           "link": "/"
         },
         {
           "title": "กลุ่มผู้เข้าใช้งาน",
-          "icon": "ListIcon",
+          "icon": "faPeopleGroup",
           "link": "/user-groups"
         },
         {
           "title": "รายชื่อผู้เข้าใช้งาน",
-          "icon": "PieChartIcon",
+          "icon": "faUserGear",
           "link": "/users"
         },
         {
           "title": "ประวัติการเข้าใช้งาน",
-          "icon": "BoxCubeIcon",
+          "icon": "faClockRotateLeft",
           "link": "/access-log"
         }
       ]
