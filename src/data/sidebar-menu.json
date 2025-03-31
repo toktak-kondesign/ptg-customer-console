@@ -31,7 +31,7 @@
           "items": [
             {
               "title": "บันทึกรายการแจ้งซ่อม",
-              "icon": "GridIcon",
+              "icon": "faKeyboard",
               "link": "/"
             },
             {
