@@ -48,6 +48,7 @@ import BoxCubeIcon from "./box-cube.svg";
 import PlugInIcon from "./plug-in.svg";
 import DocsIcon from "./docs.svg";
 import MailIcon from "./mail-line.svg";
+import CalendarCheckIcon from "./calendar-check.svg";
 import HorizontaLDots from "./horizontal-dots.svg";
 import ChatIcon from "./chat.svg";
 import MoreDotIcon from "./more-dot.svg";
@@ -56,6 +57,7 @@ import BellIcon from "./bell.svg";
 export {
   DownloadIcon,
   BellIcon,
+  CalendarCheckIcon,
   MoreDotIcon,
   FileIcon,
   GridIcon,
