@@ -135,7 +135,7 @@ export default function SearchForm() {
                                 className="w-full p-2 border rounded-md cursor-pointer"
                             />
                             <div
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
                                 onClick={() => openCalendar("start")}
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -158,7 +158,7 @@ export default function SearchForm() {
                                 className="w-full p-2 border rounded-md cursor-pointer"
                             />
                             <div
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
                                 onClick={() => openCalendar("end")}
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
