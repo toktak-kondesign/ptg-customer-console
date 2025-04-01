@@ -251,8 +251,8 @@ const DataTable: React.FC<DataTableProps> = ({
                   <button
                     key={pageNum}
                     className={`px-3 py-1 rounded border ${currentPage === pageNum
-                        ? 'bg-blue-500 text-white border-blue-500'
-                        : 'border-gray-300 text-gray-500 hover:bg-gray-50'
+                      ? 'bg-blue-500 text-white border-blue-500'
+                      : 'border-gray-300 text-gray-500 hover:bg-gray-50'
                       }`}
                     onClick={() => setCurrentPage(pageNum)}
                   >
