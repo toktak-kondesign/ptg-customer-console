@@ -385,7 +385,7 @@ export default function UserFormPage() {
                         <button
                             type="button"
                             onClick={() => router.push('/users')}
-                            className="px-4 py-2 bg-gray-100 rounded-md bg-red-800 hover:bg-gray-200 transition-colors text-white">
+                            className="px-4 py-2 rounded-md bg-red-800 hover:bg-gray-200 transition-colors text-white">
                             ยกเลิก
                         </button>
                     </div>

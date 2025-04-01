@@ -232,7 +232,7 @@ const AppSidebar: React.FC = () => {
   ) => (
     <ul className="flex flex-col gap-2">
       {navItems.map((nav, index) => (
-        <li key={nav.name}>
+        <li key={nav.name} className="text-overflow-ellipsis text-nowrap">
           {nav.subItems ? (
             <button
               onClick={() => handleSubmenuToggle(index, menuType)}
@@ -258,7 +258,7 @@ const AppSidebar: React.FC = () => {
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
                 <ChevronRightIcon
-                  className={`ml-auto w-5 h-5 transition-transform duration-200  ${openSubmenu?.type === menuType &&
+                  className={`ml-auto w-5 h-5 transition-transform duration-200 absolute -right-[5px] ${openSubmenu?.type === menuType &&
                     openSubmenu?.index === index
                     ? "rotate-90 text-brand-500"
                     : ""
@@ -308,9 +308,9 @@ const AppSidebar: React.FC = () => {
                         <span className="text-sm font-medium text-gray-500 dark:text-gray-400 block mb-1">
                           {subItem.name}
                         </span>
-                        <ul className="space-y-1 ml-2">
+                        <ul className="space-y-1 ml-1">
                           {subItem.subItems.map((nestedItem) => (
-                            <li key={nestedItem.name}>
+                            <li key={nestedItem.name} className="text-overflow-ellipsis">
                               <Link
                                 href={nestedItem.path}
                                 className={`menu-dropdown-item ${isActive(nestedItem.path)
