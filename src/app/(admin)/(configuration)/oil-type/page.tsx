@@ -7,7 +7,6 @@ import type { SweetAlertResult } from 'sweetalert2';
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Select from "@/components/form/Select";
 import Button from "@/components/ui/button/Button";
 import DataTable, { RowData } from "@/components/ui/table/DataTable";
 import TableActions from "@/components/ui/table/TableActions";
@@ -19,7 +18,7 @@ export default function OilTypePage() {
 
     // State for search filters
     const [searchTerm, setSearchTerm] = useState<string>('');
-    const [statusFilter, setStatusFilter] = useState<string>('');
+    const [statusFilter] = useState<string>('');
 
     // Original data from API (with numeric IDs)
     const originalData = [
@@ -77,7 +76,7 @@ export default function OilTypePage() {
 
     return (
         <div className="p-4">
-            <PageBreadCrumb pageTitle="ประเภทน้ำมัน" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ข้อมูลอุปกรณ์", "ประเภทน้ำมัน"]} paths={['','']} />
+            <PageBreadCrumb pageTitle="ประเภทน้ำมัน" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ข้อมูลอุปกรณ์", "ประเภทน้ำมัน"]} paths={['', '']} />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 {/* Search and Filter */}
                 <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">

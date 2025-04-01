@@ -32,9 +32,10 @@ export default function DeviceListPage() {
             status: 'ใช้งาน',
         },
     ];
-    
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const lines = originalData[0].carInformation.split('\n');
-    
+
     // Use original data with numeric IDs for display
     const deviceList: RowData[] = originalData;
 
@@ -77,7 +78,7 @@ export default function DeviceListPage() {
 
     return (
         <div className="p-4">
-            <PageBreadCrumb pageTitle="รายการอุปกรณ์" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ข้อมูลอุปกรณ์", "รายการอุปกรณ์"]} paths={['','']} />
+            <PageBreadCrumb pageTitle="รายการอุปกรณ์" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ข้อมูลอุปกรณ์", "รายการอุปกรณ์"]} paths={['', '']} />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 {/* Search and Filter */}
                 <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
@@ -177,7 +178,7 @@ export default function DeviceListPage() {
                         hasPagination={true}
                         initialPageSize={10}
                         pageSizeOptions={[10, 25, 50, 100]}
-                        
+
                     />
                 </div>
             </div>

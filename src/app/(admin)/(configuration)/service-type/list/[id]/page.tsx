@@ -1,13 +1,8 @@
 'use client';
-import * as React from "react";
-import { useState } from "react";
-import { useRouter,useParams } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Select from "@/components/form/Select";
 import Button from "@/components/ui/button/Button";
 import DataTable, { RowData } from "@/components/ui/table/DataTable";
 import TableActions from "@/components/ui/table/TableActions";
@@ -86,7 +81,7 @@ export default function ServiceTypePage() {
 
     return (
         <div className="p-4">
-            <PageBreadCrumb pageTitle="รายการบำรุงรักษา" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ประเภทงานซ่อม","รายการบำรุงรักษา"]} paths={['','/service-type']} />
+            <PageBreadCrumb pageTitle="รายการบำรุงรักษา" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ประเภทงานซ่อม", "รายการบำรุงรักษา"]} paths={['', '/service-type']} />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <div className="flex justify-start">
                     <h1> ประเภทงานซ่อม :: ยานพาหนะ</h1>

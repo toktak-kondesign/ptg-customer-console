@@ -11,7 +11,7 @@ export default function UserGroupFormPage() {
     const params = useParams();
     const id = params.id as string;
     const isEditMode = id !== 'new';
-        const [statusFilter, setStatusFilter] = useState<string>('');
+    const [, setStatusFilter] = useState<string>('');
 
     // Form state
     const [formData, setFormData] = useState({
@@ -100,7 +100,7 @@ export default function UserGroupFormPage() {
                     <div className="space-y-6">
                         <div className="flex items-center gap-4">
                             <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                            รหัสประเภทอุปกรณ์  :<span className="text-red-500"> *</span>
+                                รหัสประเภทอุปกรณ์  :<span className="text-red-500"> *</span>
                             </label>
                             <div className="w-10/12 md:w-10/12">
                                 <input
@@ -116,7 +116,7 @@ export default function UserGroupFormPage() {
                         </div>
                         <div className="flex items-center gap-4">
                             <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                            ชื่อประเภทอุปกรณ์  :<span className="text-red-500"> *</span>
+                                ชื่อประเภทอุปกรณ์  :<span className="text-red-500"> *</span>
                             </label>
                             <div className="w-10/12 md:w-10/12">
                                 <input
@@ -132,21 +132,21 @@ export default function UserGroupFormPage() {
                         </div>
                         <div className="flex items-center gap-4">
                             <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                            หมวดอุปกรณ์  :<span className="text-red-500"> *</span>
+                                หมวดอุปกรณ์  :<span className="text-red-500"> *</span>
                             </label>
                             <div className="w-10/12 md:w-10/12">
-                            <Select
-                            placeholder="ทั้งหมด"
-                            options={[
-                                { value: '0', label: 'ทั้งหมด' },
-                                { value: '1', label: 'ยานพาหนะ' },
-                                { value: '2', label: 'เครื่องจักรโรงงาน' }, 
-                                { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
-                                { value: '4', label: 'เครื่องคอมพิวเตอร์' },
-                                { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
-                            ]}
-                            onChange={(value) => setStatusFilter(value)}
-                        />
+                                <Select
+                                    placeholder="ทั้งหมด"
+                                    options={[
+                                        { value: '0', label: 'ทั้งหมด' },
+                                        { value: '1', label: 'ยานพาหนะ' },
+                                        { value: '2', label: 'เครื่องจักรโรงงาน' },
+                                        { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
+                                        { value: '4', label: 'เครื่องคอมพิวเตอร์' },
+                                        { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
+                                    ]}
+                                    onChange={(value) => setStatusFilter(value)}
+                                />
                             </div>
                         </div>
                         <div className="flex items-center gap-4">

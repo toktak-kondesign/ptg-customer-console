@@ -4,14 +4,12 @@ import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Swal from "sweetalert2";
-import Select from "@/components/form/Select";
 
 export default function UserGroupFormPage() {
     const router = useRouter();
     const params = useParams();
     const id = params.id as string;
     const isEditMode = id !== 'new';
-        const [statusFilter, setStatusFilter] = useState<string>('');
 
     // Form state
     const [formData, setFormData] = useState({
@@ -96,7 +94,7 @@ export default function UserGroupFormPage() {
                     <div className="space-y-6">
                         <div className="flex items-center gap-4">
                             <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                            ประเภทน้ำมัน  :<span className="text-red-500"> *</span>
+                                ประเภทน้ำมัน  :<span className="text-red-500"> *</span>
                             </label>
                             <div className="w-10/12 md:w-10/12">
                                 <input
