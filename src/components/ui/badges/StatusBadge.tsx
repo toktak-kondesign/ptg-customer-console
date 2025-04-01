@@ -16,6 +16,7 @@ const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className = '' }) => 
     switch (statusLower) {
       case 'active':
       case 'ใช้งาน':
+      case 'ปกติ':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
       case 'inactive':
       case 'ปิด':

@@ -28,8 +28,9 @@ export default function DeviceListPage() {
             EquioID: 'EQ600300272',
             name: 'B1-2 : หินวิ่งนอก',
             carInformation: 'เลขตัวถัง\nยี่ห้อ\nรุ่น',
-            category: 'ยานพาหนะ',
-            status: 'ใช้งาน',
+            carRegistration: '70-4162 นศ',
+            responsiblePerson: 'xxxxx',
+            status: 'ปกติ',
         },
     ];
 
@@ -107,8 +108,7 @@ export default function DeviceListPage() {
                         <Select
                             placeholder="ทั้งหมด"
                             options={[
-                                { value: '0', label: 'ใช้งาน' },
-                                { value: '1', label: 'ปิด' },
+                                { value: '0', label: 'ปกติ' },
                             ]}
                             onChange={(value) => setStatusFilter(value)}
                         />
@@ -133,7 +133,7 @@ export default function DeviceListPage() {
                         size="sm"
                         variant="secondary"
                         className="mt-6"
-                        onClick={() => router.push('/device-type/form/new')}
+                        onClick={() => router.push('/device-list/form/new')}
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -151,7 +151,8 @@ export default function DeviceListPage() {
                             { id: 'EquioID', label: 'EquioID', align: 'left', nowrap: true, sortable: true },
                             { id: 'name', label: 'ชื่อรถ/เครื่องจักร/อุปกรณ์', align: 'left', nowrap: true, sortable: true },
                             { id: 'carInformation', label: 'ข้อมูลรถ', align: 'left', nowrap: true, sortable: true },
-                            { id: 'category', label: 'หมวดอุปกรณ์', align: 'left', nowrap: true, sortable: true },
+                            { id: 'carRegistration', label: 'ทะเบียนรถ', align: 'left', nowrap: true, sortable: true },
+                            { id: 'responsiblePerson', label: 'ผู้รับผิดชอบ', align: 'left', nowrap: true, sortable: true },
                             {
                                 id: 'status',
                                 label: 'สถานะ',
@@ -168,7 +169,7 @@ export default function DeviceListPage() {
                                 renderCell: (_, row) => (
                                     <TableActions
                                         id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                                        editHref="/device-type/form"
+                                        editHref="/device-list/form"
                                         onDelete={(id) => handleDelete(id)}
                                     />
                                 )
