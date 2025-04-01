@@ -19,7 +19,7 @@ import {
   ChevronRightIcon
 } from "../icons/index";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBusinessTime, faListCheck, faScrewdriverWrench, faPeopleGroup, faUserGear, faPeopleRoof, faPeopleCarryBox, faPersonShelter, faClockRotateLeft, faBuildingUser, faPenToSquare, faObjectGroup, faWrench, faKeyboard, faShapes, faNewspaper, faWallet, faTruckFast, faChartLine, faClock, faBuildingCircleCheck, faSwatchbook, faGrip } from "@fortawesome/free-solid-svg-icons";
+import { faBusinessTime, faListCheck, faScrewdriverWrench, faPeopleGroup, faUserGear, faPeopleRoof, faPeopleCarryBox, faPersonShelter, faClockRotateLeft, faBuildingUser, faPenToSquare, faObjectGroup, faWrench, faKeyboard, faShapes, faNewspaper, faWallet, faTruckFast, faChartLine, faClock, faBuildingCircleCheck, faSwatchbook, faGrip, faCaretRight } from "@fortawesome/free-solid-svg-icons";
 // Import sidebar menu data
 import sidebarMenuData from "../data/sidebar-menu.json";
 
@@ -258,7 +258,7 @@ const AppSidebar: React.FC = () => {
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
                 <ChevronRightIcon
-                  className={`ml-auto w-5 h-5 transition-transform duration-200 absolute -right-[5px] ${openSubmenu?.type === menuType &&
+                  className={`ml-auto w-5 h-5 transition-transform duration-200 absolute -right-[3px] ${openSubmenu?.type === menuType &&
                     openSubmenu?.index === index
                     ? "rotate-90 text-brand-500"
                     : ""
@@ -268,6 +268,7 @@ const AppSidebar: React.FC = () => {
             </button>
           ) : (
             nav.path && (
+
               <Link
                 href={nav.path}
                 className={`menu-item group ${isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"
@@ -300,17 +301,19 @@ const AppSidebar: React.FC = () => {
                     : "0px",
               }}
             >
-              <ul className="mt-2 space-y-1 ml-9">
+              <ul className="mt-2 space-y-1 ml-6">
                 {nav.subItems.map((subItem) => (
                   <li key={subItem.name}>
                     {subItem.subItems ? (
                       <div className="mb-2">
                         <span className="text-sm font-medium text-gray-500 dark:text-gray-400 block mb-1">
+                          <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
                           {subItem.name}
                         </span>
                         <ul className="space-y-1 ml-1">
                           {subItem.subItems.map((nestedItem) => (
                             <li key={nestedItem.name} className="text-overflow-ellipsis">
+                              <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
                               <Link
                                 href={nestedItem.path}
                                 className={`menu-dropdown-item ${isActive(nestedItem.path)
@@ -354,6 +357,7 @@ const AppSidebar: React.FC = () => {
                           : "menu-dropdown-item-inactive"
                           } ${subItem.disabled ? "opacity-50 pointer-events-none" : ""}`}
                       >
+                        <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
                         {subItem.name}
                         <span className="flex items-center gap-1 ml-auto">
                           {subItem.new && (
