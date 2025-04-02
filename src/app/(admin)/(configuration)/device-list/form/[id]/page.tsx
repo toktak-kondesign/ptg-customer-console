@@ -43,6 +43,9 @@ export default function UserGroupFormPage() {
         numberOfDelivery: '',
         vehicalReportGroup: '',
         remark: '',
+        dailyUsage: '',
+        gps: '',
+        templeteJob: '',
     });
 
     // Load data if in edit mode
@@ -81,6 +84,9 @@ export default function UserGroupFormPage() {
                 numberOfDelivery: '0',
                 vehicalReportGroup: 'CT001',
                 remark: '',
+                dailyUsage: '0',
+                gps: '1',
+                templeteJob: '',
             });
         }
     }, [isEditMode, id]);
@@ -713,6 +719,72 @@ export default function UserGroupFormPage() {
                                 />
                             </div>
                         </div>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                            Daily Usage :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-2/12 md:w-2/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                                    id="dailyUsage"
+                                    name="dailyUsage"
+                                    value={formData.dailyUsage}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                            <div className="w-1/12 md:w-1/12">
+                            <button
+                                type="button"
+                                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-gray-800 border-gray-300 text-white hover:bg-gray-700 transition"
+                            >Calculate
+                            </button>
+                            </div>
+                            <label htmlFor="name" className="w-1/12 md:w-1/12 text-sm font-medium text-right">
+                            GPS  :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-2/12 md:w-2/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="gps"
+                                    name="gps"
+                                    value={formData.gps}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                            Template Job :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                                    id="templeteJob"
+                                    name="templeteJob"
+                                    value={formData.templeteJob}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                            <div className="w-7/12 md:w-7/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                                    id="templeteJob"
+                                    name="templeteJob"
+                                    value={formData.templeteJob}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="flex justify-end space-x-4 pt-2 border-t"></div>
+                        <h1 style={{ fontSize: 17}}>ข้อมูลน้ำมัน</h1>
                         {/* <div className="flex items-center gap-4">
                             <label className="w-2/12 md:w-2/12 text-sm font-medium">
                                 สถานะ :<span className="text-red-500"> *</span>
