@@ -810,5 +810,29 @@ span.flatpickr-weekday,
 }
 .menu-dropdown-item.menu-dropdown-item-inactive {
   @apply border-b border-gray-100 dark:border-gray-800;
-  border-radius: 0;;
+  border-radius: 0;
+}
+
+/* Styles for readonly and disabled inputs */
+input[readonly],
+/* input:read-only, */
+input[disabled],
+input:disabled,
+select[readonly],
+select[disabled],
+textarea[readonly],
+textarea[disabled] {
+  @apply bg-gray-100 cursor-not-allowed;
+}
+
+/* Darker background for dark mode */
+.dark input[readonly],
+/* .dark input:read-only, */
+.dark input[disabled],
+.dark input:disabled,
+.dark select[readonly],
+.dark select[disabled],
+.dark textarea[readonly],
+.dark textarea[disabled] {
+  @apply bg-gray-700;
 }
