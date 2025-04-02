@@ -13,6 +13,7 @@ import DataTable, { RowData } from "@/components/ui/table/DataTable";
 import TableActions from "@/components/ui/table/TableActions";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
 import { encryptId, decryptId } from "@/utils/idEncryption";
+import Image from "next/image";
 
 export default function ServiceTypePage() {
     const router = useRouter();
@@ -102,7 +103,7 @@ export default function ServiceTypePage() {
 
     return (
         <div className="p-4">
-            <PageBreadCrumb pageTitle="ประเภทงานซ่อม" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ประเภทงานซ่อม"]} paths={['','']} />
+            <PageBreadCrumb pageTitle="ประเภทงานซ่อม" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ประเภทงานซ่อม"]} paths={['', '']} />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 {/* Search and Filter */}
                 <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
@@ -161,7 +162,24 @@ export default function ServiceTypePage() {
                         id="user-groups-table"
                         columns={[
                             { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
-                            { id: 'image', label: 'รูปภาพ', align: 'left', nowrap: true, sortable: true },
+                            {
+                                id: 'image',
+                                label: 'รูปภาพ',
+                                align: 'left',
+                                nowrap: true,
+                                sortable: true,
+                                renderCell: (value) => (
+                                    <div className="w-16 h-16 relative">
+                                        <Image
+                                            src={value && String(value).trim() !== '' ? String(value) : '/images/no-image.png'}
+                                            alt="Service Type Image"
+                                            width={64}
+                                            height={64}
+                                            className="object-cover rounded-md"
+                                        />
+                                    </div>
+                                )
+                            },
                             { id: 'name', label: 'ประเภทงานซ่อม', align: 'left', nowrap: true, sortable: true },
                             {
                                 id: 'list',
