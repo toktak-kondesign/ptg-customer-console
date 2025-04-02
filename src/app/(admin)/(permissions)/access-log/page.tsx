@@ -98,7 +98,7 @@ export default function UserAccessLogPage() {
             <PageBreadCrumb
                 pageTitle="ประวัติการเข้าใช้งาน"
                 pageName={[
-                    "กำหนดสิทธิ์การเข้าใช้งาน",
+                    "จัดการผู้ใช้งาน",
                     "ประวัติการเข้าใช้งาน",
                 ]}
                 paths={[
@@ -125,7 +125,7 @@ export default function UserAccessLogPage() {
                                 <select id="inputSystem" className="w-full p-2 border rounded-md">
                                     <option>ทั้งหมด</option>
                                     <option>e-Licensing</option>
-                                    <option>กำหนดสิทธิ์การเข้าใช้งาน</option>
+                                    <option>จัดการผู้ใช้งาน</option>
                                 </select>
                             </div>
                             <div>
@@ -271,7 +271,7 @@ export default function UserAccessLogPage() {
                                 access_date: '01/12/2567 11.35 น.',
                                 user_name: 'นางสาวมัลลิกา ลีบำรุง',
                                 topic: 'เพิ่ม',
-                                system_name: 'กำหนดสิทธิ์การเข้าใช้งาน',
+                                system_name: 'จัดการผู้ใช้งาน',
                                 menu_name: 'รายชื่อผู้เข้าใช้งาน',
                                 ip_address: '58.136.77.135'
                             },
@@ -280,7 +280,7 @@ export default function UserAccessLogPage() {
                                 access_date: '29/11/2567 11.20 น.',
                                 user_name: 'นางสาวมัลลิกา ลีบำรุง',
                                 topic: 'แก้ไข',
-                                system_name: 'กำหนดสิทธิ์การเข้าใช้งาน',
+                                system_name: 'จัดการผู้ใช้งาน',
                                 menu_name: 'รายชื่อผู้เข้าใช้งาน',
                                 ip_address: '58.136.77.135'
                             },
@@ -289,7 +289,7 @@ export default function UserAccessLogPage() {
                                 access_date: '28/11/2567 09.45 น.',
                                 user_name: 'นางสาวมัลลิกา ลีบำรุง',
                                 topic: 'เพิ่ม',
-                                system_name: 'กำหนดสิทธิ์การเข้าใช้งาน',
+                                system_name: 'จัดการผู้ใช้งาน',
                                 menu_name: 'รายชื่อผู้เข้าใช้งาน',
                                 ip_address: '58.136.77.135'
                             }

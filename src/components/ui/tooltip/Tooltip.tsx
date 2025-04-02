@@ -2,7 +2,8 @@
 'use client';
 
 import * as React from 'react';
-import { Tooltip as RadixTooltip, TooltipContent, TooltipTrigger } from '@radix-ui/react-tooltip';
+import { Tooltip as RadixTooltip, TooltipContent, TooltipTrigger, TooltipProvider, TooltipArrow } from '@radix-ui/react-tooltip';
+import './tooltip.css';
 
 interface CustomTooltipProps {
     content: React.ReactNode;
@@ -12,17 +13,21 @@ interface CustomTooltipProps {
 
 export function Tooltip({ content, children, side = 'top' }: CustomTooltipProps) {
     return (
-        <RadixTooltip>
-            <TooltipTrigger asChild>
-                {children}
-            </TooltipTrigger>
-            <TooltipContent
-                className="bg-gray-800 text-white text-xs px-2 py-1 rounded"
-                side={side}
-                sideOffset={5}
-            >
-                {content}
-            </TooltipContent>
-        </RadixTooltip>
+        <TooltipProvider>
+            <RadixTooltip>
+                <TooltipTrigger asChild>
+                    {children}
+                </TooltipTrigger>
+                <TooltipContent
+                    className="tooltip-content"
+                    side={side}
+                    sideOffset={5}
+                    align="center"
+                >
+                    <TooltipArrow className="tooltip-arrow" />
+                    {content}
+                </TooltipContent>
+            </RadixTooltip>
+        </TooltipProvider>
     );
 }

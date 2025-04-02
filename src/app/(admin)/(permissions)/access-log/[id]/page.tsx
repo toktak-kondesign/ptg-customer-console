@@ -18,7 +18,7 @@ export default function UserAccessLogDetailPage() {
         access_date: '01/12/2567 11.35 น.',
         user_name: 'นางสาวมัลลิกา ลีบำรุง',
         topic: 'เพิ่ม',
-        system_name: 'กำหนดสิทธิ์การเข้าใช้งาน',
+        system_name: 'จัดการผู้ใช้งาน',
         menu_name: 'รายชื่อผู้เข้าใช้งาน',
         ip_address: '58.136.77.135',
         details: {
@@ -36,7 +36,7 @@ export default function UserAccessLogDetailPage() {
             <PageBreadCrumb
                 pageTitle="ประวัติการเข้าใช้งาน"
                 pageName={[
-                    "กำหนดสิทธิ์การเข้าใช้งาน",
+                    "จัดการผู้ใช้งาน",
                     "ประวัติการเข้าใช้งาน"
                 ]}
                 paths={[

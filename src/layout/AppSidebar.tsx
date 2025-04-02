@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import {
   BoxCubeIcon,
   CalenderIcon,
@@ -254,7 +255,14 @@ const AppSidebar: React.FC = () => {
                 {nav.icon}
               </span>
               {(isExpanded || isHovered || isMobileOpen) && (
-                <span className={`menu-item-text`}>{nav.name}</span>
+                <Tooltip content={nav.name}>
+                  <span
+                    className={`menu-item-text whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px]`}
+                  // title={nav.name}
+                  >
+                    {nav.name}
+                  </span>
+                </Tooltip>
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
                 <ChevronRightIcon
@@ -283,7 +291,14 @@ const AppSidebar: React.FC = () => {
                   {nav.icon}
                 </span>
                 {(isExpanded || isHovered || isMobileOpen) && (
-                  <span className={`menu-item-text`}>{nav.name}</span>
+                  <Tooltip content={nav.name}>
+                    <span
+                      className={`menu-item-text whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px]`}
+                    // title={nav.name}
+                    >
+                      {nav.name}
+                    </span>
+                  </Tooltip>
                 )}
               </Link>
             )
@@ -308,11 +323,18 @@ const AppSidebar: React.FC = () => {
                       <div className="mb-2">
                         <span className="text-sm font-medium text-gray-500 dark:text-gray-400 block mb-1">
                           <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
-                          {subItem.name}
+                          <Tooltip content={subItem.name}>
+                            <span
+                              className="whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px] inline-block"
+                            // title={subItem.name}
+                            >
+                              {subItem.name}
+                            </span>
+                          </Tooltip>
                         </span>
                         <ul className="space-y-1 ml-1">
                           {subItem.subItems.map((nestedItem) => (
-                            <li key={nestedItem.name} className="text-overflow-ellipsis">
+                            <li key={nestedItem.name}>
                               <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
                               <Link
                                 href={nestedItem.path}
@@ -321,7 +343,14 @@ const AppSidebar: React.FC = () => {
                                   : "menu-dropdown-item-inactive"
                                   } ${nestedItem.disabled ? "opacity-50 pointer-events-none" : ""}`}
                               >
-                                {nestedItem.name}
+                                <Tooltip content={nestedItem.name}>
+                                  <span
+                                    className="whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px] inline-block"
+                                    title={nestedItem.name}
+                                  >
+                                    {nestedItem.name}
+                                  </span>
+                                </Tooltip>
                                 <span className="flex items-center gap-1 ml-auto">
                                   {nestedItem.new && (
                                     <span
@@ -350,38 +379,40 @@ const AppSidebar: React.FC = () => {
                         </ul>
                       </div>
                     ) : (
-                      <Link
-                        href={subItem.path}
-                        className={`menu-dropdown-item ${isActive(subItem.path)
-                          ? "menu-dropdown-item-active"
-                          : "menu-dropdown-item-inactive"
-                          } ${subItem.disabled ? "opacity-50 pointer-events-none" : ""}`}
-                      >
-                        <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
-                        {subItem.name}
-                        <span className="flex items-center gap-1 ml-auto">
-                          {subItem.new && (
-                            <span
-                              className={`ml-auto ${isActive(subItem.path)
-                                ? "menu-dropdown-badge-active"
-                                : "menu-dropdown-badge-inactive"
-                                } menu-dropdown-badge `}
-                            >
-                              new
-                            </span>
-                          )}
-                          {subItem.pro && (
-                            <span
-                              className={`ml-auto ${isActive(subItem.path)
-                                ? "menu-dropdown-badge-active"
-                                : "menu-dropdown-badge-inactive"
-                                } menu-dropdown-badge `}
-                            >
-                              pro
-                            </span>
-                          )}
-                        </span>
-                      </Link>
+                      <Tooltip content={subItem.name} side="top">
+                        <Link
+                          href={subItem.path}
+                          className={`menu-dropdown-item ${isActive(subItem.path)
+                            ? "menu-dropdown-item-active"
+                            : "menu-dropdown-item-inactive"
+                            } ${subItem.disabled ? "opacity-50 pointer-events-none" : ""}`}
+                        >
+                          <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
+                          {subItem.name}
+                          <span className="flex items-center gap-1 ml-auto whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px]">
+                            {subItem.new && (
+                              <span
+                                className={`ml-auto ${isActive(subItem.path)
+                                  ? "menu-dropdown-badge-active"
+                                  : "menu-dropdown-badge-inactive"
+                                  } menu-dropdown-badge `}
+                              >
+                                new
+                              </span>
+                            )}
+                            {subItem.pro && (
+                              <span
+                                className={`ml-auto ${isActive(subItem.path)
+                                  ? "menu-dropdown-badge-active"
+                                  : "menu-dropdown-badge-inactive"
+                                  } menu-dropdown-badge `}
+                              >
+                                pro
+                              </span>
+                            )}
+                          </span>
+                        </Link>
+                      </Tooltip>
                     )}
                   </li>
                 ))}
@@ -389,8 +420,9 @@ const AppSidebar: React.FC = () => {
             </div>
           )}
         </li>
-      ))}
-    </ul>
+      ))
+      }
+    </ul >
   );
 
   const [openSubmenu, setOpenSubmenu] = useState<{
@@ -610,7 +642,7 @@ const AppSidebar: React.FC = () => {
                     }`}
                 >
                   {isExpanded || isHovered || isMobileOpen ? (
-                    menuCategories.find(cat => cat.id === "permissions")?.title || "กำหนดสิทธิ์การเข้าใช้งาน"
+                    menuCategories.find(cat => cat.id === "permissions")?.title || "จัดการผู้ใช้งาน"
                   ) : (
                     <HorizontaLDots />
                   )}

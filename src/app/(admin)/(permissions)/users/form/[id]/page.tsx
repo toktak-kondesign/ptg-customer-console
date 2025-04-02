@@ -134,7 +134,7 @@ export default function UserFormPage() {
             <PageBreadCrumb
                 pageTitle="รายชื่อผู้เข้าใช้งาน"
                 pageName={[
-                    "กำหนดสิทธิ์การเข้าใช้งาน",
+                    "จัดการผู้ใช้งาน",
                     "รายชื่อผู้เข้าใช้งาน",
                     isEditMode ? "แก้ไขผู้เข้าใช้งาน" : "เพิ่มผู้เข้าใช้งาน"
                 ]}

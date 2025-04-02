@@ -208,7 +208,7 @@
         {
           "title": "ข้อมูลหน่วยงาน",
           "icon": "faBuildingUser",
-          "link": "/"
+          "link": "/department"
         },
         {
           "title": "กลุ่มผู้เข้าใช้งาน",

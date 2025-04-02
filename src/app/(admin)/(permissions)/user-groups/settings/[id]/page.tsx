@@ -209,7 +209,7 @@ export default function UserGroupSettingsPage() {
             <PageBreadCrumb
                 pageTitle="กำหนดสิทธิ์การใช้งาน"
                 pageName={[
-                    "กำหนดสิทธิ์การเข้าใช้งาน",
+                    "จัดการผู้ใช้งาน",
                     "กลุ่มผู้เข้าใช้งาน",
                     isEditMode ? "แก้ไขสิทธิ์การใช้งาน" : "กำหนดสิทธิ์การใช้งาน"
                 ]}

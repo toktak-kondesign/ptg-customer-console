@@ -204,7 +204,7 @@ export default function UserStaffPage() {
             <PageBreadCrumb
                 pageTitle="รายชื่อผู้เข้าใช้งาน"
                 pageName={[
-                    "กำหนดสิทธิ์การเข้าใช้งาน",
+                    "จัดการผู้ใช้งาน",
                     "รายชื่อผู้เข้าใช้งาน"
                 ]}
                 paths={[

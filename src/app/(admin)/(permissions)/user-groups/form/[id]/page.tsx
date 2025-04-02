@@ -80,7 +80,7 @@ export default function UserGroupFormPage() {
             <PageBreadCrumb
                 pageTitle="กลุ่มผู้เข้าใช้งาน"
                 pageName={[
-                    "กำหนดสิทธิ์การเข้าใช้งาน",
+                    "จัดการผู้ใช้งาน",
                     "กลุ่มผู้เข้าใช้งาน",
                     isEditMode ? "แก้ไขกลุ่มผู้เข้าใช้งาน" : "เพิ่มกลุ่มผู้เข้าใช้งาน"
                 ]}
