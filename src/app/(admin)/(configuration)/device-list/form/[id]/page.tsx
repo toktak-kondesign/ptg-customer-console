@@ -3,12 +3,12 @@ import * as React from 'react';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Swal, { SweetAlertResult } from 'sweetalert2';
+import Swal from 'sweetalert2';
 import Select from '@/components/form/Select';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 // import StatusBadge from '@/components/ui/badges/StatusBadge';
 // import TableActions from '@/components/ui/table/TableActions';
-import { decryptId } from '@/utils/idEncryption';
+// import { decryptId } from '@/utils/idEncryption';
 
 export default function UserGroupFormPage() {
   const router = useRouter();

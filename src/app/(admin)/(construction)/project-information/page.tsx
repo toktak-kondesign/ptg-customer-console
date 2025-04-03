@@ -10,7 +10,7 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
-import StatusBadge from '@/components/ui/badges/StatusBadge';
+// import StatusBadge from '@/components/ui/badges/StatusBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 
 export default function ProjectInformationPage() {
