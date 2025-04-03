@@ -24,18 +24,18 @@ export default function PMPlanPage() {
             <div className="mt-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
                     {/* <!-- Metric Item Start --> */}
-                    <div className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all">
+                    <div className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner">
                         <div className="flex items-center justify-center w-3/12 rounded-xl">
-                            <Image src="/images/machine.svg" alt="Machine" width={16} height={16} style={{ width: '100%', height: 'auto' }} />
+                            <Image src="/images/machine.svg" alt="Machine" width={16} height={16} style={{ width: 'auto', height: '120px' }} className="ml-4" />
                         </div>
 
                         <div className="flex justify-between mt-5">
                             <div>
                                 <span className="text-sm text-gray-500 dark:text-gray-400">
-                                    Customers
+                                    แผนบำรุงรักษา
                                 </span>
                                 <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-                                    3,782
+                                    เครื่องจักรโรงงาน
                                 </h4>
                             </div>
 
@@ -44,17 +44,17 @@ export default function PMPlanPage() {
                     {/* <!-- Metric Item End --> */}
 
                     {/* <!-- Metric Item Start --> */}
-                    <div className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all">
+                    <div className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner">
                         <div className="flex items-center justify-center w-3/12 rounded-xl">
-                            <Image src="/images/cement_truck.svg" alt="Cement Truck" width={16} height={16} style={{ width: '100%', height: 'auto' }} />
+                            <Image src="/images/vehicles.svg" alt="vehicles" className="ml-4" width={16} height={16} style={{ width: 'auto', height: '120px' }} />
                         </div>
                         <div className="flex justify-between mt-5">
                             <div>
                                 <span className="text-sm text-gray-500 dark:text-gray-400">
-                                    Orders
+                                    แผนบำรุงรักษา
                                 </span>
                                 <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-                                    5,359
+                                    ยานพาหนะ
                                 </h4>
                             </div>
                         </div>

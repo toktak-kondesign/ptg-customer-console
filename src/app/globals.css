@@ -849,3 +849,5 @@ textarea[disabled] {
 .dark textarea[disabled] {
   @apply bg-gray-700;
 }
+.PMPlan_Banner img{transition: all 0.2s ease;}
+.PMPlan_Banner:hover img{transform: scale(1.1);}
