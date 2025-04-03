@@ -19,8 +19,8 @@ export default function ContractorCompanyPage() {
 
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [provinceFilter, setProvinceFilter] = useState<string>('');
+  const [statusFilter] = useState<string>('');
+  const [, setProvinceFilter] = useState<string>('');
 
   // Original data from API (with numeric IDs)
   const originalData = [
