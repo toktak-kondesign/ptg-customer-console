@@ -45,11 +45,13 @@ export default function ServiceTypePage() {
     } else {
       console.error('window is undefined, cannot print.');
     }
+    console.log('HANDLE PRINT CLICKED :::', id);
   };
 
   // Handler for rating
   const handleRate = (id: string | number) => {
     alert('Modal will open soon . . .');
+    console.log('HANDLE RATE CLICKED :::', id);
   };
 
   // Handler for deleting
@@ -93,7 +95,7 @@ export default function ServiceTypePage() {
             size="sm"
             variant="secondary"
             className="mt-6"
-            onClick={() => router.push('/service-type/form/new')}
+            onClick={() => router.push('/repair-service-records/form/new')}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
