@@ -282,8 +282,6 @@ export default function DepartmentFormPage() {
             />
 
             <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
-                <h2 className="text-xl font-semibold mb-6">{isEditMode ? "แก้ไขข้อมูลหน่วยงาน" : "เพิ่มข้อมูลหน่วยงาน"}</h2>
-
                 <form onSubmit={handleSubmit} className="text-sm">
                     <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
                         {/* Company Name */}
