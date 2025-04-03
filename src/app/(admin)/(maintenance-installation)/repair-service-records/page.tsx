@@ -1,6 +1,5 @@
 'use client';
 import * as React from 'react';
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
@@ -15,11 +14,6 @@ import SearchForm from './searchForm';
 
 export default function ServiceTypePage() {
   const router = useRouter();
-
-  // State for search filters
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
-
   // Original data from API (with numeric IDs)
   const originalData = [
     {
@@ -41,23 +35,26 @@ export default function ServiceTypePage() {
       status: 'ดำเนินการเสร็จแล้ว',
     },
   ];
-
   // Use original data with numeric IDs for display
   const serviceReccords: RowData[] = originalData;
 
+  // Handler for print
   const handlePrint = (id: string | number) => {
     if (typeof window !== 'undefined') {
       window.print();
     } else {
       console.error('window is undefined, cannot print.');
     }
+    console.log('HANDLE PRINT CLICKED :::', id);
   };
 
+  // Handler for rating
   const handleRate = (id: string | number) => {
     alert('Modal will open soon . . .');
+    console.log('HANDLE RATE CLICKED :::', id);
   };
 
-  // Handler for deleting user groups
+  // Handler for deleting
   const handleDelete = (id: string | number) => {
     // If id is an encrypted string, decrypt it to get the original numeric ID
     const numericId = typeof id === 'string' ? decryptId(id) : id;
@@ -65,29 +62,21 @@ export default function ServiceTypePage() {
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบประเภทงานซ่อมนี้ใช่หรือไม่?',
+      text: 'คุณต้องยกเลิกรายการแจ้งซ่อมนี้ใช่หรือไม่?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
       cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ลบเลย!',
+      confirmButtonText: 'ใช่, ยกเลิกเลย!',
       cancelButtonText: 'ยกเลิก',
     }).then((result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
         console.log(`Confirmed delete for ID: ${id}`);
-
         // Show success message
-        Swal.fire('ลบแล้ว!', 'ประเภทงานซ่อมถูกลบเรียบร้อยแล้ว', 'success');
+        Swal.fire('ลบแล้ว!', 'รายการแจ้งซ่อมถูกยกเลิกเรียบร้อยแล้ว', 'success');
       }
     });
-  };
-
-  // Handler for search
-  const handleSearch = () => {
-    console.log('Search term:', searchTerm);
-    console.log('Status filter:', statusFilter);
-    // Implement actual search logic here
   };
 
   return (
@@ -106,7 +95,7 @@ export default function ServiceTypePage() {
             size="sm"
             variant="secondary"
             className="mt-6"
-            onClick={() => router.push('/service-type/form/new')}
+            onClick={() => router.push('/repair-service-records/form/new')}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
