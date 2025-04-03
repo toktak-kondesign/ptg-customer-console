@@ -3,8 +3,12 @@ import * as React from "react";
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Swal from "sweetalert2";
+import Swal, { SweetAlertResult } from "sweetalert2";
 import Select from "@/components/form/Select";
+import DataTable, { RowData } from "@/components/ui/table/DataTable";
+import StatusBadge from "@/components/ui/badges/StatusBadge";
+import TableActions from "@/components/ui/table/TableActions";
+import { encryptId, decryptId } from "@/utils/idEncryption";
 
 export default function UserGroupFormPage() {
     const router = useRouter();
@@ -46,8 +50,43 @@ export default function UserGroupFormPage() {
         dailyUsage: '',
         gps: '',
         templeteJob: '',
+        cementRaft:'',
+        customerID:'',
+        fuelTannkCapacity_1:'',
+        fuelConsumption:'',
+        fuelTannkCapacity_2:'',
+        NGVRegisNumber:'',
+        gasNumber:'',
+        gasCapacity:'',
+        moreInfo:'',
+        tripGoal:'',
+
     });
 
+    const originalData = [
+        {
+            id: 1,
+            productGroup: '',
+            moreInfotable: '',
+        },
+        {
+            id: 2,
+            productGroup: '',
+            moreInfotable: '',
+        },
+        {
+            id: 3,
+            productGroup: '',
+            moreInfotable: '',
+        },
+        {
+            id: 4,
+            productGroup: '',
+            moreInfotable: '',
+        },
+    ];
+
+    const deviceList: RowData[] = originalData;
     // Load data if in edit mode
     useEffect(() => {
         if (isEditMode) {
@@ -87,6 +126,16 @@ export default function UserGroupFormPage() {
                 dailyUsage: '0',
                 gps: '1',
                 templeteJob: '',
+                cementRaft:'',
+                customerID:'C160168',
+                fuelTannkCapacity_1:'0.00',
+                fuelConsumption:'0.00',
+                fuelTannkCapacity_2:'0.00',
+                NGVRegisNumber: '704162',
+                gasNumber:'8',
+                gasCapacity:'0.00',
+                moreInfo:'',
+                tripGoal:'52.00',
             });
         }
     }, [isEditMode, id]);
@@ -134,6 +183,35 @@ export default function UserGroupFormPage() {
     const handleCancel = () => {
         router.push('/device-list');
     };
+
+        const handleDelete = (id: string | number) => {
+            // If id is an encrypted string, decrypt it to get the original numeric ID
+            const numericId = typeof id === 'string' ? decryptId(id) : id;
+            console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
+            // Show confirmation dialog with SweetAlert2
+            Swal.fire({
+                title: 'คุณแน่ใจหรือไม่?',
+                text: 'คุณต้องการลบประเภทงานซ่อมนี้ใช่หรือไม่?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'ใช่, ลบเลย!',
+                cancelButtonText: 'ยกเลิก'
+            }).then((result: SweetAlertResult) => {
+                if (result.isConfirmed) {
+                    // Delete logic here
+                    console.log(`Confirmed delete for ID: ${id}`);
+    
+                    // Show success message
+                    Swal.fire(
+                        'ลบแล้ว!',
+                        'ประเภทงานซ่อมถูกลบเรียบร้อยแล้ว',
+                        'success'
+                    );
+                }
+            });
+        };
 
     return (
         <div className="p-6">
@@ -283,7 +361,7 @@ export default function UserGroupFormPage() {
                             </div>
                             </div>
                         <div className="flex justify-end space-x-4 pt-2 border-t"></div>
-                        <h1 style={{ fontSize: 17}}>ข้อมูลรถ</h1>
+                        <h1 className="text-blue-500" style={{ fontSize: 17}}>ข้อมูลรถ</h1>
                         <div className="flex items-center gap-4">
                             <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
                             ทะเบียน  :<span className="text-red-500"> *</span>
@@ -784,7 +862,252 @@ export default function UserGroupFormPage() {
                             </div>
                         </div>
                         <div className="flex justify-end space-x-4 pt-2 border-t"></div>
-                        <h1 style={{ fontSize: 17}}>ข้อมูลน้ำมัน</h1>
+                        <h1 className="text-blue-500" style={{ fontSize: 17}}>ข้อมูลน้ำมัน</h1>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                            กลุ่มสั่งจ่าย  :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <Select
+                                    placeholder="เลือก กลุ่มสั่งจ่าย"
+                                    options={[
+                                        { value: '0', label: 'ทั้งหมด' },
+                                        { value: '1', label: 'รถวิ่งงาน' },
+                                    ]}
+                                    onChange={(value) => setStatusFilter(value)}
+                                />
+                            </div>
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+                            ประเภทน้ำมัน 1 :<span className="text-red-500 "> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <Select
+                                    placeholder="เลือก ประเภทน้ำมัน 1"
+                                    options={[
+                                        { value: '0', label: 'ทั้งหมด' },
+                                    ]}
+                                    onChange={(value) => setStatusFilter(value)}
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                            แพล้นท์  :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                                <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="cementRaft"
+                                    name="cementRaft"
+                                    value={formData.cementRaft}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+                            ประเภทน้ำมัน 2 :<span className="text-red-500 "> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <Select
+                                    placeholder="เลือก ประเภทน้ำมัน 1"
+                                    options={[
+                                        { value: '0', label: 'ทั้งหมด' },
+                                    ]}
+                                    onChange={(value) => setStatusFilter(value)}
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                            รหัสลุกค้า  :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                                <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="customerID"
+                                    name="customerID"
+                                    value={formData.customerID}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+                            ความจุถังน้ำมัน 1 :<span className="text-red-500 "> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                                    id="fuelTannkCapacity_1"
+                                    name="fuelTannkCapacity_1"
+                                    value={formData.fuelTannkCapacity_1}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                            อัตราสิ้นเปลือง  :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                                    id="fuelConsumption"
+                                    name="fuelConsumption"
+                                    value={formData.fuelConsumption}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+                            ความจุถังน้ำมัน 2 :<span className="text-red-500 "> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                                    id="fuelTannkCapacity_2"
+                                    name="fuelTannkCapacity_2"
+                                    value={formData.fuelTannkCapacity_2}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="flex justify-end space-x-4 pt-2 border-t"></div>
+                        <h1 className="text-blue-500" style={{ fontSize: 17}}>ข้อมูลแก๊ส</h1>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                            เลขทะเบียน NGV :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="NGVRegisNumber"
+                                    name="NGVRegisNumber"
+                                    value={formData.NGVRegisNumber}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+                            ชนิดแก๊ส :<span className="text-red-500 "> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <Select
+                                    placeholder="เลือก ชนิดแก๊ส"
+                                    options={[
+                                        { value: '0', label: 'ทั้งหมด' },
+                                        { value: '1', label: 'NGV' },
+                                        { value: '2', label: 'LPG' },
+                                    ]}
+                                    onChange={(value) => setStatusFilter(value)}
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                            จำนวนถังแก๊ส :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                                    id="gasNumber"
+                                    name="gasNumber"
+                                    value={formData.gasNumber}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+                            ความจุถังแก๊ส :<span className="text-red-500 "> *</span>
+                            </label>
+                            <div className="w-3/12 md:w-3/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                                    id="gasCapacity"
+                                    name="gasCapacity"
+                                    value={formData.gasCapacity}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="flex justify-end space-x-4 pt-2 border-t"></div>
+                        <h1 className="text-blue-500" style={{ fontSize: 17}}>ประเภทของงาน</h1>
+                        <div className="flex items-center gap-4">
+                        <div className="w-6/12 md:w-6/12">
+                        <div className="flex items-center gap-4 pb-7">
+                            <label htmlFor="name" className="w-4/12 md:w-4/12 text-sm font-medium">
+                            ลักษณะงาน :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-6/12 md:w-6/12">
+                            <Select
+                                    placeholder="เลือก ลักษณะงาน"
+                                    options={[
+                                        { value: '0', label: 'ทั้งหมด' },
+                                    ]}
+                                    onChange={(value) => setStatusFilter(value)}
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4 pb-7">
+                            <label htmlFor="name" className="w-4/12 md:w-4/12 text-sm font-medium">
+                            รายละเอียดเพิ่มเติม :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-6/12 md:w-6/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="moreInfo"
+                                    name="moreInfo"
+                                    value={formData.moreInfo}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4 pb-7">
+                            <label htmlFor="name" className="w-4/12 md:w-4/12 text-sm font-medium">
+                            เป้าเที่ยว :<span className="text-red-500"> *</span>
+                            </label>
+                            <div className="w-6/12 md:w-6/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                                    id="tripGoal"
+                                    name="tripGoal"
+                                    value={formData.tripGoal}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        </div>
+                        <div className="w-6/12 md:w-6/12">
+                        <DataTable
+                        className="w-full text-sm"
+                        id="user-groups-table"
+                        columns={[
+                            { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+                            { id: 'productGroup', label: ' Product Group', align: 'left', nowrap: true, sortable: true },
+                            { id: 'moreInfotable', label: 'รายละเอียดเพิ่มเติม', align: 'left', nowrap: true, sortable: true },
+                        ]}
+                        data={deviceList}
+                        hasPagination={false}
+                        initialPageSize={10}
+                        pageSizeOptions={[10, 25, 50, 100]}
+
+                    />
+                        </div>
+                        </div>
                         {/* <div className="flex items-center gap-4">
                             <label className="w-2/12 md:w-2/12 text-sm font-medium">
                                 สถานะ :<span className="text-red-500"> *</span>
