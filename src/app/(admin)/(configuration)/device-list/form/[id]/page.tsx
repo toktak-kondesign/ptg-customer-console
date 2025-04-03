@@ -6,9 +6,9 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 import Select from '@/components/form/Select';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
-import StatusBadge from '@/components/ui/badges/StatusBadge';
-import TableActions from '@/components/ui/table/TableActions';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+// import StatusBadge from '@/components/ui/badges/StatusBadge';
+// import TableActions from '@/components/ui/table/TableActions';
+import { decryptId } from '@/utils/idEncryption';
 
 export default function UserGroupFormPage() {
   const router = useRouter();
@@ -181,31 +181,6 @@ export default function UserGroupFormPage() {
   // Handle cancel
   const handleCancel = () => {
     router.push('/device-list');
-  };
-
-  const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
-    // Show confirmation dialog with SweetAlert2
-    Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบประเภทงานซ่อมนี้ใช่หรือไม่?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ลบเลย!',
-      cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
-      if (result.isConfirmed) {
-        // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'ประเภทงานซ่อมถูกลบเรียบร้อยแล้ว', 'success');
-      }
-    });
   };
 
   return (
