@@ -1091,7 +1091,7 @@ export default function UserGroupFormPage() {
                             </div>
                         </div>
                         </div>
-                        <div className="w-6/12 md:w-6/12">
+                        <div className="w-6/12 md:w-6/12 notFixedColumn">
                         <DataTable
                         className="w-full text-sm"
                         id="user-groups-table"
