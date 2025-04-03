@@ -25,7 +25,8 @@ export default function ContractorCompanyPage() {
   const originalData = [
     {
       id: 1,
-      companyName: 'บริษัท รับเหมา จำกัด เลขผู้เสียภาษี : 0000000000000',
+      companyName:
+        'บริษัท รับเหมา จำกัด <br/><span style="color:#738ffe"> เลขผู้เสียภาษี : 0000000000000</span>',
       coordinator: 'นายมานะ มากมี',
       address: 'xxxxxxxxxxx',
       tel: '088-7898544',
@@ -148,6 +149,11 @@ export default function ContractorCompanyPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => (
+                  <div
+                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                  />
+                ),
               },
               {
                 id: 'coordinator',
