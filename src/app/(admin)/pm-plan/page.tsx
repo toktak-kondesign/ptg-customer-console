@@ -42,7 +42,7 @@ export default function PMPlanPage() {
 
     const handleFactoryMachineClick = (e: React.MouseEvent) => {
         setShowEquipmentList(!showEquipmentList);
-        
+
         // Toggle active class on the element
         const currentTarget = e.currentTarget as HTMLElement;
         currentTarget.classList.toggle('active');
@@ -68,73 +68,73 @@ export default function PMPlanPage() {
                 ]}
             />
 
-        <div className="mt-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
-                {/* <!-- Metric Item Start --> */}
-                <div
-                    className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner cursor-pointer"
-                    onClick={handleFactoryMachineClick}
-                >
-                    <div className="flex items-center justify-center w-3/12 rounded-xl">
-                        <Image src="/images/machine.svg" alt="Machine" width={16} height={16} style={{ width: 'auto', height: '120px' }} className="ml-4" />
-                    </div>
-
-                    <div className="flex justify-between mt-5">
-                        <div>
-                            <span className="text-sm text-gray-500 dark:text-gray-400">
-                                แผนบำรุงรักษา
-                            </span>
-                            <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-                                เครื่องจักรโรงงาน
-                            </h4>
+            <div className="mt-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
+                    {/* <!-- Metric Item Start --> */}
+                    <div
+                        className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner cursor-pointer"
+                        onClick={handleFactoryMachineClick}
+                    >
+                        <div className="flex items-center justify-center w-3/12 rounded-xl">
+                            <Image src="/images/machine.svg" alt="Machine" width={16} height={16} style={{ width: 'auto', height: '120px' }} className="ml-4" />
                         </div>
 
-                    </div>
-                </div>
-                {/* <!-- Metric Item End --> */}
-
-                {/* <!-- Metric Item Start --> */}
-                <div className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner">
-                    <div className="flex items-center justify-center w-3/12 rounded-xl">
-                        <Image src="/images/vehicles.svg" alt="vehicles" className="ml-4" width={16} height={16} style={{ width: 'auto', height: '120px' }} />
-                    </div>
-                    <div className="flex justify-between mt-5">
-                        <div>
-                            <span className="text-sm text-gray-500 dark:text-gray-400">
-                                แผนบำรุงรักษา
-                            </span>
-                            <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-                                ยานพาหนะ
-                            </h4>
-                        </div>
-                    </div>
-                </div>
-                {/* <!-- Metric Item End --> */}
-
-                {showEquipmentList && (
-                    <div id="equipmentList" className="col-span-1 sm:col-span-2 mt-4">
-                        <ComponentCard title="ประเภทอุปกรณ์">
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                                {equipmentData.map((item) => (
-                                    <div
-                                        key={item.code}
-                                        className={`flex items-center p-3 rounded-lg border ${selectedEquipment === item.code ? 'bg-blue-50 border-blue-400' : 'border-gray-200 hover:bg-gray-50'} cursor-pointer transition-all`}
-                                        onClick={() => handleEquipmentClick(item.code)}
-                                    >
-                                        <div className="flex-1">
-                                            <p className="text-xs text-gray-500 mb-1">{item.code}</p>
-                                            <p className="font-medium">{item.name}</p>
-                                        </div>
-                                    </div>
-                                ))}
+                        <div className="flex justify-between mt-5">
+                            <div>
+                                <span className="text-sm text-gray-500 dark:text-gray-400">
+                                    แผนบำรุงรักษา
+                                </span>
+                                <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
+                                    เครื่องจักรโรงงาน
+                                </h4>
                             </div>
-                        </ComponentCard>
+
+                        </div>
                     </div>
-                )}
+                    {/* <!-- Metric Item End --> */}
+
+                    {/* <!-- Metric Item Start --> */}
+                    <div className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner">
+                        <div className="flex items-center justify-center w-3/12 rounded-xl">
+                            <Image src="/images/vehicles.svg" alt="vehicles" className="ml-4" width={16} height={16} style={{ width: 'auto', height: '120px' }} />
+                        </div>
+                        <div className="flex justify-between mt-5">
+                            <div>
+                                <span className="text-sm text-gray-500 dark:text-gray-400">
+                                    แผนบำรุงรักษา
+                                </span>
+                                <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
+                                    ยานพาหนะ
+                                </h4>
+                            </div>
+                        </div>
+                    </div>
+                    {/* <!-- Metric Item End --> */}
+
+                    {showEquipmentList && (
+                        <div id="equipmentList" className="col-span-1 sm:col-span-2 mt-4">
+                            <ComponentCard title="ประเภทอุปกรณ์">
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                                    {equipmentData.map((item) => (
+                                        <div
+                                            key={item.code}
+                                            className={`flex items-center p-3 rounded-lg border ${selectedEquipment === item.code ? 'bg-blue-50 border-blue-400' : 'border-gray-200 hover:bg-gray-50'} cursor-pointer transition-all`}
+                                            onClick={() => handleEquipmentClick(item.code)}
+                                        >
+                                            <div className="flex-1">
+                                                <p className="text-xs text-gray-500 mb-1">{item.code}</p>
+                                                <p className="font-medium">{item.name}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </ComponentCard>
+                        </div>
+                    )}
+                </div>
             </div>
-        </div>
-    </div >
-);
+        </div >
+    );
 }
 
