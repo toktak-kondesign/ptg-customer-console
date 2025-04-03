@@ -24,19 +24,19 @@ export default function SupplierPage() {
 
 
     // Original data from API (with numeric IDs)
-    const originalData =  [
+    const originalData = [
         {
-          "id": 1,
-          "code": "S1804810",
-          "supplierName": "บริษัท ทดสอบ จำกัด \nเลขผู้เสียภาษี : 0000000000000",
-          "contactPerson": "นายดำดี ดีใจ",
-          "address": "xxxxxxxx",
-          "phoneNumber": "088-7898544",
-          "fax": "02-222-2222",
-          "email": "demo@gmail.com",
-          "status": "ใช้งาน"
+            "id": 1,
+            "code": "S1804810",
+            "supplierName": "บริษัท ทดสอบ จำกัด \nเลขผู้เสียภาษี : 0000000000000",
+            "contactPerson": "นายดำดี ดีใจ",
+            "address": "xxxxxxxx",
+            "phoneNumber": "088-7898544",
+            "fax": "02-222-2222",
+            "email": "demo@gmail.com",
+            "status": "ใช้งาน"
         }
-      ];
+    ];
 
     // Use original data with numeric IDs for display
     const supplier: RowData[] = originalData;
@@ -82,7 +82,7 @@ export default function SupplierPage() {
 
     return (
         <div className="p-4">
-            <PageBreadCrumb pageTitle="Supplier" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "Supplier"]} paths={['','']} />
+            <PageBreadCrumb pageTitle="Supplier" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "Supplier"]} paths={['', '']} />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 {/* Search and Filter */}
                 <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
@@ -153,7 +153,16 @@ export default function SupplierPage() {
                         columns={[
                             { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
                             { id: 'code', label: 'รหัส', align: 'left', nowrap: true, sortable: true },
-                            { id: 'supplierName', label: 'ชื่อ Supplier', align: 'left', nowrap: false, sortable: true },
+                            {
+                                id: 'supplierName',
+                                label: 'ชื่อ Supplier',
+                                align: 'left',
+                                nowrap: false,
+                                sortable: true,
+                                renderCell: (value) => (
+                                    <div dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }} />
+                                )
+                            },
                             { id: 'contactPerson', label: 'ผู้ประสานงาน', align: 'left', nowrap: true, sortable: true },
                             { id: 'address', label: 'ที่อยู่', align: 'left', nowrap: true, sortable: true },
                             { id: 'phoneNumber', label: 'โทรศัพท์', align: 'left', nowrap: true, sortable: true },
@@ -164,6 +173,7 @@ export default function SupplierPage() {
                                 label: 'สถานะ',
                                 align: 'center',
                                 sortable: true,
+                                nowrap: true,
                                 renderCell: (value) => <StatusBadge status={value as string} />
                             },
                             {

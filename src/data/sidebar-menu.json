@@ -16,7 +16,7 @@
             {
               "title": "จัดการแผนบำรุงรักษา",
               "icon": "GridIcon",
-              "link": "/"
+              "link": "/pm-plan"
             },
             {
               "title": "ตรวจสอบรายการตามแผน",
@@ -179,14 +179,6 @@
           "icon": "faNewspaper",
           "link": "/"
         },{
-          "title": "รายงานค่าใช้จ่าย BOQ",
-          "icon": "faBuildingCircleCheck",
-          "link": "/"
-        },{
-          "title": "รายได้พนักงาน",
-          "icon": "faWallet",
-          "link": "/"
-        },{
           "title": "รายงานการใช้และสต็อกอะไหล่",
           "icon": "faSwatchbook",
           "link": "/"
@@ -197,6 +189,22 @@
         },{
           "title": "รายงานสถานะ GPS ยานพาหนะ",
           "icon": "faTruckFast",
+          "link": "/"
+        },{
+          "title": "รายงานค่าใช้จ่าย BOQ",
+          "icon": "faBuildingCircleCheck",
+          "items": [
+            {
+              "title": "รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง ( แยกตามโครงการ)",
+              "link": "/"
+            },{
+              "title": "รายงานค่าวัสดุแยกตามหมวดงานในโครงการ",
+              "link": "/"
+            }
+          ]
+        },{
+          "title": "รายได้พนักงาน",
+          "icon": "faWallet",
           "link": "/"
         },{
           "title": "รายงานความคืบหน้างานก่อสร้าง",

@@ -82,7 +82,7 @@ export default function DepartmentPage() {
                             renderCell: (value: string | number, row: RowData) => (
                                 <Tooltip content="จัดการข้อมูลแผนก">
                                     <button
-                                        onClick={() => router.push(`/department/detail/${encryptId(row.id)}`)}
+                                        onClick={() => router.push(`/sub-department/${encryptId(row.id)}`)}
                                         className="text-blue-600 hover:text-blue-800"
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5">
@@ -109,10 +109,10 @@ export default function DepartmentPage() {
                             align: 'center',
                             renderCell: (value: string | number, row: RowData) => (
                                 <TableActions
-                                    id={row.id}
+                                    id={encryptId(row.id)}
                                     onEdit={() => router.push(`/department/form/${encryptId(row.id)}`)}
                                     onDelete={() => handleDelete(row.id)}
-                                    editHref={`/department/form/${encryptId(row.id)}`}
+                                    editHref={`/department/form`}
                                 />
                             ),
                             nowrap: true,

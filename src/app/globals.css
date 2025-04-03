@@ -191,6 +191,7 @@
 }
 
 /* Specific selector for users-table actions column */
+/* Default sticky last column */
 table tr th:last-child,
 table tr td:last-child {
   position: sticky !important;
@@ -203,6 +204,16 @@ table tr td:last-child {
 .dark table tr th:last-child,
 .dark table tr td:last-child {
   background-color: #1f2937 !important; /* dark:bg-gray-800 */
+}
+
+/* Exception class for tables that should not have sticky columns */
+.notFixedColumn table tr th:last-child,
+.notFixedColumn table tr td:last-child {
+  position: static !important;
+  right: auto !important;
+  z-index: auto !important;
+  background-color: inherit !important;
+  box-shadow: none !important;
 }
 
 /*
