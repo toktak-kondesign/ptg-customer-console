@@ -74,7 +74,6 @@ export default function SearchForm() {
   // Position the calendar popup based on the active input
   useEffect(() => {
     if (!calendarOpen || !activeCalendar) return;
-
     const positionCalendar = () => {
       const inputRef = activeCalendar === 'start' ? startDateRef : endDateRef;
       const calendarElement = calendarRef.current;
@@ -104,6 +103,7 @@ export default function SearchForm() {
             <Input
               placeholder="ระบุประเภทงานซ่อม"
               type="text"
+              defaultValue={searchTerm || undefined}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
@@ -111,6 +111,7 @@ export default function SearchForm() {
             <Label>ประเภทงานซ่อม</Label>
             <Select
               placeholder="เลือกประเภทงานซ่อม"
+              defaultValue={serviceTypeFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
                 { value: '1', label: 'ยานพาหนะ' },
@@ -126,6 +127,7 @@ export default function SearchForm() {
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
+              defaultValue={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
                 { value: '1', label: 'ใช้งาน' },
