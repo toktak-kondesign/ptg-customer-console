@@ -25,10 +25,10 @@ export default function ProjectInformationPage() {
     {
       id: 1,
       projectID: 'PTG6612-00001',
-      projectName: '',
-      projectAddress: '',
+      projectName: 'โครงการปูไม้พื้นสำเร็จรูป ณ ตู้คอนเทนเนอร์',
+      projectAddress: 'โรงงานหินฝุ่นแทนทราย',
       recorder: 'นายมานะ มีมาก',
-      date: '12/12/2012 12.12 น.',
+      date: '30/03/2568 10:25:51',
       status: 'ใช้งาน',
     },
   ];
@@ -73,7 +73,7 @@ export default function ProjectInformationPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ข้อมูลโครงการ"
-        pageName={['เมนูหลัก', 'งานซ่อมอาคารและก่อสร้าง', 'ข้อมูลโครงการ']}
+        pageName={['งานซ่อมอาคารและก่อสร้าง', 'ข้อมูลโครงการ']}
         paths={['', '']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
@@ -114,7 +114,7 @@ export default function ProjectInformationPage() {
             size="sm"
             variant="secondary"
             className="mt-6"
-            onClick={() => router.push('/device-type/form/new')}
+            onClick={() => router.push('/project-information/form/new')}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -180,7 +180,7 @@ export default function ProjectInformationPage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    editHref="/device-type/form"
+                    editHref="/project-information/form"
                     onDelete={(id) => handleDelete(id)}
                   />
                 ),
