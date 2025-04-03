@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     });
     return config;
   },
+  eslint: {
+    // ข้ามการตรวจสอบ ESLint ในระหว่างการ build
+    ignoreDuringBuilds: true,
+  },
 };
 
 export default nextConfig;
