@@ -4,18 +4,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
-import Label from '@/components/form/Label';
-import Input from '@/components/form/input/InputField';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Select from '@/components/form/Select';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
-
 import { encryptId, decryptId } from '@/utils/idEncryption';
-import Image from 'next/image';
 import SearchForm from './searchForm';
 
 export default function ServiceTypePage() {
@@ -49,6 +44,18 @@ export default function ServiceTypePage() {
 
   // Use original data with numeric IDs for display
   const serviceReccords: RowData[] = originalData;
+
+  const handlePrint = (id: string | number) => {
+    if (typeof window !== 'undefined') {
+      window.print();
+    } else {
+      console.error('window is undefined, cannot print.');
+    }
+  };
+
+  const handleRate = (id: string | number) => {
+    alert('Modal will open soon . . .');
+  };
 
   // Handler for deleting user groups
   const handleDelete = (id: string | number) => {
@@ -148,7 +155,9 @@ export default function ServiceTypePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <ProgressBar value={value as number} height="6" displayText={true} />,
+                renderCell: (value) => (
+                  <ProgressBar value={value as number} height="6" displayText={true} />
+                ),
               },
               {
                 id: 'status',
@@ -166,8 +175,11 @@ export default function ServiceTypePage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    editHref="/service-type/form"
+                    viewHref="/repair-service-records/form"
+                    editHref="/repair-service-records/form"
+                    onPrint={(id) => handlePrint(id)}
                     onDelete={(id) => handleDelete(id)}
+                    onRate={(id) => handleRate(id)}
                   />
                 ),
               },
