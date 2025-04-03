@@ -215,7 +215,9 @@ table tr td:last-child {
   background-color: inherit !important;
   box-shadow: none !important;
 }
-
+.notFixedColumn table tr th:last-child{
+background-color: var(--color-gray-200) !important;
+}
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
