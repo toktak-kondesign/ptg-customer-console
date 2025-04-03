@@ -32,7 +32,7 @@
             {
               "title": "บันทึกรายการแจ้งซ่อม",
               "icon": "faKeyboard",
-              "link": "/"
+              "link": "/record-service"
             },
             {
               "title": "รายการรอเปิดใบแจ้งซ่อม",
@@ -162,7 +162,7 @@
         },{
           "title": "บริษัทในเครือ",
           "icon": "faPeopleRoof",
-          "link": "/"
+          "link": "/affiliate-company"
         },{
           "title": "บริษัทผู้รับเหมา",
           "icon": "faPeopleCarryBox",
