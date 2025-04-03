@@ -37,7 +37,7 @@
             {
               "title": "รายการรอเปิดใบแจ้งซ่อม",
               "icon": "TaskIcon",
-              "link": "/"
+              "link": "/repair-service-waiting"
             },
             {
               "title": "ติดตามสถานะงานซ่อม",
