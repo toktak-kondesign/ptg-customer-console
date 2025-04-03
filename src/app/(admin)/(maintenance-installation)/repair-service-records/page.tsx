@@ -11,7 +11,9 @@ import Select from '@/components/form/Select';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
-import StatusBadge from '@/components/ui/badges/StatusBadge';
+import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
+import ProgressBar from '@/components/ui/progressbar/ProgressBar';
+
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import Image from 'next/image';
 import SearchForm from './searchForm';
@@ -27,43 +29,26 @@ export default function ServiceTypePage() {
   const originalData = [
     {
       id: 1,
-      image: '',
-      name: 'ยานพาหนะ',
-      list: 1,
-      status: 'ใช้งาน',
+      service_no: '68-03-0001',
+      service_date: '30/03/2568 10:25:51',
+      service_contact:
+        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
+      service_progress: 0,
+      status: 'รอผู้จัดการฝ่ายอนุมัติ',
     },
     {
       id: 2,
-      image: '',
-      name: 'เครื่องจักรโรงงาน',
-      list: 1,
-      status: 'ใช้งาน',
-    },
-    {
-      id: 3,
-      image: '',
-      name: 'ระบบไฟฟ้า & แอร์สำนักงาน',
-      list: 1,
-      status: 'ใช้งาน',
-    },
-    {
-      id: 4,
-      image: '',
-      name: 'เครื่องคอมพิวเตอร์',
-      list: 1,
-      status: 'ใช้งาน',
-    },
-    {
-      id: 5,
-      image: '',
-      name: 'งานซ่อมอาคาร & ก่อสร้าง',
-      list: 1,
-      status: 'ใช้งาน',
+      service_no: '68-03-0001',
+      service_date: '30/03/2568 10:25:51',
+      service_contact:
+        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
+      service_progress: 100,
+      status: 'ดำเนินการเสร็จแล้ว',
     },
   ];
 
   // Use original data with numeric IDs for display
-  const serviceType: RowData[] = originalData;
+  const serviceReccords: RowData[] = originalData;
 
   // Handler for deleting user groups
   const handleDelete = (id: string | number) => {
@@ -109,7 +94,6 @@ export default function ServiceTypePage() {
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
-
         <div className="flex justify-end">
           <Button
             size="sm"
@@ -130,7 +114,6 @@ export default function ServiceTypePage() {
             เพิ่มข้อมูล
           </Button>
         </div>
-
         <div className="mt-3">
           <DataTable
             className="w-full text-sm"
@@ -138,46 +121,41 @@ export default function ServiceTypePage() {
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'image',
-                label: 'รูปภาพ',
+                id: 'service_no',
+                label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div className="w-16 h-16 relative">
-                    <Image
-                      src={
-                        value && String(value).trim() !== ''
-                          ? String(value)
-                          : '/images/no-image.png'
-                      }
-                      alt="Service Type Image"
-                      width={64}
-                      height={64}
-                      className="object-cover rounded-md"
-                    />
-                  </div>
-                ),
               },
-              { id: 'name', label: 'ประเภทงานซ่อม', align: 'left', nowrap: true, sortable: true },
               {
-                id: 'list',
-                label: 'รายการซ่อมบำรุง',
-                align: 'center',
-                sortable: false,
-                renderCell: (_, row) => (
-                  <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    listHref="/service-type/list"
-                  />
-                ),
+                id: 'service_date',
+                label: 'วันที่แจ้งซ่อม',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'service_contact',
+                label: 'ผู้ขอรับบริการ',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+              },
+              {
+                id: 'service_progress',
+                label: '% งานแล้วเสร็จ',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => <ProgressBar value={value as number} height="6" displayText={true} />,
               },
               {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <StatusBadge status={value as string} />,
+                renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
                 id: 'actions',
@@ -194,7 +172,7 @@ export default function ServiceTypePage() {
                 ),
               },
             ]}
-            data={serviceType}
+            data={serviceReccords}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
