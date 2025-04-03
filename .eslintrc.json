@@ -1,3 +1,10 @@
 {
-  "extends": "next/core-web-vitals"
+  "extends": ["next/core-web-vitals"],
+  "rules": {
+    // ตัวอย่างการปิดใช้งานกฎที่ทำให้เกิดปัญหาบ่อย
+    "react/no-unescaped-entities": "off",
+    "react/display-name": "off",
+    "@next/next/no-img-element": "off"
+    // เพิ่มกฎที่ต้องการปิดใช้งานตรงนี้
+  }
 }

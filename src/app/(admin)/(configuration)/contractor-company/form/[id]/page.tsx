@@ -11,7 +11,7 @@ export default function UserGroupFormPage() {
   const params = useParams();
   const id = params.id as string;
   const isEditMode = id !== 'new';
-  const [, setStatusFilter] = useState<string>('');
+  // const [, setStatusFilter] = useState<string>('');
 
   // Form state
   const [formData, setFormData] = useState({
