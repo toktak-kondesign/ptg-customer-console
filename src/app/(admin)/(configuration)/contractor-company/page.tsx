@@ -20,6 +20,7 @@ export default function ContractorCompanyPage() {
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [provinceFilter, setProvinceFilter] = useState<string>('');
 
   // Original data from API (with numeric IDs)
   const originalData = [
@@ -92,7 +93,14 @@ export default function ContractorCompanyPage() {
           </div>
           <div className="relative w-4/12">
             <Label>จังหวัด</Label>
-            <Input placeholder="" type="text" onChange={(e) => setSearchTerm(e.target.value)} />
+            <Select
+              placeholder="เลือก จังหวัด"
+              options={[
+                { value: '0', label: 'กรุงเทพมหานคร' },
+                { value: '1', label: 'สมุทรปราการ' },
+              ]}
+              onChange={(value) => setProvinceFilter(value)}
+            />
           </div>
           <div className="w-2/12">
             <Button size="sm" className="w-full mt-6 primary-root" onClick={handleSearch}>
