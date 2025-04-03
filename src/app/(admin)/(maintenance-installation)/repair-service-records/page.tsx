@@ -50,6 +50,14 @@ export default function ServiceTypePage() {
   // Use original data with numeric IDs for display
   const serviceReccords: RowData[] = originalData;
 
+  const handlePrint = (id: string | number) => {
+    alert('Data is printed');
+  };
+
+  const handleRate = (id: string | number) => {
+    alert('Modal will open soon . . .');
+  };
+
   // Handler for deleting user groups
   const handleDelete = (id: string | number) => {
     // If id is an encrypted string, decrypt it to get the original numeric ID
@@ -148,7 +156,9 @@ export default function ServiceTypePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <ProgressBar value={value as number} height="6" displayText={true} />,
+                renderCell: (value) => (
+                  <ProgressBar value={value as number} height="6" displayText={true} />
+                ),
               },
               {
                 id: 'status',
@@ -166,8 +176,11 @@ export default function ServiceTypePage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    editHref="/service-type/form"
+                    viewHref="/repair-service-records/form"
+                    editHref="/repair-service-records/form"
+                    onPrint={(id) => handlePrint(id)}
                     onDelete={(id) => handleDelete(id)}
+                    onRate={(id) => handleRate(id)}
                   />
                 ),
               },
