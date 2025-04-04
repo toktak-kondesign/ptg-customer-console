@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
@@ -7,6 +8,7 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
+import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId, decryptId } from '@/utils/idEncryption';
@@ -14,6 +16,11 @@ import SearchForm from './searchForm';
 
 export default function ServiceTypePage() {
   const router = useRouter();
+  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  const [comment, setComment] = useState('');
   // Original data from API (with numeric IDs)
   const originalData = [
     {
@@ -52,43 +59,111 @@ export default function ServiceTypePage() {
 
   // Handler for rating
   const handleRate = (id: string | number) => {
-    alert('Modal will open soon . . .');
-    console.log('HANDLE RATE CLICKED :::', id);
+    setIsOpen(true);
   };
 
   // Handler for deleting
   const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
-    // Show confirmation dialog with SweetAlert2
-    Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องยกเลิกรายการแจ้งซ่อมนี้ใช่หรือไม่?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ยกเลิกเลย!',
-      cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
-      if (result.isConfirmed) {
-        // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'รายการแจ้งซ่อมถูกยกเลิกเรียบร้อยแล้ว', 'success');
-      }
-    });
+    setIsOpenCancel(true);
   };
 
   return (
     <div className="p-4">
+      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} className="max-w-[584px] p-5 lg:p-8">
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ประเมินความพึงพอใจ
+        </h4>
+        {/* ดาวให้คะแนน */}
+        <div className="mb-4 flex items-center justify-center gap-1">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              onClick={() => setRating(star)}
+              onMouseEnter={() => setHover(star)}
+              onMouseLeave={() => setHover(0)}
+              className="focus:outline-none"
+            >
+              <svg
+                className={`h-8 w-8 transition-colors ${
+                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
+                }`}
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.176 3.617a1 1 0 00.95.69h3.8c.969 0 1.371 1.24.588 1.81l-3.073 2.234a1 1 0 00-.364 1.118l1.176 3.617c.3.921-.755 1.688-1.54 1.118l-3.073-2.234a1 1 0 00-1.176 0l-3.073 2.234c-.784.57-1.838-.197-1.539-1.118l1.175-3.617a1 1 0 00-.364-1.118L2.535 9.044c-.783-.57-.38-1.81.588-1.81h3.8a1 1 0 00.95-.69l1.176-3.617z" />
+              </svg>
+            </button>
+          ))}
+        </div>
+        {/* กล่องความเห็น */}
+        <textarea
+          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+          rows={4}
+          placeholder="ความเห็นของผู้บริหาร..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            onClick={() => setIsOpen(false)}
+            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={isOpenCancel}
+        onClose={() => setIsOpenCancel(false)}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
+
+        {/* กล่องความเห็น */}
+        <textarea
+          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            onClick={() => setIsOpenCancel(false)}
+            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsOpenCancel(false)}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
       <PageBreadCrumb
         pageTitle="บันทึกรายการแจ้งซ่อม"
         pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกรายการแจ้งซ่อม']}
         paths={['', '']}
       />
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
