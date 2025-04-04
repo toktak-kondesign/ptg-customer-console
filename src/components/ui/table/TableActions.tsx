@@ -13,6 +13,8 @@ interface TableActionProps {
   onClose?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
   onRate?: (id: string | number) => void;
+  onReturn?: (id: string | number) => void;
+
   editHref?: string;
   permissionsHref?: string;
   listHref?: string;
@@ -21,6 +23,7 @@ interface TableActionProps {
   rateHref?: string;
   className?: string;
   closeHref?: string;
+  returnHref?: string;
 }
 
 const TableActions: React.FC<TableActionProps> = ({
@@ -33,6 +36,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onPrint,
   onRate,
   onClose,
+  onReturn,
   editHref,
   permissionsHref,
   listHref,
@@ -40,6 +44,7 @@ const TableActions: React.FC<TableActionProps> = ({
   printHref,
   rateHref,
   closeHref,
+  returnHref,
   className = '',
 }) => {
   // Handle edit click if no href provided
@@ -74,13 +79,13 @@ const TableActions: React.FC<TableActionProps> = ({
     }
   };
 
-    // Handle permissions click if no href provided
-    const handleCloseClick = (e: React.MouseEvent) => {
-      if (!closeHref && onClose) {
-        e.preventDefault();
-        onClose(id);
-      }
-    };
+  // Handle permissions click if no href provided
+  const handleCloseClick = (e: React.MouseEvent) => {
+    if (!closeHref && onClose) {
+      e.preventDefault();
+      onClose(id);
+    }
+  };
 
   // Handle permissions click if no href provided
   const handlePrintClick = (e: React.MouseEvent) => {
@@ -105,15 +110,23 @@ const TableActions: React.FC<TableActionProps> = ({
     }
   };
 
+  // Handle delete button click
+  const handleReturnClick = (e: React.MouseEvent) => {
+    if (!returnHref && onReturn) {
+      e.preventDefault();
+      onReturn(id);
+    }
+  };
+
   return (
-    <div className={`flex gap-1 justify-center ${className}`}>
+    <div className={`flex justify-center gap-1 ${className}`}>
       {/* Permissions Button */}
       {(onPermissions || permissionsHref) &&
         (permissionsHref ? (
           <Tooltip content="กำหนดสิทธิ์การใช้งาน">
             <Link
               href={`${permissionsHref}/${id}`}
-              className="inline-flex items-center justify-center font-medium rounded-sm transition mb-2 p-1 bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
+              className="mb-2 inline-flex items-center justify-center rounded-sm bg-white p-1 font-medium text-gray-700 ring-1 ring-gray-300 transition ring-inset hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
               onClick={handlePermissionsClick}
             >
               <svg
@@ -122,7 +135,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-4 h-4"
+                className="h-4 w-4"
               >
                 <path
                   strokeLinecap="round"
@@ -136,7 +149,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="กำหนดสิทธิ์การใช้งาน">
             <button
               onClick={handlePermissionsClick}
-              className="inline-flex items-center justify-center font-medium rounded-sm transition mb-2 p-2 bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
+              className="mb-2 inline-flex items-center justify-center rounded-sm bg-white p-2 font-medium text-gray-700 ring-1 ring-gray-300 transition ring-inset hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -144,7 +157,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-4 h-4"
+                className="h-4 w-4"
               >
                 <path
                   strokeLinecap="round"
@@ -162,7 +175,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="รายการ">
             <Link
               href={`${listHref}/${id}`}
-              className="inline-flex items-center justify-center font-medium rounded-sm transition mb-2 p-1 bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
+              className="mb-2 inline-flex items-center justify-center rounded-sm bg-white p-1 font-medium text-gray-700 ring-1 ring-gray-300 transition ring-inset hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
               onClick={handleListClick}
             >
               <svg
@@ -171,7 +184,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-4 h-4"
+                className="h-4 w-4"
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
@@ -181,7 +194,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="รายการ">
             <button
               onClick={handleListClick}
-              className="inline-flex items-center justify-center font-medium rounded-sm transition mb-2 p-2 bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
+              className="mb-2 inline-flex items-center justify-center rounded-sm bg-white p-2 font-medium text-gray-700 ring-1 ring-gray-300 transition ring-inset hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -189,7 +202,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-4 h-4"
+                className="h-4 w-4"
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
@@ -203,7 +216,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="ดู">
             <Link
               href={`${viewHref}/${id}`}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleViewClick}
             >
               <svg
@@ -212,7 +225,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
                 <path
                   strokeLinecap="round"
@@ -231,7 +244,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="ดู">
             <button
               onClick={handleViewClick}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -239,7 +252,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
                 <path
                   strokeLinecap="round"
@@ -256,13 +269,13 @@ const TableActions: React.FC<TableActionProps> = ({
           </Tooltip>
         ))}
 
-              {/* Close Button */}
+      {/* Close Button */}
       {(onClose || closeHref) &&
         (closeHref ? (
           <Tooltip content="ปิดงาน">
             <Link
               href={`${closeHref}/${id}`}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleViewClick}
             >
               <svg
@@ -271,9 +284,9 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
-                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
               </svg>
             </Link>
           </Tooltip>
@@ -281,7 +294,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="ปิดงาน">
             <button
               onClick={handleViewClick}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -289,7 +302,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
                 <path
                   strokeLinecap="round"
@@ -312,7 +325,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="พิมพ์">
             <Link
               href={`${printHref}/${id}`}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handlePrintClick}
             >
               <svg
@@ -321,7 +334,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
                 <path
                   strokeLinecap="round"
@@ -335,7 +348,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="พิมพ์">
             <button
               onClick={handlePrintClick}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -343,7 +356,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
                 <path
                   strokeLinecap="round"
@@ -361,7 +374,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="แก้ไข">
             <Link
               href={`${editHref}/${id}`}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleEditClick}
             >
               <svg
@@ -370,7 +383,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
                 <path
                   strokeLinecap="round"
@@ -384,7 +397,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="แก้ไข">
             <button
               onClick={handleEditClick}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -392,7 +405,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
                 <path
                   strokeLinecap="round"
@@ -404,12 +417,60 @@ const TableActions: React.FC<TableActionProps> = ({
           </Tooltip>
         ))}
 
+      {/* Print Button */}
+      {(onReturn || returnHref) &&
+        (returnHref ? (
+          <Tooltip content="ส่งกลับ">
+            <Link
+              href={`${printHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleRateClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="ส่งกลับ">
+            <button
+              onClick={handleReturnClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
       {/* Delete Button */}
       {onDelete && (
         <Tooltip content="ลบ">
           <button
             onClick={handleDeleteClick}
-            className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:text-white hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
+            className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -417,7 +478,7 @@ const TableActions: React.FC<TableActionProps> = ({
               viewBox="0 0 24 24"
               strokeWidth={1.5}
               stroke="currentColor"
-              className="w-5 h-5"
+              className="h-5 w-5"
             >
               <path
                 strokeLinecap="round"
@@ -435,7 +496,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="ประเมินความพึงพอใจ">
             <Link
               href={`${printHref}/${id}`}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleRateClick}
             >
               <svg
@@ -444,7 +505,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
                 <path
                   strokeLinecap="round"
@@ -458,7 +519,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="ประเมินความพึงพอใจ">
             <button
               onClick={handleRateClick}
-              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -466,7 +527,7 @@ const TableActions: React.FC<TableActionProps> = ({
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5"
+                className="h-5 w-5"
               >
                 <path
                   strokeLinecap="round"
