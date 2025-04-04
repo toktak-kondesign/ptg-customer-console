@@ -6,7 +6,7 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
 import TableActions from '@/components/ui/table/TableActions';
-
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 interface EmployeeInfo {
   name: string;
   employeeId: string;
@@ -441,13 +441,13 @@ export default function UserGroupFormPage() {
 
               <div className="mt-4">
                 <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3>
-                <table className="w-full table-auto border-collapse text-sm">
+                <table className="w-full text-sm">
                   <thead>
                     <tr>
-                      <th className="border p-2">ลำดับ</th>
-                      <th className="border p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
-                      <th className="border p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
-                      <th className="border p-2">ลบ</th>
+                      <th className="bg-gray-200 border p-2">ลำดับ</th>
+                      <th className="bg-gray-200 border p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
+                      <th className="bg-gray-200 border p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                      <th className="bg-gray-200 border p-2">ลบ</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -479,7 +479,7 @@ export default function UserGroupFormPage() {
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
               <div className="mt-4">
-                <label className="block text-sm font-medium">เอกสารแนบ:</label>
+                {/* <label className="block text-sm font-medium">เอกสารแนบ:</label> */}
                 <div className="flex items-center gap-2">
                   <input
                     type="file"
@@ -494,30 +494,37 @@ export default function UserGroupFormPage() {
                 <ul className="mt-5">
                   <ul className="mt-2 space-y-2">
                     {attachedFiles.map((file, index) => (
-                      <li
-                        key={index}
-                        className="flex items-center justify-between rounded-lg p-2"
-                      >
-                        <span className="truncate text-sm py-1 font-medium text-gray-700">
-                          {file.name}
+                      <li key={index} className="flex items-center justify-left rounded-lg p-1">
+                        <span className="truncate py-1 text-sm font-medium text-gray-700">
+                          {++index}. {file.name} &nbsp;&nbsp;
                         </span>
-                        <TableActions
-                          id={index} // Encrypt the ID for security in URLs
-                          onDelete={(id) => removeFile(id)}
-                          className="py-2"
-                        />
+
+                        <div className={`flex justify-center gap-2`}>
+                          <Tooltip content="ลบ">
+                            <button
+                              onClick={() => removeFile(index)}
+                              className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                strokeWidth={1.5}
+                                stroke="currentColor"
+                                className="h-5 w-5"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                                />
+                              </svg>
+                            </button>
+                          </Tooltip>
+                        </div>
                       </li>
                     ))}
                   </ul>
-                  {/* {attachedFiles.map((file, index) => (
-                    <li key={index} className="border-bottom mt-1 flex items-center p-2">
-                      {file.name}
-                      <TableActions
-                        id={index} // Encrypt the ID for security in URLs
-                        onDelete={(id) => removeFile(id)}
-                      />
-                    </li>
-                  ))} */}
                 </ul>
               </div>
             </div>
