@@ -19,6 +19,7 @@ export default function ServiceTypePage() {
     {
       id: 1,
       service_no: '68-03-0001',
+      service_items: 1,
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
@@ -28,6 +29,7 @@ export default function ServiceTypePage() {
     {
       id: 2,
       service_no: '68-03-0001',
+      service_items: 2,
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
@@ -139,6 +141,20 @@ export default function ServiceTypePage() {
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
+                id: 'service_items',
+                label: 'จำนวนรายการ',
+                align: 'center',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'status',
+                label: 'สถานะ',
+                align: 'center',
+                sortable: true,
+                renderCell: (value) => <StatusServiceBadge status={value as string} />,
+              },
+              {
                 id: 'service_progress',
                 label: '% งานแล้วเสร็จ',
                 align: 'left',
@@ -147,13 +163,6 @@ export default function ServiceTypePage() {
                 renderCell: (value) => (
                   <ProgressBar value={value as number} height="6" displayText={true} />
                 ),
-              },
-              {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center',
-                sortable: true,
-                renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
                 id: 'actions',
