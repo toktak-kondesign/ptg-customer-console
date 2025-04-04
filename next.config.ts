@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
     serverComponentsExternalPackages: [],
   },
   // ปิดการตรวจสอบ type checking ในขั้นตอน production build
-  swcMinify: true,
+  //swcMinify: true,
   // หากยังมีปัญหา ให้ลองเพิ่ม
   reactStrictMode: false,
 };
