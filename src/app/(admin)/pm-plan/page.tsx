@@ -3,7 +3,7 @@ import * as React from "react";
 import { useState } from "react";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Image from "next/image";
-
+import { useRouter } from 'next/navigation';
 import ComponentCard from '@/components/common/ComponentCard';
 
 // Equipment data from the provided image
@@ -37,6 +37,7 @@ const equipmentData = [
 ];
 
 export default function PMPlanPage() {
+    const router = useRouter();
     const [showEquipmentList, setShowEquipmentList] = useState(false);
     const [selectedEquipment, setSelectedEquipment] = useState<string | null>(null);
 
@@ -52,6 +53,7 @@ export default function PMPlanPage() {
         setSelectedEquipment(code);
         // Here you can add logic to navigate or show more details about the selected equipment
         console.log(`Selected equipment: ${code}`);
+        router.push(`/pm-plan/list`);
     };
     return (
         <div className="w-full p-4">

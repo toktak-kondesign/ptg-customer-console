@@ -17,10 +17,14 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  output: 'standalone',
+  experimental: {
+    serverComponentsExternalPackages: [],
+  },
   // ปิดการตรวจสอบ type checking ในขั้นตอน production build
-  //swcMinify: true,
+  swcMinify: true,
   // หากยังมีปัญหา ให้ลองเพิ่ม
-  // reactStrictMode: false,
+  reactStrictMode: false,
 };
 
 export default nextConfig;
