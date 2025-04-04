@@ -67,7 +67,7 @@
             {
               "title": "รายการส่งซ่อมภายนอก",
               "icon": "TaskIcon",
-              "link": "/"
+              "link": "/external-repair-list"
             },
             {
               "title": "งานที่ได้รับมอบหมาย",
