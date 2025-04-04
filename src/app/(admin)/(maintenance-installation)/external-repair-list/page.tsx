@@ -13,7 +13,7 @@ import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 
 export default function ExternalRepairListPage() {
-//   const router = useRouter();
+  //   const router = useRouter();
   // Original data from API (with numeric IDs)
   const originalData = [
     {
@@ -30,7 +30,8 @@ export default function ExternalRepairListPage() {
       company: 'xxxxxxxx',
       service_progress: 0,
       status: 'ส่งซ่อมภายนอก',
-      status_detail: '<span style="color:red">ร้าน xxxxxxxxx</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
+      status_detail:
+        '<span style="color:red">ร้าน xxxxxxxxx</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
     {
       id: 2,
@@ -46,7 +47,8 @@ export default function ExternalRepairListPage() {
       company: 'xxxxxxxx',
       service_progress: 100,
       status: 'ดำเนินการเสร็จแล้ว',
-      status_detail: '<span style="color:red">ร้าน xxxxxxxxx</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
+      status_detail:
+        '<span style="color:red">ร้าน xxxxxxxxx</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
   ];
   // Use original data with numeric IDs for display
@@ -61,7 +63,6 @@ export default function ExternalRepairListPage() {
     }
     console.log('HANDLE PRINT CLICKED :::', id);
   };
-
 
   return (
     <div className="p-4">
@@ -107,10 +108,10 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                    <div
-                      dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                    />
-                  ),
+                  <div
+                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                  />
+                ),
               },
               {
                 id: 'service_date',
@@ -141,10 +142,10 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                    <div
-                      dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                    />
-                  ),
+                  <div
+                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                  />
+                ),
               },
               {
                 id: 'start_date',
@@ -173,13 +174,14 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 sortable: true,
                 renderCell: (_, row) => (
-                <>
-                
-                <StatusServiceBadge status={row.status as string} />
-<div
-                      dangerouslySetInnerHTML={{ __html: String(row.status_detail).replace(/\n/g, '<br />') }}
+                  <>
+                    <StatusServiceBadge status={row.status as string} />
+                    <div
+                      dangerouslySetInnerHTML={{
+                        __html: String(row.status_detail).replace(/\n/g, '<br />'),
+                      }}
                     />
-                </>
+                  </>
                 ),
               },
               {
