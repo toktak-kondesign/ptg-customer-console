@@ -57,7 +57,7 @@
             {
               "title": "รายการซ่อมส่งงานช่าง",
               "icon": "PageIcon",
-              "link": "/"
+              "link": "/repair-service-waiting-send"
             },
             {
               "title": "รายการซ่อมรออนุมัติ",

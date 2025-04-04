@@ -17,6 +17,10 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
     switch (statusLower) {
       case 'ดำเนินการเสร็จแล้ว':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ';
+      case 'อยู่ระหว่างดำเนินการ':
+        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300 ';
+      case 'พักใบงาน':
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 ';
       case 'ส่งซ่อมภายนอก':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
     }
@@ -27,6 +31,10 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
     switch (statusLower) {
       case 'ดำเนินการเสร็จแล้ว':
         return faCheck;
+      case 'อยู่ระหว่างดำเนินการ':
+        return faHourglassHalf;
+      case 'พักใบงาน':
+        return faTimes;
       case 'ส่งซ่อมภายนอก':
         return faHourglassHalf;
       default:

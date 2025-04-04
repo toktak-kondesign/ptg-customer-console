@@ -143,20 +143,16 @@ export default function SearchForm() {
             <Select
               placeholder="เลือกแผนก"
               defaultValue={serviceTypeFilter || undefined}
-              options={[
-                { value: '0', label: 'ทั้งหมด' },
-              ]}
+              options={[{ value: '0', label: 'ทั้งหมด' }]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
           <div>
-            <Label>ประเภทงานซ่อม</Label>
+            <Label>ฝ่าย</Label>
             <Select
               placeholder="ฝ่าย"
               defaultValue={serviceTypeFilter || undefined}
-              options={[
-                { value: '0', label: 'ทั้งหมด' },
-              ]}
+              options={[{ value: '0', label: 'ทั้งหมด' }]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
