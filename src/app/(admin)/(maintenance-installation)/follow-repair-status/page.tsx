@@ -29,12 +29,19 @@ export default function ServiceTypePage() {
             </button>
           </div>
         </form>
+        <div className="border border-slate-200 mt-6 py-5 px-4 rounded-lg">
+          <div className="flex flex-col gap-2">
+            <h2 className="text-lg font-semibold">ข้อมูลการแจ้งซ่อม</h2>
+            <p>เลขที่แจ้งซ่อม : 68-03-0001</p> <p>ประเภทการซ่อม : ยานพาหนะ</p>{' '}
+            <p>เลขทะเบียนรถ/เลขเครื่องยนต์ : กฉ 4488 นศ | C7-11 : เก๋ง | พขร.วิมล ไชยศร</p>
+          </div>
+        </div>
         <ul
           aria-label="Activity feed"
           className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
         >
           <li className="relative pl-8 ">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-slate-700 ring-2 ring-white ">
+            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-green-500 ring-2 ring-white ">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -52,7 +59,7 @@ export default function ServiceTypePage() {
               </svg>
             </span>
             <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-slate-700">
+              <h4 className="text-base font-medium text-green-500">
                 {' '}
                 ดำเนินการเสร็จแล้ว (ปิดการแจ้งซ่อม){' '}
               </h4>
@@ -60,7 +67,7 @@ export default function ServiceTypePage() {
             </div>
           </li>
           <li className="relative pl-8">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-slate-700 ring-2 ring-white ">
+            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-orange-500 ring-2 ring-white ">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -78,12 +85,12 @@ export default function ServiceTypePage() {
               </svg>
             </span>
             <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-slate-700"> กำลังดำเนินการซ่อม </h4>
+              <h4 className="text-base font-medium text-orange-500"> กำลังดำเนินการซ่อม </h4>
               <p className="text-sm text-slate-500">04/04/2568 15:35</p>
             </div>
           </li>
           <li className="relative pl-8 ">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-slate-700 ring-2 ring-white ">
+            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white ">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -101,12 +108,13 @@ export default function ServiceTypePage() {
               </svg>
             </span>
             <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-slate-700"> อนุมัติแจ้งซ่อมบำรุงรักษา </h4>
+              <h4 className="text-base font-medium text-blue-500"> หัวหน้าช่างมอบหมายงาน </h4>
+              <p className="text-sm text-slate-500">โดย : นายหัวหน้าช่าง ขยันแท้</p>
               <p className="text-sm text-slate-500">04/04/2568 14:35</p>
             </div>
           </li>
           <li className="relative pl-8 ">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-slate-700 ring-2 ring-white ">
+            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-green-500 ring-2 ring-white ">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -124,15 +132,16 @@ export default function ServiceTypePage() {
               </svg>
             </span>
             <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-slate-700">
+              <h4 className="text-base font-medium text-green-500">
                 {' '}
-                รับเรื่องแจ้งซ่อมบำรุงรักษา{' '}
+                ผู้จัดการฝ่ายอนุมัติการซ่อม{' '}
               </h4>
+              <p className="text-sm text-slate-500">โดย : นายผู้จัดการ ทำดี</p>
               <p className="text-sm text-slate-500">04/04/2568 14:32</p>
             </div>
           </li>
           <li className="relative pl-8 ">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-slate-700 ring-2 ring-white ">
+            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white ">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -150,7 +159,7 @@ export default function ServiceTypePage() {
               </svg>
             </span>
             <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-slate-700"> แจ้งซ่อมบำรุงรักษา </h4>
+              <h4 className="text-base font-medium text-blue-500"> แจ้งซ่อมบำรุงรักษา </h4>
               <p className="text-sm text-slate-500">04/04/2568 13:32</p>
             </div>
           </li>
