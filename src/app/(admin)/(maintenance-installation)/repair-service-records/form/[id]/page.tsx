@@ -47,17 +47,14 @@ export default function UserGroupFormPage() {
     section: 'Development',
     division: 'Software',
   });
-  const [repairItems, setRepairItems] = useState<string[]>([]);
 
-  const [currentDate, setCurrentDate] = useState<string>('');
+  const [repairItems, setRepairItems] = useState<string[]>([]);
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
   useEffect(() => {
     const now = new Date();
-    const isoDate = now.toISOString().slice(0, 16);
-    setCurrentDate(isoDate);
     setFormattedCurrentDate(formatDateThai(now));
     setFormattedRequestDate(formatDateThai(now));
 
@@ -131,22 +128,12 @@ export default function UserGroupFormPage() {
 
   useEffect(() => {
     if (isEditMode) {
-      // This would be replaced with your actual API call
-      // Example: fetchUserGroup(id).then(data => setFormData(data));
-      // For now, we'll use mock data
-      //   setFormData({
-      //     name: 'ยานพาหนะ',
-      //     image: '',
-      //     status: 'active',
-      //   });
     }
   }, [isEditMode, id]);
 
   // Handle form submission
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Form data submitted:');
-
     // Show success message
     Swal.fire({
       title: 'บันทึกสำเร็จ!',
