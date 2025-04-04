@@ -18,9 +18,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   output: 'standalone',
-  experimental: {
-    serverComponentsExternalPackages: [],
-  },
+  serverExternalPackages: [], // แก้ไขจาก experimental.serverComponentsExternalPackages
   // ปิดการตรวจสอบ type checking ในขั้นตอน production build
   //swcMinify: true,
   // หากยังมีปัญหา ให้ลองเพิ่ม
