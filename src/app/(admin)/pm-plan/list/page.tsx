@@ -4,11 +4,133 @@ import { useState, useEffect } from "react";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Image from "next/image";
 import Button from "@/components/ui/button/Button";
+import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+import TableActions from '@/components/ui/table/TableActions';
+import Select from 'react-select';
+
+// Define data interface for the vehicle maintenance records
+interface MaintenanceRecord {
+    id: number;
+    registrationNumber: string;
+    vehicleType: string;
+    responsiblePerson: string;
+    maintenanceItem: string;
+    status: string;
+    mileage: string;
+}
+// License Plate Multi-Select Component
+function LicensePlateMultiSelect() {
+    const [options, setOptions] = useState([]);
+    const [selectedOptions, setSelectedOptions] = useState([]);
+
+    useEffect(() => {
+        // Load car license plate data
+        const fetchData = async () => {
+            try {
+                const response = await fetch('/data/carLicense-plate.json');
+                const data = await response.json();
+
+                // Transform data to format expected by react-select
+                const formattedOptions = data.map((item: { id: string; suffix: string; }) => ({
+                    value: item.id,
+                    label: `${item.id} ${item.suffix}`
+                }));
+
+                setOptions(formattedOptions);
+            } catch (error) {
+                console.error('Error loading license plate data:', error);
+            }
+        };
+
+        fetchData();
+    }, []);
+
+    const handleChange = (selected) => {
+        setSelectedOptions(selected);
+    };
+
+    return (
+        <Select
+            isMulti
+            options={options}
+            value={selectedOptions}
+            onChange={handleChange}
+            classNamePrefix="select"
+            placeholder="เลือกทะเบียนรถ..."
+            noOptionsMessage={() => "ไม่พบข้อมูลทะเบียนรถ"}
+            className="basic-multi-select"
+        />
+    );
+}
+
 export default function PMPlistPage() {
     const [showGroupModal, setShowGroupModal] = useState(false);
     const [showItemModal, setShowItemModal] = useState(false);
     const [animateGroupModal, setAnimateGroupModal] = useState(false);
     const [animateItemModal, setAnimateItemModal] = useState(false);
+
+    // Define table columns
+    const columns: Column[] = [
+        { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
+        { id: 'registrationNumber', label: 'เลขทะเบียนรถ/เลขเครื่องยนต์', align: 'left', sortable: true },
+        { id: 'vehicleType', label: 'เบอร์', align: 'left', sortable: true },
+        { id: 'responsiblePerson', label: 'ผู้รับผิดชอบ', align: 'left', sortable: true },
+        {
+            id: 'maintenanceItem',
+            label: 'รายการ',
+            align: 'left',
+            sortable: true,
+            renderCell: (value, row: RowData) => {
+                // Use type assertion to access MaintenanceRecord properties
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return (
+                    <div>
+                        <div>{maintenanceRow.maintenanceItem}</div>
+                        <div className="text-xs text-red-500">[{maintenanceRow.status}]</div>
+                        <div className="text-xs text-gray-500">{maintenanceRow.mileage}</div>
+                    </div>
+                );
+            }
+        },
+        {
+            id: 'actions',
+            label: 'จัดการ',
+            align: 'center',
+            width: '120px',
+            renderCell: (_, row: RowData) => {
+                // Type assertion for TableActions
+                return (
+                    <TableActions
+                        id={row.id}
+                        onEdit={() => alert(`แก้ไขรายการ ID: ${row.id}`)}
+                        onDelete={() => alert(`ลบรายการ ID: ${row.id}`)}
+                    />
+                );
+            }
+        }
+    ];
+
+    // Convert maintenance records to match RowData interface
+    const tableData: RowData[] = [
+        {
+            id: 1,
+            registrationNumber: 'กฉ 4488',
+            vehicleType: 'A10-40 : เก๋ง',
+            responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
+            maintenanceItem: 'น้ำมันเครื่อง',
+            status: 'ครบกำหนดเปลี่ยน',
+            mileage: '60,0001 กม.'
+        },
+        {
+            id: 2,
+            registrationNumber: 'กฉ 4488 นศ',
+            vehicleType: 'C7-11 : เก๋ง',
+            responsiblePerson: 'พขร.วิมล ไชยศร',
+            maintenanceItem: 'น้ำมันเครื่อง',
+            status: 'ครบกำหนดเปลี่ยน',
+            mileage: '335,183 กม.'
+        }
+    ];
 
     // Add animation effect when modal opens
     useEffect(() => {
@@ -61,7 +183,7 @@ export default function PMPlistPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
                     {/* <!-- Metric Item Start --> */}
                     <div
-                        className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner cursor-pointer"
+                        className="flex active justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner cursor-pointer"
                     >
                         <div className="flex items-center justify-center w-3/12 rounded-xl">
                             <Image src="/images/machine.svg" alt="Machine" width={16} height={16} style={{ width: 'auto', height: '120px' }} className="ml-4" />
@@ -113,11 +235,11 @@ export default function PMPlistPage() {
                         <h2 className="text-sm dark:text-white/90 mt-2">ประเภทอุปกรณ์ :: EQ01 รถบรรทุก/รถพ่วง</h2>
                         <div className="mt-6">
 
-                            <div>
-                                <div className="grid w-full gap-6 md:grid-cols-2">
+                            <div className="flex justify-end">
+                                <div className="grid w-6/12 gap-6 md:grid-cols-2">
                                     <button
                                         onClick={openGroupModal}
-                                        className="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
+                                        className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
                                     >
                                         <div className="block">
                                             <div className="w-full text-[11px] text-gray-400">คลิกเพื่อเลือก</div>
@@ -129,7 +251,7 @@ export default function PMPlistPage() {
                                     </button>
                                     <button
                                         onClick={openItemModal}
-                                        className="inline-flex items-center justify-between w-full p-5 text-gray-500 bg-white border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
+                                        className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
                                     >
                                         <div className="block">
                                             <div className="w-full text-[11px] text-gray-400">คลิกเพื่อเลือก</div>
@@ -146,8 +268,8 @@ export default function PMPlistPage() {
                                     <div
                                         className="fixed inset-0 z-99999 flex items-center justify-center transition-all duration-350 ease-in-out"
                                         style={{
-                                            backgroundColor: '#101828',
-                                            opacity: animateGroupModal ? 0.8 : 0,
+                                            backgroundColor: '#101828BE',
+                                            opacity: animateGroupModal ? 1 : 0,
                                             backdropFilter: animateGroupModal ? 'blur(3px)' : 'blur(0px)'
                                         }}
                                         onClick={closeModals}
@@ -193,20 +315,20 @@ export default function PMPlistPage() {
                                     <div
                                         className="fixed inset-0 z-99999 flex items-center justify-center transition-all duration-350 ease-in-out"
                                         style={{
-                                            backgroundColor: '#101828',
-                                            opacity: animateItemModal ? 0.8 : 0,
+                                            backgroundColor: '#101828BE',
+                                            opacity: animateItemModal ? 1 : 0,
                                             backdropFilter: animateItemModal ? 'blur(3px)' : 'blur(0px)'
                                         }}
                                         onClick={closeModals}
                                     >
                                         <div
-                                            className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-md transition-all duration-350 ease-in-out"
+                                            className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-3xl transition-all duration-350 ease-in-out"
                                             style={{
                                                 transform: animateItemModal ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(10px)',
                                                 opacity: animateItemModal ? 1 : 0
                                             }}
                                             onClick={(e) => e.stopPropagation()}>
-                                            <div className="flex justify-between items-center mb-4">
+                                            <div className="flex justify-between items-center mb-4 border-b border-gray-200 dark:border-gray-700">
                                                 <h3 className="text-lg font-medium">ตั้งค่าเฉพาะรายการ</h3>
                                                 <button
                                                     onClick={closeModals}
@@ -219,7 +341,25 @@ export default function PMPlistPage() {
                                             </div>
                                             <div className="mb-4">
                                                 {/* Modal content for item settings goes here */}
-                                                <p>ฟอร์มตั้งค่าเฉพาะรายการ</p>
+                                                <div className="space-y-4">
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                            เลือกทะเบียนรถ (สามารถเลือกได้หลายรายการ)
+                                                        </label>
+                                                        <LicensePlateMultiSelect />
+                                                    </div>
+
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                            รายละเอียดการซ่อมบำรุง
+                                                        </label>
+                                                        <textarea
+                                                            className="w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                            rows={3}
+                                                            placeholder="ระบุรายละเอียดการซ่อมบำรุง..."
+                                                        />
+                                                    </div>
+                                                </div>
                                             </div>
                                             <div className="flex justify-end">
                                                 <Button
@@ -235,7 +375,22 @@ export default function PMPlistPage() {
                                     </div>
                                 )}
                             </div>
+                        </div>
 
+                        <div className="mt-6">
+                            {/* ตารางรายการ */}
+                            <div className="card">
+                                <div className="card-body text-sm">
+                                    <h5 className="card-title text-base mb-2">รายการซ่อมบำรุง</h5>
+                                    <DataTable
+                                        columns={columns}
+                                        data={tableData}
+                                        hasPagination={true}
+                                        id="maintenance-records-table"
+                                        emptyMessage="ไม่พบรายการซ่อมบำรุง"
+                                    />
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
