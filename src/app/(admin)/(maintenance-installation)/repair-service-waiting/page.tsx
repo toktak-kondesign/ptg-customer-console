@@ -2,16 +2,11 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
-import TableActions from '@/components/ui/table/TableActions';
-import StatusBadge from '@/components/ui/badges/StatusBadge';
-import { encryptId, decryptId } from '@/utils/idEncryption';
 
 export default function RepairServiceWaitingPage() {
   const router = useRouter();
@@ -24,55 +19,23 @@ export default function RepairServiceWaitingPage() {
   const originalData = [
     {
       id: 1,
-      device_code: 'EQ01',
-      name: 'รถบรรทุก / รถพ่วง',
-      category: 'ยานพาหนะ',
-      status: 'ใช้งาน',
+      regisNumber: 'กฉ 4488',
+      number: 'รA10-40 : เก๋ง',
+      responPerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
+      list: 'น้ำมันเครื่อง<br/><span style="color:red"> ครบกำหนดเปลี่ยน</span><br/>60,0001 กม.',
     },
     {
       id: 2,
-      device_code: 'EQ02',
-      name: 'ถังยางมะตอย',
-      category: 'ยานพาหนะ',
-      status: 'ปิด',
-    },
-    {
-      id: 3,
-      device_code: 'EQ03',
-      name: 'รถังน้ำมันมันเตา',
-      category: 'ยานพาหนะ',
-      status: 'ใช้งาน',
+      regisNumber: 'กฉ 4488 นศ',
+      number: 'C7-11 : เก๋ง',
+      responPerson: 'พขร.วิมล ไชยศร',
+      list: 'น้ำมันเครื่อง<br/><span style="color:red"> ครบกำหนดเปลี่ยน</span><br/>335,183 กม.',
     },
   ];
 
   // Use original data with numeric IDs for display
   const repairServiceWaiting: RowData[] = originalData;
 
-  // Handler for deleting user groups
-  const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
-    // Show confirmation dialog with SweetAlert2
-    Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบประเภทงานซ่อมนี้ใช่หรือไม่?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ลบเลย!',
-      cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
-      if (result.isConfirmed) {
-        // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'ประเภทงานซ่อมถูกลบเรียบร้อยแล้ว', 'success');
-      }
-    });
-  };
 
   // Handler for search
   const handleSearch = () => {
@@ -84,17 +47,17 @@ export default function RepairServiceWaitingPage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="ประเภทอุปกรณ์"
-        pageName={['ตั้งค่าข้อมูลพื้นฐาน', 'ข้อมูลอุปกรณ์', 'ประเภทอุปกรณ์']}
+        pageTitle="รายการรอเปิดใบแจ้งซ่อม"
+        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'รายการรอเปิดใบแจ้งซ่อม']}
         paths={['', '']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
         <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
           <div className="relative w-12/12">
-            <Label>ค้นหา</Label>
+            <Label>ประเภทอุปกรณ์</Label>
             <Input
-              placeholder="ระบุประเภทอุปกรณ์"
+              placeholder=""
               type="text"
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -121,27 +84,6 @@ export default function RepairServiceWaitingPage() {
         </div>
         {/* Search and Filter */}
 
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push('/device-type/form/new')}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            เพิ่มข้อมูล
-          </Button>
-        </div>
-
         <div className="mt-3">
           <DataTable
             className="w-full text-sm"
@@ -149,27 +91,25 @@ export default function RepairServiceWaitingPage() {
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'device_code',
-                label: 'รหัสประเภทอุปกรณ์',
+                id: 'regisNumber',
+                label: 'เลขทะเบียนรถ/เลขเครื่องยนต์',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'name',
-                label: 'ชื่อประเภทอุปกรณ์',
+                id: 'number',
+                label: 'เบอร์',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
-              { id: 'category', label: 'หมวดอุปกรณ์', align: 'left', nowrap: true, sortable: true },
-              {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center',
-                sortable: true,
-                renderCell: (value) => <StatusBadge status={value as string} />,
-              },
+              { id: 'responPerson', label: 'ผู้รับผิดชอบ', align: 'left', nowrap: true, sortable: true },
+              { id: 'list', label: 'รายการ', align: 'left', nowrap: true, sortable: true, renderCell: (value) => (
+                <div
+                  dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                />
+              ), },
               {
                 id: 'actions',
                 label: 'ดำเนินการ',
@@ -177,11 +117,9 @@ export default function RepairServiceWaitingPage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
-                  <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    editHref="/device-type/form"
-                    onDelete={(id) => handleDelete(id)}
-                  />
+                  <Button size="sm" className="primary-root text-xs font-medium"  onClick={() => router.push('/repair-service-records/form/new/')}>
+                  เปิดใบแจ้งซ่อม
+                </Button>
                 ),
               },
             ]}
