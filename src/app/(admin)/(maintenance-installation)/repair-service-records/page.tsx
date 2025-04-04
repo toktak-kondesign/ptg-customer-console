@@ -246,14 +246,22 @@ export default function ServiceTypePage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
+                  row.status === 'ดำเนินการเสร็จแล้ว' ? (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/repair-service-records/form"
-                    editHref="/repair-service-records/form"
-                    onPrint={(id) => handlePrint(id)}
-                    onDelete={(id) => handleDelete(id)}
+                    onPrint={(id) => handlePrint(id) }
                     onRate={(id) => handleRate(id)}
+                  />) :
+                  (
+                    <TableActions
+                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    viewHref="/repair-service-records/form"
+                    editHref="/repair-service-records/form"
+                    onPrint={(id) => handlePrint(id) }
+                    onDelete={(id) => handleDelete(id)}
                   />
+                  )
                 ),
               },
             ]}
