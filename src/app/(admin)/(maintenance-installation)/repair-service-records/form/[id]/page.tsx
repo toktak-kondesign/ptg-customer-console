@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
+import TableActions from '@/components/ui/table/TableActions';
 
 interface EmployeeInfo {
   name: string;
@@ -25,6 +26,12 @@ interface EquipmentData {
   employeeId: string;
   name: string;
 }
+interface Problem {
+  id: number;
+  equipment: EquipmentData | null;
+  description: string;
+  additionalDetails: string;
+}
 
 export default function UserGroupFormPage() {
   const router = useRouter();
@@ -32,7 +39,6 @@ export default function UserGroupFormPage() {
   const id = params.id as string;
   const isEditMode = id !== 'new';
 
-  const [requestDate, setRequestDate] = useState<string>(new Date().toISOString().slice(0, 16));
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
     name: 'John Doe',
     employeeId: '12345',
@@ -41,55 +47,76 @@ export default function UserGroupFormPage() {
     section: 'Development',
     division: 'Software',
   });
+  const [repairItems, setRepairItems] = useState<string[]>([]);
 
   const [currentDate, setCurrentDate] = useState<string>('');
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
   useEffect(() => {
     const now = new Date();
     const isoDate = now.toISOString().slice(0, 16);
     setCurrentDate(isoDate);
     setFormattedCurrentDate(formatDateThai(now));
-    setFormattedRequestDate(formatDateThai(requestDate));
-  }, [requestDate]);
+    setFormattedRequestDate(formatDateThai(now));
 
-  const handleRequestDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setRequestDate(e.target.value);
-    setFormattedRequestDate(formatDateThai(e.target.value));
-  };
+    setEmployeeInfo({
+      name: 'John Doe',
+      employeeId: '12345',
+      position: 'Manager',
+      department: 'IT',
+      section: 'Development',
+      division: 'Software',
+    });
+  }, []);
 
   const [equipmentType, setEquipmentType] = useState<string>('');
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
   const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
+  const [problemDetails, setProblemDetails] = useState<Problem[]>([]);
+  const [newProblem, setNewProblem] = useState<Problem>({
+    id: 0,
+    equipment: null,
+    description: '',
+    additionalDetails: '',
+  });
 
   // ข้อมูลอุปกรณ์สมมติ (แทนที่ด้วยข้อมูลจริงจาก API หรือฐานข้อมูล)
   const equipmentOptions = [
-    { id: 'REG001', text: 'REG001 (Vehicle)' },
-    { id: 'ENG002', text: 'ENG002 (Machine)' },
+    { id: 'REG001', text: 'REG001 (รถเก๋ง)' },
+    { id: 'ENG002', text: 'ENG002 (รถเก๋ง)' },
     // ... รายการอุปกรณ์อื่น ๆ
+  ];
+
+  const repairOptions: string[] = [
+    'เปลี่ยนถ่ายน้ำมันเครื่อง',
+    'เปลี่ยนถ่ายน้ำมันเกียร์',
+    'เปลี่ยนถ่ายน้ำมันเบรค',
+    'น้ำยาหม้อน้ำ',
+    'อื่นๆ',
   ];
 
   const equipmentData: { [key: string]: EquipmentData } = {
     REG001: {
-      registrationNumber: 'AB-1234',
-      engineNumber: 'ENG-5678',
-      equipmentType: 'Vehicle',
+      registrationNumber: 'กก-81 สุรินทร์',
+      engineNumber: 'ENG-8888',
+      equipmentType: 'รถเก๋ง',
       phoneNumber: '081-123-4567',
       brand: 'Toyota',
       model: 'Camry',
       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-      name: 'John Doe',
+      name: 'ประกาศิต ศรีมุกดา',
     },
     ENG002: {
-      registrationNumber: 'N/A',
-      engineNumber: 'ENG-9876',
-      equipmentType: 'Machine',
-      phoneNumber: 'N/A',
-      brand: 'Komatsu',
-      model: 'PC200',
+      registrationNumber: 'กก-99 กรุงเทพมหานคร',
+      engineNumber: 'ENG-5678',
+      equipmentType: 'รถเก๋ง',
+      phoneNumber: '081-123-4567',
+      brand: 'Toyota',
+      model: 'Yaris',
       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-      name: 'John Doe',
+      name: 'ประกาศิต ศรีมุกดา',
     },
     // ... ข้อมูลอุปกรณ์อื่น ๆ
   };
@@ -115,30 +142,10 @@ export default function UserGroupFormPage() {
     }
   }, [isEditMode, id]);
 
-  // Handle form changes
-  //   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-  //     const { name, value } = e.target;
-  //     setFormData((prev) => ({
-  //       ...prev,
-  //       [name]: value,
-  //     }));
-  //   };
-
-  // Handle radio button changes
-  //   const handleRadioChange = (value: string) => {
-  //     setFormData((prev) => ({
-  //       ...prev,
-  //       status: value,
-  //     }));
-  //   };
-
   // Handle form submission
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     console.log('Form data submitted:');
-
-    // Here you would send the data to your API
-    // Example: saveUserGroup(formData).then(() => router.push('/permissions/user-groups'));
 
     // Show success message
     Swal.fire({
@@ -148,13 +155,37 @@ export default function UserGroupFormPage() {
       confirmButtonText: 'ตกลง',
     }).then(() => {
       // Navigate back to the list page
-      router.push('/service-type');
+      router.push('/repair-service-records');
     });
   };
 
   // Handle cancel
   const handleCancel = () => {
-    router.push('/service-type');
+    router.push('/repair-service-records');
+  };
+
+  const handleAddProblem = () => {
+    if (equipmentDetails) {
+      setProblemDetails([
+        ...problemDetails,
+        { ...newProblem, id: problemDetails.length + 1, equipment: equipmentDetails },
+      ]);
+      setNewProblem({ id: 0, equipment: null, description: '', additionalDetails: '' });
+    }
+  };
+
+  const handleDeleteProblem = (id: number | string) => {
+    setProblemDetails(problemDetails.filter((item) => item.id !== id));
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files) {
+      setAttachedFiles([...attachedFiles, ...Array.from(event.target.files)]);
+    }
+  };
+
+  const removeFile = (index: number | string) => {
+    setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
   };
 
   return (
@@ -169,224 +200,344 @@ export default function UserGroupFormPage() {
         ]}
         paths={['', '', '/repair-service-records']}
       />
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
+      <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             {/* <div className="w-full max-w-2xl"> */}
-
-            <div className="w-full p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                {/* ข้อมูลวันที่ */}
-                <div className="border p-4 rounded-md">
-                  <h2 className="text-lg font-semibold mb-4">วันที่</h2>
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">วันที่แจ้งซ่อม:</label>
-                    <input
-                      type="text"
-                      value={formattedCurrentDate}
-                      disabled
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
-        
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">
-                      วันที่ต้องการเข้ารับบริการ :
-                    </label>
-                    <input
-                      type="text"
-                      value={formattedRequestDate}
-                      disabled
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
+            <div className="rounded-md border p-4">
+              <h2 className="mb-4 text-lg font-semibold">วันที่</h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
+                  <input
+                    type="text"
+                    value={formattedCurrentDate}
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
                 </div>
-                {/* ข้อมูลผู้แจ้งซ่อม */}
-                <div className="border p-4 rounded-md">
-                  <h2 className="text-lg font-semibold mb-4">ข้อมูลผู้แจ้งซ่อม</h2>
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">ชื่อผู้แจ้งซ่อม:</label>
-                    <input
-                      type="text"
-                      value={employeeInfo.name}
-                      disabled
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">รหัสพนักงาน:</label>
-                    <input
-                      type="text"
-                      value={employeeInfo.employeeId}
-                      disabled
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">ตำแหน่ง:</label>
-                    <input
-                      type="text"
-                      value={employeeInfo.position}
-                      disabled
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">หน่วยงาน:</label>
-                    <input
-                      type="text"
-                      value={employeeInfo.department}
-                      disabled
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">แผนก:</label>
-                    <input
-                      type="text"
-                      value={employeeInfo.section}
-                      disabled
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">ฝ่าย:</label>
-                    <input
-                      type="text"
-                      value={employeeInfo.division}
-                      disabled
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    />
-                  </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    วันที่ต้องการเข้ารับบริการ :
+                  </label>
+                  <input
+                    type="text"
+                    defaultValue={formattedRequestDate}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* ข้อมูลผู้แจ้งซ่อม */}
+            <div className="rounded-md border p-4">
+              <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">ชื่อผู้แจ้งซ่อม:</label>
+                  <input
+                    type="text"
+                    value={employeeInfo.name}
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                  <input
+                    type="text"
+                    value={employeeInfo.employeeId}
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">ตำแหน่ง:</label>
+                  <input
+                    type="text"
+                    value={employeeInfo.position}
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
+                  <input
+                    type="text"
+                    value={employeeInfo.department}
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">แผนก:</label>
+                  <input
+                    type="text"
+                    value={employeeInfo.section}
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
+                  <input
+                    type="text"
+                    value={employeeInfo.division}
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-md border p-4">
+              <h2 className="mb-4 text-lg font-semibold">รายละเอียดการแจ้งซ่อม</h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    ระบุประเภท: <span className="text-red-500"> *</span>
+                  </label>
+                  <select
+                    value={equipmentType}
+                    onChange={(e) => setEquipmentType(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  >
+                    <option value="">เลือกประเภท</option>
+                    <option value="vehicle">ยานพาหนะ</option>
+                    <option value="machine">เครื่องจักรโรงงาน</option>
+                    <option value="electric">ระบบไฟฟ้า & แอร์สำนักงาน</option>
+                    <option value="computer">เครื่องคอมพิวเตอร์</option>
+                  </select>
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    เลขทะเบียน/เลขเครื่องยนต์: <span className="text-red-500"> *</span>
+                  </label>
+                  <select
+                    value={selectedEquipment}
+                    onChange={(e) => setSelectedEquipment(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  >
+                    <option value="">เลือกเลขทะเบียน/เลขเครื่องยนต์</option>
+                    {equipmentOptions.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.text}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
-              <div className="border p-4 rounded-md">
-                <h2 className="text-lg font-semibold mb-4">รายละเอียดการแจ้งซ่อม</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">ระบุประเภท:</label>
-                    <select
-                      value={equipmentType}
-                      onChange={(e) => setEquipmentType(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    >
-                      <option value="">เลือกประเภท</option>
-                      <option value="vehicle">ยานพาหนะ</option>
-                      <option value="machine">เครื่องจักรโรงงาน</option>
-                      <option value="electric">ระบบไฟฟ้า & แอร์สำนักงาน</option>
-                      <option value="computer">เครื่องคอมพิวเตอร์</option>
-                    </select>
-                  </div>
-                  <div className="mb-2">
-                    <label className="block text-sm font-medium">เลขทะเบียน/เลขเครื่องยนต์:</label>
-                    <select
-                      value={selectedEquipment}
-                      onChange={(e) => setSelectedEquipment(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    >
-                      <option value="">เลือกเลขทะเบียน/เลขเครื่องยนต์</option>
-                      {equipmentOptions.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {option.text}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* ข้อมูลอุปกรณ์ */}
-                {equipmentDetails && (
-                  <div className="mt-4">
-                    <h3 className="text-md font-semibold mb-2">ข้อมูลอุปกรณ์</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="mb-2">
-                        <label className="block text-sm font-medium">เลขทะเบียน:</label>
-                        <input
-                          type="text"
-                          value={equipmentDetails.registrationNumber}
-                          disabled
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                        />
-                      </div>
-                      <div className="mb-2">
-                        <label className="block text-sm font-medium">เลขเครื่องยนต์:</label>
-                        <input
-                          type="text"
-                          value={equipmentDetails.engineNumber}
-                          disabled
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                        />
-                      </div>
-                      <div className="mb-2">
-                        <label className="block text-sm font-medium">ประเภทอุปกรณ์:</label>
-                        <input
-                          type="text"
-                          value={equipmentDetails.equipmentType}
-                          disabled
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                        />
-                      </div>
-                      <div className="mb-2">
-                        <label className="block text-sm font-medium">เบอร์:</label>
-                        <input
-                          type="text"
-                          value={equipmentDetails.phoneNumber}
-                          disabled
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                        />
-                      </div>
-                      <div className="mb-2">
-                        <label className="block text-sm font-medium">ยี่ห้อ:</label>
-                        <input
-                          type="text"
-                          value={equipmentDetails.brand}
-                          disabled
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                        />
-                      </div>
-                      <div className="mb-2">
-                        <label className="block text-sm font-medium">รุ่น:</label>
-                        <input
-                          type="text"
-                          value={equipmentDetails.model}
-                          disabled
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                        />
-                      </div>
-                    </div>
-
-                    {/* ผู้ครอบครอง */}
-                    <div className="mt-4">
-                      <label className="block text-sm font-medium">ผู้ครอบครอง:</label>
+              {/* ข้อมูลอุปกรณ์ */}
+              {equipmentDetails && (
+                <div className="mt-4">
+                  <h3 className="text-md mb-2 font-semibold">ข้อมูลอุปกรณ์</h3>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="mb-2">
+                      <label className="mb-1 block text-sm font-medium">เลขทะเบียน:</label>
                       <input
                         type="text"
-                        value={`${equipmentDetails.employeeId} ${equipmentDetails.name}`}
+                        value={equipmentDetails.registrationNumber}
                         disabled
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      />
+                    </div>
+                    <div className="mb-2">
+                      <label className="mb-1 block text-sm font-medium">เลขเครื่องยนต์:</label>
+                      <input
+                        type="text"
+                        value={equipmentDetails.engineNumber}
+                        disabled
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      />
+                    </div>
+                    <div className="mb-2">
+                      <label className="mb-1 block text-sm font-medium">ประเภทอุปกรณ์:</label>
+                      <input
+                        type="text"
+                        value={equipmentDetails.equipmentType}
+                        disabled
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      />
+                    </div>
+                    <div className="mb-2">
+                      <label className="mb-1 block text-sm font-medium">เบอร์:</label>
+                      <input
+                        type="text"
+                        value={equipmentDetails.phoneNumber}
+                        disabled
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      />
+                    </div>
+                    <div className="mb-2">
+                      <label className="mb-1 block text-sm font-medium">ยี่ห้อ:</label>
+                      <input
+                        type="text"
+                        value={equipmentDetails.brand}
+                        disabled
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      />
+                    </div>
+                    <div className="mb-2">
+                      <label className="mb-1 block text-sm font-medium">รุ่น:</label>
+                      <input
+                        type="text"
+                        value={equipmentDetails.model}
+                        disabled
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
                       />
                     </div>
                   </div>
-                )}
+
+                  {/* ผู้ครอบครอง */}
+                  <div className="mt-4">
+                    <label className="mb-1 block text-sm font-medium">ผู้ครอบครอง:</label>
+                    <input
+                      type="text"
+                      value={`${equipmentDetails.employeeId} ${equipmentDetails.name}`}
+                      disabled
+                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4">
+                <h2 className="mb-4 text-lg font-semibold">
+                  รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500"> *</span>
+                </h2>
+                {repairOptions.map((item) => (
+                  <div key={item}>
+                    <input
+                      type="checkbox"
+                      value={item}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setRepairItems([...repairItems, item]);
+                        } else {
+                          setRepairItems(repairItems.filter((i) => i !== item));
+                        }
+                      }}
+                    />
+                    <label className="ml-2">{item}</label>
+                  </div>
+                ))}
+                <textarea
+                  placeholder="ระบุรายละเอียดเพิ่มเติม"
+                  value={newProblem.additionalDetails}
+                  onChange={(e) =>
+                    setNewProblem({ ...newProblem, additionalDetails: e.target.value })
+                  }
+                  className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                ></textarea>
+                <button
+                  type="button"
+                  onClick={handleAddProblem}
+                  className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"
+                >
+                  [+] เพิ่มรายการ
+                </button>
+              </div>
+
+              <div className="mt-4">
+                <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3>
+                <table className="w-full table-auto border-collapse text-sm">
+                  <thead>
+                    <tr>
+                      <th className="border p-2">ลำดับ</th>
+                      <th className="border p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
+                      <th className="border p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                      <th className="border p-2">ลบ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {problemDetails.length > 0 &&
+                      problemDetails.map((problem) => (
+                        <tr key={problem.id}>
+                          <td className="border p-2 text-center">{problem.id}</td>
+                          <td className="border p-2">
+                            {problem.equipment?.registrationNumber}
+                            <br />
+                            {problem.equipment?.engineNumber} : {problem.equipment?.equipmentType}
+                            <br />
+                            {problem.equipment?.name}
+                          </td>
+                          <td className="border p-2">{problem.additionalDetails}</td>
+                          <td className="border p-2">
+                            <TableActions
+                              id={problem.id} // Encrypt the ID for security in URLs
+                              onDelete={(id) => handleDeleteProblem(id)}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 
-            <div className="flex justify-end space-x-4 pt-6 border-t">
-              <button
-                type="submit"
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition primary-root text-white hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300"
-              >
-                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-red-800 border-gray-300 text-white hover:bg-red-700 transition"
-              >
-                ยกเลิก
-              </button>
+            <div className="rounded-md border p-4">
+              <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
+              <div className="mt-4">
+                <label className="block text-sm font-medium">เอกสารแนบ:</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="file"
+                    onChange={handleFileUpload}
+                    className="w-full rounded-md border p-2"
+                    placeholder="เลือกไฟล์"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-red-500">
+                  ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG ขนาดไม่เกิน 25MB
+                </p>
+                <ul className="mt-5">
+                  <ul className="mt-2 space-y-2">
+                    {attachedFiles.map((file, index) => (
+                      <li
+                        key={index}
+                        className="flex items-center justify-between rounded-lg p-2"
+                      >
+                        <span className="truncate text-sm py-1 font-medium text-gray-700">
+                          {file.name}
+                        </span>
+                        <TableActions
+                          id={index} // Encrypt the ID for security in URLs
+                          onDelete={(id) => removeFile(id)}
+                          className="py-2"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  {/* {attachedFiles.map((file, index) => (
+                    <li key={index} className="border-bottom mt-1 flex items-center p-2">
+                      {file.name}
+                      <TableActions
+                        id={index} // Encrypt the ID for security in URLs
+                        onDelete={(id) => removeFile(id)}
+                      />
+                    </li>
+                  ))} */}
+                </ul>
+              </div>
             </div>
+          </div>
+
+          <div className="flex justify-end space-x-4 border-t pt-6">
+            <button
+              type="submit"
+              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+            >
+              {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+            >
+              ยกเลิก
+            </button>
           </div>
         </form>
       </div>
