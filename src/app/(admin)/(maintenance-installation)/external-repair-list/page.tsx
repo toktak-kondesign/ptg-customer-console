@@ -1,44 +1,56 @@
 'use client';
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
+// import { useRouter } from 'next/navigation';
+// import Swal from 'sweetalert2';
+// import type { SweetAlertResult } from 'sweetalert2';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
+// import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 
-export default function ServiceTypePage() {
-  const router = useRouter();
+export default function ExternalRepairListPage() {
+//   const router = useRouter();
   // Original data from API (with numeric IDs)
   const originalData = [
     {
       id: 1,
-      service_no: '68-03-0001',
+      service_no: '68-03-0001<br/><span style="color:#0070f3"> 68-03-0001-1</span>',
       service_items: 1,
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
+      detail: 'xxxxxxxxx',
+      result: '',
+      start_date: '30/03/2568 13:25:51',
+      end_date: '30/03/2568 17:25:51',
+      company: 'xxxxxxxx',
       service_progress: 0,
-      status: 'รอผู้จัดการฝ่ายอนุมัติ',
+      status: 'ส่งซ่อมภายนอก',
+      status_detail: '<span style="color:red">ร้าน xxxxxxxxx</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
     {
       id: 2,
-      service_no: '68-03-0001',
+      service_no: '68-03-0002<br/><span style="color:#0070f3"> 68-03-0002-1</span>',
       service_items: 2,
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
+      detail: 'xxxxxxxxx',
+      result: 'xxxxxxxxx<br/><span style="color:red">ค่าใช้จ่าย : 5,000 บาท</span>',
+      start_date: '30/03/2568 13:25:51',
+      end_date: '30/03/2568 17:25:51',
+      company: 'xxxxxxxx',
       service_progress: 100,
       status: 'ดำเนินการเสร็จแล้ว',
+      status_detail: '<span style="color:red">ร้าน xxxxxxxxx</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
   ];
   // Use original data with numeric IDs for display
-  const serviceReccords: RowData[] = originalData;
+  const externalRepairList: RowData[] = originalData;
 
   // Handler for print
   const handlePrint = (id: string | number) => {
@@ -50,54 +62,24 @@ export default function ServiceTypePage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
-  // Handler for rating
-  const handleRate = (id: string | number) => {
-    alert('Modal will open soon . . .');
-    console.log('HANDLE RATE CLICKED :::', id);
-  };
-
-  // Handler for deleting
-  const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
-    // Show confirmation dialog with SweetAlert2
-    Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องยกเลิกรายการแจ้งซ่อมนี้ใช่หรือไม่?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ยกเลิกเลย!',
-      cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
-      if (result.isConfirmed) {
-        // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'รายการแจ้งซ่อมถูกยกเลิกเรียบร้อยแล้ว', 'success');
-      }
-    });
-  };
 
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="บันทึกรายการแจ้งซ่อม"
-        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกรายการแจ้งซ่อม']}
+        pageTitle="รายการส่งซ่อมภายนอก"
+        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'รายการส่งซ่อมภายนอก']}
         paths={['', '']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
-        <div className="flex justify-end">
+        {/* <div className="flex justify-end">
           <Button
             size="sm"
             variant="secondary"
             className="mt-6"
-            onClick={() => router.push('/repair-service-records/form/new')}
+            onClick={() => router.push('/external-repair-list/form/new')}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -111,7 +93,7 @@ export default function ServiceTypePage() {
             </svg>
             เพิ่มข้อมูล
           </Button>
-        </div>
+        </div> */}
         <div className="mt-3">
           <DataTable
             className="w-full text-sm"
@@ -124,6 +106,11 @@ export default function ServiceTypePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => (
+                    <div
+                      dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                    />
+                  ),
               },
               {
                 id: 'service_date',
@@ -141,9 +128,42 @@ export default function ServiceTypePage() {
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
-                id: 'service_items',
-                label: 'จำนวนรายการ',
-                align: 'center',
+                id: 'detail',
+                label: 'รายละเอียดของปัญหาที่แจ้งซ่อม',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'result',
+                label: 'ผลการดำเนินงาน',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => (
+                    <div
+                      dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                    />
+                  ),
+              },
+              {
+                id: 'start_date',
+                label: 'วันที่เริ่ม',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'end_date',
+                label: 'เสร็จสิ้นภายในวันที่',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'company',
+                label: 'บริษัท/ร้านซ่อม',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
@@ -152,7 +172,15 @@ export default function ServiceTypePage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <StatusServiceBadge status={value as string} />,
+                renderCell: (_, row) => (
+                <>
+                
+                <StatusServiceBadge status={row.status as string} />
+<div
+                      dangerouslySetInnerHTML={{ __html: String(row.status_detail).replace(/\n/g, '<br />') }}
+                    />
+                </>
+                ),
               },
               {
                 id: 'service_progress',
@@ -173,16 +201,14 @@ export default function ServiceTypePage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/repair-service-records/form"
-                    editHref="/repair-service-records/form"
+                    viewHref="/external-repair-list/form"
+                    closeHref="/external-repair-list/form"
                     onPrint={(id) => handlePrint(id)}
-                    onDelete={(id) => handleDelete(id)}
-                    onRate={(id) => handleRate(id)}
                   />
                 ),
               },
             ]}
-            data={serviceReccords}
+            data={externalRepairList}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}

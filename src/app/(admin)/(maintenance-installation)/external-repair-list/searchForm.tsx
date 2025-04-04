@@ -101,7 +101,7 @@ export default function SearchForm() {
           <div>
             <Label>ค้นหา</Label>
             <Input
-              placeholder="ระบุประเภทงานซ่อม"
+              placeholder="เลขที่แจ้งซ่อม"
               type="text"
               defaultValue={searchTerm || undefined}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -130,14 +130,46 @@ export default function SearchForm() {
               defaultValue={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'ใช้งาน' },
-                { value: '2', label: 'ปิด' },
+                { value: '1', label: 'ส่งซ่อมภายนอก' },
+                { value: '2', label: 'ดำเนินการเสร็จแล้ว' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />
           </div>
         </div>
-
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+          <div>
+            <Label>แผนก</Label>
+            <Select
+              placeholder="เลือกแผนก"
+              defaultValue={serviceTypeFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+              ]}
+              onChange={(value) => setServiceTypeFilter(value)}
+            />
+          </div>
+          <div>
+            <Label>ประเภทงานซ่อม</Label>
+            <Select
+              placeholder="ฝ่าย"
+              defaultValue={serviceTypeFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+              ]}
+              onChange={(value) => setServiceTypeFilter(value)}
+            />
+          </div>
+          <div>
+            <Label>บริษัท/ร้านซ่อม</Label>
+            <Input
+              placeholder="บริษัท/ร้านซ่อม"
+              type="text"
+              defaultValue={searchTerm || undefined}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
             <label

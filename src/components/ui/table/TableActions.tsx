@@ -10,6 +10,7 @@ interface TableActionProps {
   onPermissions?: (id: string | number) => void;
   onList?: (id: string | number) => void;
   onView?: (id: string | number) => void;
+  onClose?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
   onRate?: (id: string | number) => void;
   editHref?: string;
@@ -19,6 +20,7 @@ interface TableActionProps {
   printHref?: string;
   rateHref?: string;
   className?: string;
+  closeHref?: string;
 }
 
 const TableActions: React.FC<TableActionProps> = ({
@@ -30,12 +32,14 @@ const TableActions: React.FC<TableActionProps> = ({
   onView,
   onPrint,
   onRate,
+  onClose,
   editHref,
   permissionsHref,
   listHref,
   viewHref,
   printHref,
   rateHref,
+  closeHref,
   className = '',
 }) => {
   // Handle edit click if no href provided
@@ -69,6 +73,14 @@ const TableActions: React.FC<TableActionProps> = ({
       onView(id);
     }
   };
+
+    // Handle permissions click if no href provided
+    const handleCloseClick = (e: React.MouseEvent) => {
+      if (!closeHref && onClose) {
+        e.preventDefault();
+        onClose(id);
+      }
+    };
 
   // Handle permissions click if no href provided
   const handlePrintClick = (e: React.MouseEvent) => {
@@ -217,6 +229,56 @@ const TableActions: React.FC<TableActionProps> = ({
           </Tooltip>
         ) : (
           <Tooltip content="ดู">
+            <button
+              onClick={handleViewClick}
+              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-5 h-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+              {/* Close Button */}
+      {(onClose || closeHref) &&
+        (closeHref ? (
+          <Tooltip content="ปิดงาน">
+            <Link
+              href={`${closeHref}/${id}`}
+              className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
+              onClick={handleViewClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-5 h-5"
+              >
+                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="ปิดงาน">
             <button
               onClick={handleViewClick}
               className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 hover:text-white"
