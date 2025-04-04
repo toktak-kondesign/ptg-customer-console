@@ -42,12 +42,12 @@
             {
               "title": "ติดตามสถานะงานซ่อม",
               "icon": "PageIcon",
-              "link": "/"
+              "link": "/follow-repair-status"
             },
             {
               "title": "อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)",
               "icon": "GridIcon",
-              "link": "/"
+              "link": "/repair-service-approve"
             },
             {
               "title": "รอมอบหมายงานช่าง",
@@ -155,15 +155,18 @@
               "link": "/device-list"
             }
           ]
-        },{
+        },
+        {
           "title": "Supplier",
           "icon": "faPersonShelter",
           "link": "/supplier"
-        },{
+        },
+        {
           "title": "บริษัทในเครือ",
           "icon": "faPeopleRoof",
           "link": "/affiliate-company"
-        },{
+        },
+        {
           "title": "บริษัทผู้รับเหมา",
           "icon": "faPeopleCarryBox",
           "link": "/contractor-company"
@@ -178,37 +181,44 @@
           "title": "รายงานสรุปงานซ่อมบำรุง",
           "icon": "faNewspaper",
           "link": "/"
-        },{
+        },
+        {
           "title": "รายงานการใช้และสต็อกอะไหล่",
           "icon": "faSwatchbook",
           "link": "/"
-        },{
+        },
+        {
           "title": "รายงานเวลาการดำเนินการซ่อม",
           "icon": "faClock",
           "link": "/"
-        },{
+        },
+        {
           "title": "รายงานสถานะ GPS ยานพาหนะ",
           "icon": "faTruckFast",
           "link": "/"
-        },{
+        },
+        {
           "title": "รายงานค่าใช้จ่าย BOQ",
           "icon": "faBuildingCircleCheck",
           "items": [
             {
               "title": "รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง ( แยกตามโครงการ)",
               "link": "/"
-            },{
+            },
+            {
               "title": "รายงานค่าวัสดุแยกตามหมวดงานในโครงการ",
               "link": "/"
             }
           ]
-        },{
+        },
+        {
           "title": "รายได้พนักงาน",
           "icon": "faWallet",
           "link": "/"
-        },{
+        },
+        {
           "title": "รายงานความคืบหน้างานก่อสร้าง",
-           "icon": "faChartLine",
+          "icon": "faChartLine",
           "link": "/"
         }
       ]

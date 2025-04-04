@@ -17,11 +17,15 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
     switch (statusLower) {
       case 'ดำเนินการเสร็จแล้ว':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+      case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
+        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
       case 'อยู่ระหว่างดำเนินการ':
         return 'bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-300';
       case 'รอผู้จัดการฝ่ายอนุมัติ':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'ยกเลิก':
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+      case 'ผู้จัดการฝ่ายไม่อนุมัติ':
         return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
       default:
         return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
@@ -31,6 +35,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
   const getIconStyles = (status: string) => {
     const statusLower = status.toLowerCase();
     switch (statusLower) {
+      case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
+        return faCheck;
       case 'ดำเนินการเสร็จแล้ว':
         return faCheck;
       case 'อยู่ระหว่างดำเนินการ':
@@ -38,6 +44,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
       case 'รอผู้จัดการฝ่ายอนุมัติ':
         return faHourglassHalf;
       case 'ยกเลิก':
+        return faTimes;
+      case 'ผู้จัดการฝ่ายไม่อนุมัติ':
         return faTimes;
       default:
         return faCheck;
