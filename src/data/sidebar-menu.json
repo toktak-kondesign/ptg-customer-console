@@ -52,7 +52,7 @@
             {
               "title": "รอมอบหมายงานช่าง",
               "icon": "TaskIcon",
-              "link": "/"
+              "link": "/repair-service-waiting-assign"
             },
             {
               "title": "รายการซ่อมส่งงานช่าง",
