@@ -97,7 +97,7 @@ const AppHeader: React.FC = () => {
               width={154}
               height={32}
               className="hidden dark:block"
-              src="/images/logo/จัดการผู้ใช้งาน"
+              src="/images/logo/logo.svg"
               alt="Logo"
               priority
               style={{ height: 'auto' }}
