@@ -8,6 +8,8 @@ import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
 import Select, { MultiValue } from 'react-select';
 import { useRouter } from 'next/navigation';
+import SelectComponent from "@/components/form/Select";
+import Label from "@/components/form/Label";
 
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
@@ -116,6 +118,7 @@ export default function PMPlistPage() {
     const [showItemModal, setShowItemModal] = useState(false);
     const [animateGroupModal, setAnimateGroupModal] = useState(false);
     const [animateItemModal, setAnimateItemModal] = useState(false);
+    const [, setSelectedMaintenanceType] = useState("");
     const router = useRouter();
 
     const handleHistoryBack = () => {
@@ -407,8 +410,27 @@ export default function PMPlistPage() {
                                                         </label>
                                                         <LicensePlateMultiSelect />
                                                     </div>
-
-                                                    <div>
+                                                    <div className="mt-4">
+                                                        <Label>รายการซ่อมบำรุง</Label>
+                                                        <div className="relative">
+                                                            <SelectComponent
+                                                                options={[
+                                                                    { value: 'fuel', label: 'น้ำมันเครื่อง' },
+                                                                    { value: 'gear', label: 'น้ำมันเกียร์' },
+                                                                    { value: 'brake', label: 'น้ำมันเบรค' }
+                                                                ]}
+                                                                placeholder="เลือกประเภทการบำรุงรักษา"
+                                                                onChange={(value) => setSelectedMaintenanceType(value)}
+                                                                className="dark:bg-dark-900"
+                                                            />
+                                                            <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                                                </svg>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="mb-4">
                                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                                             รายละเอียดการซ่อมบำรุง
                                                         </label>
