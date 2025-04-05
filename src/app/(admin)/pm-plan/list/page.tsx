@@ -26,6 +26,19 @@ interface LicensePlateOption {
 }
 
 // License Plate Multi-Select Component
+function SearchForm() {
+    const [search, setSearch] = useState('');
+    return (
+        <>
+            <div className="flex items-center gap-2">
+                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหา" className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-2  pl-2 pr-10 text-sm" />
+                <span className="absolute inset-y-0 right-0 flex items-center pr-2">
+                    <svg className="h-5 w-5 fill-slate-300" viewBox="0 0 20 20"></svg>
+                </span>
+            </div>
+        </>
+    );
+}
 function LicensePlateMultiSelect() {
     const [options, setOptions] = useState<LicensePlateOption[]>([]);
     const [selectedOptions, setSelectedOptions] = useState<LicensePlateOption[]>([]);
@@ -99,7 +112,7 @@ export default function PMPlistPage() {
                 return (
                     <div>
                         <div>{maintenanceRow.maintenanceItem}</div>
-                        <div className="text-xs text-red-500">[{maintenanceRow.status}]</div>
+                        <div className="text-xs text-yellow-500">[{maintenanceRow.status}]</div>
                         <div className="text-xs text-gray-500">{maintenanceRow.mileage}</div>
                     </div>
                 );
@@ -131,7 +144,7 @@ export default function PMPlistPage() {
             vehicleType: 'A10-40 : เก๋ง',
             responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
             maintenanceItem: 'น้ำมันเครื่อง',
-            status: 'ครบกำหนดเปลี่ยน',
+            status: 'เปลี่ยนถ่ายครั้งถัดไป',
             mileage: '60,0001 กม.'
         },
         {
@@ -140,7 +153,7 @@ export default function PMPlistPage() {
             vehicleType: 'C7-11 : เก๋ง',
             responsiblePerson: 'พขร.วิมล ไชยศร',
             maintenanceItem: 'น้ำมันเครื่อง',
-            status: 'ครบกำหนดเปลี่ยน',
+            status: 'เปลี่ยนถ่ายครั้งถัดไป"',
             mileage: '335,183 กม.'
         }
     ];
@@ -249,6 +262,9 @@ export default function PMPlistPage() {
                         <div className="mt-6">
 
                             <div className="flex justify-end">
+                                <div className="grid w-6/12 gap-6 md:grid-cols-2">
+                                    <SearchForm />
+                                </div>
                                 <div className="grid w-6/12 gap-6 md:grid-cols-2">
                                     <button
                                         onClick={openGroupModal}
