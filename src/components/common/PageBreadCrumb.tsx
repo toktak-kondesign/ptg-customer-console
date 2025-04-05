@@ -27,22 +27,7 @@ const PageBreadCrumb: React.FC<BreadcrumbProps> = ({ pageTitle, pageName, paths 
               href="/"
             >
               Home
-              <svg
-                className="stroke-current"
-                width="17"
-                height="16"
-                viewBox="0 0 17 16"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366"
-                  stroke=""
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <span className="text-gray-400 dark:text-gray-400">|</span>
             </Link>
           </li>
           {pageName.map((name, index) => (
@@ -58,22 +43,7 @@ const PageBreadCrumb: React.FC<BreadcrumbProps> = ({ pageTitle, pageName, paths 
                 <span>{name}</span>
               )}
               {index < pageName.length - 1 && (
-                <svg
-                  className="stroke-current"
-                  width="17"
-                  height="16"
-                  viewBox="0 0 17 16"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366"
-                    stroke=""
-                    strokeWidth="1.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                <span className="text-gray-400 dark:text-gray-400">|</span>
               )}
             </li>
           ))}
