@@ -11,8 +11,10 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
+import { useRouter } from 'next/navigation';
 
 export default function ExternalRepairListPage() {
+  const router = useRouter();
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
   const originalData = [
@@ -64,6 +66,12 @@ export default function ExternalRepairListPage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
+  const onView = (id: string | number) => {
+    // If id is an encrypted string, decrypt it to get the original numeric ID
+    console.log(id)
+    router.push('/external-repair-list/form/view');
+  };
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -71,7 +79,7 @@ export default function ExternalRepairListPage() {
         pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'รายการส่งซ่อมภายนอก']}
         paths={['', '']}
       />
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
@@ -203,7 +211,7 @@ export default function ExternalRepairListPage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/external-repair-list/form"
+                    onView={(id) => onView(id)}
                     closeHref="/external-repair-list/form"
                     onPrint={(id) => handlePrint(id)}
                   />
