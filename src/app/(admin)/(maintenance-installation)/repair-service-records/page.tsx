@@ -62,10 +62,12 @@ export default function ServiceTypePage() {
     setIsOpen(true);
   };
 
-  // Handler for deleting
-  const handleDelete = (id: string | number) => {
-    setIsOpenCancel(true);
-  };
+
+    // Handler for deleting
+    const handleCancel = (id: string | number) => {
+      setIsOpenCancel(true);
+    };
+  
 
   return (
     <div className="p-4">
@@ -259,7 +261,7 @@ export default function ServiceTypePage() {
                     viewHref="/repair-service-records/form"
                     editHref="/repair-service-records/form"
                     onPrint={(id) => handlePrint(id) }
-                    onDelete={(id) => handleDelete(id)}
+                    onCancel={(id) => handleCancel(id)}
                   />
                   )
                 ),

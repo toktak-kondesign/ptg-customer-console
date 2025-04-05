@@ -11,6 +11,7 @@ interface TableActionProps {
   onList?: (id: string | number) => void;
   onView?: (id: string | number) => void;
   onClose?: (id: string | number) => void;
+  onCancel?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
   onRate?: (id: string | number) => void;
   onReturn?: (id: string | number) => void;
@@ -23,6 +24,7 @@ interface TableActionProps {
   rateHref?: string;
   className?: string;
   closeHref?: string;
+  cancelHref?: string;
   returnHref?: string;
 }
 
@@ -36,6 +38,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onPrint,
   onRate,
   onClose,
+  onCancel,
   onReturn,
   editHref,
   permissionsHref,
@@ -44,6 +47,7 @@ const TableActions: React.FC<TableActionProps> = ({
   printHref,
   rateHref,
   closeHref,
+  cancelHref,
   returnHref,
   className = '',
 }) => {
@@ -81,6 +85,13 @@ const TableActions: React.FC<TableActionProps> = ({
 
   // Handle permissions click if no href provided
   const handleCloseClick = (e: React.MouseEvent) => {
+    if (!closeHref && onClose) {
+      e.preventDefault();
+      onClose(id);
+    }
+  };
+
+  const handleCancelClick = (e: React.MouseEvent) => {
     if (!closeHref && onClose) {
       e.preventDefault();
       onClose(id);
@@ -489,6 +500,40 @@ const TableActions: React.FC<TableActionProps> = ({
           </button>
         </Tooltip>
       )}
+
+              {/* Cancel Button */}
+              {(onCancel || cancelHref) &&
+        (cancelHref ? (
+          <Tooltip content="ยกเลิก">
+            <Link
+              href={`${cancelHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
+              onClick={handleViewClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="ยกเลิก">
+            <button
+              onClick={handleCancelClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" className="h-5 w-5">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+</svg>
+            </button>
+          </Tooltip>
+        ))}
 
       {/* Print Button */}
       {(onRate || rateHref) &&
