@@ -6,7 +6,8 @@ import Image from "next/image";
 import Button from "@/components/ui/button/Button";
 import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
-import Select from 'react-select';
+import Select, { MultiValue } from 'react-select';
+import { useRouter } from 'next/navigation';
 
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
@@ -18,17 +19,24 @@ interface MaintenanceRecord {
     status: string;
     mileage: string;
 }
+// Define type for license plate options
+interface LicensePlateOption {
+    value: string;
+    label: string;
+}
+
 // License Plate Multi-Select Component
 function LicensePlateMultiSelect() {
-    const [options, setOptions] = useState([]);
-    const [selectedOptions, setSelectedOptions] = useState([]);
+    const [options, setOptions] = useState<LicensePlateOption[]>([]);
+    const [selectedOptions, setSelectedOptions] = useState<LicensePlateOption[]>([]);
 
     useEffect(() => {
-        // Load car license plate data
-        const fetchData = async () => {
+        // Load car license plate data directly via import
+        const loadData = async () => {
             try {
-                const response = await fetch('/data/carLicense-plate.json');
-                const data = await response.json();
+                // Dynamic import of the JSON file
+                const licensePlateModule = await import('@/data/carLicense-plate.json');
+                const data = licensePlateModule.default;
 
                 // Transform data to format expected by react-select
                 const formattedOptions = data.map((item: { id: string; suffix: string; }) => ({
@@ -42,11 +50,12 @@ function LicensePlateMultiSelect() {
             }
         };
 
-        fetchData();
+        loadData();
     }, []);
 
-    const handleChange = (selected) => {
-        setSelectedOptions(selected);
+    const handleChange = (newValue: MultiValue<LicensePlateOption>) => {
+        // Create a new array from the readonly MultiValue to avoid type errors
+        setSelectedOptions([...newValue]);
     };
 
     return (
@@ -68,7 +77,11 @@ export default function PMPlistPage() {
     const [showItemModal, setShowItemModal] = useState(false);
     const [animateGroupModal, setAnimateGroupModal] = useState(false);
     const [animateItemModal, setAnimateItemModal] = useState(false);
+    const router = useRouter();
 
+    const handleHistoryBack = () => {
+        router.back();
+    };
     // Define table columns
     const columns: Column[] = [
         { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
@@ -183,7 +196,7 @@ export default function PMPlistPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
                     {/* <!-- Metric Item Start --> */}
                     <div
-                        className="flex active justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner cursor-pointer"
+                        className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner cursor-pointer"
                     >
                         <div className="flex items-center justify-center w-3/12 rounded-xl">
                             <Image src="/images/machine.svg" alt="Machine" width={16} height={16} style={{ width: 'auto', height: '120px' }} className="ml-4" />
@@ -204,7 +217,7 @@ export default function PMPlistPage() {
                     {/* <!-- Metric Item End --> */}
 
                     {/* <!-- Metric Item Start --> */}
-                    <div className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner">
+                    <div className="flex active justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner">
                         <div className="flex items-center justify-center w-3/12 rounded-xl">
                             <Image src="/images/vehicles.svg" alt="vehicles" className="ml-4" width={16} height={16} style={{ width: 'auto', height: '120px' }} />
                         </div>
@@ -225,7 +238,7 @@ export default function PMPlistPage() {
                     <div className="bg-white p-8 rounded-xl shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
                         <h1 className="flex text-lg dark:text-white/90 border-b">
                             <div className="flex-1"><span className="font-medium">วางแผนการบำรุงรักษา </span>:: หมวดยานพาหนะ</div>
-                            <Button className="ml-2 -mt-4 mb-2" variant="outline" size="sm">
+                            <Button className="ml-2 -mt-4 mb-2" variant="outline" size="sm" onClick={handleHistoryBack}>
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
                                 </svg>
