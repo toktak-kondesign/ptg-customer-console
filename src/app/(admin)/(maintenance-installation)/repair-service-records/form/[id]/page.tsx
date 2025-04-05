@@ -180,12 +180,11 @@ export default function UserGroupFormPage() {
       <PageBreadCrumb
         pageTitle="บันทึกรายการแจ้งซ่อม"
         pageName={[
-          'ตั้งค่าข้อมูลพื้นฐาน',
           'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
           'บันทึกรายการแจ้งซ่อม',
           isEditMode ? 'แก้ไขบันทึกรายการแจ้งซ่อม' : 'เพิ่มบันทึกรายการแจ้งซ่อม',
         ]}
-        paths={['', '', '/repair-service-records']}
+        paths={[ '', '/repair-service-records']}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
