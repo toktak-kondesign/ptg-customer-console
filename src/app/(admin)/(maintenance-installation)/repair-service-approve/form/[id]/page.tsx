@@ -32,8 +32,9 @@ export default function UserGroupFormPage() {
   const params = useParams();
   const id = params.id as string;
   const isEditMode = id !== 'new';
+  const isViewMode = id === 'view';
 
-  const [checked, setChecked] = useState('0');
+  const [checked, setChecked] = useState<number>(0);
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
     name: 'John Doe',
     employeeId: '12345',
@@ -136,13 +137,13 @@ export default function UserGroupFormPage() {
       confirmButtonText: 'ตกลง',
     }).then(() => {
       // Navigate back to the list page
-      router.push('/repair-service-records');
+      router.push('/repair-service-approve');
     });
   };
 
   // Handle cancel
   const handleCancel = () => {
-    router.push('/repair-service-records');
+    router.push('/repair-service-approve');
   };
 
   return (
@@ -155,7 +156,7 @@ export default function UserGroupFormPage() {
           'อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)',
           'อนุมัติใบแจ้งซ่อม',
         ]}
-        paths={['', '', '/repair-service-records']}
+        paths={['', '', '/repair-service-approve']}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
@@ -279,7 +280,7 @@ export default function UserGroupFormPage() {
                   <ul className="mt-2 space-y-2">
                     {attachedFiles.map((file, index) => (
                       <li key={index} className="flex items-center justify-between rounded-lg p-2">
-                        <span className="truncate text-sm py-1 font-medium text-gray-700">
+                        <span className="truncate py-1 text-sm font-medium text-gray-700">
                           {file.name}
                         </span>
                       </li>
@@ -297,47 +298,57 @@ export default function UserGroupFormPage() {
                 </ul>
               </div>
             </div>
-            <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
-              <div className="flex items-center space-x-4">
-                <Radio
-                  label="รออนุมัติ"
-                  value="0"
-                  checked={checked === '0'}
-                  onChange={() => setChecked('0')}
-                />
-                <Radio
-                  label="อนุมัติ"
-                  value="1"
-                  checked={checked === '1'}
-                  onChange={() => setChecked('1')}
-                />
-                <Radio
-                  label="ไม่อนุมัติ"
-                  value="2"
-                  checked={checked === '2'}
-                  onChange={() => setChecked('2')}
-                />
+            {!isViewMode && (
+              <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
+                <div className="flex items-center space-x-4">
+                  <Radio
+                    label="รออนุมัติ"
+                    value="0"
+                    id="0"
+                    name="0"
+                    checked={checked === 0}
+                    onChange={() => setChecked(0)}
+                  />
+                  <Radio
+                    label="อนุมัติ"
+                    value="1"
+                    id="1"
+                    name="1"
+                    checked={checked === 1}
+                    onChange={() => setChecked(1)}
+                  />
+                  <Radio
+                    label="ไม่อนุมัติ"
+                    value="2"
+                    id="2"
+                    name="2"
+                    checked={checked === 2}
+                    onChange={() => setChecked(2)}
+                  />
+                </div>
               </div>
+            )}
+          </div>
+
+          {!isViewMode && (
+            <div className="flex justify-end space-x-4 border-t pt-6">
+              <button
+                type="submit"
+                className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+              >
+                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+              >
+                ยกเลิก
+              </button>
             </div>
-          </div>
-
-          <div className="flex justify-end space-x-4 border-t pt-6">
-            <button
-              type="submit"
-              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-            >
-              {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-            >
-              ยกเลิก
-            </button>
-          </div>
+          )}
         </form>
       </div>
     </div>

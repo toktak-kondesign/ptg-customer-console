@@ -8,9 +8,12 @@ import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId, decryptId } from '@/utils/idEncryption';
+import { useRouter } from 'next/navigation';
 import SearchForm from './searchForm';
 
 export default function ServiceTypePage() {
+  const router = useRouter();
+
   const originalData = [
     {
       id: 1,
@@ -70,6 +73,11 @@ export default function ServiceTypePage() {
     });
   };
 
+  const onView = (id: string | number) => {
+    // If id is an encrypted string, decrypt it to get the original numeric ID
+    router.push('/repair-service-approve/form/view');
+  };
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -77,7 +85,7 @@ export default function ServiceTypePage() {
         pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)']}
         paths={['', '']}
       />
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
@@ -143,7 +151,7 @@ export default function ServiceTypePage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/repair-service-approve/form"
+                    onView={(id) => onView(id)}
                     approveHref="/repair-service-approve/form"
                     onPrint={(id) => handlePrint(id)}
                     onDelete={(id) => onDelete(id)}
