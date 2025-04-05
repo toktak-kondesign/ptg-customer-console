@@ -1,14 +1,12 @@
 'use client';
 import * as React from 'react';
 import { useState } from 'react';
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+import { encryptId } from '@/utils/idEncryption';
 import { useRouter } from 'next/navigation';
 import SearchForm from './searchForm';
 import { Modal } from '@/components/ui/modal';
@@ -53,6 +51,7 @@ export default function ServiceTypePage() {
   };
 
   const onView = (id: string | number) => {
+    console.log(id)
     // If id is an encrypted string, decrypt it to get the original numeric ID
     router.push('/repair-service-approve/form/view');
   };
