@@ -7,13 +7,14 @@ import Input from '@/components/form/input/InputField';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import Select from '@/components/form/Select';
 
 export default function RepairServiceWaitingPage() {
   const router = useRouter();
 
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
 
   // Original data from API (with numeric IDs)
   const originalData = [
@@ -43,7 +44,6 @@ export default function RepairServiceWaitingPage() {
     console.log('Status filter:', statusFilter);
     // Implement actual search logic here
   };
-
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -54,12 +54,25 @@ export default function RepairServiceWaitingPage() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
         <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-          <div className="relative w-12/12">
-            <Label>ประเภทอุปกรณ์</Label>
+          <div className="relative w-7/12">
+            <Label>คำค้น</Label>
             <Input
-              placeholder=""
+              placeholder="ระบุเลขทะเบียน"
               type="text"
               onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="relative w-3/12">
+            <Label>ประเภทอุปกรณ์</Label>
+            <Select
+              placeholder="ทั้งหมด"
+              options={[
+                { value: '0', label: 'EQ01 : รถบรรทุก / รถพ่วง' },
+                { value: '1', label: 'EQ02 : ถังยางมะตอย' },
+                { value: '2', label: 'EQ03 : ถังน้ำมันมันเตา' },
+                { value: '4', label: 'EQ04 : ปั่นจั่นตอกเสาเข็ม' },
+              ]}
+              onChange={(value) => setStatusFilter(value)}
             />
           </div>
           <div className="w-2/12">
