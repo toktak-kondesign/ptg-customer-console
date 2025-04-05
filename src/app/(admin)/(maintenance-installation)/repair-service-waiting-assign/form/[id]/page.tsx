@@ -97,17 +97,17 @@ export default function UserGroupFormPage() {
       {
         id: 1,
         equipment: {
-          registrationNumber: 'กก-81 สุรินทร์',
-          engineNumber: 'ENG-8888',
-          equipmentType: 'รถเก๋ง',
+          registrationNumber: 'กฉ 4488 นศ',
+          engineNumber: 'C7-11',
+          equipmentType: 'เก๋ง',
           phoneNumber: '081-123-4567',
           brand: 'Toyota',
           model: 'Camry',
           employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-          name: 'ประกาศิต ศรีมุกดา',
+          name: 'พขร.วิมล ไชยศร',
         },
         description: '',
-        additionalDetails: 'เปลี่ยนถ่ายของเหลว',
+        additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
       },
     ]);
   }, []);
@@ -146,10 +146,9 @@ export default function UserGroupFormPage() {
       <PageBreadCrumb
         pageTitle="รอมอบหมายงานช่าง"
         pageName={[
-          'ตั้งค่าข้อมูลพื้นฐาน',
           'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
           'รอมอบหมายงานช่าง',
-          isEditMode ? 'บันทึกมอบหมายงานช่าง' : 'บันทึกมอบหมายงานช่าง',
+          'บันทึกมอบหมายงานช่าง',
         ]}
         paths={['', '', '/repair-service-waiting-assign']}
       />

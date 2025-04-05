@@ -23,22 +23,22 @@ export default function ServiceTypePage() {
     {
       id: 1,
       service_no: '68-03-0001',
-      service_items: 1,
-      service_date: '30/03/2568 10:25:51',
-      service_contact:
-        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      service_progress: 80,
-      status: 'รอผู้จัดการฝ่ายอนุมัติ',
-    },
-    {
-      id: 2,
-      service_no: '68-03-0001',
       service_items: 2,
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      service_progress: 80,
-      status: 'รอผู้จัดการฝ่ายอนุมัติ',
+      service_progress: 0,
+      status: 'รอมอบหมายงานช่าง',
+    },
+    {
+      id: 2,
+      service_no: '68-03-0001',
+      service_items: 1,
+      service_date: '30/03/2568 10:25:51',
+      service_contact:
+        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
+      service_progress: 0,
+      status: 'รอมอบหมายงานช่าง',
     },
   ];
   // Use original data with numeric IDs for display
@@ -55,7 +55,7 @@ export default function ServiceTypePage() {
   };
 
   // Handler for deleting
-  const handleDelete = (id: string | number) => {
+  const handleCancel = (id: string | number) => {
     setIsOpenCancel(true);
   };
 
@@ -109,26 +109,6 @@ export default function ServiceTypePage() {
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push('/repair-service-waiting-assign/form/new')}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            เพิ่มข้อมูล
-          </Button>
-        </div>
         <div className="mt-3">
           <DataTable
             className="w-full text-sm"
@@ -191,10 +171,10 @@ export default function ServiceTypePage() {
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/repair-service-waiting-assign/form"
-                    editHref="/repair-service-waiting-assign/form"
+                    assignHref="/repair-service-waiting-assign/form"
                     onPrint={(id) => handlePrint(id)}
                     onReturn={(id) => handleReturn(id)}
-                    onDelete={(id) => handleDelete(id)}
+                    onCancel={(id) => handleCancel(id)}
                   />
                 ),
               },

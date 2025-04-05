@@ -1,16 +1,20 @@
 'use client';
 import * as React from 'react';
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
+import { useState } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+import { encryptId } from '@/utils/idEncryption';
+import { useRouter } from 'next/navigation';
 import SearchForm from './searchForm';
+import { Modal } from '@/components/ui/modal';
 
 export default function ServiceTypePage() {
+  const router = useRouter();
+  const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
+  const [comment, setComment] = useState('');
   const originalData = [
     {
       id: 1,
@@ -46,38 +50,59 @@ export default function ServiceTypePage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
-  const onDelete = (id: string | number) => {
+  const onView = (id: string | number) => {
+    console.log(id)
     // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
-    // Show confirmation dialog with SweetAlert2
-    Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องยกเลิกรายการแจ้งซ่อมนี้ใช่หรือไม่?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ยกเลิกเลย!',
-      cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
-      if (result.isConfirmed) {
-        // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'รายการแจ้งซ่อมถูกยกเลิกเรียบร้อยแล้ว', 'success');
-      }
-    });
+    router.push('/repair-service-approve/form/view');
+  };
+
+  // Handler for deleting
+  const handleCancel = (id: string | number) => {
+    setIsOpenCancel(true);
   };
 
   return (
     <div className="p-4">
+      <Modal
+        isOpen={isOpenCancel}
+        onClose={() => setIsOpenCancel(false)}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
+
+        {/* กล่องความเห็น */}
+        <textarea
+          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            onClick={() => setIsOpenCancel(false)}
+            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsOpenCancel(false)}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)"
         pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)']}
         paths={['', '']}
       />
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
@@ -143,10 +168,10 @@ export default function ServiceTypePage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/repair-service-approve/form"
+                    onView={(id) => onView(id)}
                     approveHref="/repair-service-approve/form"
                     onPrint={(id) => handlePrint(id)}
-                    onDelete={(id) => onDelete(id)}
+                    onCancel={(id) => handleCancel(id)}
                   />
                 ),
               },
