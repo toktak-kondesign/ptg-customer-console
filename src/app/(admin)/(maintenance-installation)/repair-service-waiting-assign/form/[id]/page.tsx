@@ -146,10 +146,9 @@ export default function UserGroupFormPage() {
       <PageBreadCrumb
         pageTitle="รอมอบหมายงานช่าง"
         pageName={[
-          'ตั้งค่าข้อมูลพื้นฐาน',
           'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
           'รอมอบหมายงานช่าง',
-          isEditMode ? 'บันทึกมอบหมายงานช่าง' : 'บันทึกมอบหมายงานช่าง',
+          'บันทึกมอบหมายงานช่าง',
         ]}
         paths={['', '', '/repair-service-waiting-assign']}
       />
