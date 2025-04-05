@@ -25,15 +25,41 @@ interface LicensePlateOption {
     label: string;
 }
 
-// License Plate Multi-Select Component
-function SearchForm() {
+// Define props interface for SearchForm component
+interface SearchFormProps {
+    placeholder?: string;
+    onSearch?: (searchTerm: string) => void;
+    className?: string;
+}
+
+// SearchForm Component with TypeScript props
+function SearchForm({ placeholder = "ค้นหา", onSearch, className = "" }: SearchFormProps) {
     const [search, setSearch] = useState('');
+
+    const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setSearch(value);
+
+        // Call the onSearch callback if provided
+        if (onSearch) {
+            onSearch(value);
+        }
+    };
+
     return (
         <>
-            <div className="flex items-center gap-2">
-                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหา" className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-2  pl-2 pr-10 text-sm" />
+            <div className={`flex items-center gap-2 relative w-full ${className}`}>
+                <input
+                    type="text"
+                    value={search}
+                    onChange={handleSearchChange}
+                    placeholder={placeholder}
+                    className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-4 pl-2 pr-10 text-sm"
+                />
                 <span className="absolute inset-y-0 right-0 flex items-center pr-2">
-                    <svg className="h-5 w-5 fill-slate-300" viewBox="0 0 20 20"></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
                 </span>
             </div>
         </>
@@ -262,8 +288,12 @@ export default function PMPlistPage() {
                         <div className="mt-6">
 
                             <div className="flex justify-end">
-                                <div className="grid w-6/12 gap-6 md:grid-cols-2">
-                                    <SearchForm />
+                                <div className="grid w-6/12 gap-6 md:grid-cols-1 mr-4">
+                                    <SearchForm
+                                        placeholder="ค้นหาทะเบียนรถ/เลขเครื่องยนต์"
+                                        onSearch={(term) => console.log("Searching for:", term)}
+                                        className="my-custom-class"
+                                    />
                                 </div>
                                 <div className="grid w-6/12 gap-6 md:grid-cols-2">
                                     <button
