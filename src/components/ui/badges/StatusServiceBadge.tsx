@@ -23,9 +23,10 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 ';
       case 'รอผู้จัดการฝ่ายอนุมัติ':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+      case 'ส่งซ่อมภายนอก':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ';
-        
     }
   };
 
@@ -42,6 +43,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return faHourglassHalf;
       case 'รอผู้จัดการฝ่ายอนุมัติ':
         return faHourglassHalf;
+      case 'ส่งซ่อมภายนอก':
+        return faHourglassHalf;
       case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
         return faCheck;
       default:
@@ -53,7 +56,7 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
 
   return (
     <span
-      className={`px-5 py-1 rounded-full text-xs font-medium mb-1  inline-block whitespace-nowrap ${statusStyles} ${className}`}
+      className={`mb-1 inline-block rounded-full px-5 py-1 text-xs font-medium whitespace-nowrap ${statusStyles} ${className}`}
     >
       <FontAwesomeIcon icon={getIconStyles(status)} className={`pr-2.5`} />
       {status}
