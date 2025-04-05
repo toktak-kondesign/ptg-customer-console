@@ -41,7 +41,7 @@ export default function PMPlanPage() {
     const [showEquipmentList, setShowEquipmentList] = useState(false);
     const [selectedEquipment, setSelectedEquipment] = useState<string | null>(null);
 
-    const handleFactoryMachineClick = (e: React.MouseEvent) => {
+    const handleVehicleClick = (e: React.MouseEvent) => {
         setShowEquipmentList(!showEquipmentList);
 
         // Toggle active class on the element
@@ -55,6 +55,8 @@ export default function PMPlanPage() {
         console.log(`Selected equipment: ${code}`);
         router.push(`/pm-plan/list`);
     };
+
+
     return (
         <div className="w-full p-4">
             <PageBreadCrumb
@@ -75,7 +77,6 @@ export default function PMPlanPage() {
                     {/* <!-- Metric Item Start --> */}
                     <div
                         className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner cursor-pointer"
-                        onClick={handleFactoryMachineClick}
                     >
                         <div className="flex items-center justify-center w-3/12 rounded-xl">
                             <Image src="/images/machine.svg" alt="Machine" width={16} height={16} style={{ width: 'auto', height: '120px' }} className="ml-4" />
@@ -94,9 +95,8 @@ export default function PMPlanPage() {
                         </div>
                     </div>
                     {/* <!-- Metric Item End --> */}
-
                     {/* <!-- Metric Item Start --> */}
-                    <div className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner">
+                    <div className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner" onClick={handleVehicleClick}>
                         <div className="flex items-center justify-center w-3/12 rounded-xl">
                             <Image src="/images/vehicles.svg" alt="vehicles" className="ml-4" width={16} height={16} style={{ width: 'auto', height: '120px' }} />
                         </div>
