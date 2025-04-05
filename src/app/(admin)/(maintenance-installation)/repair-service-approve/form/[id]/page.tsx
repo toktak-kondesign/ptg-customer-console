@@ -301,7 +301,7 @@ export default function UserGroupFormPage() {
             {!isViewMode && (
               <div className="rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
-                <div className="flex items-center space-x-4">
+                <div className="mb-2 flex items-center space-x-4">
                   <Radio
                     label="รออนุมัติ"
                     value="0"
@@ -326,6 +326,14 @@ export default function UserGroupFormPage() {
                     checked={checked === 2}
                     onChange={() => setChecked(2)}
                   />
+                </div>
+                {/* <label className="mb-4 text-lg font-semibold"></label> */}
+                <div className="flex items-center space-x-4">
+                  <textarea
+                    placeholder="ระบุเหตุผล"
+                    rows={4}
+                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                  ></textarea>
                 </div>
               </div>
             )}
