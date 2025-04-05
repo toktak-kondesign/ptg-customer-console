@@ -171,7 +171,7 @@ export default function ServiceTypePage() {
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/repair-service-waiting-assign/form"
-                    editHref="/repair-service-waiting-assign/form"
+                    assignHref="/repair-service-waiting-assign/form"
                     onPrint={(id) => handlePrint(id)}
                     onReturn={(id) => handleReturn(id)}
                     onCancel={(id) => handleCancel(id)}
