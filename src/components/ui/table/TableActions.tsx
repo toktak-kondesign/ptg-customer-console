@@ -12,6 +12,7 @@ interface TableActionProps {
   onView?: (id: string | number) => void;
   onClose?: (id: string | number) => void;
   onCancel?: (id: string | number) => void;
+  onApprove?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
   onRate?: (id: string | number) => void;
   onReturn?: (id: string | number) => void;
@@ -24,6 +25,7 @@ interface TableActionProps {
   rateHref?: string;
   className?: string;
   closeHref?: string;
+  approveHref?: string;
   cancelHref?: string;
   returnHref?: string;
 }
@@ -39,6 +41,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onRate,
   onClose,
   onCancel,
+  onApprove,
   onReturn,
   editHref,
   permissionsHref,
@@ -47,6 +50,7 @@ const TableActions: React.FC<TableActionProps> = ({
   printHref,
   rateHref,
   closeHref,
+  approveHref,
   cancelHref,
   returnHref,
   className = '',
@@ -95,6 +99,13 @@ const TableActions: React.FC<TableActionProps> = ({
     if (!closeHref && onClose) {
       e.preventDefault();
       onClose(id);
+    }
+  };
+
+  const handleApproveClick = (e: React.MouseEvent) => {
+    if (!approveHref && onApprove) {
+      e.preventDefault();
+      onApprove(id);
     }
   };
 
@@ -276,6 +287,33 @@ const TableActions: React.FC<TableActionProps> = ({
                   d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
                 />
               </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+              {/* Approve Button */}
+      {(onApprove || approveHref) &&
+        (approveHref ? (
+          <Tooltip content="อนุมัติ">
+            <Link
+              href={`${approveHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleApproveClick}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5">
+  <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+</svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="อนุมัติ">
+            <button
+              onClick={handleApproveClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5">
+  <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+</svg>
             </button>
           </Tooltip>
         ))}
@@ -510,16 +548,9 @@ const TableActions: React.FC<TableActionProps> = ({
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
               onClick={handleViewClick}
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="h-5 w-5"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-              </svg>
+             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+</svg>
             </Link>
           </Tooltip>
         ) : (
@@ -528,8 +559,8 @@ const TableActions: React.FC<TableActionProps> = ({
               onClick={handleCancelClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" className="h-5 w-5">
-  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
 </svg>
             </button>
           </Tooltip>
