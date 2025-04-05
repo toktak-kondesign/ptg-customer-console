@@ -23,22 +23,22 @@ export default function ServiceTypePage() {
     {
       id: 1,
       service_no: '68-03-0001',
-      service_items: 1,
-      service_date: '30/03/2568 10:25:51',
-      service_contact:
-        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      service_progress: 80,
-      status: 'รอผู้จัดการฝ่ายอนุมัติ',
-    },
-    {
-      id: 2,
-      service_no: '68-03-0001',
       service_items: 2,
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      service_progress: 80,
-      status: 'รอผู้จัดการฝ่ายอนุมัติ',
+      service_progress: 0,
+      status: 'รอมอบหมายงานช่าง',
+    },
+    {
+      id: 2,
+      service_no: '68-03-0001',
+      service_items: 1,
+      service_date: '30/03/2568 10:25:51',
+      service_contact:
+        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
+      service_progress: 0,
+      status: 'รอมอบหมายงานช่าง',
     },
   ];
   // Use original data with numeric IDs for display

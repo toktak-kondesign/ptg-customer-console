@@ -23,6 +23,8 @@ const StatusExternalRepairBadge: React.FC<StatusBadgeProps> = ({ status, classNa
         return 'bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-300';
       case 'รอผู้จัดการฝ่ายอนุมัติ':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+      case 'รอมอบหมายงานช่าง':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'ยกเลิก':
         return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
       case 'ผู้จัดการฝ่ายไม่อนุมัติ':
@@ -43,6 +45,8 @@ const StatusExternalRepairBadge: React.FC<StatusBadgeProps> = ({ status, classNa
         return faCheck;
       case 'รอผู้จัดการฝ่ายอนุมัติ':
         return faHourglassHalf;
+      case 'รอมอบหมายงานช่าง':
+        return faHourglassHalf;
       case 'ยกเลิก':
         return faTimes;
       case 'ผู้จัดการฝ่ายไม่อนุมัติ':
@@ -56,7 +60,7 @@ const StatusExternalRepairBadge: React.FC<StatusBadgeProps> = ({ status, classNa
 
   return (
     <span
-      className={`px-2.5 py-1 rounded-full text-xs font-medium w-full inline-block ${statusStyles} ${className}`}
+      className={`inline-block w-full rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles} ${className}`}
     >
       <FontAwesomeIcon icon={getIconStyles(status)} className={`px-2.5`} />
       {status}
