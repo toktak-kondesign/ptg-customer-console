@@ -29,8 +29,8 @@ export default function ServiceTypePage() {
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      service_progress: 100,
-      status: 'ผู้จัดการฝ่ายอนุมัติแล้ว',
+      service_progress: 0,
+      status: 'รอผู้จัดการฝ่ายอนุมัติ',
     },
   ];
   // Use original data with numeric IDs for display
@@ -144,6 +144,7 @@ export default function ServiceTypePage() {
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/repair-service-approve/form"
+                    approveHref="/repair-service-approve/form"
                     onPrint={(id) => handlePrint(id)}
                     onDelete={(id) => onDelete(id)}
                   />
