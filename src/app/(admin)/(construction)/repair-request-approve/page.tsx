@@ -59,109 +59,20 @@ export default function RepairRequestApprovePage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
-  // Handler for rating
-  const handleRate = (id: string | number) => {
-    setIsOpen(true);
+
+  const onView = (id: string | number) => {
+    console.log(id)
+    // If id is an encrypted string, decrypt it to get the original numeric ID
+    router.push('/repair-service-approve/form/view');
   };
-
-
-    // Handler for deleting
-    const handleCancel = (id: string | number) => {
-      setIsOpenCancel(true);
-    };
-  
+  const onApprove = (id: string | number) => {
+    console.log(id)
+    // If id is an encrypted string, decrypt it to get the original numeric ID
+    router.push('/');
+  };
 
   return (
     <div className="p-4">
-      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} className="max-w-[584px] p-5 lg:p-8">
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
-          ประเมินความพึงพอใจ
-        </h4>
-        {/* ดาวให้คะแนน */}
-        <div className="mb-4 flex items-center justify-center gap-1">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <button
-              key={star}
-              type="button"
-              onClick={() => setRating(star)}
-              onMouseEnter={() => setHover(star)}
-              onMouseLeave={() => setHover(0)}
-              className="focus:outline-none"
-            >
-              <svg
-                className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
-                }`}
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.176 3.617a1 1 0 00.95.69h3.8c.969 0 1.371 1.24.588 1.81l-3.073 2.234a1 1 0 00-.364 1.118l1.176 3.617c.3.921-.755 1.688-1.54 1.118l-3.073-2.234a1 1 0 00-1.176 0l-3.073 2.234c-.784.57-1.838-.197-1.539-1.118l1.175-3.617a1 1 0 00-.364-1.118L2.535 9.044c-.783-.57-.38-1.81.588-1.81h3.8a1 1 0 00.95-.69l1.176-3.617z" />
-              </svg>
-            </button>
-          ))}
-        </div>
-        {/* กล่องความเห็น */}
-        <textarea
-          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-          rows={4}
-          placeholder="ความเห็นของผู้บริหาร..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-
-        {/* ปุ่ม action */}
-        <div className="flex justify-end gap-2">
-          <button
-            type="submit"
-            onClick={() => setIsOpen(false)}
-            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-          >
-            บันทึก
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsOpen(false)}
-            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-          >
-            ยกเลิก
-          </button>
-        </div>
-      </Modal>
-
-      <Modal
-        isOpen={isOpenCancel}
-        onClose={() => setIsOpenCancel(false)}
-        className="max-w-[584px] p-5 lg:p-8"
-      >
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
-
-        {/* กล่องความเห็น */}
-        <textarea
-          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-          rows={4}
-          placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-
-        {/* ปุ่ม action */}
-        <div className="flex justify-end gap-2">
-          <button
-            type="submit"
-            onClick={() => setIsOpenCancel(false)}
-            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-          >
-            บันทึก
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsOpenCancel(false)}
-            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-          >
-            ยกเลิก
-          </button>
-        </div>
-      </Modal>
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่าย)"
         pageName={['งานซ่อมอาคารและก่อสร้าง', 'อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่าย)']}
@@ -176,7 +87,7 @@ export default function RepairRequestApprovePage() {
             size="sm"
             variant="secondary"
             className="mt-6"
-            onClick={() => router.push('/repair-building-construct/form/new')}
+            onClick={() => router.push('//repair-request-approve/form/new')}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -255,20 +166,18 @@ export default function RepairRequestApprovePage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
-                  row.status === 'ดำเนินการเสร็จแล้ว' ? (
+                  row.status === 'รอผู้จัดการฝ่ายอำนายการอนุมัติ' ? (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/repair-building-construct/form"
+                    viewHref="//repair-request-approve/form"
                     onPrint={(id) => handlePrint(id) }
-                    onRate={(id) => handleRate(id)}
                   />) :
                   (
                     <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/repair-building-construct/form"
-                    editHref="/repair-building-construct/form"
+                    viewHref="//repair-request-approve/form"
                     onPrint={(id) => handlePrint(id) }
-                    onCancel={(id) => handleCancel(id)}
+                    approveHref="/"
                   />
                   )
                 ),
