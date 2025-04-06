@@ -38,7 +38,7 @@ export default function AssignTaskPage() {
         project_no: 'PTG6612-00001',
         project_name: 'xxxxxxx',
         approver : 'นายผู้จัดการฝ่ายอำนวยการ<br /><span style="color:#858585;font-size:12px">วันที่ 31/03/2568<br />10:25:51<span><br />',
-        status: 'รอวิศวกรบันทึก BOQ',
+        status: 'รอวิศวกรบันทึก',
       },
   ];
   // Use original data with numeric IDs for display
@@ -142,7 +142,7 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
-                  row.status === 'รอวิศวกรบันทึก BOQ' ? (
+                  row.status === 'รอวิศวกรบันทึก' ? (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/assign-task/form"
