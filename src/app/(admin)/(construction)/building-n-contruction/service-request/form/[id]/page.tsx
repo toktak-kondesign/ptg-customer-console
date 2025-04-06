@@ -385,12 +385,6 @@ export default function BuildingNConstructionFormPage() {
                                         isSearchable={true}
                                     />
                                 </div>
-                                {/* Modal สำหรับเพิ่มโครงการใหม่ */}
-                                <ProjectModal
-                                    isOpen={isProjectModalOpen}
-                                    onClose={() => setIsProjectModalOpen(false)}
-                                    onSave={handleAddNewProject}
-                                />
                             </div>
                             <div className="mt-4">
                                 <h2 className="mb-1 text-sm font-medium">รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500">*</span></h2>
@@ -477,6 +471,14 @@ export default function BuildingNConstructionFormPage() {
                     </div>
                 </form>
             </div>
+
+            {/* Modal สำหรับเพิ่มโครงการใหม่ - แยกออกมาไว้นอก form เพื่อป้องกันปัญหา nested form */}
+            <ProjectModal
+                isOpen={isProjectModalOpen}
+                onClose={() => setIsProjectModalOpen(false)}
+                onSave={handleAddNewProject}
+            />
         </div>
+
     );
 }
