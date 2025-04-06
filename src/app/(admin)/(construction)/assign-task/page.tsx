@@ -25,7 +25,8 @@ export default function AssignTaskPage() {
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
-      approver : '',
+      engineer : '',
+      PCTechnician : '',
       status: 'รอมอบหมายงาน',
     },
     {
@@ -37,7 +38,8 @@ export default function AssignTaskPage() {
           'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
         project_no: 'PTG6612-00001',
         project_name: 'xxxxxxx',
-        approver : 'นายผู้จัดการฝ่ายอำนวยการ<br /><span style="color:#858585;font-size:12px">วันที่ 31/03/2568<br />10:25:51<span><br />',
+        engineer : 'นายวิศวกร ขยันมาก',
+        PCTechnician : 'นายเอ ช่างปูน<br/>นายบี ดีมาก',
         status: 'รอวิศวกรบันทึก',
       },
   ];
@@ -121,8 +123,16 @@ export default function AssignTaskPage() {
                 sortable: true,
               },
               {
-                id: 'approver',
-                label: 'ผู้อนุมัติ',
+                id: 'engineer',
+                label: 'วิศวกร',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+              },
+              {
+                id: 'PCTechnician',
+                label: 'ช่างซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
