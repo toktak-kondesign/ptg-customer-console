@@ -1,12 +1,12 @@
 'use client';
 import * as React from 'react';
-import { useState } from 'react';
+// import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
-import { Modal } from '@/components/ui/modal';
+// import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
@@ -14,11 +14,6 @@ import SearchForm from './searchForm';
 
 export default function RepairRequestApprovePage() {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState<boolean>(false);
-  const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
-  const [rating, setRating] = useState(0);
-  const [hover, setHover] = useState(0);
-  const [comment, setComment] = useState('');
   // Original data from API (with numeric IDs)
   const originalData = [
     {
@@ -82,27 +77,8 @@ export default function RepairRequestApprovePage() {
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push('//repair-request-approve/form/new')}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            เพิ่มรายการแจ้งซ่อม
-          </Button>
-        </div>รายการแจ้งซ่อม
-        <div className="mt-3">
+        
+        <div className="mt-15">
           <DataTable
             className="w-full text-sm"
             id="user-groups-table"
