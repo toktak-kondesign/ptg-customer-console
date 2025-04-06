@@ -382,14 +382,16 @@ const AppSidebar: React.FC = () => {
                       <Tooltip content={subItem.name} side="top">
                         <Link
                           href={subItem.path}
-                          className={`menu-dropdown-item ${isActive(subItem.path)
+                          className={`menu-dropdown-item flex items-center w-full ${isActive(subItem.path)
                             ? "menu-dropdown-item-active"
                             : "menu-dropdown-item-inactive"
                             } ${subItem.disabled ? "opacity-50 pointer-events-none" : ""}`}
                         >
-                          <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
-                          {subItem.name}
-                          <span className="flex items-center gap-1 ml-auto whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px]">
+                          <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0 flex-shrink-0" width={12} height={12} />
+                          <span className="inline-block whitespace-nowrap overflow-hidden text-ellipsis max-w-[180px] pl-2">
+                            {subItem.name}
+                          </span>
+                          <span className="flex items-center gap-1 ml-auto flex-shrink-0">
                             {subItem.new && (
                               <span
                                 className={`ml-auto ${isActive(subItem.path)

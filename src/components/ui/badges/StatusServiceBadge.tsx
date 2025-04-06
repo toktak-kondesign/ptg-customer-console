@@ -58,7 +58,7 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
     <span
       className={`mb-1 inline-block rounded-full px-5 py-1 text-xs font-medium whitespace-nowrap ${statusStyles} ${className}`}
     >
-      <FontAwesomeIcon icon={getIconStyles(status)} className={`pr-2.5`} />
+      <FontAwesomeIcon icon={getIconStyles(status)} className={`pr-2.5 w-5 h-5`} />
       {status}
     </span>
   );

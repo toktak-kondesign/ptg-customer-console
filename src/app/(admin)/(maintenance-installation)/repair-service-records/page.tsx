@@ -63,11 +63,11 @@ export default function ServiceTypePage() {
   };
 
 
-    // Handler for deleting
-    const handleCancel = (id: string | number) => {
-      setIsOpenCancel(true);
-    };
-  
+  // Handler for deleting
+  const handleCancel = (id: string | number) => {
+    setIsOpenCancel(true);
+  };
+
 
   return (
     <div className="p-4">
@@ -87,9 +87,8 @@ export default function ServiceTypePage() {
               className="focus:outline-none"
             >
               <svg
-                className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
-                }`}
+                className={`h-8 w-8 transition-colors ${(hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
+                  }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >
@@ -249,21 +248,21 @@ export default function ServiceTypePage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   row.status === 'ดำเนินการเสร็จแล้ว' ? (
-                  <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/repair-service-records/form"
-                    onPrint={(id) => handlePrint(id) }
-                    onRate={(id) => handleRate(id)}
-                  />) :
-                  (
                     <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/repair-service-records/form"
-                    editHref="/repair-service-records/form"
-                    onPrint={(id) => handlePrint(id) }
-                    onCancel={(id) => handleCancel(id)}
-                  />
-                  )
+                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      viewHref="/repair-service-records/form"
+                      onPrint={(id) => handlePrint(id)}
+                      onRate={(id) => handleRate(id)}
+                    />) :
+                    (
+                      <TableActions
+                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                        viewHref="/repair-service-records/form"
+                        editHref="/repair-service-records/form"
+                        onPrint={(id) => handlePrint(id)}
+                        onCancel={(id) => handleCancel(id)}
+                      />
+                    )
                 ),
               },
             ]}
