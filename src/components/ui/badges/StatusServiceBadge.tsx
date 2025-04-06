@@ -25,6 +25,10 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'รอผู้จัดการฝ่ายอำนายการอนุมัติ':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+        case 'รอมอบหมายงาน':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+        case 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'ส่งซ่อมภายนอก':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
@@ -47,6 +51,10 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return faHourglassHalf;
       case 'รอผู้จัดการฝ่ายอำนายการอนุมัติ':
         return faHourglassHalf;
+        case 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ':
+        return faHourglassHalf;
+        case 'รอมอบหมายงาน':
+          return faHourglassHalf;
       case 'ส่งซ่อมภายนอก':
         return faHourglassHalf;
       case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
