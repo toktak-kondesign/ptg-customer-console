@@ -153,7 +153,7 @@ export default function AssignTaskPage() {
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/assign-task/form"
                     onPrint={(id) => handlePrint(id) }
-                    approveHref="/"
+                    acceptHref="/"
                   />
                   )
                 ),

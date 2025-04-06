@@ -13,6 +13,7 @@ interface TableActionProps {
   onClose?: (id: string | number) => void;
   onCancel?: (id: string | number) => void;
   onApprove?: (id: string | number) => void;
+  onAccept?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
   onRate?: (id: string | number) => void;
   onReturn?: (id: string | number) => void;
@@ -26,6 +27,7 @@ interface TableActionProps {
   className?: string;
   closeHref?: string;
   approveHref?: string;
+  acceptHref?: string;
   cancelHref?: string;
   returnHref?: string;
   assignHref?: string;
@@ -43,6 +45,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onClose,
   onCancel,
   onApprove,
+  onAccept,
   onReturn,
   onAssign,
   editHref,
@@ -53,6 +56,7 @@ const TableActions: React.FC<TableActionProps> = ({
   rateHref,
   closeHref,
   approveHref,
+  acceptHref,
   cancelHref,
   returnHref,
   assignHref,
@@ -112,6 +116,13 @@ const TableActions: React.FC<TableActionProps> = ({
     }
   };
 
+  const handleAcceptClick = (e: React.MouseEvent) => {
+    if (!acceptHref && onAccept) {
+      e.preventDefault();
+      onAccept(id);
+    }
+  };
+
   // Handle permissions click if no href provided
   const handlePrintClick = (e: React.MouseEvent) => {
     if (!printHref && onPrint) {
@@ -119,6 +130,7 @@ const TableActions: React.FC<TableActionProps> = ({
       onPrint(id);
     }
   };
+  
 
   // Handle permissions click if no href provided
   const handleRateClick = (e: React.MouseEvent) => {
@@ -298,6 +310,35 @@ const TableActions: React.FC<TableActionProps> = ({
                   d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
                 />
               </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+              {/* Accept Button */}
+      {(onAccept || acceptHref) &&
+        (acceptHref ? (
+          <Tooltip content="รับงาน">
+            <Link
+              href={`${acceptHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleAcceptClick}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5">
+  <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z" />
+</svg>
+
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="รับงาน">
+            <button
+              onClick={handleAcceptClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5">
+  <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z" />
+</svg>
+
             </button>
           </Tooltip>
         ))}
