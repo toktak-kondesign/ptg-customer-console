@@ -26,7 +26,7 @@ export default function RepairRequestApprovePage() {
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
       approver : '',
-      status: 'รอผู้จัดการฝ่ายอนุมัติ',
+      status: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
     },
     {
         id: 2,
@@ -37,8 +37,8 @@ export default function RepairRequestApprovePage() {
           'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
         project_no: 'PTG6612-00001',
         project_name: 'xxxxxxx',
-        approver : 'นายผู้จัดการฝ่าย<br /><span style="color:#858585;font-size:12px">วันที่ 31/03/2568<br />10:25:51<span><br />',
-        status: 'รอผู้จัดการฝ่ายอำนายการอนุมัติ',
+        approver : 'นายผู้จัดการฝ่ายอำนวยการ<br /><span style="color:#858585;font-size:12px">วันที่ 31/03/2568<br />10:25:51<span><br />',
+        status: 'รอมอบหมายงาน',
       },
   ];
   // Use original data with numeric IDs for display
@@ -58,7 +58,7 @@ export default function RepairRequestApprovePage() {
   const onView = (id: string | number) => {
     console.log(id)
     // If id is an encrypted string, decrypt it to get the original numeric ID
-    router.push('/repair-service-approve/form/view');
+    router.push('/approve-repair-request/form/view');
   };
   const onApprove = (id: string | number) => {
     console.log(id)
@@ -69,8 +69,8 @@ export default function RepairRequestApprovePage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่าย)"
-        pageName={['งานซ่อมอาคารและก่อสร้าง', 'อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่าย)']}
+        pageTitle="อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่ายอำนวยการ)"
+        pageName={['งานซ่อมอาคารและก่อสร้าง', 'อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่ายอำนวยการ)']}
         paths={['', '']}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
@@ -142,16 +142,16 @@ export default function RepairRequestApprovePage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
-                  row.status === 'รอผู้จัดการฝ่ายอำนายการอนุมัติ' ? (
+                  row.status === 'รอมอบหมายงาน' ? (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="//repair-request-approve/form"
+                    viewHref="/approve-repair-request/form"
                     onPrint={(id) => handlePrint(id) }
                   />) :
                   (
                     <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="//repair-request-approve/form"
+                    viewHref="/approve-repair-request/form"
                     onPrint={(id) => handlePrint(id) }
                     approveHref="/"
                   />
