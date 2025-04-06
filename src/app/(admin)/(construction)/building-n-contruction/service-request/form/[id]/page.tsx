@@ -70,7 +70,7 @@ export default function BuildingNConstructionFormPage() {
         });
     }, []);
 
-    const [equipmentType, setEquipmentType] = useState<string>('');
+    const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [selectedEquipment, setSelectedEquipment] = useState<string>('');
     const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
     const [problemDetails, setProblemDetails] = useState<Problem[]>([]);
@@ -126,7 +126,7 @@ export default function BuildingNConstructionFormPage() {
         } else {
             setEquipmentDetails(null);
         }
-    }, [selectedEquipment]);
+    }, [selectedEquipment, equipmentData]);
 
     useEffect(() => {
         if (isEditMode) {
@@ -322,13 +322,10 @@ export default function BuildingNConstructionFormPage() {
                                     <select
                                         value={equipmentType}
                                         onChange={(e) => setEquipmentType(e.target.value)}
-                                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                                     >
                                         <option value="">เลือกประเภท</option>
-                                        <option value="vehicle">ยานพาหนะ</option>
-                                        <option value="machine">เครื่องจักรโรงงาน</option>
-                                        <option value="electric">ระบบไฟฟ้า & แอร์สำนักงาน</option>
-                                        <option value="computer">เครื่องคอมพิวเตอร์</option>
+                                        <option value="building-n-contruction">อาคาร & ก่อสร้าง</option>
                                     </select>
                                 </div>
                                 <div className="mb-2">
