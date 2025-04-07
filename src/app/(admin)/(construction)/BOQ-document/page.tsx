@@ -155,13 +155,14 @@ export default function AssignTaskPage() {
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
                       viewHref="/assign-task/form"
                       onPrint={(id) => handlePrint(id)}
+                      saveHref="/"
                     />
                   ) : (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
                       viewHref="/assign-task/form"
                       onPrint={(id) => handlePrint(id)}
-                      acceptHref="/"
+                      saveHref="/"
                     />
                   ),
               },
