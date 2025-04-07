@@ -67,11 +67,11 @@ export default function RepairRequestApproveFormPage({ }) {
 
     // ข้อมูล options สำหรับ โครงการ
     const [projectOptions, setProjectOptions] = useState<Array<{ value: string, label: string }>>([
-        { value: 'project1', label: 'โครงการปรับปรุงอาคารสำนักงานใหญ่' },
-        { value: 'project2', label: 'โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
-        { value: 'project3', label: 'โครงการซ่อมแซมอาคารคลังสินค้า' },
-        { value: 'project4', label: 'โครงการติดตั้งระบบความปลอดภัย' },
-        { value: 'project5', label: 'โครงการปรับปรุงภูมิทัศน์' }
+        { value: 'project1', label: 'project1, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
+        { value: 'project2', label: 'project2, โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
+        { value: 'project3', label: 'project3, โครงการซ่อมแซมอาคารคลังสินค้า' },
+        { value: 'project4', label: 'project4, โครงการติดตั้งระบบความปลอดภัย' },
+        { value: 'project5', label: 'project5, โครงการปรับปรุงภูมิทัศน์' }
     ]);
 
     // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
@@ -184,13 +184,13 @@ export default function RepairRequestApproveFormPage({ }) {
             confirmButtonText: 'ตกลง',
         }).then(() => {
             // Navigate back to the list page
-            router.push('/repair-building-construct');
+            router.push('/repair-request-approve');
         });
     };
 
     // Handle cancel
     const handleCancel = () => {
-        router.push('/repair-building-construct');
+        router.push('/repair-request-approve');
     };
 
     const handleAddProblem = () => {
@@ -398,7 +398,7 @@ export default function RepairRequestApproveFormPage({ }) {
                             <div className="mt-4">
                                 <h2 className="mb-1 text-sm font-medium">รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500">*</span></h2>
                                 <textarea
-                                    placeholder="ระบุรายละเอียดเพิ่มเติม"
+                                    placeholder="รายละเอียดที่ต้องการแจ้งซ่อม"
                                     value={newProblem.additionalDetails}
                                     rows={8}
                                     onChange={(e) =>
@@ -467,7 +467,7 @@ export default function RepairRequestApproveFormPage({ }) {
                     <div className="mt-4 space-y-6 bg-white p-6 shadow dark:bg-gray-800">
 
                         {isApproveMode && (
-                            <div className="mt-6 space-y-6 bg-gray-100 p-6 shadow rounded-md border border-blue-200 dark:bg-gray-800">
+                            <div className="mt-6 space-y-6 bg-gray-50 p-6 shadow rounded-md border border-blue-200 dark:bg-gray-800">
                                 <div className="flex items-center justify-between">
                                     <h2 className="mb-4 text-lg font-semibold text-blue-600">การอนุมัติ</h2>
                                 </div>
@@ -510,7 +510,7 @@ export default function RepairRequestApproveFormPage({ }) {
                                         placeholder="ระบุเหตุผลในการอนุมัติหรือไม่อนุมัติ"
                                         value={approvalReason}
                                         onChange={(e) => setApprovalReason(e.target.value)}
-                                        className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                                        className="mt-2 w-full rounded-md border bg-white border-gray-300 px-3 py-2"
                                         rows={4}
                                         required={approvalStatus === 'rejected'}
                                     ></textarea>
