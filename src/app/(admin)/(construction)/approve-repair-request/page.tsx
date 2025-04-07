@@ -11,7 +11,6 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 
-
 export default function RepairRequestApprovePage() {
   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -25,21 +24,22 @@ export default function RepairRequestApprovePage() {
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
-      approver : '',
+      approver: '',
       status: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
     },
     {
-        id: 2,
-        service_no: '68-03-0002',
-        service_items: 1,
-        service_date: '30/03/2568 10:25:51',
-        service_contact:
-          'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-        project_no: 'PTG6612-00001',
-        project_name: 'xxxxxxx',
-        approver : 'นายผู้จัดการฝ่ายอำนวยการ<br /><span style="color:#858585;font-size:12px">วันที่ 31/03/2568<br />10:25:51<span><br />',
-        status: 'รอมอบหมายงาน',
-      },
+      id: 2,
+      service_no: '68-03-0002',
+      service_items: 1,
+      service_date: '30/03/2568 10:25:51',
+      service_contact:
+        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
+      project_no: 'PTG6612-00001',
+      project_name: 'xxxxxxx',
+      approver:
+        'นายผู้จัดการฝ่ายอำนวยการ<br /><span style="color:#858585;font-size:12px">วันที่ 31/03/2568<br />10:25:51<span><br />',
+      status: 'รอมอบหมายงาน',
+    },
   ];
   // Use original data with numeric IDs for display
   const repairRequestApprove: RowData[] = originalData;
@@ -54,14 +54,13 @@ export default function RepairRequestApprovePage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
-
   const onView = (id: string | number) => {
-    console.log(id)
+    console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
     router.push('/approve-repair-request/form/view');
   };
   const onApprove = (id: string | number) => {
-    console.log(id)
+    console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
     router.push('/');
   };
@@ -77,7 +76,7 @@ export default function RepairRequestApprovePage() {
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
-        
+
         <div className="mt-15">
           <DataTable
             className="w-full text-sm"
@@ -141,22 +140,21 @@ export default function RepairRequestApprovePage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
+                renderCell: (_, row) =>
                   row.status === 'รอมอบหมายงาน' ? (
-                  <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/approve-repair-request/form"
-                    onPrint={(id) => handlePrint(id) }
-                  />) :
-                  (
                     <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/approve-repair-request/form"
-                    onPrint={(id) => handlePrint(id) }
-                    approveHref="/"
-                  />
-                  )
-                ),
+                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      viewHref="/approve-repair-request/form"
+                      onPrint={(id) => handlePrint(id)}
+                    />
+                  ) : (
+                    <TableActions
+                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      viewHref="/approve-repair-request/form"
+                      onPrint={(id) => handlePrint(id)}
+                      approveHref="/approve-repair-request/form"
+                    />
+                  ),
               },
             ]}
             data={repairRequestApprove}
