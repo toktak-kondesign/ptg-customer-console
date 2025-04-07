@@ -100,7 +100,8 @@
             {
               "title": "อนุมัติใบแจ้งซ่อม(ผจก.ฝ่ายอำนวยการ)",
               "link": "/approve-repair-request"
-            },{
+            },
+            {
               "title": "วิศวกรรับงาน/มอบหมายงาน",
               "link": "/assign-task"
             },
@@ -108,10 +109,10 @@
               "title": "บันทึก BOQ",
               "link": "/"
             },
-        
+
             {
               "title": "ตรวจสอบ BOQ (ผจก.ฝ่ายอำนวยการ)",
-              "link": "/"
+              "link": "/director-administration-check"
             },
             {
               "title": "อนุมัติ BOQ (ผจก.ฝ่ายอำนวยการ)",
