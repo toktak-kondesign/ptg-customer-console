@@ -1,14 +1,16 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
-import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
+import TableActions from '@/components/ui/table/TableActions';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
 import Select2 from '@/components/ui/select/Select2';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
+import Radio from '@/components/form/input/Radio';
 
 interface EmployeeInfo {
   name: string;
@@ -17,6 +19,8 @@ interface EmployeeInfo {
   department: string;
   section: string;
   division: string;
+  company: string;
+  departmentGroup: string;
 }
 
 interface EquipmentData {
@@ -31,38 +35,36 @@ interface EquipmentData {
 }
 interface Problem {
   id: number;
-  mode: string;
   equipment: EquipmentData | null;
   description: string;
   additionalDetails: string;
 }
 
-export default function RepairRequestApproveFormPage({}) {
+export default function BuildingNConstructionFormPage() {
   const router = useRouter();
   const params = useParams();
-  const searchParams = useSearchParams();
-  const mode = searchParams.get('mode') || 'view'; // ค่าเริ่มต้นเป็น view
   const id = params.id as string;
   const isEditMode = id !== 'new';
-  const isApproveMode = mode === 'approve';
-  console.log('get mode->', mode);
+  const isViewMode = id === 'view';
+
+  const [checked, setChecked] = useState<number>(0);
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
     name: 'John Doe',
     employeeId: '12345',
     position: 'Manager',
-    department: 'IT',
-    section: 'Development',
-    division: 'Software',
+    department: 'IT Development',
+    section: '',
+    division: 'กิจการ',
+    company: 'บริษัท ผาทองทุ่งสง จำกัด',
+    departmentGroup: '',
   });
 
-  const [] = useState<string[]>([]);
+  const [repairItems, setRepairItems] = useState<string[]>([]);
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
-  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
   const [selectedProject, setSelectedProject] = useState<string>('');
-  const [approvalStatus, setApprovalStatus] = useState<'approved' | 'rejected' | null>(null);
-  const [approvalReason, setApprovalReason] = useState('');
 
   // ข้อมูล options สำหรับ โครงการ
   const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
@@ -109,6 +111,8 @@ export default function RepairRequestApproveFormPage({}) {
       department: 'IT',
       section: 'Development',
       division: 'Software',
+      departmentGroup: '',
+      company: 'บริษัท ผาทองทุ่งสง จำกัด',
     });
   }, []);
 
@@ -122,7 +126,11 @@ export default function RepairRequestApproveFormPage({}) {
     description: '',
     additionalDetails: '',
   });
-
+  const attachedFiles = [
+    { name: 'แบบแปลนก่อสร้าง_1.pdf' },
+    { name: 'แบบแปลนก่อสร้าง_2.pdf' },
+    { name: 'แบบแปลนก่อสร้าง_3.pdf' },
+  ];
   // ข้อมูลอุปกรณ์สมมติ (แทนที่ด้วยข้อมูลจริงจาก API หรือฐานข้อมูล)
   const equipmentOptions = [
     { id: 'REG001', text: 'REG001 (รถเก๋ง)' },
@@ -209,15 +217,15 @@ export default function RepairRequestApproveFormPage({}) {
     setProblemDetails(problemDetails.filter((item) => item.id !== id));
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files) {
-      setAttachedFiles([...attachedFiles, ...Array.from(event.target.files)]);
-    }
-  };
+  //   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  //     if (event.target.files) {
+  //       setAttachedFiles([...attachedFiles, ...Array.from(event.target.files)]);
+  //     }
+  //   };
 
-  const removeFile = (index: number | string) => {
-    setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
-  };
+  //   const removeFile = (index: number | string) => {
+  //     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
+  //   };
   // สร้าง mock data สำหรับแสดงผลใน stepper
   const serviceRequestSteps: StepData[] = [
     {
@@ -258,9 +266,13 @@ export default function RepairRequestApproveFormPage({}) {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="งานซ่อมอาคารและก่อสร้าง"
-        pageName={['งานซ่อมอาคารและก่อสร้าง', 'แจ้งซ่อมอาคารและก่อสร้าง']}
-        paths={['', '/repair-building-construct']}
+        pageTitle="อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่าย)"
+        pageName={[
+          'งานซ่อมอาคารและก่อสร้าง',
+          'อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่าย)',
+          'รายละเอียดอนุมัติใบแจ้งซ่อม',
+        ]}
+        paths={['', '/repair-request-approve', '']}
       />
 
       <div className="mb-3 space-y-4 bg-white dark:bg-white/[0.03] rounded-lg shadow-md p-4">
@@ -283,29 +295,40 @@ export default function RepairRequestApproveFormPage({}) {
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
+                <div className="mb-2 flex gap-4 grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                    <input
+                      type="text"
+                      value={employeeInfo.employeeId}
+                      disabled
+                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
+                    <input
+                      type="text"
+                      value={employeeInfo.position}
+                      disabled
+                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    />
+                  </div>
+                </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                  <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={employeeInfo.employeeId}
+                    value={employeeInfo.company}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ตำแหน่ง:</label>
+                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={employeeInfo.position}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
-                </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
-                  <input
-                    type="text"
-                    value={employeeInfo.department}
+                    value={employeeInfo.division}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
@@ -320,10 +343,10 @@ export default function RepairRequestApproveFormPage({}) {
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
+                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={employeeInfo.division}
+                    value={employeeInfo.departmentGroup}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
@@ -351,9 +374,9 @@ export default function RepairRequestApproveFormPage({}) {
                   </label>
                   <select
                     value={equipmentType}
+                    disabled
                     onChange={(e) => setEquipmentType(e.target.value)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    disabled={mode !== '' && (mode === 'view' || isApproveMode)}
                   >
                     <option value="">เลือกประเภท</option>
                     <option value="building-n-contruction">อาคาร & ก่อสร้าง</option>
@@ -367,9 +390,9 @@ export default function RepairRequestApproveFormPage({}) {
                   </label>
                   <button
                     type="button"
+                    disabled
                     onClick={() => setIsProjectModalOpen(true)}
                     className="mb-1 text-xs text-blue-600 hover:text-blue-800 flex items-center"
-                    disabled={mode !== '' && (mode === 'view' || isApproveMode)}
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -396,7 +419,7 @@ export default function RepairRequestApproveFormPage({}) {
                     placeholder="เลือกโครงการ"
                     className="flex-1"
                     isSearchable={true}
-                    disabled={mode !== '' && (mode === 'view' || isApproveMode)}
+                    disabled
                   />
                 </div>
               </div>
@@ -408,11 +431,11 @@ export default function RepairRequestApproveFormPage({}) {
                   placeholder="รายละเอียดที่ต้องการแจ้งซ่อม"
                   value={newProblem.additionalDetails}
                   rows={8}
+                  disabled
                   onChange={(e) =>
                     setNewProblem({ ...newProblem, additionalDetails: e.target.value })
                   }
                   className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  disabled={mode !== '' && (mode === 'view' || isApproveMode)}
                 ></textarea>
               </div>
             </div>
@@ -420,106 +443,63 @@ export default function RepairRequestApproveFormPage({}) {
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
               <div className="mt-4">
-                {/* <label className="block text-sm font-medium">เอกสารแนบ:</label> */}
-                <div className="flex items-center gap-2">
-                  <input
-                    type="file"
-                    onChange={handleFileUpload}
-                    className="w-full rounded-md border p-2"
-                    placeholder="เลือกไฟล์"
-                    disabled={mode !== '' && (mode === 'view' || isApproveMode)}
-                  />
-                </div>
-                <p className="mt-1 text-xs text-red-500">
-                  ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG ขนาดไม่เกิน 25MB
-                </p>
                 <ul className="mt-5">
                   <ul className="mt-2 space-y-2">
                     {attachedFiles.map((file, index) => (
-                      <li key={index} className="justify-left flex items-center rounded-lg p-1">
+                      <li key={index} className="flex items-center justify-between rounded-lg p-2">
                         <span className="truncate py-1 text-sm font-medium text-gray-700">
-                          {++index}. {file.name} &nbsp;&nbsp;
+                          {file.name}
                         </span>
-
-                        <div className={`flex justify-center gap-2`}>
-                          <Tooltip content="ลบ">
-                            <button
-                              onClick={() => removeFile(index)}
-                              className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth={1.5}
-                                stroke="currentColor"
-                                className="h-5 w-5"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-                                />
-                              </svg>
-                            </button>
-                          </Tooltip>
-                        </div>
                       </li>
                     ))}
                   </ul>
+                  {/* {attachedFiles.map((file, index) => (
+                    <li key={index} className="border-bottom mt-1 flex items-center p-2">
+                      {file.name}
+                      <TableActions
+                        id={index} // Encrypt the ID for security in URLs
+                        onDelete={(id) => removeFile(id)}
+                      />
+                    </li>
+                  ))} */}
                 </ul>
               </div>
             </div>
-          </div>
-          <div className="mt-4 space-y-6 bg-white p-6 shadow dark:bg-gray-800">
-            {isApproveMode && (
-              <div className="mt-6 space-y-6 bg-gray-50 p-6 shadow rounded-md border border-blue-200 dark:bg-gray-800">
-                <div className="flex items-center justify-between">
-                  <h2 className="mb-4 text-lg font-semibold text-blue-600">การอนุมัติ</h2>
+            {!isViewMode && (
+              <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
+                <div className="mb-2 flex items-center space-x-4">
+                  <Radio
+                    label="รออนุมัติ"
+                    value="0"
+                    id="0"
+                    name="0"
+                    checked={checked === 0}
+                    onChange={() => setChecked(0)}
+                  />
+                  <Radio
+                    label="อนุมัติ"
+                    value="1"
+                    id="1"
+                    name="1"
+                    checked={checked === 1}
+                    onChange={() => setChecked(1)}
+                  />
+                  <Radio
+                    label="ไม่อนุมัติ"
+                    value="2"
+                    id="2"
+                    name="2"
+                    checked={checked === 2}
+                    onChange={() => setChecked(2)}
+                  />
                 </div>
-
-                <div className="mb-4">
-                  <label className="mb-2 block text-sm font-medium">
-                    สถานะการอนุมัติ: <span className="text-red-500">*</span>
-                  </label>
-                  <div className="flex items-center space-x-4">
-                    <label className="inline-flex items-center">
-                      <input
-                        type="radio"
-                        name="approval_status"
-                        value="approved"
-                        checked={approvalStatus === 'approved'}
-                        onChange={() => setApprovalStatus('approved')}
-                        className="h-4 w-4 text-blue-600"
-                      />
-                      <span className="ml-2">อนุมัติ</span>
-                    </label>
-                    <label className="inline-flex items-center">
-                      <input
-                        type="radio"
-                        name="approval_status"
-                        value="rejected"
-                        checked={approvalStatus === 'rejected'}
-                        onChange={() => setApprovalStatus('rejected')}
-                        className="h-4 w-4 text-red-600"
-                      />
-                      <span className="ml-2">ไม่อนุมัติ</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="mb-4">
-                  <label className="mb-2 block text-sm font-medium">
-                    เหตุผล:{' '}
-                    {approvalStatus === 'rejected' && <span className="text-red-500">*</span>}
-                  </label>
+                {/* <label className="mb-4 text-lg font-semibold"></label> */}
+                <div className="flex items-center space-x-4">
                   <textarea
-                    placeholder="ระบุเหตุผลในการอนุมัติหรือไม่อนุมัติ"
-                    value={approvalReason}
-                    onChange={(e) => setApprovalReason(e.target.value)}
-                    className="mt-2 w-full rounded-md border bg-white border-gray-300 px-3 py-2"
+                    placeholder="ระบุเหตุผล"
                     rows={4}
-                    required={approvalStatus === 'rejected'}
+                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
                   ></textarea>
                 </div>
               </div>
