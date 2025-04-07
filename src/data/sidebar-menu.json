@@ -112,7 +112,7 @@
 
             {
               "title": "ตรวจสอบ BOQ (ผจก.ฝ่ายอำนวยการ)",
-              "link": "/director-administration-check"
+              "link": "/boq-administration-director-check"
             },
             {
               "title": "อนุมัติ BOQ (ผจก.ฝ่ายอำนวยการ)",
