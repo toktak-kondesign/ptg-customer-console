@@ -15,6 +15,7 @@ interface TableActionProps {
   onClose?: (id: string | number) => void;
   onCancel?: (id: string | number) => void;
   onApprove?: (id: string | number) => void;
+  onApproveBOQ?: (id: string | number) => void;
   onAccept?: (id: string | number) => void;
   onSave?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
@@ -31,6 +32,7 @@ interface TableActionProps {
   className?: string;
   closeHref?: string;
   approveHref?: string;
+  approveBOQHref?: string;
   acceptHref?: string;
   saveHref?: string;
   cancelHref?: string;
@@ -51,6 +53,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onClose,
   onCancel,
   onApprove,
+  onApproveBOQ,
   onAccept,
   onSave,
   onReturn,
@@ -64,6 +67,7 @@ const TableActions: React.FC<TableActionProps> = ({
   rateHref,
   closeHref,
   approveHref,
+  approveBOQHref,
   saveHref,
   acceptHref,
   cancelHref,
@@ -123,6 +127,13 @@ const TableActions: React.FC<TableActionProps> = ({
     if (!approveHref && onApprove) {
       e.preventDefault();
       onApprove(id);
+    }
+  };
+
+  const handleApproveBOQClick = (e: React.MouseEvent) => {
+    if (!approveBOQHref && onApproveBOQ) {
+      e.preventDefault();
+      onApproveBOQ(id);
     }
   };
 
@@ -470,6 +481,55 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="อนุมัติ">
             <button
               onClick={handleApproveClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {/* ApproveBOQ Button */}
+      {(onApproveBOQ || approveBOQHref) &&
+        (approveBOQHref ? (
+          <Tooltip content="อนุมัติ BOQ">
+            <Link
+              href={`${approveBOQHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleApproveClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="อนุมัติ BOQ">
+            <button
+              onClick={handleApproveBOQClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
               <svg
