@@ -2,6 +2,8 @@
 import * as React from 'react';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import Link from 'next/link';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faFloppyDisk } from '@fortawesome/free-regular-svg-icons';
 
 interface TableActionProps {
   id: string | number; // Support both string (encrypted) or number IDs
@@ -13,10 +15,14 @@ interface TableActionProps {
   onClose?: (id: string | number) => void;
   onCancel?: (id: string | number) => void;
   onApprove?: (id: string | number) => void;
+  onApproveBOQ?: (id: string | number) => void;
+  onAccept?: (id: string | number) => void;
+  onSave?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
   onRate?: (id: string | number) => void;
   onReturn?: (id: string | number) => void;
   onAssign?: (id: string | number) => void;
+  onCheck?: (id: string | number) => void;
   editHref?: string;
   permissionsHref?: string;
   listHref?: string;
@@ -26,9 +32,13 @@ interface TableActionProps {
   className?: string;
   closeHref?: string;
   approveHref?: string;
+  approveBOQHref?: string;
+  acceptHref?: string;
+  saveHref?: string;
   cancelHref?: string;
   returnHref?: string;
   assignHref?: string;
+  checkHref?: string;
 }
 
 const TableActions: React.FC<TableActionProps> = ({
@@ -43,8 +53,12 @@ const TableActions: React.FC<TableActionProps> = ({
   onClose,
   onCancel,
   onApprove,
+  onApproveBOQ,
+  onAccept,
+  onSave,
   onReturn,
   onAssign,
+  onCheck,
   editHref,
   permissionsHref,
   listHref,
@@ -53,9 +67,13 @@ const TableActions: React.FC<TableActionProps> = ({
   rateHref,
   closeHref,
   approveHref,
+  approveBOQHref,
+  saveHref,
+  acceptHref,
   cancelHref,
   returnHref,
   assignHref,
+  checkHref,
   className = '',
 }) => {
   // Handle edit click if no href provided
@@ -112,6 +130,25 @@ const TableActions: React.FC<TableActionProps> = ({
     }
   };
 
+  const handleApproveBOQClick = (e: React.MouseEvent) => {
+    if (!approveBOQHref && onApproveBOQ) {
+      e.preventDefault();
+      onApproveBOQ(id);
+    }
+  };
+
+  const handleAcceptClick = (e: React.MouseEvent) => {
+    if (!acceptHref && onAccept) {
+      e.preventDefault();
+      onAccept(id);
+    }
+  };
+  const handleSaveClick = (e: React.MouseEvent) => {
+    if (!saveHref && onSave) {
+      e.preventDefault();
+      onSave(id);
+    }
+  };
   // Handle permissions click if no href provided
   const handlePrintClick = (e: React.MouseEvent) => {
     if (!printHref && onPrint) {
@@ -148,6 +185,14 @@ const TableActions: React.FC<TableActionProps> = ({
     if (!assignHref && onAssign) {
       e.preventDefault();
       onAssign(id);
+    }
+  };
+
+  // Handle permissions click if no href provided
+  const handleCheckClick = (e: React.MouseEvent) => {
+    if (!checkHref && onCheck) {
+      e.preventDefault();
+      onCheck(id);
     }
   };
 
@@ -302,6 +347,111 @@ const TableActions: React.FC<TableActionProps> = ({
           </Tooltip>
         ))}
 
+      {/* Accept Button */}
+      {/* Accept Button */}
+      {(onAccept || acceptHref) &&
+        (acceptHref ? (
+          <Tooltip content="รับงาน">
+            <Link
+              href={`${acceptHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleAcceptClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"
+                />
+              </svg>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="รับงาน">
+            <button
+              onClick={handleAcceptClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {/* Save Button */}
+      {(onSave || saveHref) &&
+        (saveHref ? (
+          <Tooltip content="บันทึก BOQ">
+            <Link
+              href={`${saveHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleSaveClick}
+            >
+              <FontAwesomeIcon
+                className="h-5 w-5"
+                style={{ fontSize: '18px' }}
+                icon={faFloppyDisk}
+              />
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="บันทึก BOQ">
+            <button
+              onClick={handleSaveClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <FontAwesomeIcon className="h-5 w-5" icon={faFloppyDisk} />
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
       {/* Approve Button */}
       {(onApprove || approveHref) &&
         (approveHref ? (
@@ -321,6 +471,55 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="อนุมัติ">
             <button
               onClick={handleApproveClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {/* ApproveBOQ Button */}
+      {(onApproveBOQ || approveBOQHref) &&
+        (approveBOQHref ? (
+          <Tooltip content="อนุมัติ BOQ">
+            <Link
+              href={`${approveBOQHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleApproveClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="อนุมัติ BOQ">
+            <button
+              onClick={handleApproveBOQClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
               <svg
@@ -433,6 +632,55 @@ const TableActions: React.FC<TableActionProps> = ({
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {/* Print Button */}
+      {(onCheck || checkHref) &&
+        (checkHref ? (
+          <Tooltip content="ตรวจสอบ BOQ">
+            <Link
+              href={`${printHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleRateClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="1.5"
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 0 1 9 9v.375M10.125 2.25A3.375 3.375 0 0 1 13.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 0 1 3.375 3.375M9 15l2.25 2.25L15 12"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="ตรวจสอบ BOQ">
+            <button
+              onClick={handleCheckClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="1.5"
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 0 1 9 9v.375M10.125 2.25A3.375 3.375 0 0 1 13.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 0 1 3.375 3.375M9 15l2.25 2.25L15 12"
                 />
               </svg>
             </button>
