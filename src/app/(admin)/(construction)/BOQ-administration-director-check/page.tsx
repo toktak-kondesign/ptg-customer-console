@@ -24,7 +24,7 @@ export default function AssignTaskPage() {
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
       price: '10,000',
-      recorder: 'นายวิศวกร<br />วันที่<br />31/03/2568<br />10:25:51',
+      recorder: 'นายวิศวกร<br />วันที่ 31/03/2568<br />10:25:51',
       status: 'รอตรวจสอบ BOQ',
     },
   ];
@@ -118,6 +118,14 @@ export default function AssignTaskPage() {
                 align: 'center',
                 sortable: true,
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
+              },
+              {
+                id: 'recorder',
+                label: 'ผู้บันทึก',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
                 id: 'actions',
