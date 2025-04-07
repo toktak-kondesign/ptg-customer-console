@@ -239,6 +239,9 @@ export default function BuildingNConstructionFormPage() {
     {
       stepNumber: 2,
       title: 'ผู้จัดการฝ่าย',
+      name: 'มานะ ทดสอบ',
+      position: '(ฝ่ายบริหารข้อมูล)',
+      dateTime: '14 มี.ค. 2568 16:00 น.',
       isActive: true,
     },
     {
