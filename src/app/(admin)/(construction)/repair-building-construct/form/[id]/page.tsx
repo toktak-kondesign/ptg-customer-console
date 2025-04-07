@@ -18,6 +18,8 @@ interface EmployeeInfo {
   department: string;
   section: string;
   division: string;
+  company: string;
+  departmentGroup: string;
 }
 
 interface EquipmentData {
@@ -47,9 +49,11 @@ export default function BuildingNConstructionFormPage() {
     name: 'John Doe',
     employeeId: '12345',
     position: 'Manager',
-    department: 'IT',
-    section: 'Development',
-    division: 'Software',
+    department: 'IT Development',
+    section: '',
+    division: 'กิจการ',
+    company: 'บริษัท ผาทองทุ่งสง จำกัด',
+    departmentGroup: '',
   });
 
   const [repairItems, setRepairItems] = useState<string[]>([]);
@@ -61,11 +65,11 @@ export default function BuildingNConstructionFormPage() {
 
   // ข้อมูล options สำหรับ โครงการ
   const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
-    { value: 'project1', label: 'โครงการปรับปรุงอาคารสำนักงานใหญ่' },
-    { value: 'project2', label: 'โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
-    { value: 'project3', label: 'โครงการซ่อมแซมอาคารคลังสินค้า' },
-    { value: 'project4', label: 'โครงการติดตั้งระบบความปลอดภัย' },
-    { value: 'project5', label: 'โครงการปรับปรุงภูมิทัศน์' },
+    { value: 'project1', label: 'project1, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
+    { value: 'project2', label: 'project2, โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
+    { value: 'project3', label: 'project3, โครงการซ่อมแซมอาคารคลังสินค้า' },
+    { value: 'project4', label: 'project4, โครงการติดตั้งระบบความปลอดภัย' },
+    { value: 'project5', label: 'project5, โครงการปรับปรุงภูมิทัศน์' },
   ]);
 
   // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
@@ -104,6 +108,8 @@ export default function BuildingNConstructionFormPage() {
       department: 'IT',
       section: 'Development',
       division: 'Software',
+      departmentGroup: '',
+      company: 'บริษัท ผาทองทุ่งสง จำกัด',
     });
   }, []);
 
@@ -176,7 +182,7 @@ export default function BuildingNConstructionFormPage() {
     // Show success message
     Swal.fire({
       title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}แจ้งซ่อมอาคารและก่อสร้างเรียบร้อยแล้ว`,
+      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
       icon: 'success',
       confirmButtonText: 'ตกลง',
     }).then(() => {
@@ -253,9 +259,9 @@ export default function BuildingNConstructionFormPage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="แจ้งซ่อมอาคารและก่อสร้าง"
+        pageTitle="งานซ่อมอาคารและก่อสร้าง"
         pageName={['งานซ่อมอาคารและก่อสร้าง', 'แจ้งซ่อมอาคารและก่อสร้าง']}
-        paths={['', '/building-n-contruction/service-request']}
+        paths={['', '/repair-building-construct']}
       />
 
       <div className="mb-3 space-y-4 bg-white dark:bg-white/[0.03] rounded-lg shadow-md p-4">
@@ -278,29 +284,40 @@ export default function BuildingNConstructionFormPage() {
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
+                <div className="mb-2 flex gap-4 grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                    <input
+                      type="text"
+                      value={employeeInfo.employeeId}
+                      disabled
+                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
+                    <input
+                      type="text"
+                      value={employeeInfo.position}
+                      disabled
+                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    />
+                  </div>
+                </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                  <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={employeeInfo.employeeId}
+                    value={employeeInfo.company}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ตำแหน่ง:</label>
+                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={employeeInfo.position}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
-                </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
-                  <input
-                    type="text"
-                    value={employeeInfo.department}
+                    value={employeeInfo.division}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
@@ -315,10 +332,10 @@ export default function BuildingNConstructionFormPage() {
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
+                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={employeeInfo.division}
+                    value={employeeInfo.departmentGroup}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
@@ -397,8 +414,9 @@ export default function BuildingNConstructionFormPage() {
                   รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500">*</span>
                 </h2>
                 <textarea
-                  placeholder="ระบุรายละเอียดเพิ่มเติม"
+                  placeholder="รายละเอียดที่ต้องการแจ้งซ่อม"
                   value={newProblem.additionalDetails}
+                  rows={8}
                   onChange={(e) =>
                     setNewProblem({ ...newProblem, additionalDetails: e.target.value })
                   }

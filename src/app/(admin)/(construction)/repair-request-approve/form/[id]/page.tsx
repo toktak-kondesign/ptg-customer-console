@@ -1,15 +1,15 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
-import TableActions from '@/components/ui/table/TableActions';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
 import Select2 from '@/components/ui/select/Select2';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
+
 
 interface EmployeeInfo {
     name: string;
@@ -32,17 +32,21 @@ interface EquipmentData {
 }
 interface Problem {
     id: number;
+    mode: string;
     equipment: EquipmentData | null;
     description: string;
     additionalDetails: string;
 }
 
-export default function BuildingNConstructionFormPage() {
+export default function RepairRequestApproveFormPage({ }) {
     const router = useRouter();
     const params = useParams();
+    const searchParams = useSearchParams();
+    const mode = searchParams.get('mode') || 'view'; // ค่าเริ่มต้นเป็น view
     const id = params.id as string;
     const isEditMode = id !== 'new';
-
+    const isApproveMode = mode === 'approve';
+    console.log('get mode->', mode);
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
         name: 'John Doe',
         employeeId: '12345',
@@ -52,20 +56,22 @@ export default function BuildingNConstructionFormPage() {
         division: 'Software',
     });
 
-    const [repairItems, setRepairItems] = useState<string[]>([]);
+    const [] = useState<string[]>([]);
     const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
     const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
     const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('');
+    const [approvalStatus, setApprovalStatus] = useState<'approved' | 'rejected' | null>(null);
+    const [approvalReason, setApprovalReason] = useState('');
 
     // ข้อมูล options สำหรับ โครงการ
     const [projectOptions, setProjectOptions] = useState<Array<{ value: string, label: string }>>([
-        { value: 'project1', label: 'โครงการปรับปรุงอาคารสำนักงานใหญ่' },
-        { value: 'project2', label: 'โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
-        { value: 'project3', label: 'โครงการซ่อมแซมอาคารคลังสินค้า' },
-        { value: 'project4', label: 'โครงการติดตั้งระบบความปลอดภัย' },
-        { value: 'project5', label: 'โครงการปรับปรุงภูมิทัศน์' }
+        { value: 'project1', label: 'project1, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
+        { value: 'project2', label: 'project2, โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
+        { value: 'project3', label: 'project3, โครงการซ่อมแซมอาคารคลังสินค้า' },
+        { value: 'project4', label: 'project4, โครงการติดตั้งระบบความปลอดภัย' },
+        { value: 'project5', label: 'project5, โครงการปรับปรุงภูมิทัศน์' }
     ]);
 
     // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
@@ -178,13 +184,13 @@ export default function BuildingNConstructionFormPage() {
             confirmButtonText: 'ตกลง',
         }).then(() => {
             // Navigate back to the list page
-            router.push('/repair-service-records');
+            router.push('/repair-request-approve');
         });
     };
 
     // Handle cancel
     const handleCancel = () => {
-        router.push('/repair-service-records');
+        router.push('/repair-request-approve');
     };
 
     const handleAddProblem = () => {
@@ -257,7 +263,7 @@ export default function BuildingNConstructionFormPage() {
                 ]}
                 paths={[
                     '',
-                    '/building-n-contruction/service-request'
+                    '/repair-building-construct'
                 ]}
             />
 
@@ -352,6 +358,7 @@ export default function BuildingNConstructionFormPage() {
                                         value={equipmentType}
                                         onChange={(e) => setEquipmentType(e.target.value)}
                                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                        disabled={mode !== '' && (mode === 'view' || isApproveMode)}
                                     >
                                         <option value="">เลือกประเภท</option>
                                         <option value="building-n-contruction">อาคาร & ก่อสร้าง</option>
@@ -368,6 +375,7 @@ export default function BuildingNConstructionFormPage() {
                                         type="button"
                                         onClick={() => setIsProjectModalOpen(true)}
                                         className="mb-1 text-xs text-blue-600 hover:text-blue-800 flex items-center"
+                                        disabled={mode !== '' && (mode === 'view' || isApproveMode)}
                                     >
                                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -383,18 +391,21 @@ export default function BuildingNConstructionFormPage() {
                                         placeholder="เลือกโครงการ"
                                         className="flex-1"
                                         isSearchable={true}
+                                        disabled={mode !== '' && (mode === 'view' || isApproveMode)}
                                     />
                                 </div>
                             </div>
                             <div className="mt-4">
                                 <h2 className="mb-1 text-sm font-medium">รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500">*</span></h2>
                                 <textarea
-                                    placeholder="ระบุรายละเอียดเพิ่มเติม"
+                                    placeholder="รายละเอียดที่ต้องการแจ้งซ่อม"
                                     value={newProblem.additionalDetails}
+                                    rows={8}
                                     onChange={(e) =>
                                         setNewProblem({ ...newProblem, additionalDetails: e.target.value })
                                     }
                                     className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                                    disabled={mode !== '' && (mode === 'view' || isApproveMode)}
                                 ></textarea>
                             </div>
                         </div>
@@ -409,6 +420,7 @@ export default function BuildingNConstructionFormPage() {
                                         onChange={handleFileUpload}
                                         className="w-full rounded-md border p-2"
                                         placeholder="เลือกไฟล์"
+                                        disabled={mode !== '' && (mode === 'view' || isApproveMode)}
                                     />
                                 </div>
                                 <p className="mt-1 text-xs text-red-500">
@@ -451,6 +463,60 @@ export default function BuildingNConstructionFormPage() {
                                 </ul>
                             </div>
                         </div>
+                    </div>
+                    <div className="mt-4 space-y-6 bg-white p-6 shadow dark:bg-gray-800">
+
+                        {isApproveMode && (
+                            <div className="mt-6 space-y-6 bg-gray-50 p-6 shadow rounded-md border border-blue-200 dark:bg-gray-800">
+                                <div className="flex items-center justify-between">
+                                    <h2 className="mb-4 text-lg font-semibold text-blue-600">การอนุมัติ</h2>
+                                </div>
+
+                                <div className="mb-4">
+                                    <label className="mb-2 block text-sm font-medium">
+                                        สถานะการอนุมัติ: <span className="text-red-500">*</span>
+                                    </label>
+                                    <div className="flex items-center space-x-4">
+                                        <label className="inline-flex items-center">
+                                            <input
+                                                type="radio"
+                                                name="approval_status"
+                                                value="approved"
+                                                checked={approvalStatus === 'approved'}
+                                                onChange={() => setApprovalStatus('approved')}
+                                                className="h-4 w-4 text-blue-600"
+                                            />
+                                            <span className="ml-2">อนุมัติ</span>
+                                        </label>
+                                        <label className="inline-flex items-center">
+                                            <input
+                                                type="radio"
+                                                name="approval_status"
+                                                value="rejected"
+                                                checked={approvalStatus === 'rejected'}
+                                                onChange={() => setApprovalStatus('rejected')}
+                                                className="h-4 w-4 text-red-600"
+                                            />
+                                            <span className="ml-2">ไม่อนุมัติ</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div className="mb-4">
+                                    <label className="mb-2 block text-sm font-medium">
+                                        เหตุผล: {approvalStatus === 'rejected' && <span className="text-red-500">*</span>}
+                                    </label>
+                                    <textarea
+                                        placeholder="ระบุเหตุผลในการอนุมัติหรือไม่อนุมัติ"
+                                        value={approvalReason}
+                                        onChange={(e) => setApprovalReason(e.target.value)}
+                                        className="mt-2 w-full rounded-md border bg-white border-gray-300 px-3 py-2"
+                                        rows={4}
+                                        required={approvalStatus === 'rejected'}
+                                    ></textarea>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex justify-end space-x-4 border-t pt-6">

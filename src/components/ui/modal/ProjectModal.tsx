@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-
+import Select from '@/components/form/Select';
 interface ProjectModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -21,11 +21,31 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ isOpen, onClose, onSave }) 
     onClose();
   };
 
+  // Handle form changes
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+  // Form state
+  const [formData, setFormData] = useState({
+    projectName: '',
+    projectID: '',
+    address: '',
+    province: '',
+    district: '',
+    subdistrict: '',
+    zipCoode: '',
+    status: 'active',
+  });
+
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-99999 flex items-center justify-center bg-gray-800/50 backdrop-blur-[3px]">
-      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-lg dark:bg-gray-800">
+      <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-lg dark:bg-gray-800 gap-4">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xl font-semibold text-gray-900 dark:text-white">เพิ่มโครงการใหม่</h3>
           <button
@@ -43,31 +63,127 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ isOpen, onClose, onSave }) 
           </button>
         </div>
         <form onSubmit={handleSubmit}>
-          <div className="mb-4">
-            <label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-              ชื่อโครงการ <span className="text-red-500">*</span>
+          <div className="flex items-center gap-4 mb-2">
+            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              รหัสโครงการ :<span className="text-red-500"> *</span>
             </label>
-            <input
-              type="text"
-              value={projectName}
-              onChange={(e) => setProjectName(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-              required
-            />
+            <div className="w-10/12 md:w-10/12">
+              <input
+                type="text"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                id="projectID"
+                name="projectID"
+                value={formData.projectID}
+                onChange={handleChange}
+                required
+              />
+            </div>
           </div>
-          <div className="mb-4">
-            <label className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-              รหัสโครงการ <span className="text-red-500">*</span>
+          <div className="flex items-center gap-4 mb-2">
+            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              ชื่อโครงการ :<span className="text-red-500"> *</span>
             </label>
-            <input
-              type="text"
-              value={projectCode}
-              onChange={(e) => setProjectCode(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-              required
-            />
+            <div className="w-10/12 md:w-10/12">
+              <input
+                type="text"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                id="projectName"
+                name="projectName"
+                value={formData.projectName}
+                onChange={handleChange}
+                required
+              />
+            </div>
           </div>
-          <div className="flex justify-end space-x-2 pt-4">
+          <div className="flex items-center gap-4 mb-2">
+            <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
+              ที่อยู่ :<span className="text-red-500"> *</span>
+            </label>
+            <div className="w-10/12 md:w-10/12">
+              <input
+                type="text"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                id="address"
+                name="address"
+                value={formData.address}
+                onChange={handleChange}
+                required
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-7 mb-2">
+            <label htmlFor="province" className="w-2/12 md:w-2/12 text-sm font-medium">
+              จังหวัด :<span className="text-red-500"> *</span>
+            </label>
+            <div className="w-4/12 md:w-4/12">
+              <Select
+                placeholder="เลือกจังหวัด"
+                options={[{ value: '0', label: 'กรุงเทพมหานคร' }]}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                onChange={(value) =>
+                  setFormData((prevData) => ({
+                    ...prevData,
+                    province: value,
+                  }))
+                }
+              />
+            </div>
+
+            <label htmlFor="district" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              อำเภอ :<span className="text-red-500"> *</span>
+            </label>
+            <div className="w-4/12 md:w-4/12">
+              <Select
+                placeholder="เลือกอำเภอ"
+                options={[{ value: '0', label: 'บางนา' }]}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                onChange={(value) =>
+                  setFormData((prevData) => ({
+                    ...prevData,
+                    district: value,
+                  }))
+                }
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-7 mb-2">
+            <label htmlFor="subdistrict" className="w-2/12 md:w-2/12 text-sm font-medium">
+              ตำบล :<span className="text-red-500"> *</span>
+            </label>
+            <div className="w-4/12 md:w-4/12">
+              <Select
+                placeholder="เลือกตำบล"
+                options={[{ value: '0', label: 'บางนาเหนือ' }]}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                onChange={(value) =>
+                  setFormData((prevData) => ({
+                    ...prevData,
+                    subdistrict: value,
+                  }))
+                }
+                defaultValue={formData.subdistrict}
+              />
+            </div>
+            <label
+              htmlFor="subdistrict"
+              className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+            >
+              รหัสไปรษณีย์ :<span className="text-red-500"> *</span>
+            </label>
+            <div className="w-4/12 md:w-4/12">
+              <input
+                type="text"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                id="zipCoode"
+                name="zipCoode"
+                value={formData.zipCoode}
+                onChange={handleChange}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-4 mb-2">
             <button
               type="button"
               onClick={onClose}

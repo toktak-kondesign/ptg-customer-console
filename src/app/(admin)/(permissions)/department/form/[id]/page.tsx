@@ -19,6 +19,7 @@ export default function DepartmentFormPage() {
     // Form states
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [formData, setFormData] = useState({
+        customer_code: '',
         company_name: '',
         address: '',
         telephone: '',
@@ -126,6 +127,7 @@ export default function DepartmentFormPage() {
                     // Mock data based on ID
                     if (numericId === 1) {
                         setFormData({
+                            customer_code: '12345',
                             company_name: 'บริษัท ปตท. จำกัด (มหาชน)',
                             address: '555 ถนนวิภาวดีรังสิต แขวงจตุจักร เขตจตุจักร กรุงเทพฯ 10900',
                             telephone: '02-123-4567',
@@ -140,6 +142,7 @@ export default function DepartmentFormPage() {
                         });
                     } else if (numericId === 2) {
                         setFormData({
+                            customer_code: '12345',
                             company_name: 'บริษัท พีทีจี เอ็นเนอร์ยี จำกัด (มหาชน)',
                             address: '90 อาคารซีดับเบิ้ลยู ทาวเวอร์ เอ ชั้นที่ 33 ถนนรัชดาภิเษก แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพฯ 10310',
                             telephone: '02-168-3377',
@@ -283,6 +286,33 @@ export default function DepartmentFormPage() {
 
             <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
                 <form onSubmit={handleSubmit} className="text-sm">
+                    <div className="flex grid grid-cols-1 md:grid-cols-2 gap-1">
+
+                        <div className="mb-3">
+                            <label htmlFor="customer_code" className="block text-sm font-medium text-gray-700 mb-1">
+                                รหัสลูกค้า
+                            </label>
+                            <Input
+                                id="customer_code"
+                                name="customer_code"
+                                className="w-full"
+                                defaultValue={formData.customer_code}
+                                onChange={handleInputChange}
+                                placeholder="กรุณากรอกรหัสลูกค้า"
+                            />
+                        </div>
+                        <div className="mb-3">
+                            <Button
+                                variant="secondary"
+                                className="mt-6 py-[calc(var(--spacing)*2.5)] bg-slate-400 text-[#000] dark:bg-slate-800 dark:text-slate-100"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 0 0-3.7-3.7 48.678 48.678 0 0 0-7.324 0 4.006 4.006 0 0 0-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 0 0 3.7 3.7 48.656 48.656 0 0 0 7.324 0 4.006 4.006 0 0 0 3.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3-3 3" />
+                                </svg>
+                                เชื่อมข้อมูล
+                            </Button>
+                        </div>
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
                         {/* Company Name */}
                         <div className="mb-3">
@@ -300,6 +330,7 @@ export default function DepartmentFormPage() {
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* contact_name */}
+
                         <div className="mb-3">
                             <label htmlFor="contact_name" className="block text-sm font-medium text-gray-700 mb-1">
                                 ชื่อผู้ติดต่อ
@@ -490,7 +521,7 @@ export default function DepartmentFormPage() {
                         </Button>
                     </div>
                 </form>
-            </div>
-        </div>
+            </div >
+        </div >
     );
 }
