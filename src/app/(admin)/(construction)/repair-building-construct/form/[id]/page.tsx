@@ -259,9 +259,9 @@ export default function BuildingNConstructionFormPage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="งานซ่อมอาคารและก่อสร้าง"
-        pageName={['งานซ่อมอาคารและก่อสร้าง', 'แจ้งซ่อมอาคารและก่อสร้าง']}
-        paths={['', '/repair-building-construct']}
+        pageTitle="แจ้งซ่อมอาคารและก่อสร้าง"
+        pageName={['งานซ่อมอาคารและก่อสร้าง', 'แจ้งซ่อมอาคารและก่อสร้าง', 'เพิ่มรายการแจ้งซ่อม']}
+        paths={['', '/repair-building-construct', '']}
       />
 
       <div className="mb-3 space-y-4 bg-white dark:bg-white/[0.03] rounded-lg shadow-md p-4">
