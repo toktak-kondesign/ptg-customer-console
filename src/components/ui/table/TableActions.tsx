@@ -2,6 +2,8 @@
 import * as React from 'react';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import Link from 'next/link';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faFloppyDisk } from '@fortawesome/free-regular-svg-icons';
 
 interface TableActionProps {
   id: string | number; // Support both string (encrypted) or number IDs
@@ -14,6 +16,7 @@ interface TableActionProps {
   onCancel?: (id: string | number) => void;
   onApprove?: (id: string | number) => void;
   onAccept?: (id: string | number) => void;
+  onSave?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
   onRate?: (id: string | number) => void;
   onReturn?: (id: string | number) => void;
@@ -29,6 +32,7 @@ interface TableActionProps {
   closeHref?: string;
   approveHref?: string;
   acceptHref?: string;
+  saveHref?: string;
   cancelHref?: string;
   returnHref?: string;
   assignHref?: string;
@@ -48,6 +52,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onCancel,
   onApprove,
   onAccept,
+  onSave,
   onReturn,
   onAssign,
   onCheck,
@@ -59,6 +64,7 @@ const TableActions: React.FC<TableActionProps> = ({
   rateHref,
   closeHref,
   approveHref,
+  saveHref,
   acceptHref,
   cancelHref,
   returnHref,
@@ -126,7 +132,12 @@ const TableActions: React.FC<TableActionProps> = ({
       onAccept(id);
     }
   };
-
+  const handleSaveClick = (e: React.MouseEvent) => {
+    if (!saveHref && onSave) {
+      e.preventDefault();
+      onSave(id);
+    }
+  };
   // Handle permissions click if no href provided
   const handlePrintClick = (e: React.MouseEvent) => {
     if (!printHref && onPrint) {
@@ -326,6 +337,7 @@ const TableActions: React.FC<TableActionProps> = ({
         ))}
 
       {/* Accept Button */}
+      {/* Accept Button */}
       {(onAccept || acceptHref) &&
         (acceptHref ? (
           <Tooltip content="รับงาน">
@@ -348,6 +360,20 @@ const TableActions: React.FC<TableActionProps> = ({
                   d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"
                 />
               </svg>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"
+                />
+              </svg>
             </Link>
           </Tooltip>
         ) : (
@@ -356,6 +382,47 @@ const TableActions: React.FC<TableActionProps> = ({
               onClick={handleAcceptClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {/* Save Button */}
+      {(onSave || saveHref) &&
+        (saveHref ? (
+          <Tooltip content="บันทึก BOQ">
+            <Link
+              href={`${saveHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleSaveClick}
+            >
+              <FontAwesomeIcon
+                className="h-5 w-5"
+                style={{ fontSize: '18px' }}
+                icon={faFloppyDisk}
+              />
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="บันทึก BOQ">
+            <button
+              onClick={handleSaveClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <FontAwesomeIcon className="h-5 w-5" icon={faFloppyDisk} />
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"

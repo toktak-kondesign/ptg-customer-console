@@ -19,27 +19,27 @@ export default function AssignTaskPage() {
       id: 1,
       service_no: '68-03-0001',
       service_items: 1,
-      service_date: '30/03/2568 10:25:51',
+      service_date: '30/03/2568<br />10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
-      engineer: '',
-      PCTechnician: '',
-      status: 'รอมอบหมายงาน',
+      price: '10,000',
+      recorder: 'นายวิศวกร<br/>วันที่ 31/03/2568<br/>10:25:51',
+      status: 'รอตรวจสอบ BOQ',
     },
     {
       id: 2,
       service_no: '68-03-0002',
       service_items: 1,
-      service_date: '30/03/2568 10:25:51',
+      service_date: '30/03/2568<br />10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
-      engineer: 'นายวิศวกร ขยันมาก',
-      PCTechnician: 'นายเอ ช่างปูน<br/>นายบี ดีมาก',
-      status: 'รอวิศวกรบันทึก',
+      price: '',
+      recorder: '',
+      status: 'รอวิศวกรบันทึก BOQ',
     },
   ];
   // Use original data with numeric IDs for display
@@ -97,6 +97,7 @@ export default function AssignTaskPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
                 id: 'service_contact',
@@ -121,16 +122,15 @@ export default function AssignTaskPage() {
                 sortable: true,
               },
               {
-                id: 'engineer',
-                label: 'วิศวกร',
-                align: 'left',
+                id: 'price',
+                label: 'ราคาประมาณการ',
+                align: 'right',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
-                id: 'PCTechnician',
-                label: 'ช่างซ่อม',
+                id: 'recorder',
+                label: 'ผู้บันทึก',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
@@ -150,18 +150,19 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) =>
-                  row.status === 'รอวิศวกรบันทึก' ? (
+                  row.status === 'รอวิศวกรบันทึก BOQ' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
                       viewHref="/assign-task/form"
                       onPrint={(id) => handlePrint(id)}
+                      saveHref="/"
                     />
                   ) : (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
                       viewHref="/assign-task/form"
                       onPrint={(id) => handlePrint(id)}
-                      acceptHref="/"
+                      saveHref="/"
                     />
                   ),
               },
