@@ -131,6 +131,7 @@ export default function DeviceListPage() {
         {/* Search and Filter */}
 
         <div className="flex justify-end">
+          <div style={{ marginRight : 5}}>
           <Button
             size="sm"
             variant="secondary"
@@ -148,7 +149,27 @@ export default function DeviceListPage() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
             เพิ่มข้อมูล
+          </Button></div>
+          <div>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="mt-6"
+            onClick={() => router.push('/device-list/form_equ/new')}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="size-6"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Equipment
           </Button>
+          </div>
         </div>
 
         <div className="mt-3">

@@ -132,7 +132,7 @@ export default function UserGroupFormPage() {
               <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ชื่อ Supplier :<span className="text-red-500"> *</span>
               </label>
-              <div className="w-10/12 md:w-10/12">
+              <div className="w-4/12 md:w-4/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
@@ -141,6 +141,22 @@ export default function UserGroupFormPage() {
                   value={formData.supplierName}
                   onChange={handleChange}
                   required
+                />
+              </div>
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+                ประเภท :<span className="text-red-500"> *</span>
+              </label>
+              <div className="w-4/12 md:w-4/12">
+              <Select
+                  placeholder="เลือกประเภท"
+                  options={[{ value: '0', label: 'นิติบุคคล' }]}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  onChange={(value) =>
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      district: value,
+                    }))
+                  }
                 />
               </div>
             </div>
