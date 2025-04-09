@@ -14,6 +14,8 @@ interface EmployeeInfo {
   department: string;
   section: string;
   division: string;
+  company: string;
+  departmentGroup: string;
 }
 
 interface EquipmentData {
@@ -46,6 +48,8 @@ export default function UserGroupFormPage() {
     department: 'IT',
     section: 'Development',
     division: 'Software',
+    departmentGroup: '',
+    company: 'บริษัท ผาทองทุ่งสง จำกัด',
   });
 
   const [repairItems, setRepairItems] = useState<string[]>([]);
@@ -65,6 +69,8 @@ export default function UserGroupFormPage() {
       department: 'IT',
       section: 'Development',
       division: 'Software',
+      departmentGroup: '',
+      company: 'บริษัท ผาทองทุ่งสง จำกัด',
     });
   }, []);
 
@@ -215,8 +221,8 @@ export default function UserGroupFormPage() {
               </div>
             </div>
 
-            {/* ข้อมูลผู้แจ้งซ่อม */}
-            <div className="rounded-md border p-4">
+        {/* ข้อมูลผู้แจ้งซ่อม */}
+        <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
@@ -228,29 +234,40 @@ export default function UserGroupFormPage() {
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
+                <div className="mb-2 flex gap-4 grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                    <input
+                      type="text"
+                      value={employeeInfo.employeeId}
+                      disabled
+                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
+                    <input
+                      type="text"
+                      value={employeeInfo.position}
+                      disabled
+                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    />
+                  </div>
+                </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                  <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={employeeInfo.employeeId}
+                    value={employeeInfo.company}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ตำแหน่ง:</label>
+                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={employeeInfo.position}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
-                </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
-                  <input
-                    type="text"
-                    value={employeeInfo.department}
+                    value={employeeInfo.division}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
@@ -265,17 +282,17 @@ export default function UserGroupFormPage() {
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
+                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={employeeInfo.division}
+                    value={employeeInfo.departmentGroup}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
               </div>
             </div>
-
+            
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">รายละเอียดการแจ้งซ่อม</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
