@@ -101,7 +101,7 @@ export default function SearchForm() {
           <div>
             <Label>ค้นหา</Label>
             <Input
-              placeholder="ระบุประเภทงานซ่อม"
+              placeholder="ระบุเลขที่แจ้งซ่อม"
               type="text"
               defaultValue={searchTerm || undefined}
               onChange={(e) => setSearchTerm(e.target.value)}
