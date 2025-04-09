@@ -101,7 +101,7 @@ export default function ServiceTypePage() {
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
-          placeholder="ความเห็นของผู้บริหาร..."
+          placeholder="ความเห็นของผู้รับบริการ..."
           value={comment}
           onChange={(e) => setComment(e.target.value)}
         />
