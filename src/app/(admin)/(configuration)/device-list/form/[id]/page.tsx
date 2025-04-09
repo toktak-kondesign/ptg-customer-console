@@ -60,6 +60,12 @@ export default function UserGroupFormPage() {
     gasCapacity: '',
     moreInfo: '',
     tripGoal: '',
+    equ_name: '',
+    equ_surname: '',
+    department: '',
+    section: '',
+    equ_ID: '',
+    tel:'',
   });
 
   const originalData = [
@@ -135,6 +141,12 @@ export default function UserGroupFormPage() {
         gasCapacity: '0.00',
         moreInfo: '',
         tripGoal: '52.00',
+        equ_name: 'อภิเดช',
+        equ_surname: 'มงคล',
+        department: 'LG',
+        section: 'VS',
+        equ_ID : '002592',
+        tel:'0961123456',
       });
     }
   }, [isEditMode, id]);
@@ -668,6 +680,99 @@ export default function UserGroupFormPage() {
                 />
               </div>
             </div>
+            <div className="flex justify-end space-x-4 pt-2 border-t"></div>
+            <h1 className="text-blue-500" style={{ fontSize: 17 }}>
+            ข้อมูลพนักงาน
+            </h1>
+            <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                                พนักงาน  :
+                            </label>
+                            <div className="w-2/12 md:w-2/12">
+                                <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="equ_ID"
+                                    name="equ_ID"
+                                    placeholder="รหัสพนักงาน"
+                                    value={formData.equ_ID}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                            <div className="w-3/12 md:w-3/12">
+                                <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="equ_name"
+                                    name="equ_name"
+                                    placeholder="ชื่อ"
+                                    value={formData.equ_name}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                            <div className="w-3/12 md:w-3/12">
+                                <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="equ_surname"
+                                    name="equ_surname"
+                                    placeholder="นามสกุล"
+                                    value={formData.equ_surname}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                                ฝ่าย  :
+                            </label>
+                            <div className="w-4/12 md:w-4/12">
+                                <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="department"
+                                    name="department"
+                                    value={formData.department}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                                แผนก  :
+                            </label>
+                            <div className="w-4/12 md:w-4/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="section"
+                                    name="section"
+                                    value={formData.section}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                                เบอร์ติดต่อ  :
+                            </label>
+                            <div className="w-2/12 md:w-2/12">
+                            <input
+                                    type="text"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                    id="tel"
+                                    name="tel"
+                                    value={formData.tel}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
             {/* <div className="flex items-center gap-4">
                             <label className="w-2/12 md:w-2/12 text-sm font-medium">
                                 สถานะ :<span className="text-red-500"> *</span>

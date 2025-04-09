@@ -155,7 +155,7 @@ export default function DeviceListPage() {
             size="sm"
             variant="secondary"
             className="mt-6"
-            onClick={() => router.push('/device-list/form_equ/new')}
+            onClick={() => router.push('/')}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

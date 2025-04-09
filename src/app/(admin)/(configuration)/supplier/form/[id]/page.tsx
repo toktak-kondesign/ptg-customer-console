@@ -149,7 +149,9 @@ export default function UserGroupFormPage() {
               <div className="w-4/12 md:w-4/12">
               <Select
                   placeholder="เลือกประเภท"
-                  options={[{ value: '0', label: 'นิติบุคคล' }]}
+                  options={[{ value: '0', label: 'นิติบุคคล' },
+                    { value: '1', label: 'บุคคลธรรมดา' },
+                    { value: '2', label: 'ราชการ' },]}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   onChange={(value) =>
                     setFormData((prevData) => ({
