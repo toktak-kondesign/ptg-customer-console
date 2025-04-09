@@ -28,6 +28,7 @@ export default function ExternalRepairListPage() {
       start_date: '30/03/2568 13:25:51',
       end_date: '30/03/2568 17:25:51',
       service_progress: 0,
+      responsible_person: 'นายมานะ มากมี',
       status: 'อยู่ระหว่างดำเนินการ',
       status_detail: '<span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
@@ -44,6 +45,7 @@ export default function ExternalRepairListPage() {
       end_date: '30/03/2568 17:25:51',
       service_progress: 100,
       status: 'ดำเนินการเสร็จแล้ว',
+      responsible_person: 'นายดำ มากมี',
       status_detail: '<span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
     {
@@ -59,6 +61,7 @@ export default function ExternalRepairListPage() {
       end_date: '30/03/2568 17:25:51',
       service_progress: 100,
       status: 'พักใบงาน',
+      responsible_person: 'นายมานะ มากมี',
       status_detail: '<span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
   ];
@@ -168,6 +171,13 @@ export default function ExternalRepairListPage() {
               {
                 id: 'end_date',
                 label: 'เสร็จสิ้นภายในวันที่',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'responsible_person',
+                label: 'ผู้รับผิดชอบ',
                 align: 'left',
                 nowrap: true,
                 sortable: true,

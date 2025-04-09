@@ -325,6 +325,20 @@ export default function UserGroupFormPage() {
                     <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
                   </select>
                 </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">การวินิจฉัย:</label>
+                  <textarea
+                    placeholder=""
+                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                  ></textarea>
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">คำสั่งให้ดำเนินการซ่อม:</label>
+                  <textarea
+                    placeholder=""
+                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                  ></textarea>
+                </div>
                 <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white">
                   [+] บันทึก
                 </button>
@@ -338,6 +352,8 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">ลำดับ</th>
                         <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                         <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                        <th className="border bg-gray-200 p-2">การวินิจฉัย</th>
+                        <th className="border bg-gray-200 p-2">คำสั่งให้ดำเนินการซ่อม</th>
                         <th className="border bg-gray-200 p-2">ผู้รับผิดชอบ</th>
                         <th className="border bg-gray-200 p-2">ลบ</th>
                       </tr>
@@ -355,6 +371,8 @@ export default function UserGroupFormPage() {
                               {problem.equipment?.name}
                             </td>
                             <td className="border p-2">{problem.additionalDetails}</td>
+                            <td className="border p-2">XXXXXXXXXXXXXXXXXXX</td>
+                            <td className="border p-2">XXXXXXXXXXXXXX</td>
                             <td className="border p-2">ประกาศิต ศรีมุกดา</td>
                             <td className="border p-2">
                               <TableActions
@@ -366,20 +384,6 @@ export default function UserGroupFormPage() {
                         ))}
                     </tbody>
                   </table>
-                </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">การวินิจฉัย:</label>
-                  <textarea
-                    placeholder=""
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  ></textarea>
-                </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">คำสั่งให้ดำเนินการซ่อม:</label>
-                  <textarea
-                    placeholder=""
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  ></textarea>
                 </div>
               </div>
             </div>
