@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
+import Select, { MultiValue } from 'react-select';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
 import TableActions from '@/components/ui/table/TableActions';
 
@@ -35,6 +36,11 @@ interface Problem {
   additionalDetails: string;
 }
 
+interface UnderTakerOption {
+  value: string;
+  label: string;
+}
+
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
@@ -54,6 +60,8 @@ export default function UserGroupFormPage() {
 
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
+  const [options, setOptions] = useState<UnderTakerOption[]>([]);
+  const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
   const [attachedFiles, setAttachedFiles] = useState([
     {
       name: 'เอกสารประกอบ',
@@ -78,6 +86,27 @@ export default function UserGroupFormPage() {
   ]);
 
   useEffect(() => {
+
+       // Load car license plate data directly via import
+    const loadData = async () => {
+        try {
+            // Dynamic import of the JSON file
+            const licensePlateModule = await import('@/data/employee.json');
+            const data = licensePlateModule.default;
+
+            // Transform data to format expected by react-select
+            const formattedOptions = data.map((item: { id: string; name: string; }) => ({
+                value: item.id,
+                label: `${item.name}`
+            }));
+
+            setOptions(formattedOptions);
+        } catch (error) {
+            console.error('Error loading license plate data:', error);
+        }
+    };
+
+    loadData();
     const now = new Date();
     setFormattedCurrentDate(formatDateThai(now));
     setFormattedRequestDate(formatDateThai(now));
@@ -146,6 +175,26 @@ export default function UserGroupFormPage() {
   const handleDeleteAssign = (id: number | string) => {
     console.log(id);
   };
+
+  function UndertakerMultiSelect() {
+      return (
+          <Select
+              isMulti
+              options={options}
+              value={selectedOptions}
+              onChange={handleMultiAssignChange}
+              classNamePrefix="select"
+              placeholder="เลือกผู้รับผิดชอบ..."
+              noOptionsMessage={() => "ไม่พบข้อมูลผู้รับผิดชอบ"}
+              className="basic-multi-select"
+          />
+      );
+  }
+
+  const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
+    // Create a new array from the readonly MultiValue to avoid type errors
+    setSelectedOptions([...newValue]);
+  }
 
   return (
     <div className="p-6">
@@ -321,9 +370,10 @@ export default function UserGroupFormPage() {
               <div className="mt-4">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">กำหนดผู้รับผิดชอบ:</label>
-                  <select className="w-full rounded-md border border-gray-300 px-3 py-2">
+                  {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
                     <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
-                  </select>
+                  </select> */}
+                  <UndertakerMultiSelect />
                 </div>
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">การวินิจฉัย:</label>
