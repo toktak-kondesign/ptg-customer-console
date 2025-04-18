@@ -432,6 +432,41 @@ export default function PMPlistPage() {
                                                     </div>
                                                     <div className="mb-4">
                                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                            กำหนดการเปลี่ยนถ่าย:
+                                                        </label>
+                                                        <div className="grid grid-cols-1 gap-2 text-sm">
+                                                            <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
+                                                                <span className="min-w-[120px]">
+                                                                    <Image src="/images/road_icon.svg" alt="road" width={32} height={32} />
+                                                                    ตามระยะทาง (กม.)</span>
+                                                                <div className="relative flex-1">
+                                                                    <input
+                                                                        type="number"
+                                                                        className="bg-white w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                                    />
+                                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                                        กม.
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
+                                                                <span className="min-w-[120px]">
+                                                                    <Image src="/images/time_calendar_icon.svg" alt="time" width={32} height={32} />
+                                                                    ตามระยะเวลา (วัน)</span>
+                                                                <div className="relative flex-1">
+                                                                    <input
+                                                                        type="number"
+                                                                        className="bg-white w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                                    />
+                                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                                        วัน
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="mb-4">
+                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                                             รายละเอียดการซ่อมบำรุง
                                                         </label>
                                                         <textarea
