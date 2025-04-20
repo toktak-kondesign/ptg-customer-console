@@ -2,6 +2,7 @@
 import * as React from "react";
 import { useState, useEffect } from "react";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Select2 from '@/components/ui/select/Select2';
 import { useParams, useRouter } from "next/navigation";
 import { decryptId } from "@/utils/idEncryption";
 import Button from "@/components/ui/button/Button";
@@ -21,6 +22,7 @@ export default function DepartmentFormPage() {
     const [formData, setFormData] = useState({
         customer_code: '',
         company_name: '',
+        tax_id: '',
         address: '',
         telephone: '',
         contact_name: '',
@@ -30,7 +32,8 @@ export default function DepartmentFormPage() {
         province_id: '',
         amphure_id: '',
         tambon_id: '',
-        zip_code: ''
+        zip_code: '',
+        parent_company_id: '',
     });
 
     // Thai address states
@@ -129,6 +132,7 @@ export default function DepartmentFormPage() {
                         setFormData({
                             customer_code: '12345',
                             company_name: 'บริษัท ปตท. จำกัด (มหาชน)',
+                            tax_id: '123456789',
                             address: '555 ถนนวิภาวดีรังสิต แขวงจตุจักร เขตจตุจักร กรุงเทพฯ 10900',
                             telephone: '02-123-4567',
                             contact_name: 'คุปติกร ดำเนิน',
@@ -139,11 +143,13 @@ export default function DepartmentFormPage() {
                             amphure_id: '1007', // เขตปทุมวัน
                             tambon_id: '100703', // ปทุมวัน
                             zip_code: '10900',
+                            parent_company_id: '1',
                         });
                     } else if (numericId === 2) {
                         setFormData({
                             customer_code: '12345',
                             company_name: 'บริษัท พีทีจี เอ็นเนอร์ยี จำกัด (มหาชน)',
+                            tax_id: '123456789',
                             address: '90 อาคารซีดับเบิ้ลยู ทาวเวอร์ เอ ชั้นที่ 33 ถนนรัชดาภิเษก แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพฯ 10310',
                             telephone: '02-168-3377',
                             contact_name: 'คุปติกร ดำเนิน',
@@ -154,6 +160,7 @@ export default function DepartmentFormPage() {
                             amphure_id: '1042', // เขตห้วยขวาง
                             tambon_id: '104202', // ห้วยขวาง
                             zip_code: '10310',
+                            parent_company_id: '2',
                         });
                     } else {
                         // ID not found
@@ -313,18 +320,47 @@ export default function DepartmentFormPage() {
                             </Button>
                         </div>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-1 gap-6">
+                    <div className="grid grid-cols-2 md:grid-cols-2 gap-6">
                         {/* Company Name */}
+                        <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
+                            <div className="mb-3">
+                                <label htmlFor="company_name" className="block text-sm font-medium text-gray-700 mb-1">
+                                    ชื่อหน่วยงาน <span className="text-red-500">*</span>
+                                </label>
+                                <Input
+                                    id="company_name"
+                                    name="company_name"
+                                    defaultValue={formData.company_name}
+                                    onChange={handleInputChange}
+                                    placeholder="กรุณากรอกชื่อหน่วยงาน"
+                                />
+                            </div>
+                            <div className="mb-3">
+                                <label htmlFor="company_name" className="block text-sm font-medium text-gray-700 mb-1">
+                                    เลขประจำตัวผู้เสียภาษี <span className="text-red-500">*</span>
+                                </label>
+                                <Input
+                                    id="tax_id"
+                                    name="tax_id"
+                                    defaultValue={formData.tax_id}
+                                    onChange={handleInputChange}
+                                    placeholder="กรุณากรอกเลขประจำตัวผู้เสียภาษี"
+                                />
+                            </div>
+                        </div>
                         <div className="mb-3">
-                            <label htmlFor="company_name" className="block text-sm font-medium text-gray-700 mb-1">
-                                ชื่อหน่วยงาน <span className="text-red-500">*</span>
+                            <label htmlFor="parent_company_id" className="block text-sm font-medium text-gray-700 mb-1">
+                                สังกัดภายใต้บริษัท <span className="text-red-500">*</span>
                             </label>
-                            <Input
-                                id="company_name"
-                                name="company_name"
-                                defaultValue={formData.company_name}
-                                onChange={handleInputChange}
-                                placeholder="กรุณากรอกชื่อหน่วยงาน"
+                            <Select2
+                                options={[
+                                    { value: '1', label: 'บริษัท ปตท. จำกัด (มหาชน)' },
+                                    { value: '2', label: 'บริษัท พีทีจี เอ็นเนอร์ยี จำกัด (มหาชน)' },
+                                    { value: '3', label: 'บริษัท บางจาก คอร์ปอเรชั่น จำกัด (มหาชน)' }
+                                ]}
+                                value={formData.parent_company_id || ''}
+                                onChange={value => setFormData(prev => ({ ...prev, parent_company_id: value }))}
+                                placeholder="เลือกบริษัทแม่"
                             />
                         </div>
                     </div>

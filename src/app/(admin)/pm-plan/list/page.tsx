@@ -108,7 +108,7 @@ function LicensePlateMultiSelect() {
             classNamePrefix="select"
             placeholder="เลือกทะเบียนรถ..."
             noOptionsMessage={() => "ไม่พบข้อมูลทะเบียนรถ"}
-            className="basic-multi-select"
+            className="basic-multi-select text-sm"
         />
     );
 }
@@ -430,6 +430,31 @@ export default function PMPlistPage() {
                                                             </span>
                                                         </div>
                                                     </div>
+                                                    <div className="mb-4 mt-4 rounded-md border shadow-sm bg-yellow-100 dark:bg-yellow-900 p-4">
+                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                            เปลี่ยนถ่ายครั้งล่าสุด:
+                                                        </label>
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div className="flex items-center w-full justify-center">
+                                                                <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm bg-yellow-50 dark:bg-gray-800 flex">
+                                                                    <span className="text-sm font-medium flex">
+                                                                        ระยะเวลา/กม.
+                                                                        <strong className="ml-2 text-emerald-600">460,000</strong>
+                                                                        <Image src="/images/miles_icon.svg" alt="miles" width={24} height={24} className="ml-2" />
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center w-full justify-center">
+                                                                <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm bg-yellow-50 dark:bg-gray-800 flex">
+                                                                    <span className="text-sm font-medium flex">
+                                                                        วันที่ :
+                                                                        <strong className="ml-2 text-emerald-600">05/03/2025</strong>
+                                                                        <Image src="/images/calendar_icon.svg" alt="calendar" width={24} height={24} className="ml-2" />
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                     <div className="mb-4">
                                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                                             กำหนดการเปลี่ยนถ่าย:
@@ -478,14 +503,14 @@ export default function PMPlistPage() {
                                                 </div>
                                             </div>
                                             <div className="flex justify-end">
+                                                <Button>บันทึก</Button>
                                                 <Button
                                                     onClick={closeModals}
                                                     variant="outline"
-                                                    className="mr-2"
+                                                    className="ml-2"
                                                 >
                                                     ยกเลิก
                                                 </Button>
-                                                <Button>บันทึก</Button>
                                             </div>
                                         </div>
                                     </div>

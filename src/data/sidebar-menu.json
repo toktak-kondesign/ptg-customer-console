@@ -21,7 +21,7 @@
             {
               "title": "ตรวจสอบรายการตามแผน",
               "icon": "TaskIcon",
-              "link": "/"
+              "link": "/pm-plan/list-check"
             }
           ]
         },
