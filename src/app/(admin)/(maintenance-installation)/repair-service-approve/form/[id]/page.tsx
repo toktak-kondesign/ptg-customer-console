@@ -99,7 +99,7 @@ export default function UserGroupFormPage() {
   const problemDetails = [
     {
       id: 1,
-      equipment: 'REG001',
+      equipment: 'กฉ 4488 นศ <br/> C7-11 : เก๋ง <br/> พขร.วิมล ไชยศร',
       additionalDetails: 'เปลี่ยนถ่ายน้ำมันเกียร์,เปลี่ยนถ่ายน้ำมันเบรค',
     },
     { id: 2, equipment: 'REG002', additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง' },
@@ -278,9 +278,9 @@ export default function UserGroupFormPage() {
                   <tbody>
                     {problemDetails.length > 0 &&
                       problemDetails.map((problem) => (
-                        <tr key={problem.id}>
+                        <tr key={problem.id} >
                           <td className="border p-2 text-center">{problem.id}</td>
-                          <td className="border p-2">{problem.equipment} </td>
+                          <td className="border p-2">{problem.equipment } </td>
                           <td className="border p-2">{problem.additionalDetails}</td>
                         </tr>
                       ))}

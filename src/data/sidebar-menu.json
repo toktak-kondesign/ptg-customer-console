@@ -62,7 +62,7 @@
             {
               "title": "รายการซ่อมรออนุมัติ",
               "icon": "GridIcon",
-              "link": "/"
+              "link": "/repair-service-waiting-approve"
             },
             {
               "title": "รายการส่งซ่อมภายนอก",
