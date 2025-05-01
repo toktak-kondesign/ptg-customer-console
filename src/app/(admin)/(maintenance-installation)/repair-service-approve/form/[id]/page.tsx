@@ -102,7 +102,7 @@ export default function UserGroupFormPage() {
       equipment: 'กฉ 4488 นศ <br/> C7-11 : เก๋ง <br/> พขร.วิมล ไชยศร',
       additionalDetails: 'เปลี่ยนถ่ายน้ำมันเกียร์,เปลี่ยนถ่ายน้ำมันเบรค',
     },
-    { id: 2, equipment: 'REG002', additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง' },
+    { id: 2, equipment: 'กฉ 4488 นศ <br/> C7-11 : เก๋ง <br/> พขร.วิมล ไชยศร', additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง' },
   ];
   const attachedFiles = [
     { name: 'เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค1.pdf' },
@@ -273,6 +273,7 @@ export default function UserGroupFormPage() {
                       <th className="border p-2">ลำดับ</th>
                       <th className="border p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                       <th className="border p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -280,8 +281,10 @@ export default function UserGroupFormPage() {
                       problemDetails.map((problem) => (
                         <tr key={problem.id} >
                           <td className="border p-2 text-center">{problem.id}</td>
-                          <td className="border p-2">{problem.equipment } </td>
-                          <td className="border p-2">{problem.additionalDetails}</td>
+                          <td className="border p-2"><div dangerouslySetInnerHTML={{ __html: problem.equipment  }}></div></td>
+                          {/* <td className="border p-2 text-center"></td> */}
+                          <td className="border p-2 text-left">{problem.additionalDetails}</td>
+                          <td></td>
                         </tr>
                       ))}
                   </tbody>
