@@ -71,7 +71,7 @@ export default function DepartmentPage() {
         // Show success message
         Swal.fire({
             title: 'สำเร็จ!',
-            text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลแผนกเรียบร้อยแล้ว`,
+            text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลฝ่ายเรียบร้อยแล้ว`,
             icon: 'success',
             confirmButtonText: 'ตกลง'
         });
@@ -110,11 +110,11 @@ export default function DepartmentPage() {
     return (
         <div className="w-full p-4">
             <PageBreadCrumb
-                pageTitle="ข้อมูลแผนก"
+                pageTitle="ข้อมูลฝ่าย"
                 pageName={[
                     "จัดการผู้ใช้งาน",
                     "ข้อมูลหน่วยงาน",
-                    "ข้อมูลแผนก"
+                    "ข้อมูลฝ่าย"
                 ]}
                 paths={[
                     '',
@@ -144,8 +144,8 @@ export default function DepartmentPage() {
                     className="text-sm"
                     columns={[
                         { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
-                        { id: 'sub_department_code', label: 'รหัสแผนก', align: 'left', nowrap: true, sortable: true },
-                        { id: 'sub_department_name', label: 'ชื่อแผนก', align: 'left', sortable: true },
+                        { id: 'sub_department_code', label: 'รหัสฝ่าย', align: 'left', nowrap: true, sortable: true },
+                        { id: 'sub_department_name', label: 'ชื่อฝ่าย', align: 'left', sortable: true },
                         {
                             id: 'party_id',
                             label: 'ฝ่าย',
@@ -233,31 +233,31 @@ export default function DepartmentPage() {
             >
                 <form>
                     <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
-                        {isEditMode ? 'แก้ไขข้อมูลแผนก' : 'เพิ่มข้อมูลแผนก'}
+                        {isEditMode ? 'แก้ไขข้อมูลฝ่าย' : 'เพิ่มข้อมูลฝ่าย'}
                     </h4>
 
                     <h1 className="mb-4 text-base font-semibold text-gray-700">บริษัท พีทีจี เอ็นเนอร์ยี จำกัด (มหาชน)</h1>
 
                     <div className="grid grid-cols-1 gap-x-6 gap-y-5">
                         <div className="col-span-1">
-                            <Label>รหัสแผนก</Label>
+                            <Label>รหัสฝ่าย</Label>
                             <Input
                                 type="text"
                                 name="sub_department_code"
                                 defaultValue={(formData.sub_department_code as string)}
                                 onChange={handleInputChange}
-                                placeholder="รหัสแผนก"
+                                placeholder="รหัสฝ่าย"
                             />
                         </div>
 
                         <div className="col-span-1">
-                            <Label>ชื่อแผนก</Label>
+                            <Label>ชื่อฝ่าย</Label>
                             <Input
                                 type="text"
                                 name="sub_department_name"
                                 defaultValue={(formData.sub_department_name as string)}
                                 onChange={handleInputChange}
-                                placeholder="ชื่อแผนก"
+                                placeholder="ชื่อฝ่าย"
                             />
                         </div>
 
