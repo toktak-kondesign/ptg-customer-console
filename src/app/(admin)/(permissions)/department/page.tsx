@@ -77,7 +77,7 @@ export default function DepartmentPage() {
                         { id: 'address', label: 'ที่อยู่', align: 'left', sortable: true },
                         {
                             id: 'department',
-                            label: 'แผนก',
+                            label: 'ฝ่าย',
                             align: 'center',
                             renderCell: (value: string | number, row: RowData) => (
                                 <Tooltip content="จัดการข้อมูลแผนก">
