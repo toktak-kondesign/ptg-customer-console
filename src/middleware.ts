@@ -8,6 +8,7 @@ function debug(message: string, ...args: unknown[]) {
 
 // รายการ path ที่ไม่ต้องตรวจสอบการล็อกอิน
 const publicPaths = [
+  'login',        // หน้าล็อกอิน (ไม่มี / นำหน้าเพื่อรองรับกรณีไม่มี root path)
   '/login',       // หน้าล็อกอิน
   '/_next',       // ไฟล์ Next.js
   '/api',         // API routes
@@ -22,20 +23,19 @@ export function middleware(request: NextRequest) {
   
   debug(`Processing request: ${fullPath}`);
 
-    // 1. ตรวจสอบว่าเป็นเส้นทางที่ไม่ต้องล็อกอิน
-  // เช็คว่าเป็นหน้า login หรือไม่ - รองรับทุกกรณีที่เกี่ยวข้องกับ login
-  if (pathname === '/login' || 
-      pathname === '/login/' || 
-      pathname.startsWith('/login?') || 
-      pathname.startsWith('/login/?')) {
-    debug('Login page or login with parameters detected. Allowing access.');
+  // 1. ตรวจสอบว่าเป็นเส้นทางที่ไม่ต้องล็อกอิน
+  
+  // ตรวจสอบว่าเป็นเส้นทาง login หรือไม่ - ด้วยวิธีที่ยืดหยุ่นมากขึ้น
+  // แก้ไขโดยใช้ includes เพื่อตรวจสอบว่า pathname มี 'login' อยู่หรือไม่ ไม่ว่าจะอยู่ตำแหน่งใด
+  if (pathname.includes('login')) {
+    debug(`Login related path detected: ${pathname}. Allowing access.`);
     return NextResponse.next();
   }
   
-  // เช็คเส้นทางสาธารณะอื่นๆ
+  // เช็คเส้นทางสาธารณะอื่นๆ โดยตรวจสอบว่า pathname มีคำใดคำหนึ่งใน publicPaths หรือไม่
   for (const publicPath of publicPaths) {
-    if (publicPath !== '/login' && pathname.startsWith(publicPath)) {
-      debug(`Public path detected: ${publicPath}. Allowing access.`);
+    if (publicPath !== 'login' && publicPath !== '/login' && pathname.includes(publicPath.replace('/', ''))) {
+      debug(`Public path detected: ${publicPath} in ${pathname}. Allowing access.`);
       return NextResponse.next();
     }
   }
