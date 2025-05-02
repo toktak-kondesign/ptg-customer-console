@@ -22,10 +22,13 @@ export function middleware(request: NextRequest) {
   
   debug(`Processing request: ${fullPath}`);
 
-  // 1. ตรวจสอบว่าเป็นเส้นทางที่ไม่ต้องล็อกอิน
-  // เช็คว่าเป็นหน้า login หรือไม่ - รวมถึงกรณีที่มี / ต่อท้าย
-  if (pathname === '/login' || pathname === '/login/') {
-    debug('Login page detected. Allowing access.');
+    // 1. ตรวจสอบว่าเป็นเส้นทางที่ไม่ต้องล็อกอิน
+  // เช็คว่าเป็นหน้า login หรือไม่ - รองรับทุกกรณีที่เกี่ยวข้องกับ login
+  if (pathname === '/login' || 
+      pathname === '/login/' || 
+      pathname.startsWith('/login?') || 
+      pathname.startsWith('/login/?')) {
+    debug('Login page or login with parameters detected. Allowing access.');
     return NextResponse.next();
   }
   
