@@ -246,7 +246,7 @@ background-color: var(--color-gray-200) !important;
   }
 
   body.loginPage{
-    background-image: url('/images/login-bg.svg');
+    background-image: url('/images/login-bg.webp');
     background-repeat: no-repeat;
     background-size: cover;
   }
