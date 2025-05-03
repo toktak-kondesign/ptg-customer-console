@@ -1,8 +1,14 @@
-'use client';
+"use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
-import Cookies from 'js-cookie';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
+import Cookies from "js-cookie";
 
 type User = {
   username: string;
@@ -12,10 +18,20 @@ type User = {
 
 type AuthContextType = {
   user: User | null;
-  login: (credentials: { username: string; password: string }) => boolean;
+  login: (credentials: {
+    username: string;
+    password: string;
+  }) => Promise<boolean>;
   logout: () => void;
   loading: boolean;
 };
+
+interface LoginResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+}
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -26,8 +42,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     // Check if user data exists in localStorage on initial load
-    if (typeof window !== 'undefined') {
-      const storedUser = localStorage.getItem('user');
+    if (typeof window !== "undefined") {
+      const storedUser = localStorage.getItem("user");
       if (storedUser) {
         setUser(JSON.parse(storedUser));
       }
@@ -35,31 +51,63 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  const login = (credentials: { username: string; password: string }): boolean => {
+  const login = async (credentials: {
+    username: string;
+    password: string;
+  }): Promise<boolean> => {
     // For this example, we're using hardcoded credentials
-    if (credentials.username === 'adminptg' && credentials.password === '1234') {
-      const userData = {
-        username: credentials.username,
-        name: 'PTG Admin',
-        role: 'admin',
-      };
+    try {
+      if (
+        credentials.username === "adminptg" &&
+        credentials.password === "1234"
+      ) {
+        //   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+        //   console.log(API_BASE_URL);
+        //   const response = await fetch(`${API_BASE_URL}/v1/auth/login`, {
+        //     // Replace '/api/login' with your actual API endpoint
+        //     method: "POST",
+        //     headers: {
+        //       "Content-Type": "application/json",
+        //     },
+        //     body: JSON.stringify(credentials),
+        //   });
 
-      // Store user data in localStorage
-      localStorage.setItem('user', JSON.stringify(userData));
-      // Store user data in cookies for middleware
-      Cookies.set('user', JSON.stringify(userData), { expires: 7 });
-      setUser(userData);
-      return true;
+        //   if (!response.ok) {
+        //     // Handle login failure (e.g., display error message)
+        //     console.error("Login failed:", response.status);
+        //     return false;
+        //   }
+
+        //   const data: LoginResponse = await response.json();
+        //   console.log(data);
+        //   return false
+        const userData = {
+          username: credentials.username,
+          name: "PTG Admin",
+          role: "admin",
+        };
+
+        // Store user data in localStorage
+        localStorage.setItem("user", JSON.stringify(userData));
+        // Store user data in cookies for middleware
+        Cookies.set("user", JSON.stringify(userData), { expires: 7 });
+        setUser(userData);
+        return true;
+      } else {
+        return false;
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      return false;
     }
-    return false;
   };
 
   const logout = () => {
-    localStorage.removeItem('user');
+    localStorage.removeItem("user");
     // Remove from cookies too
-    Cookies.remove('user');
+    Cookies.remove("user");
     setUser(null);
-    router.push('/login');
+    router.push("/login");
   };
 
   return (
@@ -72,7 +120,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 };
