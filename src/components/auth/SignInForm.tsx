@@ -65,7 +65,7 @@ export default function SignInForm() {
                 </Label>
                 <Input
                   className="text-white dark:text-gray-400"
-                  placeholder="adminptg"
+                  placeholder="username"
                   type="text"
                   defaultValue={email}
                   onChange={(e) => setEmail(e.target.value)}
