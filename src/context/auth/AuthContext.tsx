@@ -3,9 +3,10 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
+import axios from 'axios';
 
 type User = {
-  username: string;
+  email: string;
   name: string;
   role: string;
 };
@@ -45,51 +46,55 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (credentials: { email: string; password: string }): Promise<boolean> => {
     // For this example, we're using hardcoded credentials
     try {
-      // const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-      // console.log('API BASE URL', API_BASE_URL);
-      // const response = await fetch(`${API_BASE_URL}/v1/auth/login`, {
-      //   // Replace '/api/login' with your actual API endpoint
-      //   method: 'POST',
-      //   body: JSON.stringify(credentials),
-      // });
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+      console.log('API BASE URL', API_BASE_URL);
+      const response = await fetch(`${API_BASE_URL}/v1/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json', // Explicitly set content type for JSON body
+        },
+        body: JSON.stringify(credentials),
+      });
+      console.log('RESPONSE :: ', response);
 
-      // if (!response.ok) {
-      //   // Handle login failure (e.g., display error message)
-      //   console.error('Login failed:', response.status);
-      //   return false;
-      // }
-
-      // const data: LoginResponse = await response.json();
-      // console.log(data);
-
-      // const userData = {
-      //   email: credentials.email,
-      //   name: 'PTG Admin',
-      //   role: 'admin',
-      // };
-      // // Store user data in localStorage
-      // localStorage.setItem('user', JSON.stringify(userData));
-      // // Store user data in cookies for middleware
-      // Cookies.set('user', JSON.stringify(userData), { expires: 7 });
-      // setUser(userData);
-      // return true;
-
-      if (credentials.email === 'adminptg' && credentials.password === '1234') {
-        const userData = {
-          username: credentials.email,
-          name: 'PTG Admin',
-          role: 'admin',
-        };
-
-        // Store user data in localStorage
-        localStorage.setItem('user', JSON.stringify(userData));
-        // Store user data in cookies for middleware
-        Cookies.set('user', JSON.stringify(userData), { expires: 7 });
-        setUser(userData);
-        return true;
-      } else {
+      if (!response.ok) {
+        // Handle login failure (e.g., display error message)
+        console.error('Login failed:', response.status);
         return false;
       }
+
+      const data: LoginResponse = await response.json();
+
+      console.log(data);
+
+      const userData = {
+        email: credentials.email,
+        name: 'PTG Admin',
+        role: 'admin',
+      };
+      // Store user data in localStorage
+      localStorage.setItem('user', JSON.stringify(userData));
+      // Store user data in cookies for middleware
+      Cookies.set('user', JSON.stringify(userData), { expires: 7 });
+      setUser(userData);
+      return true;
+
+      // if (credentials.email === 'adminptg' && credentials.password === '1234') {
+      //   const userData = {
+      //     username: credentials.email,
+      //     name: 'PTG Admin',
+      //     role: 'admin',
+      //   };
+
+      //   // Store user data in localStorage
+      //   localStorage.setItem('user', JSON.stringify(userData));
+      //   // Store user data in cookies for middleware
+      //   Cookies.set('user', JSON.stringify(userData), { expires: 7 });
+      //   setUser(userData);
+      //   return true;
+      // } else {
+      //   return false;
+      // }
     } catch (error) {
       console.error('Login error:', error);
       return false;
