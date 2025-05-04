@@ -290,7 +290,7 @@ export default function CompanyFormPage() {
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <form onSubmit={handleSubmit} className="text-sm">
-          <div className="flex grid grid-cols-1 md:grid-cols-2 gap-1">
+          {/* <div className="flex grid grid-cols-1 md:grid-cols-2 gap-1">
             <div className="mb-3">
               <label
                 htmlFor="customer_code"
@@ -329,7 +329,7 @@ export default function CompanyFormPage() {
                 เชื่อมข้อมูล
               </Button>
             </div>
-          </div>
+          </div> */}
           <div className="grid grid-cols-2 md:grid-cols-2 gap-6">
             {/* Company Name */}
             <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
