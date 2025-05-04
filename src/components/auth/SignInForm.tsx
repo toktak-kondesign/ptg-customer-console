@@ -26,8 +26,7 @@ export default function SignInForm() {
     }
 
     // แปลงอีเมลเป็น username สำหรับตัวอย่างนี้
-    const username = email;
-    const success = await login({ username, password });
+    const success = await login({ email, password });
     if (success) {
       router.push('/');
     } else {
