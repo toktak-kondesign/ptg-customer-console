@@ -386,47 +386,60 @@ export default function BuildingNConstructionFormPage() {
                   </select>
                 </div>
               </div>
-              <div className="mt-4">
-                <div className="flex items-center justify-between">
-                  <label className="mb-1 block text-sm font-medium">
-                    โครงการ: <span className="text-red-500"> *</span>
-                  </label>
-                  <button
-                    type="button"
-                    disabled
-                    onClick={() => setIsProjectModalOpen(true)}
-                    className="mb-1 text-xs text-blue-600 hover:text-blue-800 flex items-center"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="h-4 w-4 mr-1"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 4v16m8-8H4"
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div className="mb-2 md:col-span-3">
+                  <div className="mb-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      เลขที่โครงการ: <span className="text-red-500"> *</span>
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <Select2
+                        options={projectOptions}
+                        value={selectedProject}
+                        onChange={(value) => setSelectedProject(value)}
+                        placeholder="เลือกเลขที่โครงการ"
+                        className="flex-1"
+                        isSearchable={true}
+                        disabled
                       />
-                    </svg>
-                    เพิ่มโครงการใหม่
-                  </button>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Select2
-                    options={projectOptions}
-                    value={selectedProject}
-                    onChange={(value) => setSelectedProject(value)}
-                    placeholder="เลือกโครงการ"
-                    className="flex-1"
-                    isSearchable={true}
+                <div className="mb-2 md:col-span-9">
+                  <div className="flex items-center justify-between ">
+                    <label className="mb-1 block text-sm font-medium">ชื่อโครงการ:</label>
+                    <button
+                      type="button"
+                      disabled
+                      onClick={() => setIsProjectModalOpen(true)}
+                      className="mb-1 text-xs text-blue-600 hover:text-blue-800 flex items-center"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4 mr-1"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 4v16m8-8H4"
+                        />
+                      </svg>
+                      เพิ่มโครงการใหม่
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={employeeInfo.departmentGroup}
                     disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
               </div>
-              <div className="mt-4">
+              <div className="mt-1">
                 <h2 className="mb-1 text-sm font-medium">
                   รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500">*</span>
                 </h2>
