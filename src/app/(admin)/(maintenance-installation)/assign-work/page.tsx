@@ -226,6 +226,8 @@ export default function ExternalRepairListPage() {
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     onView={(id) => onView(id)}
                     closeHref="/external-repair-list/form"
+                    returnWorkHref="/external-repair-list/form"
+                    breakWorkHref="/external-repair-list/form"
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),
