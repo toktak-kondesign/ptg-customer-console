@@ -1,38 +1,37 @@
 // src/components/auth/SignInForm.tsx (แก้ไข)
-"use client";
-import Input from "@/components/form/input/InputField";
-import Label from "@/components/form/Label";
-import Button from "@/components/ui/button/Button";
-import { useAuth } from "@/context/auth/AuthContext";
-import { EyeCloseIcon, EyeIcon } from "@/icons";
-import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+'use client';
+import Input from '@/components/form/input/InputField';
+import Label from '@/components/form/Label';
+import Button from '@/components/ui/button/Button';
+import { useAuth } from '@/context/auth/AuthContext';
+import { EyeCloseIcon, EyeIcon } from '@/icons';
+import { useRouter } from 'next/navigation';
+import React, { useState } from 'react';
 
 export default function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
   const { login } = useAuth();
   const router = useRouter();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
+    setError('');
 
     if (!email || !password) {
-      setError("กรุณากรอกอีเมลและรหัสผ่าน");
+      setError('กรุณากรอกอีเมลและรหัสผ่าน');
       return;
     }
 
     // แปลงอีเมลเป็น username สำหรับตัวอย่างนี้
-    const username = email.split('@')[0];
-
-    const success = login({ username, password });
+    const username = email;
+    const success = await login({ username, password });
     if (success) {
       router.push('/');
     } else {
-      setError("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
+      setError('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
     }
   };
 
@@ -54,14 +53,12 @@ export default function SignInForm() {
           <form onSubmit={handleSubmit}>
             <div className="space-y-6">
               {error && (
-                <div className="p-3 mb-4 text-sm text-red-500 bg-red-100 rounded-md">
-                  {error}
-                </div>
+                <div className="p-3 mb-4 text-sm text-red-500 bg-red-100 rounded-md">{error}</div>
               )}
 
               <div>
                 <Label className="text-white dark:text-gray-400">
-                  อีเมล <span className="text-error-500">*</span>{" "}
+                  อีเมล <span className="text-error-500">*</span>{' '}
                 </Label>
                 <Input
                   className="text-white dark:text-gray-400"
@@ -74,12 +71,12 @@ export default function SignInForm() {
 
               <div>
                 <Label className="text-white dark:text-gray-400">
-                  รหัสผ่าน <span className="text-error-500">*</span>{" "}
+                  รหัสผ่าน <span className="text-error-500">*</span>{' '}
                 </Label>
                 <div className="relative">
                   <Input
                     className="text-white dark:text-gray-400"
-                    type={showPassword ? "text" : "password"}
+                    type={showPassword ? 'text' : 'password'}
                     placeholder="กรอกรหัสผ่านของคุณ"
                     defaultValue={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -108,7 +105,6 @@ export default function SignInForm() {
           </form>
 
           {/* ... ส่วน sign up ... */}
-
         </div>
       </div>
     </div>
