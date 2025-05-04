@@ -233,9 +233,9 @@
       "title": "จัดการผู้ใช้งาน",
       "items": [
         {
-          "title": "ข้อมูลหน่วยงาน",
+          "title": "ข้อมูลบริษัท",
           "icon": "faBuildingUser",
-          "link": "/department"
+          "link": "/company"
         },
         {
           "title": "กลุ่มผู้เข้าใช้งาน",
