@@ -1,6 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { setAccessToken, setRefreshToken } from '@/services/authStorage';
+import callApi from '@/services/api';
+
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 
@@ -24,6 +27,26 @@ interface LoginResponse {
   expires_in: number;
 }
 
+interface Credentials {
+  email: string;
+  password: string;
+}
+interface VerifyResponse {
+  valid: boolean;
+  user: UserData;
+}
+interface UserData {
+  user_id: string;
+  email: string;
+  user_name: string;
+  group_id: string;
+  group_name: string;
+  department_id: any;
+  department_name: any;
+  company_id: string;
+  company_name: string;
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -42,60 +65,104 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  const login = async (credentials: { email: string; password: string }): Promise<boolean> => {
-    // For this example, we're using hardcoded credentials
+  // const login = async (credentials: { email: string; password: string }): Promise<boolean> => {
+  //   // For this example, we're using hardcoded credentials
+  //   try {
+  //     const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //     const response = await fetch(`${API_BASE_URL}/v1/auth/login`, {
+  //       method: 'POST',
+  //       headers: {
+  //         'Content-Type': 'application/json', // Explicitly set content type for JSON body
+  //       },
+  //       body: JSON.stringify(credentials),
+  //     });
+  //     if (!response.ok) {
+  //       return false;
+  //     }
+
+  //     const data: LoginResponse = await response.json();
+
+  //     console.log('DATA ::: ', data);
+
+  //     setAccessToken(data.access_token);
+  //     setRefreshToken(data.refresh_token);
+
+  //     const verifyData = await callApi(`${API_BASE_URL}/v1/auth/verify`, 'GET', null, {
+  //       'Content-Type': 'application/json',
+  //     });
+
+  //     console.log('VERIFY DATA ::: ', verifyData);
+  //     if (!verifyData.valid) {
+  //       return false;
+  //     }
+
+  //     const userData = {
+  //       username: credentials.email,
+  //       name: 'PTG Admin',
+  //       role: 'admin',
+  //     };
+
+  //     // Store user data in localStorage
+  //     localStorage.setItem('user', JSON.stringify(userData));
+  //     // Store user data in cookies for middleware
+  //     Cookies.set('user', JSON.stringify(userData), { expires: 7 });
+  //     setUser(userData);
+  //     return true;
+
+  //   } catch (error) {
+  //     console.error('Login error:', error);
+  //     return false;
+  //   }
+  // };
+
+  const login = async (credentials: Credentials): Promise<boolean> => {
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+    const loginEndpoint = `${API_BASE_URL}/v1/auth/login`;
+    const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
+
     try {
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-      console.log('API BASE URL', API_BASE_URL);
-      const response = await fetch(`${API_BASE_URL}/v1/auth/login`, {
+      const response = await fetch(loginEndpoint, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json', // Explicitly set content type for JSON body
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify(credentials),
       });
-      console.log('RESPONSE :: ', response);
 
       if (!response.ok) {
-        // Handle login failure (e.g., display error message)
-        console.error('Login failed:', response.status);
+        console.error(`Login failed with status: ${response.status}`);
         return false;
       }
 
       const data: LoginResponse = await response.json();
+      console.log('Login successful. Data:', data);
 
-      console.log('DATA ::: ', data);
+      setAccessToken(data.access_token);
+      setRefreshToken(data.refresh_token);
 
-      const userData = {
+      const verifyResponse: VerifyResponse = await callApi(verifyEndpoint, 'GET', null, {
+        'Content-Type': 'application/json',
+      });
+
+      console.log('Verification data:', verifyResponse);
+      if (!verifyResponse.valid) {
+        console.error('Token verification failed.');
+        return false;
+      }
+
+      const userData: User = {
         username: credentials.email,
-        name: 'PTG Admin',
+        name: verifyResponse.user.user_name,
         role: 'admin',
+        ...verifyResponse.user,
       };
-      // Store user data in localStorage
+
       localStorage.setItem('user', JSON.stringify(userData));
-      // Store user data in cookies for middleware
       Cookies.set('user', JSON.stringify(userData), { expires: 7 });
       setUser(userData);
       return true;
-
-      // if (credentials.email === 'adminptg' && credentials.password === '1234') {
-      //   const userData = {
-      //     username: credentials.email,
-      //     name: 'PTG Admin',
-      //     role: 'admin',
-      //   };
-
-      //   // Store user data in localStorage
-      //   localStorage.setItem('user', JSON.stringify(userData));
-      //   // Store user data in cookies for middleware
-      //   Cookies.set('user', JSON.stringify(userData), { expires: 7 });
-      //   setUser(userData);
-      //   return true;
-      // } else {
-      //   return false;
-      // }
     } catch (error) {
-      console.error('Login error:', error);
+      console.error('An error occurred during login:', error);
       return false;
     }
   };

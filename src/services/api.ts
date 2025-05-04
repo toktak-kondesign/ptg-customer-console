@@ -7,7 +7,7 @@ import axios, {
   InternalAxiosRequestConfig,
   AxiosHeaders,
 } from 'axios';
-import { getAccessToken, setAccessToken, getRefreshToken, clearAllTokens } from './authStorage';
+import { getAccessToken, setAccessToken, getRefreshToken, clearAllTokens } from '@/services/authStorage';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
