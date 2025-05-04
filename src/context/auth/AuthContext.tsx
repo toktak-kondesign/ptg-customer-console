@@ -64,7 +64,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       const data: LoginResponse = await response.json();
 
-      console.log(data);
+      console.log('DATA ::: ', data);
 
       const userData = {
         username: credentials.email,
