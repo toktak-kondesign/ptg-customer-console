@@ -6,7 +6,7 @@ import Cookies from 'js-cookie';
 import axios from 'axios';
 
 type User = {
-  email: string;
+  username: string;
   name: string;
   role: string;
 };
@@ -68,7 +68,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.log(data);
 
       const userData = {
-        email: credentials.email,
+        username: credentials.email,
         name: 'PTG Admin',
         role: 'admin',
       };
