@@ -12,7 +12,7 @@ type User = {
 
 type AuthContextType = {
   user: User | null;
-  login: (credentials: { username: string; password: string }) => Promise<boolean>;
+  login: (credentials: { email: string; password: string }) => Promise<boolean>;
   logout: () => void;
   loading: boolean;
 };
@@ -42,7 +42,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  const login = async (credentials: { username: string; password: string }): Promise<boolean> => {
+  const login = async (credentials: { email: string; password: string }): Promise<boolean> => {
     // For this example, we're using hardcoded credentials
     try {
       const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -50,9 +50,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const response = await fetch(`${API_BASE_URL}/v1/auth/login`, {
         // Replace '/api/login' with your actual API endpoint
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify(credentials),
       });
 
@@ -66,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.log(data);
 
       const userData = {
-        username: credentials.username,
+        username: credentials.email,
         name: 'PTG Admin',
         role: 'admin',
       };
