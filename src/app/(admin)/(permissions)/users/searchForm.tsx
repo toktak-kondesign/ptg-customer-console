@@ -245,12 +245,9 @@ export default function SearchForm() {
             >
               แผนก
             </label>
-            <input
-              type="text"
-              id="inputName"
-              placeholder=""
-              className="w-full p-2 border rounded-md"
-            />
+            <select id="inputStatus" className="w-full p-2 border rounded-md">
+              <option>ทั้งหมด</option>
+            </select>
           </div>
           <div>
             <label
@@ -259,12 +256,9 @@ export default function SearchForm() {
             >
               หน่วยงาน
             </label>
-            <input
-              type="text"
-              id="inputName"
-              placeholder=""
-              className="w-full p-2 border rounded-md"
-            />
+            <select id="inputStatus" className="w-full p-2 border rounded-md">
+              <option>ทั้งหมด</option>
+            </select>
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">

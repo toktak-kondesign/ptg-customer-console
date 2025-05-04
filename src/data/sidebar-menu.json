@@ -72,7 +72,7 @@
             {
               "title": "งานที่ได้รับมอบหมาย",
               "icon": "TaskIcon",
-              "link": "/"
+              "link": "/assign-work"
             },
             {
               "title": "บันทึกเบิกอะไหล่",

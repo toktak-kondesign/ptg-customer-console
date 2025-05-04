@@ -11,7 +11,6 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 
-
 export default function AssignTaskPage() {
   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -25,23 +24,23 @@ export default function AssignTaskPage() {
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
-      engineer : '',
-      PCTechnician : '',
+      engineer: '',
+      PCTechnician: '',
       status: 'รอมอบหมายงาน',
     },
     {
-        id: 2,
-        service_no: '68-03-0002',
-        service_items: 1,
-        service_date: '30/03/2568 10:25:51',
-        service_contact:
-          'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-        project_no: 'PTG6612-00001',
-        project_name: 'xxxxxxx',
-        engineer : 'นายวิศวกร ขยันมาก',
-        PCTechnician : 'นายเอ ช่างปูน<br/>นายบี ดีมาก',
-        status: 'รอวิศวกรบันทึก',
-      },
+      id: 2,
+      service_no: '68-03-0002',
+      service_items: 1,
+      service_date: '30/03/2568 10:25:51',
+      service_contact:
+        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
+      project_no: 'PTG6612-00001',
+      project_name: 'xxxxxxx',
+      engineer: 'นายวิศวกร ขยันมาก',
+      PCTechnician: 'นายเอ ช่างปูน<br/>นายบี ดีมาก',
+      status: 'รอวิศวกรบันทึก',
+    },
   ];
   // Use original data with numeric IDs for display
   const assignTask: RowData[] = originalData;
@@ -56,14 +55,13 @@ export default function AssignTaskPage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
-
   const onView = (id: string | number) => {
-    console.log(id)
+    console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
     router.push('/assign-task/form/view');
   };
   const onApprove = (id: string | number) => {
-    console.log(id)
+    console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
     router.push('/');
   };
@@ -79,7 +77,7 @@ export default function AssignTaskPage() {
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
-        
+
         <div className="mt-15">
           <DataTable
             className="w-full text-sm"
@@ -151,22 +149,21 @@ export default function AssignTaskPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
+                renderCell: (_, row) =>
                   row.status === 'รอวิศวกรบันทึก' ? (
-                  <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/assign-task/form"
-                    onPrint={(id) => handlePrint(id) }
-                  />) :
-                  (
                     <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/assign-task/form"
-                    onPrint={(id) => handlePrint(id) }
-                    acceptHref="/"
-                  />
-                  )
-                ),
+                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      viewHref="/assign-task/form"
+                      onPrint={(id) => handlePrint(id)}
+                    />
+                  ) : (
+                    <TableActions
+                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      viewHref="/assign-task/form"
+                      onPrint={(id) => handlePrint(id)}
+                      acceptHref="/"
+                    />
+                  ),
               },
             ]}
             data={assignTask}
