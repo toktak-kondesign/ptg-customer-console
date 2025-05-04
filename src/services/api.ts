@@ -1,0 +1,107 @@
+// services/api.ts
+import axios, {
+  AxiosInstance,
+  AxiosRequestConfig,
+  AxiosResponse,
+  AxiosError,
+  InternalAxiosRequestConfig,
+  AxiosHeaders,
+} from 'axios';
+import { getAccessToken, setAccessToken, getRefreshToken, clearAllTokens } from './authStorage';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+const api: AxiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+});
+
+interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
+  // ใช้ InternalAxiosRequestConfig
+  _retry?: boolean;
+}
+
+// Request Interceptor
+api.interceptors.request.use(
+  (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
+    // กำหนด Type เป็น InternalAxiosRequestConfig
+    const accessToken = getAccessToken();
+    if (accessToken && config.headers) {
+      // ตรวจสอบว่า config.headers มีอยู่
+      config.headers.Authorization = `Bearer ${accessToken}`;
+    }
+    return config;
+  },
+  (error: AxiosError) => {
+    return Promise.reject(error);
+  },
+);
+
+// Response Interceptor
+api.interceptors.response.use(
+  (response: AxiosResponse) => {
+    return response;
+  },
+  async (error: AxiosError) => {
+    const originalRequest = error.config as CustomAxiosRequestConfig;
+
+    if (error.response?.status === 401 && !originalRequest?._retry) {
+      originalRequest._retry = true;
+
+      const refreshToken = getRefreshToken();
+
+      if (refreshToken) {
+        try {
+          const refreshResponse = await axios.post<{ accessToken: string }>(
+            `${API_BASE_URL}/auth/refresh`,
+            { refreshToken },
+          );
+
+          const newAccessToken = refreshResponse.data.accessToken;
+          setAccessToken(newAccessToken);
+
+          if (originalRequest.headers) {
+            // ตรวจสอบว่า headers มีอยู่ก่อนที่จะกำหนดค่า
+            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+          }
+          return api(originalRequest);
+        } catch (refreshError: any) {
+          clearAllTokens();
+          if (typeof window !== 'undefined') {
+            window.location.href = '/login';
+          }
+          return Promise.reject(refreshError);
+        }
+      } else {
+        clearAllTokens();
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login';
+        }
+        return Promise.reject(error);
+      }
+    }
+
+    return Promise.reject(error);
+  },
+);
+
+// Function สำหรับ Call API ทั่วไป พร้อม Generic Type สำหรับ Response Data
+const callApi = async <T>(
+  url: string,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' = 'GET',
+  data: any = null,
+  headers: Record<string, string> = {},
+): Promise<T> => {
+  try {
+    const response: AxiosResponse<T> = await api({
+      method,
+      url,
+      data,
+      headers,
+    });
+    return response.data;
+  } catch (error: any) {
+    throw error;
+  }
+};
+
+export default callApi;

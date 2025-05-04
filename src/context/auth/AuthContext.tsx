@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 
 type User = {
-  username: string;
+  email: string;
   name: string;
   role: string;
 };
@@ -63,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.log(data);
 
       const userData = {
-        username: credentials.email,
+        email: credentials.email,
         name: 'PTG Admin',
         role: 'admin',
       };
