@@ -8,10 +8,19 @@ import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 
 type User = {
-  username: string;
-  name: string;
-  role: string;
-};
+  username: string
+  name: string
+  role: string
+  user_id: string
+  email: string
+  user_name: string
+  group_id: string
+  group_name: string
+  department_id: any
+  department_name: any
+  company_id: string
+  company_name: string
+}
 
 type AuthContextType = {
   user: User | null;
