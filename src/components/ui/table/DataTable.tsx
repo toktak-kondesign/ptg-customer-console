@@ -15,7 +15,7 @@ export interface Column {
 // Define row data type
 export interface RowData {
   id: string | number; // Support both string (encrypted) and number IDs
-  [key: string]: string | number; // Allow any properties on rows
+  [key: string]: string | number | boolean | React.ReactNode | any; // Allow any properties on rows
 }
 
 // Define the props for the DataTable component
