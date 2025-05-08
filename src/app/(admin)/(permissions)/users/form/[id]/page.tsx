@@ -36,11 +36,12 @@ export default function UserFormPage() {
   const isEditMode = id !== "new";
 
   // Form states
-  const [thaiTitle, setThaiTitle] = useState<string>("");
   const [prefixOptions, setPrefixOptions] = useState<Option[]>([]);
   const [companyOptions, setCompanyOptions] = useState<Option[]>([]);
   const [groupOptions, setGroupOptions] = useState<Option[]>([]);
-
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  
+  const [thaiTitle, setThaiTitle] = useState<string>("");
   const [thaiName, setThaiName] = useState<string>("");
   const [thaiSureName, setThaiSureName] = useState<string>("");
   const [engTitle, setEngTitle] = useState<string>("");
@@ -57,7 +58,6 @@ export default function UserFormPage() {
   const [status, setStatus] = useState<string>("active");
   const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // State for image upload preview
   const [imagePreview, setImagePreview] = useState<string | null>(null);
