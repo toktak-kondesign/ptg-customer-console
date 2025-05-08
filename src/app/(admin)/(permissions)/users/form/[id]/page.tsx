@@ -1,52 +1,63 @@
-'use client';
-import * as React from 'react';
-import { useState, useRef, useEffect } from 'react';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import { useParams, useRouter } from 'next/navigation';
-import { decryptId } from '@/utils/idEncryption';
+"use client";
+import * as React from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import { useParams, useRouter } from "next/navigation";
+import { decryptId } from "@/utils/idEncryption";
+import callApi from "@/services/api";
+
+export interface Option {
+  text: string;
+  id: string;
+}
 
 // Mock data for demo purposes
 const MOCK_USER_DATA = {
-  id: '1',
-  thaiTitle: 'นาย',
-  thaiName: 'คุปติกร',
-  thaiSureName: 'ดำเนิน',
-  engTitle: 'Mr',
-  engName: 'Kuptikon',
-  engSureName: 'Damnoen',
-  email: 'kuptikon@example.com',
-  phone: '0812345678',
-  department: 'IT',
-  position: 'Developer',
-  userGroup: 'Admin',
-  status: 'active',
+  id: "1",
+  thaiTitle: "นาย",
+  thaiName: "คุปติกร",
+  thaiSureName: "ดำเนิน",
+  engTitle: "Mr",
+  engName: "Kuptikon",
+  engSureName: "Damnoen",
+  email: "kuptikon@example.com",
+  phone: "0812345678",
+  department: "IT",
+  position: "Developer",
+  userGroup: "Admin",
+  status: "active",
   profileImage: null, // would be a URL in a real application
 };
 
 export default function UserFormPage() {
   const params = useParams();
   const router = useRouter();
-  const id = (params?.id as string) || 'new';
-  const isEditMode = id !== 'new';
+  const id = (params?.id as string) || "new";
+  const isEditMode = id !== "new";
 
   // Form states
-  const [thaiTitle, setThaiTitle] = useState<string>('');
-  const [thaiName, setThaiName] = useState<string>('');
-  const [thaiSureName, setThaiSureName] = useState<string>('');
-  const [engTitle, setEngTitle] = useState<string>('');
-  const [engName, setEngName] = useState<string>('');
-  const [engSureName, setEngSureName] = useState<string>('');
-  const [email, setEmail] = useState<string>('');
-  const [phone, setPhone] = useState<string>('');
-  const [department, setDepartment] = useState<string>('');
-  const [position, setPosition] = useState<string>('');
-  const [userGroup, setUserGroup] = useState<string>('');
-  const [bureau, setBureau] = useState<string>('');
-  const [group, setGroup] = useState<string>('');
+  const [thaiTitle, setThaiTitle] = useState<string>("");
+  const [prefixOptions, setPrefixOptions] = useState<Option[]>([]);
+  const [companyOptions, setCompanyOptions] = useState<Option[]>([]);
+  const [groupOptions, setGroupOptions] = useState<Option[]>([]);
+
+  const [thaiName, setThaiName] = useState<string>("");
+  const [thaiSureName, setThaiSureName] = useState<string>("");
+  const [engTitle, setEngTitle] = useState<string>("");
+  const [engName, setEngName] = useState<string>("");
+  const [engSureName, setEngSureName] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [phone, setPhone] = useState<string>("");
+  const [department, setDepartment] = useState<string>("");
+  const [position, setPosition] = useState<string>("");
+  const [userGroup, setUserGroup] = useState<string>("");
+  const [bureau, setBureau] = useState<string>("");
+  const [group, setGroup] = useState<string>("");
   const [emailVerification, setEmailVerification] = useState<boolean>(true);
-  const [status, setStatus] = useState<string>('active');
-  const [username, setUsername] = useState<string>('');
-  const [password, setPassword] = useState<string>('');
+  const [status, setStatus] = useState<string>("active");
+  const [username, setUsername] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // State for image upload preview
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -77,22 +88,58 @@ export default function UserFormPage() {
       profileImage: imagePreview,
     };
 
-    console.log('Form submitted with data:', userData);
+    console.log("Form submitted with data:", userData);
 
     // In a real application, you would send this data to your API
     // For demo purposes, just log and navigate back
-    alert(isEditMode ? 'ข้อมูลถูกบันทึกการแก้ไขเรียบร้อย' : 'ข้อมูลถูกบันทึกเรียบร้อย');
-    router.push('/users');
+    alert(
+      isEditMode
+        ? "ข้อมูลถูกบันทึกการแก้ไขเรียบร้อย"
+        : "ข้อมูลถูกบันทึกเรียบร้อย"
+    );
+    router.push("/users");
   };
+
+  const fetchDropdownData = useCallback(async () => {
+    const responsePrefix = await callApi<Option>(
+      `${API_BASE_URL}/v1/select/prefix`,
+      "POST"
+    );
+    const responseCompany = await callApi<Option>(
+      `${API_BASE_URL}/v1/select/companysByLogin`,
+      "POST"
+    );
+
+    const responseGroup = await callApi<Option>(
+      `${API_BASE_URL}/v1/select/groups`,
+      "POST"
+    );
+
+    if (Array.isArray(responsePrefix)) {
+      setPrefixOptions(responsePrefix); // ✅ if already Option[]
+    }
+
+    if (Array.isArray(responseCompany)) {
+      setCompanyOptions(responseCompany); // ✅ if already Option[]
+    }
+
+    if (Array.isArray(responseGroup)) {
+      setGroupOptions(responseGroup); // ✅ if already Option[]
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDropdownData();
+  }, []);
 
   // Load user data if in edit mode
   useEffect(() => {
-    if (isEditMode && id !== 'new') {
+    if (isEditMode && id !== "new") {
       // In a real application, you would fetch data from API
       // For demo, using mock data
       try {
         // Attempt to decrypt ID if it's encrypted
-        const actualId = id.includes('-') ? decryptId(id) : id;
+        const actualId = id.includes("-") ? decryptId(id) : id;
 
         // Simulate API call with mock data
         // In production, this would be an actual API call
@@ -119,8 +166,8 @@ export default function UserFormPage() {
           }
         }, 300);
       } catch (error) {
-        console.error('Error loading user data:', error);
-        router.push('/users');
+        console.error("Error loading user data:", error);
+        router.push("/users");
       }
     }
   }, [isEditMode, id, router]);
@@ -142,11 +189,11 @@ export default function UserFormPage() {
       <PageBreadCrumb
         pageTitle="รายชื่อผู้เข้าใช้งาน"
         pageName={[
-          'จัดการผู้ใช้งาน',
-          'รายชื่อผู้เข้าใช้งาน',
-          isEditMode ? 'แก้ไขผู้เข้าใช้งาน' : 'เพิ่มผู้เข้าใช้งาน',
+          "จัดการผู้ใช้งาน",
+          "รายชื่อผู้เข้าใช้งาน",
+          isEditMode ? "แก้ไขผู้เข้าใช้งาน" : "เพิ่มผู้เข้าใช้งาน",
         ]}
-        paths={['', '/users']}
+        paths={["", "/users"]}
       />
 
       <div className="mt-3 bg-white p-8 rounded-md shadow-md text-sm">
@@ -156,7 +203,11 @@ export default function UserFormPage() {
             <div className="flex flex-col items-center space-y-3">
               <div className="relative w-32 h-32 border-2 border-dashed border-gray-300 rounded-md flex items-center justify-center overflow-hidden bg-gray-50">
                 {imagePreview ? (
-                  <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                  <img
+                    src={imagePreview}
+                    alt="Preview"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <div className="text-gray-400 flex flex-col items-center justify-center text-sm">
                     <svg
@@ -212,9 +263,12 @@ export default function UserFormPage() {
               onChange={(e) => setThaiTitle(e.target.value)}
             >
               <option value="">คำนำหน้าชื่อ</option>
-              <option value="นาย">นาย</option>
-              <option value="นาง">นาง</option>
-              <option value="นางสาว">นางสาว</option>
+              {prefixOptions &&
+                prefixOptions.map((prefix: Option, index: number) => (
+                  <option key={index} value={prefix.id}>
+                    {prefix.text}
+                  </option>
+                ))}
             </select>
             <input
               type="text"
@@ -242,9 +296,12 @@ export default function UserFormPage() {
               onChange={(e) => setEngTitle(e.target.value)}
             >
               <option value="">คำนำหน้าชื่อ</option>
-              <option value="Mr">Mr</option>
-              <option value="Mrs">Mrs</option>
-              <option value="Miss">Miss</option>
+              {prefixOptions &&
+                prefixOptions.map((prefix: Option, index: number) => (
+                  <option key={index} value={prefix.id}>
+                    {prefix.text}
+                  </option>
+                ))}
             </select>
             <input
               type="text"
@@ -298,8 +355,12 @@ export default function UserFormPage() {
               required
             >
               <option value="">เลือกบริษัท</option>
-              <option value="bureau1">บริษัท 1</option>
-              <option value="bureau2">บริษัท 2</option>
+              {companyOptions &&
+                companyOptions.map((company: Option, index: number) => (
+                  <option key={index} value={company.id}>
+                    {company.text}
+                  </option>
+                ))}
             </select>
           </div>
           <div className="flex items-center space-x-4">
@@ -398,9 +459,12 @@ export default function UserFormPage() {
               required
             >
               <option value="">เลือกกลุ่มผู้ใช้งานระบบ</option>
-              <option value="Admin">ผู้ดูแลระบบ</option>
-              <option value="Staff">เจ้าหน้าที่</option>
-              <option value="User">ผู้ใช้งานทั่วไป</option>
+              {groupOptions &&
+                groupOptions.map((group: Option, index: number) => (
+                  <option key={index} value={group.id}>
+                    {group.text}
+                  </option>
+                ))}
             </select>
           </div>
           <div className="flex items-center space-x-4">
@@ -411,8 +475,8 @@ export default function UserFormPage() {
               type="radio"
               name="status"
               className="ml-2"
-              checked={status === 'active'}
-              onChange={() => setStatus('active')}
+              checked={status === "active"}
+              onChange={() => setStatus("active")}
               required
             />
             <label className="text-gray-700">เปิดใช้งาน</label>
@@ -420,8 +484,8 @@ export default function UserFormPage() {
               type="radio"
               name="status"
               className="ml-4"
-              checked={status === 'inactive'}
-              onChange={() => setStatus('inactive')}
+              checked={status === "inactive"}
+              onChange={() => setStatus("inactive")}
             />
             <label className="text-gray-700">ปิด</label>
           </div>
@@ -431,11 +495,11 @@ export default function UserFormPage() {
               type="submit"
               className="px-4 py-2 primary-root text-white rounded-md hover:bg-blue-700 transition-colors"
             >
-              {isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
+              {isEditMode ? "บันทึกการแก้ไข" : "บันทึกข้อมูล"}
             </button>
             <button
               type="button"
-              onClick={() => router.push('/users')}
+              onClick={() => router.push("/users")}
               className="px-4 py-2 rounded-md bg-red-800 hover:bg-gray-200 transition-colors text-white"
             >
               ยกเลิก

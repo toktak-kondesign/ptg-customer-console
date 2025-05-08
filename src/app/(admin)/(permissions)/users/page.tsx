@@ -1,252 +1,135 @@
-'use client';
-import * as React from 'react';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
-import TableActions from '@/components/ui/table/TableActions';
-import StatusBadge from '@/components/ui/badges/StatusBadge';
-import Button from '@/components/ui/button/Button';
-import { useRouter } from 'next/navigation';
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+"use client";
+import React, { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Swal, { SweetAlertResult } from "sweetalert2";
 
-import SearchForm from './searchForm';
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import TableActions from "@/components/ui/table/TableActions";
+import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+import StatusBadge from "@/components/ui/badges/StatusBadge";
+import { encryptId, decryptId } from "@/utils/idEncryption";
+import callApi from "@/services/api";
+
+import SearchForm from "./searchForm";
+
+export interface ResponseUsers {
+  data: Users[];
+  total: number;
+  perPage: number;
+  page: string;
+}
+
+export interface Users {
+  id: number;
+  running_no: number;
+  user_id: string;
+  prefix_id: string;
+  prefix_name: string;
+  firstName_th: string;
+  lastName_th: string;
+  firstName_en: string;
+  lastName_en: string;
+  fullName_th: string;
+  fullName_en: string;
+  company_id: string;
+  company_code: string;
+  company_name: string;
+  is_mainCompany: number;
+  department_id: string | null;
+  department_name: string | null;
+  subdepartment_id: string | null;
+  subdepartment_name: string | null;
+  positions: string | null;
+  phone: string | null;
+  email: string;
+  password: string;
+  username: string | null;
+  group_id: string;
+  group_name: string;
+  hascode: string | null;
+  status: number;
+  last_visit_date: string;
+  create_date: string | null;
+  create_by: string | null;
+  createByfullName: string | null;
+  update_date: string | null;
+  update_by: string | null;
+  electronic_signature: string | null;
+}
 
 export default function UserStaffPage() {
   const router = useRouter();
+  const [usersData, setUsersData] = useState<Users[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-  // State for search filters
-  //const [searchTerm, setSearchTerm] = useState<string>('');
-  //const [statusFilter, setStatusFilter] = useState<string>('');
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: "asc" | "desc";
+    }) => {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: page.toString(),
+        perPage: pageSize.toString(),
+        order: sortColumn || "",
+        sort: sortDirection,
+      });
+
+      const response = await callApi<ResponseUsers>(
+        `${API_BASE_URL}/v1/users/list?${query.toString()}`
+      );
+      const enrichedData = response.data.map((user, index) => ({
+        ...user,
+        id: ++index,
+      }));
+      setUsersData(enrichedData);
+      setTotalCount(response.total);
+      setLoading(false);
+    },
+    []
+  );
 
   const handleDelete = (id: string | number) => {
     // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
+    const numericId = typeof id === "string" ? decryptId(id) : id;
     console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?',
-      icon: 'warning',
+      title: "คุณแน่ใจหรือไม่?",
+      text: "คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?",
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ลบเลย!',
-      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ใช่, ลบเลย!",
+      cancelButtonText: "ยกเลิก",
     }).then((result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
         console.log(`Confirmed delete for ID: ${id}`);
 
         // Show success message
-        Swal.fire('ลบแล้ว!', 'กลุ่มผู้ใช้ถูกลบเรียบร้อยแล้ว', 'success');
+        Swal.fire("ลบแล้ว!", "กลุ่มผู้ใช้ถูกลบเรียบร้อยแล้ว", "success");
       }
     });
   };
-  const originalData = [
-    {
-      id: 1,
-      thai_name: 'คุปติกร ดำเนิน',
-      eng_name: 'Kupthikorn Damnoen',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'kupthikorn@example.com',
-      user_group: 'ผู้ดูแลระบบ',
-      status: 'ใช้งาน',
-      record_date: '10/03/2567',
-      last_login: '31/03/2567 19:30 น.',
-      creator: 'ผู้ดูแลระบบ',
-      created_at: '10/03/2567 09:15 น.',
-    },
-    {
-      id: 2,
-      thai_name: 'สมชาย ใจดี',
-      eng_name: 'Somchai Jaidee',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'somchai@example.com',
-      user_group: 'เจ้าหน้าที่',
-      status: 'ใช้งาน',
-      record_date: '12/03/2567',
-      last_login: '30/03/2567 15:45 น.',
-      creator: 'คุปติกร ดำเนิน',
-      created_at: '12/03/2567 14:30 น.',
-    },
-    {
-      id: 3,
-      thai_name: 'สมศรี มีสุข',
-      eng_name: 'Somsri Meesuk',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'somsri@example.com',
-      user_group: 'เจ้าหน้าที่',
-      status: 'ใช้งาน',
-      record_date: '15/03/2567',
-      last_login: '31/03/2567 10:15 น.',
-      creator: 'คุปติกร ดำเนิน',
-      created_at: '15/03/2567 08:45 น.',
-    },
-    {
-      id: 4,
-      thai_name: 'วิชัย รักเรียน',
-      eng_name: 'Wichai Rakriean',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'wichai@example.com',
-      user_group: 'เจ้าหน้าที่',
-      status: 'ใช้งาน',
-      record_date: '17/03/2567',
-      last_login: '29/03/2567 14:22 น.',
-      creator: 'คุปติกร ดำเนิน',
-      created_at: '17/03/2567 09:30 น.',
-    },
-    {
-      id: 5,
-      thai_name: 'นภาพร ใจเย็น',
-      eng_name: 'Napaporn Jaiyen',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'napaporn@example.com',
-      user_group: 'ผู้จัดการ',
-      status: 'ใช้งาน',
-      record_date: '18/03/2567',
-      last_login: '31/03/2567 08:55 น.',
-      creator: 'คุปติกร ดำเนิน',
-      created_at: '18/03/2567 10:40 น.',
-    },
-    {
-      id: 6,
-      thai_name: 'ธนวัฒน์ มั่งมี',
-      eng_name: 'Thanawat Mangmee',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'thanawat@example.com',
-      user_group: 'ผู้จัดการ',
-      status: 'ไม่ใช้งาน',
-      record_date: '20/03/2567',
-      last_login: '25/03/2567 16:10 น.',
-      creator: 'คุปติกร ดำเนิน',
-      created_at: '20/03/2567 11:25 น.',
-    },
-    {
-      id: 7,
-      thai_name: 'กรรณิการ์ พร้อมสุข',
-      eng_name: 'Kannika Promsuk',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'kannika@example.com',
-      user_group: 'เจ้าหน้าที่',
-      status: 'ใช้งาน',
-      record_date: '21/03/2567',
-      last_login: '30/03/2567 09:45 น.',
-      creator: 'สมชาย ใจดี',
-      created_at: '21/03/2567 13:15 น.',
-    },
-    {
-      id: 8,
-      thai_name: 'อนุชา วงศ์สวัสดิ์',
-      eng_name: 'Anucha Wongsawat',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'anucha@example.com',
-      user_group: 'ผู้จัดการ',
-      status: 'ใช้งาน',
-      record_date: '22/03/2567',
-      last_login: '31/03/2567 11:30 น.',
-      creator: 'สมชาย ใจดี',
-      created_at: '22/03/2567 14:20 น.',
-    },
-    {
-      id: 9,
-      thai_name: 'พิมพ์ชนก แสนดี',
-      eng_name: 'Pimchanok Saendee',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'pimchanok@example.com',
-      user_group: 'เจ้าหน้าที่',
-      status: 'ใช้งาน',
-      record_date: '23/03/2567',
-      last_login: '30/03/2567 13:50 น.',
-      creator: 'สมชาย ใจดี',
-      created_at: '23/03/2567 09:50 น.',
-    },
-    {
-      id: 10,
-      thai_name: 'สุทธิพงษ์ พงษ์สุทธิ',
-      eng_name: 'Suttipong Pongsuthi',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'suttipong@example.com',
-      user_group: 'เจ้าหน้าที่',
-      status: 'ไม่ใช้งาน',
-      record_date: '24/03/2567',
-      last_login: '27/03/2567 10:05 น.',
-      creator: 'คุปติกร ดำเนิน',
-      created_at: '24/03/2567 15:40 น.',
-    },
-    {
-      id: 11,
-      thai_name: 'มนตรี ศรีสุข',
-      eng_name: 'Montree Srisuk',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'montree@example.com',
-      user_group: 'เจ้าหน้าที่',
-      status: 'ใช้งาน',
-      record_date: '25/03/2567',
-      last_login: '31/03/2567 14:15 น.',
-      creator: 'คุปติกร ดำเนิน',
-      created_at: '25/03/2567 11:10 น.',
-    },
-    {
-      id: 12,
-      thai_name: 'รัตนา เจริญศรี',
-      eng_name: 'Rattana Jaroensri',
-      company: 'xxxxxxxxxxx',
-      division: 'xxxxxxxxxxx',
-      department: 'xxxxxxxxxxx',
-      agency: 'xxxxxxxxxxx',
-      email: 'rattana@example.com',
-      user_group: 'ผู้จัดการ',
-      status: 'ใช้งาน',
-      record_date: '28/03/2567',
-      last_login: '31/03/2567 16:40 น.',
-      creator: 'คุปติกร ดำเนิน',
-      created_at: '28/03/2567 08:30 น.',
-    },
-  ];
-
-  // Use original data with numeric IDs for display
-  const userGroups: RowData[] = originalData;
 
   return (
     <div className="p-2">
       <PageBreadCrumb
         pageTitle="รายชื่อผู้เข้าใช้งาน"
-        pageName={['จัดการผู้ใช้งาน', 'รายชื่อผู้เข้าใช้งาน']}
-        paths={['', '/user-groups']}
+        pageName={["จัดการผู้ใช้งาน", "รายชื่อผู้เข้าใช้งาน"]}
+        paths={["", "/user-groups"]}
       />
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
@@ -258,7 +141,7 @@ export default function UserStaffPage() {
               size="sm"
               variant="secondary"
               className="mt-4"
-              onClick={() => router.push('/users/form/new')}
+              onClick={() => router.push("/users/form/new")}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -268,7 +151,11 @@ export default function UserStaffPage() {
                 stroke="currentColor"
                 className="size-6"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
               </svg>
               เพิ่มข้อมูล
             </Button>
@@ -277,104 +164,108 @@ export default function UserStaffPage() {
             className="text-sm"
             id="users-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              { id: "id", label: "ลำดับ", align: "center", sortable: true },
               {
-                id: 'thai_name',
-                label: 'ชื่อ-นามสกุล (ไทย)',
-                align: 'left',
+                id: "fullName_th",
+                label: "ชื่อ-นามสกุล (ไทย)",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'eng_name',
-                label: 'ชื่อ-นามสกุล (อังกฤษ)',
-                align: 'left',
+                id: "fullName_en",
+                label: "ชื่อ-นามสกุล (อังกฤษ)",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'company',
-                label: 'บริษัท',
-                align: 'left',
+                id: "company_name",
+                label: "บริษัท",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'division',
-                label: 'ฝ่าย',
-                align: 'left',
+                id: "positions",
+                label: "ฝ่าย",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'department',
-                label: 'แผนก',
-                align: 'left',
+                id: "subdepartment_name",
+                label: "แผนก",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'agency',
-                label: 'หน่วยงาน',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
-              },
-              { id: 'email', label: 'อีเมล', align: 'left', nowrap: true, sortable: true },
-              {
-                id: 'user_group',
-                label: 'กลุ่มผู้ใช้งานระบบ',
-                align: 'left',
+                id: "department_name",
+                label: "หน่วยงาน",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center',
+                id: "email",
+                label: "อีเมล",
+                align: "left",
+                nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <StatusBadge
-                    className="text-center whitespace-nowrap px-4"
-                    status={value as string}
-                  />
+              },
+              {
+                id: "group_name",
+                label: "กลุ่มผู้ใช้งานระบบ",
+                align: "left",
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: "status",
+                label: "สถานะ",
+                align: "center" as const,
+                sortable: true,
+                nowrap: true,
+                renderCell: (value: string | number) => (
+                  <StatusBadge status={value.toString()} />
                 ),
               },
               {
-                id: 'record_date',
-                label: 'วันที่บันทึก',
-                align: 'center',
+                id: "create_date",
+                label: "วันที่บันทึก",
+                align: "center",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'last_login',
-                label: 'เข้าใช้งานล่าสุด',
-                align: 'center',
+                id: "last_visit_date",
+                label: "เข้าใช้งานล่าสุด",
+                align: "center",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'creator',
-                label: 'ผู้บันทึกรายการ',
-                align: 'left',
+                id: "createByfullName",
+                label: "ผู้บันทึกรายการ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'created_at',
-                label: 'วันที่ดำเนินการ',
-                align: 'center',
+                id: "update_date",
+                label: "วันที่ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'actions',
-                label: 'ดำเนินการ',
-                align: 'center',
+                id: "actions",
+                label: "ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
+                renderCell: (_: unknown, row: RowData) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     editHref="/users/form"
@@ -383,9 +274,11 @@ export default function UserStaffPage() {
                 ),
               },
             ]}
-            data={userGroups}
+            data={usersData}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
           />
         </div>
