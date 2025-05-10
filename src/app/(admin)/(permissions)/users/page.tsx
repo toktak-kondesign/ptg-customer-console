@@ -8,9 +8,7 @@ import Button from "@/components/ui/button/Button";
 import TableActions from "@/components/ui/table/TableActions";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
-import { encryptId, decryptId } from "@/utils/idEncryption";
 import callApi from "@/services/api";
-
 import SearchForm from "./searchForm";
 
 export interface ResponseUsers {
@@ -56,6 +54,7 @@ export interface Users {
   update_date: string | null;
   update_by: string | null;
   electronic_signature: string | null;
+  action_name: string | null;
 }
 
 export default function UserStaffPage() {
@@ -63,6 +62,7 @@ export default function UserStaffPage() {
   const [usersData, setUsersData] = useState<Users[]>([]);
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const fetchData = useCallback(
@@ -100,26 +100,34 @@ export default function UserStaffPage() {
   );
 
   const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === "string" ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
       title: "คุณแน่ใจหรือไม่?",
-      text: "คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?",
+      text: "คุณต้องการลบรายชื่อผู้เข้าใช้งานนี้ใช่หรือไม่?",
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#3085d6",
       cancelButtonColor: "#d33",
       confirmButtonText: "ใช่, ลบเลย!",
       cancelButtonText: "ยกเลิก",
-    }).then((result: SweetAlertResult) => {
+    }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
+        setLoading(true);
+        const responseDeleteData = await callApi(
+          `${API_BASE_URL}/v1/users/delete/${id}`,
+          "DELETE"
+        );
 
-        // Show success message
-        Swal.fire("ลบแล้ว!", "กลุ่มผู้ใช้ถูกลบเรียบร้อยแล้ว", "success");
+        if (responseDeleteData) {
+          setLoading(false);
+          Swal.fire(
+            "ลบแล้ว!",
+            "รายชื่อผู้เข้าใช้งานถูกลบเรียบร้อยแล้ว",
+            "success"
+          );
+          setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
+        }
       }
     });
   };
@@ -161,6 +169,7 @@ export default function UserStaffPage() {
             </Button>
           </div>
           <DataTable
+            key={refetchTrigger}
             className="text-sm"
             id="users-table"
             columns={[
@@ -232,32 +241,31 @@ export default function UserStaffPage() {
                 ),
               },
               {
-                id: "create_date",
-                label: "วันที่บันทึก",
-                align: "center",
-                nowrap: true,
-                sortable: true,
-              },
-              {
                 id: "last_visit_date",
                 label: "เข้าใช้งานล่าสุด",
                 align: "center",
                 nowrap: true,
                 sortable: true,
+                renderCell: (_: unknown, row: RowData) => (
+                  <p>{row.last_visit_date && `${row.last_visit_date} น.`}</p>
+                ),
               },
               {
-                id: "createByfullName",
+                id: "action_name",
                 label: "ผู้บันทึกรายการ",
                 align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "update_date",
+                id: "create_date",
                 label: "วันที่ดำเนินการ",
                 align: "center",
                 nowrap: true,
                 sortable: true,
+                renderCell: (_: unknown, row: RowData) => (
+                  <p>{row.create_date && `${row.create_date} น.`}</p>
+                ),
               },
               {
                 id: "actions",
@@ -267,7 +275,7 @@ export default function UserStaffPage() {
                 sortable: false,
                 renderCell: (_: unknown, row: RowData) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    id={row.user_id} // Encrypt the ID for security in URLs
                     editHref="/users/form"
                     onDelete={(id) => handleDelete(id)}
                   />
