@@ -5,6 +5,7 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import { useParams, useRouter } from 'next/navigation';
 import callApi from '@/services/api';
 import Input from '@/components/form/input/InputField';
+import Swal from 'sweetalert2';
 
 export interface Option {
   text: string;
@@ -82,11 +83,29 @@ export default function UserFormPage() {
       ? `${API_BASE_URL}/v1/users/update/${id}`
       : `${API_BASE_URL}/v1/users/insert`;
 
-    const response = await callApi<Option>(url, method, insertData);
-    // For demo purposes, just log and navigate back
-    if (response) {
-      alert(isEditMode ? 'ข้อมูลถูกบันทึกการแก้ไขเรียบร้อย' : 'ข้อมูลถูกบันทึกเรียบร้อย');
-      router.push('/users');
+    try {
+      const response = await callApi<Option>(url, method, insertData);
+      // For demo purposes, just log and navigate back
+      if (response) {
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => {
+          router.push('/users');
+        });
+      }
+    } catch (error: any) {
+      console.log(error);
+      Swal.fire({
+        title: 'เกิดข้อผิดพลาด',
+        text:
+          error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+            ? 'มีข้อมูลอยู่แล้วในระบบ'
+            : JSON.stringify(error.code),
+        icon: 'error',
+      });
     }
   };
 
