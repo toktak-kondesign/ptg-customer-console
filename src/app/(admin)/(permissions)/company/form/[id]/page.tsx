@@ -1,13 +1,16 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect, ChangeEvent } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Select2 from '@/components/ui/select/Select2';
-import { useParams, useRouter } from 'next/navigation';
 import Input from '@/components/form/input/InputField';
 import TextArea from '@/components/form/input/TextArea';
-import Swal from 'sweetalert2';
+import Button from '@/components/ui/button/Button';
 import callApi from '@/services/api';
+
+import Swal from 'sweetalert2';
 
 export interface Select2Option {
   label: string;
@@ -241,12 +244,27 @@ export default function CompanyFormPage() {
       ? `${API_BASE_URL}/v1/companys/update/${id}`
       : `${API_BASE_URL}/v1/companys/insert`;
 
-    const response = await callApi<Option>(url, method, insertData);
-    // For demo purposes, just log and navigate back
-    if (response) {
-      setIsLoading(false);
-      alert(isEditMode ? 'ข้อมูลถูกบันทึกการแก้ไขเรียบร้อย' : 'ข้อมูลถูกบันทึกเรียบร้อย');
-      router.push('/company');
+    try {
+      const response = await callApi<Option>(url, method, insertData);
+      // For demo purposes, just log and navigate back
+      if (response) {
+        setIsLoading(false);
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลบริษัทเรียบร้อยแล้ว`,
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => router.push('/company'));
+      }
+    } catch (error: any) {
+      Swal.fire({
+        title: 'เกิดข้อผิดพลาด',
+        text:
+          error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+            ? 'มีข้อมูลอยู่แล้วในระบบ'
+            : JSON.stringify(error.code),
+        icon: 'error',
+      });
     }
   };
 
@@ -271,6 +289,7 @@ export default function CompanyFormPage() {
                   ชื่อหน่วยงาน <span className="text-red-500">*</span>
                 </label>
                 <Input
+                  required
                   id="company_name"
                   name="company_name"
                   defaultValue={insertData.company_name}
@@ -286,6 +305,7 @@ export default function CompanyFormPage() {
                   เลขประจำตัวผู้เสียภาษี <span className="text-red-500">*</span>
                 </label>
                 <Input
+                  required
                   id="tax_id"
                   name="tax_id"
                   defaultValue={insertData.tax_id}
@@ -302,6 +322,7 @@ export default function CompanyFormPage() {
                 สังกัดภายใต้บริษัท <span className="text-red-500">*</span>
               </label>
               <Select2
+                required
                 options={parentCompanies}
                 value={insertData.parent_company_id || ''}
                 onChange={(value) =>
@@ -496,21 +517,22 @@ export default function CompanyFormPage() {
           </div>
           {/* Button group */}
           <div className="flex justify-end space-x-4 mt-6">
-            <button
-              className="px-4 py-2 primary-root text-white rounded-md hover:bg-blue-700 transition-colors"
+            <Button
+              variant="secondary"
+              className="primary-root text-white"
               disabled={isLoading}
               type="submit"
             >
               {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="px-4 py-2 rounded-md bg-red-800 hover:bg-gray-200 transition-colors text-white"
+              className="bg-red-800 hover:bg-red-600 transition-colors text-white"
               onClick={() => router.push('/company')}
               disabled={isLoading}
             >
               ยกเลิก
-            </button>
+            </Button>
           </div>
         </form>
       </div>

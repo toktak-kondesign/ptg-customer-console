@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback, ChangeEvent } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import { useParams, useRouter } from 'next/navigation';
 import callApi from '@/services/api';
+import Input from '@/components/form/input/InputField';
 
 export interface Option {
   text: string;
@@ -509,13 +510,19 @@ export default function UserFormPage() {
                 <label className="w-1/6 text-gray-700">
                   รหัสผ่าน :{!isEditMode ? <span className="text-red-500"> *</span> : ''}
                 </label>
-                <input
+                <Input
                   type="password"
                   className="w-3/4 px-4 py-2 border bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   name="password"
-                  value={insertData?.password}
+                  defaultValue={insertData?.password}
                   onChange={handleInputChange}
                   required={!isEditMode}
+                  min="6" // Example of another custom validation rule
+                  hint={
+                    insertData?.password && insertData?.password.length < 8
+                      ? 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร'
+                      : ''
+                  }
                 />
               </div>
             </div>

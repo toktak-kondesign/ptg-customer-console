@@ -224,7 +224,7 @@ export default function PartPage() {
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบข้อมูลบริษัทนี้ใช่หรือไม่?',
+      text: 'คุณต้องการลบข้อมูลฝ่ายนี้ใช่หรือไม่?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
@@ -242,7 +242,7 @@ export default function PartPage() {
           );
           if (responseDeleteData) {
             setLoading(false);
-            Swal.fire('ลบแล้ว!', 'ข้อมูลบริษัทถูกลบเรียบร้อยแล้ว', 'success');
+            Swal.fire('ลบแล้ว!', 'ข้อมูลฝ่ายถูกลบเรียบร้อยแล้ว', 'success');
             setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
           }
         } catch (error: any) {
