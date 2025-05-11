@@ -182,7 +182,8 @@ export default function PartPage() {
     openModal();
   };
 
-  const handleSaveForm = async () => {
+  const handleSaveForm = async (e: React.FormEvent) => {
+    e.preventDefault();
     // Here you would implement the logic to save the form data
     console.log('Saving department data:', formData);
     setLoading(true);
@@ -196,14 +197,15 @@ export default function PartPage() {
       // For demo purposes, just log and navigate back
       if (response) {
         setLoading(false);
+        closeModal();
         Swal.fire({
           title: 'สำเร็จ!',
           text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลฝ่ายเรียบร้อยแล้ว`,
           icon: 'success',
           confirmButtonText: 'ตกลง',
+        }).then(() => {
+          setRefetchTrigger((prev) => prev + 1);
         });
-        closeModal();
-        setRefetchTrigger((prev) => prev + 1);
       }
     } catch (error: any) {
       console.log(error.response.data.messages.error);
@@ -242,8 +244,9 @@ export default function PartPage() {
           );
           if (responseDeleteData) {
             setLoading(false);
-            Swal.fire('ลบแล้ว!', 'ข้อมูลฝ่ายถูกลบเรียบร้อยแล้ว', 'success');
-            setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
+            Swal.fire('ลบแล้ว!', 'ข้อมูลฝ่ายถูกลบเรียบร้อยแล้ว', 'success').then(() =>
+              setRefetchTrigger((prev) => prev + 1),
+            );
           }
         } catch (error: any) {
           Swal.fire({
@@ -408,7 +411,7 @@ export default function PartPage() {
 
       {/* Department Form Modal */}
       <Modal isOpen={isOpen} onClose={closeModal} className="max-w-[584px] p-5 lg:p-8">
-        <form>
+        <form onSubmit={handleSaveForm}>
           <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
             {isEditMode ? 'แก้ไขข้อมูลฝ่าย' : 'เพิ่มข้อมูลฝ่าย'}
           </h4>
@@ -418,10 +421,13 @@ export default function PartPage() {
 
           <div className="grid grid-cols-1 gap-x-6 gap-y-5">
             <div className="col-span-1">
-              <Label>รหัสฝ่าย</Label>
+              <Label>
+                รหัสฝ่าย <span className="text-red-500">*</span>
+              </Label>
               <Input
                 type="text"
                 name="part_code"
+                required
                 defaultValue={formData.part_code as string}
                 onChange={handleInputChange}
                 placeholder="รหัสฝ่าย"
@@ -429,10 +435,13 @@ export default function PartPage() {
             </div>
 
             <div className="col-span-1">
-              <Label>ชื่อฝ่าย</Label>
+              <Label>
+                ชื่อฝ่าย <span className="text-red-500">*</span>
+              </Label>
               <Input
                 type="text"
                 name="part_name"
+                required
                 defaultValue={formData.part_name as string}
                 onChange={handleInputChange}
                 placeholder="ชื่อฝ่าย"
@@ -463,7 +472,7 @@ export default function PartPage() {
           </div>
 
           <div className="flex items-center justify-end w-full gap-3 mt-6">
-            <Button type="button" size="sm" onClick={handleSaveForm}>
+            <Button type="submit" size="sm">
               {isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={closeModal}>
