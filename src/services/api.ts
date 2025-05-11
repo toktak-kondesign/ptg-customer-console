@@ -7,7 +7,12 @@ import axios, {
   InternalAxiosRequestConfig,
   AxiosHeaders,
 } from 'axios';
-import { getAccessToken, setAccessToken, getRefreshToken, clearAllTokens } from '@/services/authStorage';
+import {
+  getAccessToken,
+  setAccessToken,
+  getRefreshToken,
+  clearAllTokens,
+} from '@/services/authStorage';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -52,7 +57,7 @@ api.interceptors.response.use(
       if (refreshToken) {
         try {
           const refreshResponse = await axios.post<{ accessToken: string }>(
-            `${API_BASE_URL}/auth/refresh`,
+            `${API_BASE_URL}/v1/auth/refresh`,
             { refreshToken },
           );
 

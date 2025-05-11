@@ -219,21 +219,21 @@
 //   );
 // }
 
-"use client";
+'use client';
 
-import React, { useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import Swal, { SweetAlertResult } from "sweetalert2";
+import React, { useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import Swal, { SweetAlertResult } from 'sweetalert2';
 
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Button from "@/components/ui/button/Button";
-import TableActions from "@/components/ui/table/TableActions";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import StatusBadge from "@/components/ui/badges/StatusBadge";
-import { Tooltip } from "@/components/ui/tooltip/Tooltip";
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Button from '@/components/ui/button/Button';
+import TableActions from '@/components/ui/table/TableActions';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import StatusBadge from '@/components/ui/badges/StatusBadge';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 
-import { decryptId, encryptId } from "@/utils/idEncryption";
-import callApi from "@/services/api";
+import { decryptId, encryptId } from '@/utils/idEncryption';
+import callApi from '@/services/api';
 
 // Interfaces
 export interface ResponseCompany {
@@ -292,18 +292,18 @@ export default function CompanyPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || "",
+        order: sortColumn || '',
         sort: sortDirection,
       });
 
       const response = await callApi<ResponseCompany>(
-        `${API_BASE_URL}/v1/companys/list?${query.toString()}`
+        `${API_BASE_URL}/v1/companys/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((company, index) => ({
         ...company,
@@ -313,40 +313,40 @@ export default function CompanyPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    []
+    [],
   );
   // Handle delete
   const handleDelete = (id: string | number) => {
-    const numericId = typeof id === "string" ? decryptId(id) : id;
+    const numericId = typeof id === 'string' ? decryptId(id) : id;
 
     Swal.fire({
-      title: "คุณแน่ใจหรือไม่?",
-      text: "คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?",
-      icon: "warning",
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "ใช่, ลบเลย!",
-      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ใช่, ลบเลย!',
+      cancelButtonText: 'ยกเลิก',
     }).then((result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // TODO: call delete API here
         console.log(`Confirmed delete for ID: ${numericId}`);
-        Swal.fire("ลบแล้ว!", "กลุ่มผู้ใช้ถูกลบเรียบร้อยแล้ว", "success");
+        Swal.fire('ลบแล้ว!', 'กลุ่มผู้ใช้ถูกลบเรียบร้อยแล้ว', 'success');
       }
     });
   };
 
   // if (loading) return <div>Loading...</div>;
 
-  console.log("companyData", companyData);
+  console.log('companyData', companyData);
 
   return (
     <div className="w-full p-4">
       <PageBreadCrumb
         pageTitle="ข้อมูลบริษัท"
-        pageName={["จัดการผู้ใช้งาน", "ข้อมูลบริษัท"]}
-        paths={["", "/company"]}
+        pageName={['จัดการผู้ใช้งาน', 'ข้อมูลบริษัท']}
+        paths={['', '/company']}
       />
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
@@ -355,7 +355,7 @@ export default function CompanyPage() {
             size="sm"
             variant="secondary"
             className="primary-root text-white"
-            onClick={() => router.push("/company/form/new")}
+            onClick={() => router.push('/company/form/new')}
           >
             <AddIcon />
             เพิ่มข้อมูล
@@ -366,19 +366,19 @@ export default function CompanyPage() {
           className="w-full text-sm"
           id="company-table"
           columns={[
-            { id: "id", label: "ลำดับ", align: "center", sortable: true },
+            { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
             {
-              id: "company_name",
-              label: "ชื่อบริษัท",
-              align: "left" as const,
+              id: 'company_name',
+              label: 'ชื่อบริษัท',
+              align: 'left' as const,
               nowrap: true,
               sortable: true,
             },
-            { id: "address", label: "ที่อยู่", align: "left", sortable: true },
+            { id: 'address', label: 'ที่อยู่', align: 'left', sortable: true },
             {
-              id: "part",
-              label: "ฝ่าย",
-              align: "center" as const,
+              id: 'part',
+              label: 'ฝ่าย',
+              align: 'center' as const,
               renderCell: (_: unknown, row: RowData) => (
                 <Tooltip content="จัดการข้อมูลฝ่าย">
                   <button
@@ -392,34 +392,30 @@ export default function CompanyPage() {
               sortable: false,
             },
             {
-              id: "phone",
-              label: "โทรศัพท์",
-              align: "left" as const,
+              id: 'phone',
+              label: 'โทรศัพท์',
+              align: 'left' as const,
               nowrap: true,
               sortable: true,
             },
-            { id: "email", label: "อีเมล", align: "left", sortable: true },
+            { id: 'email', label: 'อีเมล', align: 'left', sortable: true },
             {
-              id: "status",
-              label: "สถานะ",
-              align: "center" as const,
+              id: 'status',
+              label: 'สถานะ',
+              align: 'center' as const,
               sortable: true,
               nowrap: true,
-              renderCell: (value: string | number) => (
-                <StatusBadge status={value.toString()} />
-              ),
+              renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
             },
             {
-              id: "actions",
-              label: "ดำเนินการ",
-              align: "center" as const,
+              id: 'actions',
+              label: 'ดำเนินการ',
+              align: 'center' as const,
               renderCell: (_: unknown, row: RowData) => (
                 <TableActions
-                  id={encryptId(row.id)}
-                  onEdit={() =>
-                    router.push(`/company/form/${encryptId(row.id)}`)
-                  }
-                  onDelete={() => handleDelete(row.id)}
+                  id={row.company_id}
+                  // onEdit={() => router.push(`/company/form/${row.id}`)}
+                  onDelete={() => handleDelete(row.company_id)}
                   editHref={`/company/form`}
                 />
               ),
@@ -449,11 +445,7 @@ const AddIcon = () => (
     stroke="currentColor"
     className="size-6"
   >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M12 4.5v15m7.5-7.5h-15"
-    />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
   </svg>
 );
 
