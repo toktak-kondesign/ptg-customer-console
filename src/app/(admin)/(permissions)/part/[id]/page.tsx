@@ -33,29 +33,16 @@ export interface ResponsePart {
 export interface Part {
   id: number;
   running_no: number;
+  part_id: string;
   company_id: string;
-  parent_company_id: string | null;
-  company_code: string;
-  company_name: string;
-  tax_id: string;
-  contact_name: string | null;
-  email: string | null;
-  phone: string;
-  fax: string | null;
-  address: string;
-  province_id: string;
-  district_id: string;
-  subdistrict_id: string;
-  zipcode: string;
+  part_code: string;
+  part_name: string;
   status: number;
-  create_date: string;
-  create_by: string;
-  update_date: string;
-  update_by: string;
-  is_mainCompany: number;
-  ProvinceName: string;
-  District: string;
-  SubDistrict: string;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+  ref_OrgUnitID: any;
 }
 
 interface Company {
@@ -119,8 +106,8 @@ export default function PartPage() {
       const response = await callApi<ResponsePart>(
         `${API_BASE_URL}/v1/parts/list?${query.toString()}`,
       );
-      const enrichedData = response.data.map((company, index) => ({
-        ...company,
+      const enrichedData = response.data.map((part, index) => ({
+        ...part,
         id: ++index,
       }));
       setPartData(enrichedData);
