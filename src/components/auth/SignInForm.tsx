@@ -43,7 +43,7 @@ export default function SignInForm() {
               เข้าสู่ระบบ
             </h1>
             <p className="text-sm text-white dark:text-gray-400">
-              กรอกอีเมลและรหัสผ่านเพื่อเข้าสู่ระบบ!
+              กรอกชื่อผู้ใช้งานและรหัสผ่านเพื่อเข้าสู่ระบบ!
             </p>
           </div>
 
@@ -57,7 +57,7 @@ export default function SignInForm() {
 
               <div>
                 <Label className="text-white dark:text-gray-400">
-                  อีเมล <span className="text-error-500">*</span>{' '}
+                  ชื่อผู้ใช้งาน <span className="text-error-500">*</span>{' '}
                 </Label>
                 <Input
                   className="text-white dark:text-gray-400"
@@ -96,7 +96,7 @@ export default function SignInForm() {
               {/* ... ส่วน checkbox และ forgot password ... */}
 
               <div>
-                <Button className="w-full" size="sm">
+                <Button type="submit" className="w-full" size="sm">
                   เข้าสู่ระบบ
                 </Button>
               </div>
