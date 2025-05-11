@@ -1,12 +1,11 @@
 'use client';
-import * as React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
-import { useRouter } from 'next/navigation';
-import { decryptId, encryptId } from '@/utils/idEncryption';
+import { useParams, useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import StatusBadge from '@/components/ui/badges/StatusBadge';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import { Modal } from '@/components/ui/modal';
@@ -14,22 +13,96 @@ import { useModal } from '@/hooks/useModal';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import Radio from '@/components/form/input/Radio';
-interface DepartmentFormData {
+import callApi from '@/services/api';
+interface SubDepartmentFormData {
+  department_id?: string;
   id?: number;
-  sub_department_code: string;
-  sub_department_name: string;
-  status: string;
+  subdepartment_code: string;
+  subdepartment_name: string;
+  status: number;
+}
+interface Company {
+  company_id: string;
+  parent_company_id: string;
+  company_code: string;
+  company_name: string;
+  tax_id: string;
+  contact_name: string;
+  email: string;
+  phone: string;
+  fax: string;
+  address: string;
+  province_id: string;
+  district_id: string;
+  subdistrict_id: string;
+  zipcode: string | null;
+  status: number;
+  is_mainCompany: number;
 }
 
-export default function DepartmentPage() {
+interface Part {
+  part_id: string;
+  company_id?: string;
+  id?: string;
+  part_code: string;
+  part_name: string;
+  status: number;
+}
+
+interface Department {
+  id: number;
+  running_no: number;
+  department_id: string;
+  part_id: string;
+  department_code: string;
+  department_name: string;
+  status: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+}
+
+interface ResponseSubDepartment {
+  data: SubDepartment[];
+  total: number;
+  perPage: number;
+  page: string;
+}
+interface SubDepartment {
+  id: number;
+  running_no: number;
+  subdepartment_id: string;
+  department_id: string;
+  subdepartment_code: string;
+  subdepartment_name: string;
+  status: number;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: any;
+}
+
+export default function SubDepartmentPage() {
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const router = useRouter();
+  const params = useParams();
+  const id = params?.id as string;
   const { isOpen, openModal, closeModal } = useModal();
-  const [formData, setFormData] = React.useState<DepartmentFormData>({
-    sub_department_code: '',
-    sub_department_name: '',
-    status: 'ใช้งาน',
-  });
+  const [loading, setLoading] = useState(false);
   const [isEditMode, setIsEditMode] = React.useState(false);
+  const [partData, setPartData] = useState<Part>();
+  const [companyData, setCompanyData] = useState<Company>();
+  const [departmentData, setDepartmentData] = useState<Department>();
+  const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const [formData, setFormData] = React.useState<SubDepartmentFormData>({
+    department_id: id,
+    subdepartment_code: '',
+    subdepartment_name: '',
+    status: 0,
+  });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type } = e.target;
@@ -40,82 +113,224 @@ export default function DepartmentPage() {
     }
   };
 
-  const handleStatusChange = (status: string) => {
+  useEffect(() => {
+    const fetchCompanyData = async (company_id: string) => {
+      try {
+        setLoading(true);
+        const responseCompanyData = await callApi<Company>(
+          `${API_BASE_URL}/v1/companys/view/${company_id}`,
+          'GET',
+        );
+        setLoading(false);
+        setCompanyData(responseCompanyData);
+      } catch (error) {
+        console.error('Error loading user data:', error);
+      }
+    };
+
+    const fetchPartData = async (part_id: string) => {
+      try {
+        setLoading(true);
+        const responsePartData = await callApi<Part>(
+          `${API_BASE_URL}/v1/parts/view/${part_id}`,
+          'GET',
+        );
+        setPartData(responsePartData);
+        if (responsePartData.company_id) {
+          fetchCompanyData(responsePartData.company_id);
+        }
+        setLoading(false);
+      } catch (error) {
+        console.error('Error loading user data:', error);
+        // router.push('/users');
+      }
+    };
+
+    const fetchDepartmentData = async () => {
+      try {
+        setLoading(true);
+        const responseDepartmentData = await callApi<Department>(
+          `${API_BASE_URL}/v1/departments/view/${id}`,
+          'GET',
+        );
+        setDepartmentData(responseDepartmentData);
+        if (responseDepartmentData.part_id) {
+          fetchPartData(responseDepartmentData.part_id);
+        }
+        setLoading(false);
+      } catch (error) {
+        console.error('Error loading user data:', error);
+        // router.push('/users');
+      }
+    };
+
+    fetchDepartmentData();
+  }, [id, isEditMode, router]);
+
+  const handleStatusChange = (status: number) => {
     setFormData((prev) => ({ ...prev, status }));
   };
 
   const handleOpenModal = (data?: RowData) => {
     if (data) {
       setFormData({
-        id: data.id as number,
-        sub_department_code: data.sub_department_code as string,
-        sub_department_name: data.sub_department_name as string,
-        status: data.status as string,
+        id: data.subdepartment_id as number,
+        department_id: id as string,
+        subdepartment_code: data.subdepartment_code as string,
+        subdepartment_name: data.subdepartment_name as string,
+        status: data.status as number,
       });
       setIsEditMode(true);
     } else {
       setFormData({
-        sub_department_code: '',
-        sub_department_name: '',
-        status: 'ใช้งาน',
+        department_id: id,
+        subdepartment_code: '',
+        subdepartment_name: '',
+        status: 0,
       });
       setIsEditMode(false);
     }
     openModal();
   };
 
-  const handleSaveForm = () => {
+  const handleSaveForm = async (e: React.FormEvent) => {
+    e.preventDefault();
     // Here you would implement the logic to save the form data
     console.log('Saving department data:', formData);
-
+    setLoading(true);
+    const method = isEditMode ? 'PUT' : 'POST';
+    const url = isEditMode
+      ? `${API_BASE_URL}/v1/subdepartment/update/${formData.id}`
+      : `${API_BASE_URL}/v1/subdepartment/insert`;
+    try {
+      const response = await callApi(url, method, formData);
+      console.log('response', response);
+      // For demo purposes, just log and navigate back
+      if (response) {
+        setLoading(false);
+        closeModal();
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลหน่วยงานเรียบร้อยแล้ว`,
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => {
+          setRefetchTrigger((prev) => prev + 1);
+        });
+      }
+    } catch (error: any) {
+      console.log(error);
+      closeModal();
+      Swal.fire({
+        title: 'เกิดข้อผิดพลาด',
+        text:
+          error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+            ? 'มีข้อมูลอยู่แล้วในระบบ'
+            : JSON.stringify(error.code),
+        icon: 'error',
+      }).then(() => openModal());
+    }
     // Show success message
-    Swal.fire({
-      title: 'สำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลหน่วยงานเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    });
-
-    closeModal();
   };
+
   const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบหน่วยงานนี้ใช่หรือไม่?',
+      text: 'คุณต้องการลบข้อมูลหน่วยงานนี้ใช่หรือไม่?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
       cancelButtonColor: '#d33',
       confirmButtonText: 'ใช่, ลบเลย!',
       cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
+    }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'หน่วยงานถูกลบเรียบร้อยแล้ว', 'success');
+        try {
+          setLoading(true);
+          const responseDeleteData = await callApi(
+            `${API_BASE_URL}/v1/subdepartment/delete/${id}`,
+            'DELETE',
+          );
+          if (responseDeleteData) {
+            setLoading(false);
+            Swal.fire('ลบแล้ว!', 'ข้อมูลหน่วยงานถูกลบเรียบร้อยแล้ว', 'success').then(() =>
+              setRefetchTrigger((prev) => prev + 1),
+            );
+          }
+        } catch (error: any) {
+          Swal.fire({
+            title: 'เกิดข้อผิดพลาด',
+            text:
+              error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+                ? 'มีข้อมูลอยู่แล้วในระบบ'
+                : JSON.stringify(error.code),
+            icon: 'error',
+          }).then(() => setRefetchTrigger((prev) => prev + 1));
+        }
       }
     });
   };
+
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: 'asc' | 'desc';
+    }) => {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: page.toString(),
+        perPage: pageSize.toString(),
+        order: sortColumn || '',
+        sort: sortDirection,
+        department_id: id,
+      });
+
+      const response = await callApi<ResponseSubDepartment>(
+        `${API_BASE_URL}/v1/subdepartment/list?${query.toString()}`,
+      );
+      const enrichedData = response.data.map((department, index) => ({
+        ...department,
+        id: ++index,
+      }));
+
+      setSubDepartmentData(enrichedData);
+      setTotalCount(response.total);
+      setLoading(false);
+    },
+    [],
+  );
 
   return (
     <div className="w-full p-4">
       <PageBreadCrumb
         pageTitle="ข้อมูลหน่วยงาน"
         pageName={['จัดการผู้ใช้งาน', 'ข้อมูลบริษัท', 'ข้อมูลฝ่าย', 'ข้อมูลแผนก', 'ข้อมูลหน่วยงาน']}
-        paths={['', '/company', '/part', '/department', '/sub-department']}
+        paths={[
+          '',
+          '/company',
+          `/part/${companyData?.company_id}`,
+          `/department/${partData?.part_id}`,
+          '/sub-department',
+        ]}
       />
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="flex justify-between mb-2 mt-6 gap-2">
           <div>
-            <h1 className="text-lg font-semibold">บริษัท พีทีจี เอ็นเนอร์ยี จำกัด (มหาชน)</h1>
-            <h1 className="text-sm ">PTG-SALE0001 : ฝ่ายบริหารงานขาย | แผนก : xxxxxxxx</h1>
+            <h1 className="text-lg font-semibold">{companyData?.company_name}</h1>
+            <h1 className="text-sm ">
+              {partData?.part_code} : {partData?.part_name} | แผนก :
+              {departmentData?.department_name}
+            </h1>
           </div>
           <Button
             size="sm"
@@ -137,24 +352,25 @@ export default function DepartmentPage() {
           </Button>
         </div>
         <DataTable
+          key={refetchTrigger}
           className="text-sm"
           columns={[
             { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
             {
-              id: 'sub_department_code',
+              id: 'subdepartment_code',
               label: 'รหัสหน่วยงาน',
               align: 'left',
               nowrap: true,
               sortable: true,
             },
-            { id: 'sub_department_name', label: 'ชื่อหน่วยงาน', align: 'left', sortable: true },
+            { id: 'subdepartment_name', label: 'ชื่อหน่วยงาน', align: 'left', sortable: true },
             {
               id: 'status',
               label: 'สถานะ',
               align: 'center',
               sortable: true,
               nowrap: true,
-              renderCell: (value) => <StatusBadge status={value as string} />,
+              renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
             },
             {
               id: 'actions',
@@ -187,7 +403,7 @@ export default function DepartmentPage() {
 
                   <Tooltip content="ลบ">
                     <button
-                      onClick={() => handleDelete(row.id)}
+                      onClick={() => handleDelete(row.subdepartment_id)}
                       className="inline-flex items-center justify-center font-medium rounded-lg transition mb-2 p-1 hover:text-white hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
                     >
                       <svg
@@ -212,28 +428,18 @@ export default function DepartmentPage() {
               sortable: false,
             },
           ]}
-          data={[
-            {
-              id: 1,
-              sub_department_code: 'PTG-0001',
-              sub_department_name: 'xxxxxxxxxxxxxx',
-              party_id: 1,
-              status: 'ใช้งาน',
-            },
-            {
-              id: 2,
-              sub_department_code: 'PTG-0002',
-              sub_department_name: 'xxxxxxxxxxxxxx',
-              party_id: 1,
-              status: 'ใช้งาน',
-            },
-          ]}
+          data={subDepartmentData}
+          hasPagination={true}
+          onFetchData={fetchData}
+          totalCount={totalCount}
+          isLoading={loading}
+          pageSizeOptions={[10, 25, 50, 100]}
         />
       </div>
 
       {/* Department Form Modal */}
       <Modal isOpen={isOpen} onClose={closeModal} className="max-w-[584px] p-5 lg:p-8">
-        <form>
+        <form onSubmit={handleSaveForm}>
           <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
             {isEditMode ? 'แก้ไขข้อมูลหน่วยงาน' : 'เพิ่มข้อมูลหน่วยงาน'}
           </h4>
@@ -247,8 +453,8 @@ export default function DepartmentPage() {
               <Label>รหัสหน่วยงาน</Label>
               <Input
                 type="text"
-                name="sub_department_code"
-                defaultValue={formData.sub_department_code as string}
+                name="subdepartment_code"
+                defaultValue={formData.subdepartment_code as string}
                 onChange={handleInputChange}
                 placeholder="รหัสหน่วยงาน"
               />
@@ -258,8 +464,8 @@ export default function DepartmentPage() {
               <Label>ชื่อหน่วยงาน</Label>
               <Input
                 type="text"
-                name="sub_department_name"
-                defaultValue={formData.sub_department_name as string}
+                name="subdepartment_name"
+                defaultValue={formData.subdepartment_name as string}
                 onChange={handleInputChange}
                 placeholder="ชื่อหน่วยงาน"
               />
@@ -271,28 +477,28 @@ export default function DepartmentPage() {
                 <Radio
                   id="status-active"
                   name="status"
-                  value="ใช้งาน"
+                  value="0"
                   label="เปิด"
-                  checked={formData.status === 'ใช้งาน'}
-                  onChange={() => handleStatusChange('ใช้งาน')}
+                  checked={formData.status === 0}
+                  onChange={() => handleStatusChange(0)}
                 />
                 <Radio
                   id="status-inactive"
                   name="status"
-                  value="ไม่ใช้งาน"
+                  value="1"
                   label="ปิด"
-                  checked={formData.status === 'ไม่ใช้งาน'}
-                  onChange={() => handleStatusChange('ไม่ใช้งาน')}
+                  checked={formData.status === 1}
+                  onChange={() => handleStatusChange(1)}
                 />
               </div>
             </div>
           </div>
 
           <div className="flex items-center justify-end w-full gap-3 mt-6">
-            <Button size="sm" onClick={handleSaveForm}>
+            <Button size="sm" type="submit">
               {isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
             </Button>
-            <Button size="sm" variant="outline" onClick={closeModal}>
+            <Button type="button" size="sm" variant="outline" onClick={closeModal}>
               ยกเลิก
             </Button>
           </div>
