@@ -497,10 +497,8 @@ export default function CompanyFormPage() {
           {/* Button group */}
           <div className="flex justify-end space-x-4 mt-6">
             <button
-              // variant="secondary"
               className="px-4 py-2 primary-root text-white rounded-md hover:bg-blue-700 transition-colors"
               disabled={isLoading}
-              // onClick={() => handleSubmit()}
               type="submit"
             >
               {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
