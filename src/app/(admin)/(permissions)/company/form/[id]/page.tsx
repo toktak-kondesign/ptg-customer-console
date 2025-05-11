@@ -91,7 +91,7 @@ export default function CompanyFormPage() {
     fetchParentCompaniesData();
     fetchProvincesData();
 
-    const fetchUserData = async () => {
+    const fetchCompanyData = async () => {
       if (isEditMode && id !== 'new') {
         try {
           const responseEditData = await callApi<InsertItem>(
@@ -116,7 +116,7 @@ export default function CompanyFormPage() {
       }
     };
 
-    fetchUserData();
+    fetchCompanyData();
   }, [id, isEditMode, router]);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
