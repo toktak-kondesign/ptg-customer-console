@@ -14,8 +14,7 @@ import {
   clearAllTokens,
 } from '@/services/authStorage';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
-
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
 });
@@ -58,7 +57,7 @@ api.interceptors.response.use(
         try {
           const refreshResponse = await axios.post<{ accessToken: string }>(
             `${API_BASE_URL}/v1/auth/refresh`,
-            { refresh_token : refreshToken },
+            { refresh_token: refreshToken },
           );
 
           const newAccessToken = refreshResponse.data.accessToken;
