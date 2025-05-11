@@ -58,7 +58,7 @@ api.interceptors.response.use(
         try {
           const refreshResponse = await axios.post<{ accessToken: string }>(
             `${API_BASE_URL}/v1/auth/refresh`,
-            { refreshToken },
+            { refresh_token : refreshToken },
           );
 
           const newAccessToken = refreshResponse.data.accessToken;
