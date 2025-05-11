@@ -512,37 +512,41 @@ export default function UserFormPage() {
           <div className="flex  mt-6 mb-6">
             <label className="w-1/4 text-gray-700">ข้อมูลผู้ใช้งาน</label>
             <div className="bg-gray-100 rounded-md p-6 shadow-md w-full">
-              <div className="flex items-center space-x-4 mb-4">
+              <div className="flex items-center space-x-4 mb-2">
                 <label className="w-1/6 text-gray-700">
                   ชื่อผู้ใช้งาน :<span className="text-red-500"> *</span>
                 </label>
-                <input
-                  type="text"
-                  className="w-3/4 px-4 py-2 border bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  name="username"
-                  value={insertData?.username}
-                  onChange={handleInputChange}
-                  required
-                />
+                <div className="w-5/6">
+                  <Input
+                    type="text"
+                    className="w-full px-4 py-2 border bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    name="username"
+                    defaultValue={insertData?.username}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
               </div>
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-4 mb-2">
                 <label className="w-1/6 text-gray-700">
                   รหัสผ่าน :{!isEditMode ? <span className="text-red-500"> *</span> : ''}
                 </label>
-                <Input
-                  type="password"
-                  className="w-3/4 px-4 py-2 border bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  name="password"
-                  defaultValue={insertData?.password}
-                  onChange={handleInputChange}
-                  required={!isEditMode}
-                  min="6" // Example of another custom validation rule
-                  hint={
-                    insertData?.password && insertData?.password.length < 8
-                      ? 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร'
-                      : ''
-                  }
-                />
+                <div className="w-5/6">
+                  <Input
+                    type="password"
+                    className="w-full px-4 py-2 border bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    name="password"
+                    defaultValue={insertData?.password}
+                    onChange={handleInputChange}
+                    required={!isEditMode}
+                    min="8" // Example of another custom validation rule
+                    hint={
+                      insertData?.password && insertData?.password.length < 8
+                        ? 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร'
+                        : ''
+                    }
+                  />
+                </div>
               </div>
             </div>
           </div>
