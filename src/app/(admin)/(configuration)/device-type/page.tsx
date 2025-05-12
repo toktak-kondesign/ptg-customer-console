@@ -223,7 +223,7 @@ export default function DeviceTypePage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={row.id} // Encrypt the ID for security in URLs
+                    id={row.equipType_id} // Encrypt the ID for security in URLs
                     editHref="/device-type/form"
                     onDelete={(id) => handleDelete(id)}
                   />
