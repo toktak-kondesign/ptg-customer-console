@@ -1,9 +1,9 @@
-"use client";
-import React, { useEffect, useRef, useState, useCallback } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { useSidebar } from "../context/SidebarContext";
+'use client';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { usePathname } from 'next/navigation';
+import { useSidebar } from '../context/SidebarContext';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import {
   BoxCubeIcon,
@@ -17,12 +17,44 @@ import {
   TableIcon,
   UserCircleIcon,
   TaskIcon,
-  ChevronRightIcon
-} from "../icons/index";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBusinessTime, faListCheck, faScrewdriverWrench, faPeopleGroup, faUserGear, faPeopleRoof, faPeopleCarryBox, faPersonShelter, faClockRotateLeft, faBuildingUser, faPenToSquare, faObjectGroup, faWrench, faKeyboard, faShapes, faNewspaper, faWallet, faTruckFast, faChartLine, faClock, faBuildingCircleCheck, faSwatchbook, faGrip, faCaretRight } from "@fortawesome/free-solid-svg-icons";
+  ChevronRightIcon,
+} from '../icons/index';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faBusinessTime,
+  faListCheck,
+  faScrewdriverWrench,
+  faPeopleGroup,
+  faUserGear,
+  faPeopleRoof,
+  faPeopleCarryBox,
+  faPersonShelter,
+  faClockRotateLeft,
+  faBuildingUser,
+  faPenToSquare,
+  faObjectGroup,
+  faWrench,
+  faKeyboard,
+  faShapes,
+  faNewspaper,
+  faWallet,
+  faTruckFast,
+  faChartLine,
+  faClock,
+  faBuildingCircleCheck,
+  faSwatchbook,
+  faGrip,
+  faCaretRight,
+} from '@fortawesome/free-solid-svg-icons';
+import callApi from '@/services/api';
+import {
+  getAccessToken,
+  setAccessToken,
+  getRefreshToken,
+  clearAllTokens,
+} from '@/services/authStorage';
 // Import sidebar menu data
-import sidebarMenuData from "../data/sidebar-menu.json";
+// import sidebarMenuData from '../data/sidebar-menu.json';
 
 // Define types for menu items from JSON
 type MenuItem = {
@@ -42,6 +74,7 @@ type SubMenuItem = {
 };
 
 type MenuCategory = {
+  system_id: number;
   id: string;
   title: string;
   items: MenuItem[];
@@ -73,74 +106,74 @@ const getIconComponent = (iconName: string | undefined): React.ReactNode => {
   if (!iconName) return <HorizontaLDots />;
 
   switch (iconName) {
-    case "GridIcon":
+    case 'GridIcon':
       return <GridIcon />;
-    case "CalenderIcon":
+    case 'CalenderIcon':
       return <CalenderIcon />;
-    case "UserCircleIcon":
+    case 'UserCircleIcon':
       return <UserCircleIcon />;
-    case "ListIcon":
+    case 'ListIcon':
       return <ListIcon />;
-    case "TableIcon":
+    case 'TableIcon':
       return <TableIcon />;
-    case "PageIcon":
+    case 'PageIcon':
       return <PageIcon />;
-    case "PieChartIcon":
+    case 'PieChartIcon':
       return <PieChartIcon />;
-    case "BoxCubeIcon":
+    case 'BoxCubeIcon':
       return <BoxCubeIcon />;
-    case "PlugInIcon":
+    case 'PlugInIcon':
       return <PlugInIcon />;
-    case "HorizontaLDots":
+    case 'HorizontaLDots':
       return <HorizontaLDots />;
-    case "TaskIcon":
+    case 'TaskIcon':
       return <TaskIcon />;
-    case "faBusinessTime":
+    case 'faBusinessTime':
       return <FontAwesomeIcon icon={faBusinessTime} />;
-    case "faListCheck":
+    case 'faListCheck':
       return <FontAwesomeIcon icon={faListCheck} />;
-    case "faScrewdriverWrench":
+    case 'faScrewdriverWrench':
       return <FontAwesomeIcon icon={faScrewdriverWrench} />;
-    case "faPeopleGroup":
+    case 'faPeopleGroup':
       return <FontAwesomeIcon icon={faPeopleGroup} />;
-    case "faUserGear":
+    case 'faUserGear':
       return <FontAwesomeIcon icon={faUserGear} />;
-    case "faPeopleRoof":
+    case 'faPeopleRoof':
       return <FontAwesomeIcon icon={faPeopleRoof} />;
-    case "faPeopleCarryBox":
+    case 'faPeopleCarryBox':
       return <FontAwesomeIcon icon={faPeopleCarryBox} />;
-    case "faPersonShelter":
+    case 'faPersonShelter':
       return <FontAwesomeIcon icon={faPersonShelter} />;
-    case "faClockRotateLeft":
+    case 'faClockRotateLeft':
       return <FontAwesomeIcon icon={faClockRotateLeft} />;
-    case "faBuildingUser":
+    case 'faBuildingUser':
       return <FontAwesomeIcon icon={faBuildingUser} />;
-    case "faPenToSquare":
+    case 'faPenToSquare':
       return <FontAwesomeIcon icon={faPenToSquare} />;
-    case "faObjectGroup":
+    case 'faObjectGroup':
       return <FontAwesomeIcon icon={faObjectGroup} />;
-    case "faWrench":
+    case 'faWrench':
       return <FontAwesomeIcon icon={faWrench} />;
-    case "faKeyboard":
+    case 'faKeyboard':
       return <FontAwesomeIcon icon={faKeyboard} />;
-    case "faShapes":
-      return <FontAwesomeIcon icon={faShapes} />
-    case "faNewspaper":
-      return <FontAwesomeIcon icon={faNewspaper} />
-    case "faWallet":
-      return <FontAwesomeIcon icon={faWallet} />
-    case "faTruckFast":
-      return <FontAwesomeIcon icon={faTruckFast} />
-    case "faChartLine":
-      return <FontAwesomeIcon icon={faChartLine} />
-    case "faClock":
-      return <FontAwesomeIcon icon={faClock} />
-    case "faBuildingCircleCheck":
-      return <FontAwesomeIcon icon={faBuildingCircleCheck} />
-    case "faSwatchbook":
-      return <FontAwesomeIcon icon={faSwatchbook} />
-    case "faGrip":
-      return <FontAwesomeIcon icon={faGrip} />
+    case 'faShapes':
+      return <FontAwesomeIcon icon={faShapes} />;
+    case 'faNewspaper':
+      return <FontAwesomeIcon icon={faNewspaper} />;
+    case 'faWallet':
+      return <FontAwesomeIcon icon={faWallet} />;
+    case 'faTruckFast':
+      return <FontAwesomeIcon icon={faTruckFast} />;
+    case 'faChartLine':
+      return <FontAwesomeIcon icon={faChartLine} />;
+    case 'faClock':
+      return <FontAwesomeIcon icon={faClock} />;
+    case 'faBuildingCircleCheck':
+      return <FontAwesomeIcon icon={faBuildingCircleCheck} />;
+    case 'faSwatchbook':
+      return <FontAwesomeIcon icon={faSwatchbook} />;
+    case 'faGrip':
+      return <FontAwesomeIcon icon={faGrip} />;
     default:
       return <HorizontaLDots />;
   }
@@ -176,24 +209,24 @@ const transformMenuItems = (menuItems: MenuItem[]): NavItem[] => {
           }[];
         } = {
           name: subItem.title,
-          path: subItem.link || "",
+          path: subItem.link || '',
           disabled: subItem.disabled,
         };
 
-        if (subItem.badge === "pro") {
+        if (subItem.badge === 'pro') {
           transformedSubItem.pro = true;
         }
 
-        if (subItem.badge === "new") {
+        if (subItem.badge === 'new') {
           transformedSubItem.new = true;
         }
 
         if (subItem.items && subItem.items.length > 0) {
           transformedSubItem.subItems = subItem.items.map((nestedSubItem) => ({
             name: nestedSubItem.title,
-            path: nestedSubItem.link || "",
-            pro: nestedSubItem.badge === "pro",
-            new: nestedSubItem.badge === "new",
+            path: nestedSubItem.link || '',
+            pro: nestedSubItem.badge === 'pro',
+            new: nestedSubItem.badge === 'new',
             disabled: nestedSubItem.disabled,
           }));
         }
@@ -206,8 +239,16 @@ const transformMenuItems = (menuItems: MenuItem[]): NavItem[] => {
   });
 };
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 // Get menu items from JSON data
-const menuCategories: MenuCategory[] = sidebarMenuData.categories;
+let menuCategories: MenuCategory[] = [];
+
+if (getAccessToken()) {
+  const sidebarMenuData = await callApi<any>(`${API_BASE_URL}/v1/menuPermission`, 'GET');
+  menuCategories = sidebarMenuData.categories;
+}
+
+console.log('menuCategories', menuCategories);
 
 // Map to store transformed menu items by category ID
 const menuItemsByCategory: Record<string, NavItem[]> = {};
@@ -218,19 +259,16 @@ menuCategories.forEach((category) => {
 });
 
 // Get main menu items and other categories
-const navItems = menuItemsByCategory["main"] || [];
-const configurationItems = menuItemsByCategory["configurations"] || [];
-const permissionItems = menuItemsByCategory["permissions"] || [];
-const reportsItems = menuItemsByCategory["reports"] || [];
+const navItems = menuItemsByCategory['main'] || [];
+const configurationItems = menuItemsByCategory['configurations'] || [];
+const permissionItems = menuItemsByCategory['permissions'] || [];
+const reportsItems = menuItemsByCategory['reports'] || [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const pathname = usePathname();
 
-  const renderMenuItems = (
-    navItems: NavItem[],
-    menuType: string
-  ) => (
+  const renderMenuItems = (navItems: NavItem[], menuType: string) => (
     <ul className="flex flex-col gap-2">
       {navItems.map((nav, index) => (
         <li key={nav.name} className="text-overflow-ellipsis text-nowrap">
@@ -238,19 +276,20 @@ const AppSidebar: React.FC = () => {
             <button
               onClick={() => handleSubmenuToggle(index, menuType)}
               disabled={nav.disabled}
-              className={`menu-item group  ${openSubmenu?.type === menuType && openSubmenu?.index === index
-                ? "menu-item-active"
-                : "menu-item-inactive"
-                } cursor-pointer ${!isExpanded && !isHovered
-                  ? "lg:justify-center"
-                  : "lg:justify-start"
-                } ${nav.disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+              className={`menu-item group  ${
+                openSubmenu?.type === menuType && openSubmenu?.index === index
+                  ? 'menu-item-active'
+                  : 'menu-item-inactive'
+              } cursor-pointer ${
+                !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
+              } ${nav.disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <span
-                className={` ${openSubmenu?.type === menuType && openSubmenu?.index === index
-                  ? "menu-item-icon-active"
-                  : "menu-item-icon-inactive"
-                  }`}
+                className={` ${
+                  openSubmenu?.type === menuType && openSubmenu?.index === index
+                    ? 'menu-item-icon-active'
+                    : 'menu-item-icon-inactive'
+                }`}
               >
                 {nav.icon}
               </span>
@@ -258,7 +297,7 @@ const AppSidebar: React.FC = () => {
                 <Tooltip content={nav.name}>
                   <span
                     className={`menu-item-text whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px]`}
-                  // title={nav.name}
+                    // title={nav.name}
                   >
                     {nav.name}
                   </span>
@@ -266,27 +305,26 @@ const AppSidebar: React.FC = () => {
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
                 <ChevronRightIcon
-                  className={`ml-auto w-5 h-5 transition-transform duration-200 absolute -right-[3px] ${openSubmenu?.type === menuType &&
-                    openSubmenu?.index === index
-                    ? "rotate-90 text-brand-500"
-                    : ""
-                    }`}
+                  className={`ml-auto w-5 h-5 transition-transform duration-200 absolute -right-[3px] ${
+                    openSubmenu?.type === menuType && openSubmenu?.index === index
+                      ? 'rotate-90 text-brand-500'
+                      : ''
+                  }`}
                 />
               )}
             </button>
           ) : (
             nav.path && (
-
               <Link
                 href={nav.path}
-                className={`menu-item group ${isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"
-                  } ${nav.disabled ? "opacity-50 pointer-events-none" : ""}`}
+                className={`menu-item group ${
+                  isActive(nav.path) ? 'menu-item-active' : 'menu-item-inactive'
+                } ${nav.disabled ? 'opacity-50 pointer-events-none' : ''}`}
               >
                 <span
-                  className={`${isActive(nav.path)
-                    ? "menu-item-icon-active"
-                    : "menu-item-icon-inactive"
-                    }`}
+                  className={`${
+                    isActive(nav.path) ? 'menu-item-icon-active' : 'menu-item-icon-inactive'
+                  }`}
                 >
                   {nav.icon}
                 </span>
@@ -294,7 +332,7 @@ const AppSidebar: React.FC = () => {
                   <Tooltip content={nav.name}>
                     <span
                       className={`menu-item-text whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px]`}
-                    // title={nav.name}
+                      // title={nav.name}
                     >
                       {nav.name}
                     </span>
@@ -313,7 +351,7 @@ const AppSidebar: React.FC = () => {
                 height:
                   openSubmenu?.type === menuType && openSubmenu?.index === index
                     ? `${subMenuHeight[`${menuType}-${index}`]}px`
-                    : "0px",
+                    : '0px',
               }}
             >
               <ul className="mt-2 space-y-1 ml-6">
@@ -322,11 +360,16 @@ const AppSidebar: React.FC = () => {
                     {subItem.subItems ? (
                       <div className="mb-2">
                         <span className="text-sm font-medium text-gray-500 dark:text-gray-400 block mb-1">
-                          <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
+                          <FontAwesomeIcon
+                            icon={faCaretRight}
+                            className="text-gray-500 dark:text-gray-400 mr-0"
+                            width={12}
+                            height={12}
+                          />
                           <Tooltip content={subItem.name}>
                             <span
                               className="whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px] inline-block"
-                            // title={subItem.name}
+                              // title={subItem.name}
                             >
                               {subItem.name}
                             </span>
@@ -335,13 +378,19 @@ const AppSidebar: React.FC = () => {
                         <ul className="space-y-1 ml-1">
                           {subItem.subItems.map((nestedItem) => (
                             <li key={nestedItem.name}>
-                              <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0" width={12} height={12} />
+                              <FontAwesomeIcon
+                                icon={faCaretRight}
+                                className="text-gray-500 dark:text-gray-400 mr-0"
+                                width={12}
+                                height={12}
+                              />
                               <Link
                                 href={nestedItem.path}
-                                className={`menu-dropdown-item ${isActive(nestedItem.path)
-                                  ? "menu-dropdown-item-active"
-                                  : "menu-dropdown-item-inactive"
-                                  } ${nestedItem.disabled ? "opacity-50 pointer-events-none" : ""}`}
+                                className={`menu-dropdown-item ${
+                                  isActive(nestedItem.path)
+                                    ? 'menu-dropdown-item-active'
+                                    : 'menu-dropdown-item-inactive'
+                                } ${nestedItem.disabled ? 'opacity-50 pointer-events-none' : ''}`}
                               >
                                 <Tooltip content={nestedItem.name}>
                                   <span
@@ -354,20 +403,22 @@ const AppSidebar: React.FC = () => {
                                 <span className="flex items-center gap-1 ml-auto">
                                   {nestedItem.new && (
                                     <span
-                                      className={`ml-auto ${isActive(nestedItem.path)
-                                        ? "menu-dropdown-badge-active"
-                                        : "menu-dropdown-badge-inactive"
-                                        } menu-dropdown-badge `}
+                                      className={`ml-auto ${
+                                        isActive(nestedItem.path)
+                                          ? 'menu-dropdown-badge-active'
+                                          : 'menu-dropdown-badge-inactive'
+                                      } menu-dropdown-badge `}
                                     >
                                       new
                                     </span>
                                   )}
                                   {nestedItem.pro && (
                                     <span
-                                      className={`ml-auto ${isActive(nestedItem.path)
-                                        ? "menu-dropdown-badge-active"
-                                        : "menu-dropdown-badge-inactive"
-                                        } menu-dropdown-badge `}
+                                      className={`ml-auto ${
+                                        isActive(nestedItem.path)
+                                          ? 'menu-dropdown-badge-active'
+                                          : 'menu-dropdown-badge-inactive'
+                                      } menu-dropdown-badge `}
                                     >
                                       pro
                                     </span>
@@ -382,32 +433,40 @@ const AppSidebar: React.FC = () => {
                       <Tooltip content={subItem.name} side="top">
                         <Link
                           href={subItem.path}
-                          className={`menu-dropdown-item flex items-center w-full ${isActive(subItem.path)
-                            ? "menu-dropdown-item-active"
-                            : "menu-dropdown-item-inactive"
-                            } ${subItem.disabled ? "opacity-50 pointer-events-none" : ""}`}
+                          className={`menu-dropdown-item flex items-center w-full ${
+                            isActive(subItem.path)
+                              ? 'menu-dropdown-item-active'
+                              : 'menu-dropdown-item-inactive'
+                          } ${subItem.disabled ? 'opacity-50 pointer-events-none' : ''}`}
                         >
-                          <FontAwesomeIcon icon={faCaretRight} className="text-gray-500 dark:text-gray-400 mr-0 flex-shrink-0" width={12} height={12} />
+                          <FontAwesomeIcon
+                            icon={faCaretRight}
+                            className="text-gray-500 dark:text-gray-400 mr-0 flex-shrink-0"
+                            width={12}
+                            height={12}
+                          />
                           <span className="inline-block whitespace-nowrap overflow-hidden text-ellipsis max-w-[180px] pl-2">
                             {subItem.name}
                           </span>
                           <span className="flex items-center gap-1 ml-auto flex-shrink-0">
                             {subItem.new && (
                               <span
-                                className={`ml-auto ${isActive(subItem.path)
-                                  ? "menu-dropdown-badge-active"
-                                  : "menu-dropdown-badge-inactive"
-                                  } menu-dropdown-badge `}
+                                className={`ml-auto ${
+                                  isActive(subItem.path)
+                                    ? 'menu-dropdown-badge-active'
+                                    : 'menu-dropdown-badge-inactive'
+                                } menu-dropdown-badge `}
                               >
                                 new
                               </span>
                             )}
                             {subItem.pro && (
                               <span
-                                className={`ml-auto ${isActive(subItem.path)
-                                  ? "menu-dropdown-badge-active"
-                                  : "menu-dropdown-badge-inactive"
-                                  } menu-dropdown-badge `}
+                                className={`ml-auto ${
+                                  isActive(subItem.path)
+                                    ? 'menu-dropdown-badge-active'
+                                    : 'menu-dropdown-badge-inactive'
+                                } menu-dropdown-badge `}
                               >
                                 pro
                               </span>
@@ -422,18 +481,15 @@ const AppSidebar: React.FC = () => {
             </div>
           )}
         </li>
-      ))
-      }
-    </ul >
+      ))}
+    </ul>
   );
 
   const [openSubmenu, setOpenSubmenu] = useState<{
     type: string;
     index: number;
   } | null>(null);
-  const [subMenuHeight, setSubMenuHeight] = useState<Record<string, number>>(
-    {}
-  );
+  const [subMenuHeight, setSubMenuHeight] = useState<Record<string, number>>({});
   const subMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   // const isActive = (path: string) => path === pathname;
@@ -442,18 +498,18 @@ const AppSidebar: React.FC = () => {
   useEffect(() => {
     // Check if the current path matches any submenu item
     let submenuMatched = false;
-    const menuTypes = ["main", "configurations", "permissions"];
+    const menuTypes = ['main', 'configurations', 'permissions'];
 
     menuTypes.forEach((menuType) => {
       let items: NavItem[];
       switch (menuType) {
-        case "main":
+        case 'main':
           items = navItems;
           break;
-        case "configurations":
+        case 'configurations':
           items = configurationItems;
           break;
-        case "permissions":
+        case 'permissions':
           items = permissionItems;
           break;
         default:
@@ -514,34 +570,151 @@ const AppSidebar: React.FC = () => {
 
   const handleSubmenuToggle = (index: number, menuType: string) => {
     setOpenSubmenu((prevOpenSubmenu) => {
-      if (
-        prevOpenSubmenu &&
-        prevOpenSubmenu.type === menuType &&
-        prevOpenSubmenu.index === index
-      ) {
+      if (prevOpenSubmenu && prevOpenSubmenu.type === menuType && prevOpenSubmenu.index === index) {
         return null;
       }
       return { type: menuType, index };
     });
   };
 
+  // return (
+  //   <aside
+  //     className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-gray-200
+  //       ${isExpanded || isMobileOpen ? 'w-[290px]' : isHovered ? 'w-[290px]' : 'w-[90px]'}
+  //       ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}
+  //       lg:translate-x-0`}
+  //     onMouseEnter={() => !isExpanded && setIsHovered(true)}
+  //     onMouseLeave={() => setIsHovered(false)}
+  //   >
+  //     <div
+  //       className={`py-8 flex  ${
+  //         !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'
+  //       }`}
+  //     >
+  //       <Link href="/">
+  //         {isExpanded || isHovered || isMobileOpen ? (
+  //           <>
+  //             <Image
+  //               className="dark:hidden"
+  //               src="/images/logo/logo.svg"
+  //               alt="Logo"
+  //               width={150}
+  //               height={40}
+  //               priority
+  //               style={{ height: 'auto' }}
+  //             />
+  //             <Image
+  //               className="hidden dark:block"
+  //               src="/images/logo/logo-dark.svg"
+  //               alt="Logo"
+  //               width={150}
+  //               height={40}
+  //               priority
+  //               style={{ height: 'auto' }}
+  //             />
+  //           </>
+  //         ) : (
+  //           <Image
+  //             src="/images/logo/logo-icon.svg"
+  //             alt="Logo"
+  //             width={32}
+  //             height={32}
+  //             priority
+  //             style={{ height: 'auto' }}
+  //           />
+  //         )}
+  //       </Link>
+  //     </div>
+  //     <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
+  //       <nav className="mb-6">
+  //         <div className="flex flex-col gap-">
+  //           {/* Main Menu */}
+  //           <div>
+  //             <h2
+  //               className={`mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${
+  //                 !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'
+  //               }`}
+  //             >
+  //               {isExpanded || isHovered || isMobileOpen ? (
+  //                 menuCategories.find((cat) => cat.id === 'main')?.title || 'เมนูหลัก'
+  //               ) : (
+  //                 <HorizontaLDots />
+  //               )}
+  //             </h2>
+  //             {renderMenuItems(navItems, 'main')}
+  //           </div>
+
+  //           {/* Configuration Menu */}
+  //           {configurationItems.length > 0 && (
+  //             <div>
+  //               <h2
+  //                 className={`mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${
+  //                   !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'
+  //                 }`}
+  //               >
+  //                 {isExpanded || isHovered || isMobileOpen ? (
+  //                   menuCategories.find((cat) => cat.id === 'configurations')?.title ||
+  //                   'ตั้งค่าข้อมูลพื้นฐาน'
+  //                 ) : (
+  //                   <HorizontaLDots />
+  //                 )}
+  //               </h2>
+  //               {renderMenuItems(configurationItems, 'configurations')}
+  //             </div>
+  //           )}
+  //           {/* Reports Menu */}
+  //           {reportsItems.length > 0 && (
+  //             <div>
+  //               <h2
+  //                 className={`mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${
+  //                   !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'
+  //                 }`}
+  //               >
+  //                 {isExpanded || isHovered || isMobileOpen ? (
+  //                   menuCategories.find((cat) => cat.id === 'reports')?.title || 'รายงาน'
+  //                 ) : (
+  //                   <HorizontaLDots />
+  //                 )}
+  //               </h2>
+  //               {renderMenuItems(reportsItems, 'reports')}
+  //             </div>
+  //           )}
+
+  //           {/* Permissions Menu */}
+  //           {permissionItems.length > 0 && (
+  //             <div>
+  //               <h2
+  //                 className={`mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${
+  //                   !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'
+  //                 }`}
+  //               >
+  //                 {isExpanded || isHovered || isMobileOpen ? (
+  //                   menuCategories.find((cat) => cat.id === 'permissions')?.title ||
+  //                   'จัดการผู้ใช้งาน'
+  //                 ) : (
+  //                   <HorizontaLDots />
+  //                 )}
+  //               </h2>
+  //               {renderMenuItems(permissionItems, 'permissions')}
+  //             </div>
+  //           )}
+  //         </div>
+  //       </nav>
+  //     </div>
+  //   </aside>
+  // );
+
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-gray-200 
-        ${isExpanded || isMobileOpen
-          ? "w-[290px]"
-          : isHovered
-            ? "w-[290px]"
-            : "w-[90px]"
-        }
-        ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
+      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-gray-200
+        ${isExpanded || isMobileOpen ? 'w-[290px]' : isHovered ? 'w-[290px]' : 'w-[90px]'}
+        ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}
         lg:translate-x-0`}
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       <div
-        className={`py-8 flex  ${!isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
-          }`}
+        className={`py-8 flex ${!isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'}`}
       >
         <Link href="/">
           {isExpanded || isHovered || isMobileOpen ? (
@@ -579,58 +752,45 @@ const AppSidebar: React.FC = () => {
       </div>
       <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
         <nav className="mb-6">
-          <div className="flex flex-col gap-">
+          <div className="flex flex-col gap-2">
             {/* Main Menu */}
             <div>
               <h2
-                className={`mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${!isExpanded && !isHovered
-                  ? "lg:justify-center"
-                  : "justify-start"
-                  }`}
+                className={`mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${
+                  !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'
+                }`}
               >
-                {isExpanded || isHovered || isMobileOpen ? (
-                  menuCategories.find(cat => cat.id === "main")?.title || "หน้าหลัก"
-                ) : (
-                  <HorizontaLDots />
-                )}
+                {menuCategories.find((cat) => cat.id === 'main')?.title || 'เมนูหลัก'}
               </h2>
-              {renderMenuItems(navItems, "main")}
+              {renderMenuItems(navItems, 'main')}
             </div>
 
             {/* Configuration Menu */}
             {configurationItems.length > 0 && (
               <div>
                 <h2
-                  className={`mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${!isExpanded && !isHovered
-                    ? "lg:justify-center"
-                    : "justify-start"
-                    }`}
+                  className={`mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${
+                    !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'
+                  }`}
                 >
-                  {isExpanded || isHovered || isMobileOpen ? (
-                    menuCategories.find(cat => cat.id === "configurations")?.title || "ตั้งค่าข้อมูลพื้นฐาน"
-                  ) : (
-                    <HorizontaLDots />
-                  )}
+                  {menuCategories.find((cat) => cat.id === 'configurations')?.title ||
+                    'ตั้งค่าข้อมูลพื้นฐาน'}
                 </h2>
-                {renderMenuItems(configurationItems, "configurations")}
+                {renderMenuItems(configurationItems, 'configurations')}
               </div>
             )}
+
             {/* Reports Menu */}
             {reportsItems.length > 0 && (
               <div>
                 <h2
-                  className={`mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${!isExpanded && !isHovered
-                    ? "lg:justify-center"
-                    : "justify-start"
-                    }`}
+                  className={`mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white hover: text-r-400 ${
+                    !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'
+                  }`}
                 >
-                  {isExpanded || isHovered || isMobileOpen ? (
-                    menuCategories.find(cat => cat.id === "reports")?.title || "รายงาน"
-                  ) : (
-                    <HorizontaLDots />
-                  )}
+                  {menuCategories.find((cat) => cat.id === 'reports')?.title || 'รายงาน'}
                 </h2>
-                {renderMenuItems(reportsItems, "reports")}
+                {renderMenuItems(reportsItems, 'reports')}
               </div>
             )}
 
@@ -638,18 +798,14 @@ const AppSidebar: React.FC = () => {
             {permissionItems.length > 0 && (
               <div>
                 <h2
-                  className={`mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${!isExpanded && !isHovered
-                    ? "lg:justify-center"
-                    : "justify-start"
-                    }`}
+                  className={`mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white ${
+                    !isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'
+                  }`}
                 >
-                  {isExpanded || isHovered || isMobileOpen ? (
-                    menuCategories.find(cat => cat.id === "permissions")?.title || "จัดการผู้ใช้งาน"
-                  ) : (
-                    <HorizontaLDots />
-                  )}
+                  {menuCategories.find((cat) => cat.id === 'permissions')?.title ||
+                    'จัดการผู้ใช้งาน'}
                 </h2>
-                {renderMenuItems(permissionItems, "permissions")}
+                {renderMenuItems(permissionItems, 'permissions')}
               </div>
             )}
           </div>
