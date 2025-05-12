@@ -86,24 +86,23 @@ export default function UserGroupFormPage() {
   ]);
 
   useEffect(() => {
-
-       // Load car license plate data directly via import
+    // Load car license plate data directly via import
     const loadData = async () => {
-        try {
-            // Dynamic import of the JSON file
-            const licensePlateModule = await import('@/data/employee.json');
-            const data = licensePlateModule.default;
+      try {
+        // Dynamic import of the JSON file
+        const licensePlateModule = await import('@/data/employee.json');
+        const data = licensePlateModule.default;
 
-            // Transform data to format expected by react-select
-            const formattedOptions = data.map((item: { id: string; name: string; }) => ({
-                value: item.id,
-                label: `${item.name}`
-            }));
+        // Transform data to format expected by react-select
+        const formattedOptions = data.map((item: { id: string; name: string }) => ({
+          value: item.id,
+          label: `${item.name}`,
+        }));
 
-            setOptions(formattedOptions);
-        } catch (error) {
-            console.error('Error loading license plate data:', error);
-        }
+        setOptions(formattedOptions);
+      } catch (error) {
+        console.error('Error loading license plate data:', error);
+      }
     };
 
     loadData();
@@ -177,34 +176,30 @@ export default function UserGroupFormPage() {
   };
 
   function UndertakerMultiSelect() {
-      return (
-          <Select
-              isMulti
-              options={options}
-              value={selectedOptions}
-              onChange={handleMultiAssignChange}
-              classNamePrefix="select"
-              placeholder="เลือกผู้รับผิดชอบ..."
-              noOptionsMessage={() => "ไม่พบข้อมูลผู้รับผิดชอบ"}
-              className="basic-multi-select"
-          />
-      );
+    return (
+      <Select
+        isMulti
+        options={options}
+        value={selectedOptions}
+        onChange={handleMultiAssignChange}
+        classNamePrefix="select"
+        placeholder="เลือกผู้รับผิดชอบ..."
+        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+        className="basic-multi-select"
+      />
+    );
   }
 
   const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
     // Create a new array from the readonly MultiValue to avoid type errors
     setSelectedOptions([...newValue]);
-  }
+  };
 
   return (
     <div className="p-6">
       <PageBreadCrumb
         pageTitle="รอมอบหมายงานช่าง"
-        pageName={[
-          'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
-          'รอมอบหมายงานช่าง',
-          'บันทึกมอบหมายงานช่าง',
-        ]}
+        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'รอมอบหมายงานช่าง', 'บันทึกมอบหมายงานช่าง']}
         paths={['', '', '/repair-service-waiting-assign']}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
@@ -237,8 +232,8 @@ export default function UserGroupFormPage() {
               </div>
             </div>
 
-           {/* ข้อมูลผู้แจ้งซ่อม */}
-           <div className="rounded-md border p-4">
+            {/* ข้อมูลผู้แจ้งซ่อม */}
+            <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
@@ -440,12 +435,12 @@ export default function UserGroupFormPage() {
           </div>
 
           <div className="flex justify-end space-x-4 border-t pt-6">
-            <button
+            {/* <button
               type="submit"
               className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
             >
               {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-            </button>
+            </button> */}
 
             <button
               type="button"

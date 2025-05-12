@@ -23,6 +23,8 @@ interface TableActionProps {
   onReturn?: (id: string | number) => void;
   onReturnWork?: (id: string | number) => void;
   onBreakWork?: (id: string | number) => void;
+  onStartWork?: (id: string | number) => void;
+  onStopWork?: (id: string | number) => void;
   onAssign?: (id: string | number) => void;
   onCheck?: (id: string | number) => void;
   editHref?: string;
@@ -41,6 +43,8 @@ interface TableActionProps {
   returnHref?: string;
   returnWorkHref?: string;
   breakWorkHref?: string;
+  startWorkHref?: string;
+  stopWorkHref?: string;
   assignHref?: string;
   checkHref?: string;
 }
@@ -63,6 +67,8 @@ const TableActions: React.FC<TableActionProps> = ({
   onReturn,
   onReturnWork,
   onBreakWork,
+  onStartWork,
+  onStopWork,
   onAssign,
   onCheck,
   editHref,
@@ -80,6 +86,8 @@ const TableActions: React.FC<TableActionProps> = ({
   returnHref,
   returnWorkHref,
   breakWorkHref,
+  startWorkHref,
+  stopWorkHref,
   assignHref,
   checkHref,
   className = '',
@@ -199,6 +207,20 @@ const TableActions: React.FC<TableActionProps> = ({
     if (!breakWorkHref && onBreakWork) {
       e.preventDefault();
       onBreakWork(id);
+    }
+  };
+
+  const handleStartWorkClick = (e: React.MouseEvent) => {
+    if (!startWorkHref && onStartWork) {
+      e.preventDefault();
+      onStartWork(id);
+    }
+  };
+
+  const handleStopWorkClick = (e: React.MouseEvent) => {
+    if (!stopWorkHref && onStopWork) {
+      e.preventDefault();
+      onStopWork(id);
     }
   };
 
@@ -759,7 +781,7 @@ const TableActions: React.FC<TableActionProps> = ({
             <Link
               href={`${breakWorkHref}/${id}`}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
-              onClick={handleRateClick}
+              onClick={handleBreakWorkClick}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -795,6 +817,102 @@ const TableActions: React.FC<TableActionProps> = ({
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {(onStartWork || startWorkHref) &&
+        (startWorkHref ? (
+          <Tooltip content="พักใบงาน">
+            <Link
+              href={`${startWorkHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleStartWorkClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="1.5"
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.75 5.25v13.5m-7.5-13.5v13.5"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="พักใบงาน">
+            <button
+              onClick={handleStartWorkClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="1.5"
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.75 5.25v13.5m-7.5-13.5v13.5"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {(onStopWork || stopWorkHref) &&
+        (stopWorkHref ? (
+          <Tooltip content="ยกเลิกพักใบงาน">
+            <Link
+              href={`${stopWorkHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleStopWorkClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="1.5"
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="ยกเลิกพักใบงาน">
+            <button
+              onClick={handleStopWorkClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="1.5"
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"
                 />
               </svg>
             </button>

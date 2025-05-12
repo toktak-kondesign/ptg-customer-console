@@ -208,14 +208,15 @@ export default function SearchForm() {
             </div>
           </div>
           <div>
-            <Label>แผนก</Label>
+            <Label>บริษัท</Label>
             <Select
-              placeholder="เลือกแผนก"
+              placeholder="เลือกบริษัท"
               defaultValue={serviceTypeFilter || undefined}
               options={[{ value: '0', label: 'ทั้งหมด' }]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
+
           {/* Calendar Popup */}
           {calendarOpen && (
             <div
@@ -238,7 +239,13 @@ export default function SearchForm() {
             />
           </div>
           <div>
-            <Label children={undefined}></Label>
+            <Label>แผนก</Label>
+            <Select
+              placeholder="เลือกแผนก"
+              defaultValue={serviceTypeFilter || undefined}
+              options={[{ value: '0', label: 'ทั้งหมด' }]}
+              onChange={(value) => setServiceTypeFilter(value)}
+            />
           </div>
           <div className="flex items-center justify-end pt-4">
             <button

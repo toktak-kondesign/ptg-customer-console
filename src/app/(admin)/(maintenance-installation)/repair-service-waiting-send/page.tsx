@@ -84,6 +84,10 @@ export default function ExternalRepairListPage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
+  function handleBreakWorkClick(id: string | number): void {
+    throw new Error('Function not implemented.');
+  }
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -238,7 +242,12 @@ export default function ExternalRepairListPage() {
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/external-repair-list/form"
-                    closeHref="/external-repair-list/form"
+                    onStartWork={
+                      row.status === 'พักใบงาน' ? undefined : (id) => handleBreakWorkClick(id)
+                    }
+                    onStopWork={
+                      row.status === 'พักใบงาน' ? (id) => handleBreakWorkClick(id) : undefined
+                    }
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),

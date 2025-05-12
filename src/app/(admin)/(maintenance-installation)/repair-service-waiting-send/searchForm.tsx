@@ -139,9 +139,9 @@ export default function SearchForm() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
-            <Label>แผนก</Label>
+            <Label>บริษัท</Label>
             <Select
-              placeholder="เลือกแผนก"
+              placeholder="เลือกบริษัท"
               defaultValue={serviceTypeFilter || undefined}
               options={[{ value: '0', label: 'ทั้งหมด' }]}
               onChange={(value) => setServiceTypeFilter(value)}
@@ -151,6 +151,15 @@ export default function SearchForm() {
             <Label>ฝ่าย</Label>
             <Select
               placeholder="ฝ่าย"
+              defaultValue={serviceTypeFilter || undefined}
+              options={[{ value: '0', label: 'ทั้งหมด' }]}
+              onChange={(value) => setServiceTypeFilter(value)}
+            />
+          </div>
+          <div>
+            <Label>แผนก</Label>
+            <Select
+              placeholder="เลือกแผนก"
               defaultValue={serviceTypeFilter || undefined}
               options={[{ value: '0', label: 'ทั้งหมด' }]}
               onChange={(value) => setServiceTypeFilter(value)}

@@ -139,24 +139,6 @@ export default function SearchForm() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
-            <Label>แผนก</Label>
-            <Select
-              placeholder="เลือกแผนก"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: '0', label: 'ทั้งหมด' }]}
-              onChange={(value) => setServiceTypeFilter(value)}
-            />
-          </div>
-          <div>
-            <Label>ฝ่าย</Label>
-            <Select
-              placeholder="ฝ่าย"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: '0', label: 'ทั้งหมด' }]}
-              onChange={(value) => setServiceTypeFilter(value)}
-            />
-          </div>
-          <div>
             <Label>บริษัท/ร้านซ่อม</Label>
             <Input
               placeholder="บริษัท/ร้านซ่อม"
@@ -165,8 +147,6 @@ export default function SearchForm() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
@@ -246,6 +226,10 @@ export default function SearchForm() {
               <DatePickerCalendar onSelect={handleDateSelect} />
             </div>
           )}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+          <div></div>
+          <div></div>
           <div className="flex items-center justify-end pt-4">
             <button
               type="button"

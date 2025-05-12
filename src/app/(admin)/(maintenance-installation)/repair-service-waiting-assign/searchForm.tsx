@@ -138,13 +138,13 @@ export default function SearchForm() {
             />
           </div>
           <div>
-            <Label>แผนก</Label>
+            <Label>บริษัท</Label>
             <Select
-              placeholder="แผนก"
+              placeholder="บริษัท"
               defaultValue={divisionFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'IT' },
+                { value: '1', label: 'บริษัท ทดสอบ จำกัด' },
               ]}
               onChange={(value) => setDivisionFilter(value)}
             />
@@ -162,6 +162,18 @@ export default function SearchForm() {
                 { value: '1', label: 'Development' },
               ]}
               onChange={(value) => setDeptFilter(value)}
+            />
+          </div>
+          <div>
+            <Label>แผนก</Label>
+            <Select
+              placeholder="แผนก"
+              defaultValue={divisionFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+                { value: '1', label: 'IT' },
+              ]}
+              onChange={(value) => setDivisionFilter(value)}
             />
           </div>
           <div>
@@ -243,7 +255,11 @@ export default function SearchForm() {
               <DatePickerCalendar onSelect={handleDateSelect} />
             </div>
           )}
-
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
           <div className="flex items-center justify-end pt-4">
             <button
               type="button"
