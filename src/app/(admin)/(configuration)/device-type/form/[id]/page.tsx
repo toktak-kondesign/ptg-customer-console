@@ -1,210 +1,264 @@
 'use client';
-import * as React from "react";
-import { useState, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Swal from "sweetalert2";
-import Select from "@/components/form/Select";
+import * as React from 'react';
+import { useState, useEffect, ChangeEvent } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 
-export default function UserGroupFormPage() {
-    const router = useRouter();
-    const params = useParams();
-    const id = params.id as string;
-    const isEditMode = id !== 'new';
-    const [, setStatusFilter] = useState<string>('');
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Select2 from '@/components/ui/select/Select2';
+import Input from '@/components/form/input/InputField';
+import TextArea from '@/components/form/input/TextArea';
+import Button from '@/components/ui/button/Button';
+import callApi from '@/services/api';
 
-    // Form state
-    const [formData, setFormData] = useState({
-        name: '',
-        device_code: '',
-        image: '',
-        status: 'active'
-    });
+import Swal from 'sweetalert2';
 
-    // Load data if in edit mode
-    useEffect(() => {
-        if (isEditMode) {
-            // This would be replaced with your actual API call
-            // Example: fetchUserGroup(id).then(data => setFormData(data));
+interface InsertItem {
+  equipType_code: string;
+  equipType_name: string;
+  repair_type: string;
+  status: number;
+}
 
-            // For now, we'll use mock data
-            setFormData({
-                device_code: 'EQ004',
-                name: 'ถังน้ำมันมันเตา',
-                image: '',
-                status: 'active'
-            });
+interface Option {
+  text: string;
+  id: string;
+}
+
+export default function DeviceTypeFormPage() {
+  const params = useParams();
+  const router = useRouter();
+  const id = (params?.id as string) || 'new';
+  const isEditMode = id !== 'new';
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
+  // Form states
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [insertData, setInsertData] = useState<InsertItem>({
+    equipType_code: '',
+    equipType_name: '',
+    repair_type: '',
+    status: 0,
+  });
+
+  const [repairType, setRepairType] = useState<Option[]>([]); // Load data if in edit mode
+  useEffect(() => {
+    fetchRepairTypeData();
+    const fetchCompanyData = async () => {
+      if (isEditMode && id !== 'new') {
+        try {
+          const responseEditData = await callApi<InsertItem>(
+            `${API_BASE_URL}/v1/devicetype/view/${id}`,
+            'GET',
+          );
+
+          console.log('EDIT :: ', responseEditData);
+          setInsertData(responseEditData);
+        } catch (error) {
+          console.error('Error loading user data:', error);
+          // router.push('/users');
         }
-    }, [isEditMode, id]);
-
-    // Handle form changes
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
+      }
     };
 
-    // Handle radio button changes
-    const handleRadioChange = (value: string) => {
-        setFormData(prev => ({
-            ...prev,
-            status: value
-        }));
-    };
+    fetchCompanyData();
+  }, [id, isEditMode, router]);
 
-    // Handle form submission
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        console.log('Form data submitted:', formData);
+  const fetchRepairTypeData = async () => {
+    const responseRepairType = await callApi<Option>(
+      `${API_BASE_URL}/v1/select/repair_type`,
+      'POST',
+      {
+        length: '-1',
+      },
+    );
+    if (Array.isArray(responseRepairType)) {
+      setRepairType(responseRepairType); // ✅ if already Option[]
+    }
+  };
 
-        // Here you would send the data to your API
-        // Example: saveUserGroup(formData).then(() => router.push('/permissions/user-groups'));
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked, files } = e.target;
+    if (type === 'file' && files && files.length > 0) {
+      setInsertData((prevData) => ({
+        ...prevData,
+        [name]: files[0],
+      }));
+    } else {
+      setInsertData((prevData) => ({
+        ...prevData,
+        [name]:
+          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+      }));
+    }
+  };
 
-        // Show success message
+  const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    console.log('target', e.target);
+
+    setInsertData((prevParams) => ({
+      ...prevParams,
+      [name]: value,
+    }));
+  };
+
+  // Handle form submission
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    const method = isEditMode ? 'PUT' : 'POST';
+    const url = isEditMode
+      ? `${API_BASE_URL}/v1/devicetype/update/${id}`
+      : `${API_BASE_URL}/v1/devicetype/insert`;
+
+    try {
+      const response = await callApi<Option>(url, method, insertData);
+      // For demo purposes, just log and navigate back
+      if (response) {
+        setIsLoading(false);
         Swal.fire({
-            title: 'บันทึกสำเร็จ!',
-            text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-            icon: 'success',
-            confirmButtonText: 'ตกลง'
-        }).then(() => {
-            // Navigate back to the list page
-            router.push('/device-type');
-        });
-    };
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทอุปกรณ์เรียบร้อยแล้ว`,
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => router.push('/device-type'));
+      }
+    } catch (error: any) {
+      Swal.fire({
+        title: 'เกิดข้อผิดพลาด',
+        text:
+          error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+            ? 'มีข้อมูลอยู่แล้วในระบบ'
+            : JSON.stringify(error.code),
+        icon: 'error',
+      });
+    }
+  };
 
-    // Handle cancel
-    const handleCancel = () => {
-        router.push('/device-type');
-    };
-
-    return (
-        <div className="p-6">
-            <PageBreadCrumb
-                pageTitle="ประเภทอุปกรณ์"
-                pageName={[
-                    "ตั้งค่าข้อมูลพื้นฐาน",
-                    "ข้อมูลอุปกรณ์",
-                    "ประเภทอุปกรณ์",
-                    isEditMode ? "แก้ไขประเภทอุปกรณ์" : "เพิ่มประเภทอุปกรณ์"
-                ]}
-                paths={[
-                    '',
-                    '',
-                    '/device-type'
-                ]}
-            />
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
-                <form onSubmit={handleSubmit}>
-                    <div className="space-y-6">
-                        <div className="flex items-center gap-4">
-                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                                รหัสประเภทอุปกรณ์  :<span className="text-red-500"> *</span>
-                            </label>
-                            <div className="w-10/12 md:w-10/12">
-                                <input
-                                    type="text"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="name"
-                                    name="name"
-                                    value={formData.device_code}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                                ชื่อประเภทอุปกรณ์  :<span className="text-red-500"> *</span>
-                            </label>
-                            <div className="w-10/12 md:w-10/12">
-                                <input
-                                    type="text"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="name"
-                                    name="name"
-                                    value={formData.name}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                                หมวดอุปกรณ์  :<span className="text-red-500"> *</span>
-                            </label>
-                            <div className="w-10/12 md:w-10/12">
-                                <Select
-                                    placeholder="ทั้งหมด"
-                                    options={[
-                                        { value: '0', label: 'ทั้งหมด' },
-                                        { value: '1', label: 'ยานพาหนะ' },
-                                        { value: '2', label: 'เครื่องจักรโรงงาน' },
-                                        { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
-                                        { value: '4', label: 'เครื่องคอมพิวเตอร์' },
-                                        { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
-                                    ]}
-                                    onChange={(value) => setStatusFilter(value)}
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label className="w-2/12 md:w-2/12 text-sm font-medium">
-                                สถานะ :<span className="text-red-500"> *</span>
-                            </label>
-                            <div className="flex space-x-6">
-                                <div className="flex items-center space-x-2">
-                                    <input
-                                        className="form-check-input"
-                                        type="radio"
-                                        name="status"
-                                        id="statusActive"
-                                        checked={formData.status === 'active'}
-                                        onChange={() => handleRadioChange('active')}
-                                    />
-                                    <label htmlFor="statusActive" className="text-sm">เปิดใช้งาน</label>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                    <input
-                                        className="form-check-input"
-                                        type="radio"
-                                        name="status"
-                                        id="statusInactive"
-                                        checked={formData.status === 'inactive'}
-                                        onChange={() => handleRadioChange('inactive')}
-                                    />
-                                    <label htmlFor="statusInactive" className="text-sm">ปิด</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex justify-end space-x-4 pt-6 border-t">
-                            <button
-                                type="submit"
-                                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition primary-root text-white hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300"
-                            >
-                                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                </svg> */}
-
-                                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={handleCancel}
-                                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-red-800 border-gray-300 text-white hover:bg-red-700 transition"
-                            >
-                                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                                </svg> */}
-
-                                ยกเลิก
-                            </button>
-                        </div>
-                    </div>
-                </form>
+  return (
+    <div className="p-6">
+      <PageBreadCrumb
+        pageTitle="ประเภทอุปกรณ์"
+        pageName={[
+          'ตั้งค่าข้อมูลพื้นฐาน',
+          'ข้อมูลอุปกรณ์',
+          'ประเภทอุปกรณ์',
+          isEditMode ? 'แก้ไขประเภทอุปกรณ์' : 'เพิ่มประเภทอุปกรณ์',
+        ]}
+        paths={['', '', '/device-type']}
+      />
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-6">
+            <div className="flex items-center gap-4">
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                รหัสประเภทอุปกรณ์ :<span className="text-red-500"> *</span>
+              </label>
+              <div className="w-10/12 md:w-10/12">
+                <Input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="equipType_code"
+                  name="equipType_code"
+                  defaultValue={insertData.equipType_code}
+                  onChange={handleInputChange}
+                  required
+                />
+              </div>
             </div>
-        </div>
-    )
+            <div className="flex items-center gap-4">
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                ชื่อประเภทอุปกรณ์ :<span className="text-red-500"> *</span>
+              </label>
+              <div className="w-10/12 md:w-10/12">
+                <Input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="equipType_name"
+                  name="equipType_name"
+                  defaultValue={insertData.equipType_name}
+                  onChange={handleInputChange}
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                หมวดอุปกรณ์ :<span className="text-red-500"> *</span>
+              </label>
+              <div className="w-10/12 md:w-10/12">
+                <select
+                  id="repair_type"
+                  name="repair_type"
+                  value={insertData.repair_type}
+                  onChange={handleSelectInputChange}
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                >
+                  <option value="">-- เลือกหมวดอุปกรณ์ --</option>
+                  {repairType.map((repair_type) => (
+                    <option key={repair_type.id} value={repair_type.id}>
+                      {repair_type.text}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <label className="w-2/12 md:w-2/12 text-sm font-medium">
+                สถานะ :<span className="text-red-500"> *</span>
+              </label>
+              <div className="flex space-x-6">
+                <div className="flex items-center space-x-2">
+                  <input
+                    className="form-check-input"
+                    type="radio"
+                    name="status"
+                    id="statusActive"
+                    value={0}
+                    checked={insertData.status === 0}
+                    onChange={handleInputChange}
+                  />
+                  <label htmlFor="statusActive" className="text-sm">
+                    เปิดใช้งาน
+                  </label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <input
+                    className="form-check-input"
+                    type="radio"
+                    name="status"
+                    id="statusActive"
+                    value={1}
+                    checked={insertData.status === 1}
+                    onChange={handleInputChange}
+                  />
+                  <label htmlFor="statusInactive" className="text-sm">
+                    ปิด
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end space-x-4 mt-6">
+              <Button
+                variant="secondary"
+                className="primary-root text-white"
+                disabled={isLoading}
+                type="submit"
+              >
+                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
+              </Button>
+              <Button
+                type="button"
+                className="bg-red-800 hover:bg-red-600 transition-colors text-white"
+                onClick={() => router.push('/device-type')}
+                disabled={isLoading}
+              >
+                ยกเลิก
+              </Button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
