@@ -1,158 +1,230 @@
 'use client';
-import * as React from "react";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Button from "@/components/ui/button/Button";
-import DataTable, { RowData } from "@/components/ui/table/DataTable";
-import TableActions from "@/components/ui/table/TableActions";
-import StatusBadge from "@/components/ui/badges/StatusBadge";
-import { encryptId, decryptId } from "@/utils/idEncryption";
+
+import React, { useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import Swal, { SweetAlertResult } from 'sweetalert2';
+
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Button from '@/components/ui/button/Button';
+import TableActions from '@/components/ui/table/TableActions';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import StatusBadge from '@/components/ui/badges/StatusBadge';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import callApi from '@/services/api';
+import Input from '@/components/form/input/InputField';
+
+export interface ResponseOilType {
+  data: OilType[];
+  total: number;
+  perPage: number;
+  page: string;
+}
+
+export interface OilType {
+  id: number;
+  running_no: number;
+  fuel_type_id: string;
+  type_name: string;
+  groupFuelType: number;
+  status: number;
+  company_id: string;
+  ref_codeId: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+  user_prefix_name: any;
+  user_firstName_th: any;
+  user_lastName_th: any;
+  action_name: string;
+}
 
 export default function OilTypePage() {
-    const router = useRouter();
+  const router = useRouter();
+  const [oilTypeData, setOilTypeData] = useState<OilType[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-    // State for search filters
-    const [searchTerm, setSearchTerm] = useState<string>('');
-    const [statusFilter] = useState<string>('');
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: 'asc' | 'desc';
+    }) => {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: page.toString(),
+        perPage: pageSize.toString(),
+        order: sortColumn || '',
+        sort: sortDirection,
+      });
 
-    // Original data from API (with numeric IDs)
-    const originalData = [
-        {
-            id: 1,
-            name: 'E20',
-            status: 'ใช้งาน',
-        },
-        {
-            id: 2,
-            name: 'ดีเซล',
-            status: 'ใช้งาน',
-        },
-    ];
+      const response = await callApi<ResponseOilType>(
+        `${API_BASE_URL}/v1/oil_type/list?${query.toString()}`,
+      );
+      const enrichedData = response.data.map((oiltype, index) => ({
+        ...oiltype,
+        id: ++index,
+      }));
+      setOilTypeData(enrichedData);
+      setTotalCount(response.total);
+      setLoading(false);
+    },
+    [],
+  );
 
-    // Use original data with numeric IDs for display
-    const oilType: RowData[] = originalData;
+  const handleDelete = (id: string | number) => {
+    // Show confirmation dialog with SweetAlert2
+    Swal.fire({
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการลบประเภทน้ำมันนี้ใช่หรือไม่?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ใช่, ลบเลย!',
+      cancelButtonText: 'ยกเลิก',
+    }).then(async (result: SweetAlertResult) => {
+      if (result.isConfirmed) {
+        // Delete logic here
+        setLoading(true);
+        const responseDeleteData = await callApi(
+          `${API_BASE_URL}/v1/oil_type/delete/${id}`,
+          'DELETE',
+        );
+        if (responseDeleteData) {
+          setLoading(false);
+          Swal.fire('ลบแล้ว!', 'ข้อมูลประเภทน้ำมันถูกลบเรียบร้อยแล้ว', 'success');
+          setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
+        }
+      }
+    });
+  };
 
-    // Handler for deleting user groups
-    const handleDelete = (id: string | number) => {
-        // If id is an encrypted string, decrypt it to get the original numeric ID
-        const numericId = typeof id === 'string' ? decryptId(id) : id;
-        console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
-        // Show confirmation dialog with SweetAlert2
-        Swal.fire({
-            title: 'คุณแน่ใจหรือไม่?',
-            text: 'คุณต้องการลบประเภทงานซ่อมนี้ใช่หรือไม่?',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'ใช่, ลบเลย!',
-            cancelButtonText: 'ยกเลิก'
-        }).then((result: SweetAlertResult) => {
-            if (result.isConfirmed) {
-                // Delete logic here
-                console.log(`Confirmed delete for ID: ${id}`);
+  // Handler for search
+  const handleSearch = () => {
+    // console.log('Search term:', searchTerm);
+    // console.log('Status filter:', statusFilter);
+    // Implement actual search logic here
+  };
 
-                // Show success message
-                Swal.fire(
-                    'ลบแล้ว!',
-                    'ประเภทงานซ่อมถูกลบเรียบร้อยแล้ว',
-                    'success'
-                );
-            }
-        });
-    };
-
-    // Handler for search
-    const handleSearch = () => {
-        console.log('Search term:', searchTerm);
-        console.log('Status filter:', statusFilter);
-        // Implement actual search logic here
-    };
-
-    return (
-        <div className="p-4">
-            <PageBreadCrumb pageTitle="ประเภทน้ำมัน" pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ข้อมูลอุปกรณ์", "ประเภทน้ำมัน"]} paths={['', '']} />
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                {/* Search and Filter */}
-                <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-                    <div className="relative w-12/12">
-                        <Label>ค้นหา</Label>
-                        <Input
-                            placeholder="ระบุประเภทน้ำมัน"
-                            type="text"
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                    </div>
-                    <div className="w-2/12">
-                        <Button
-                            size="sm"
-                            className="w-full mt-6 primary-root"
-                            onClick={handleSearch}
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                            </svg>
-                            ค้นหา
-                        </Button>
-                    </div>
-                </div>
-                {/* Search and Filter */}
-
-                <div className="flex justify-end">
-                    <Button
-                        size="sm"
-                        variant="secondary"
-                        className="mt-6"
-                        onClick={() => router.push('/oil-type/form/new')}
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        เพิ่มข้อมูล
-                    </Button>
-                </div>
-
-                <div className="mt-3">
-                    <DataTable
-                        className="w-full text-sm"
-                        id="user-groups-table"
-                        columns={[
-                            { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
-                            { id: 'name', label: 'ประเภทน้ำมัน', align: 'left', nowrap: true, sortable: true },
-                            {
-                                id: 'status',
-                                label: 'สถานะ',
-                                align: 'center',
-                                sortable: true,
-                                renderCell: (value) => <StatusBadge status={value as string} />
-                            },
-                            {
-                                id: 'actions',
-                                label: 'ดำเนินการ',
-                                align: 'center',
-                                nowrap: true,
-                                sortable: false,
-                                renderCell: (_, row) => (
-                                    <TableActions
-                                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                                        editHref="/oil-type/form"
-                                        onDelete={(id) => handleDelete(id)}
-                                    />
-                                )
-                            },
-                        ]}
-                        data={oilType}
-                        hasPagination={true}
-                        initialPageSize={10}
-                        pageSizeOptions={[10, 25, 50, 100]}
-                    />
-                </div>
-            </div>
+  return (
+    <div className="p-4">
+      <PageBreadCrumb
+        pageTitle="ประเภทน้ำมัน"
+        pageName={['ตั้งค่าข้อมูลพื้นฐาน', 'ข้อมูลอุปกรณ์', 'ประเภทน้ำมัน']}
+        paths={['', '']}
+      />
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        {/* Search and Filter */}
+        <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
+          <div className="relative w-12/12">
+            <label>ค้นหา</label>
+            <Input
+              placeholder="ระบุประเภทน้ำมัน"
+              type="text"
+              //   onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="w-2/12">
+            <Button size="sm" className="w-full mt-6 primary-root" onClick={handleSearch}>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                />
+              </svg>
+              ค้นหา
+            </Button>
+          </div>
         </div>
-    );
+        {/* Search and Filter */}
+
+        <div className="flex justify-end">
+          <Button
+            size="sm"
+            variant="secondary"
+            className="mt-6"
+            onClick={() => router.push('/oil-type/form/new')}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="size-6"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            เพิ่มข้อมูล
+          </Button>
+        </div>
+
+        <div className="mt-3">
+          <DataTable
+            key={refetchTrigger}
+            className="w-full text-sm"
+            id="user-groups-table"
+            columns={[
+              { id: 'id', label: 'ลำดับ', align: 'center', width: '200px', sortable: true },
+              {
+                id: 'type_name',
+                label: 'ประเภทน้ำมัน',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'status',
+                label: 'สถานะ',
+                width: '200px',
+                align: 'center',
+                sortable: true,
+                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
+              },
+              {
+                id: 'actions',
+                label: 'ดำเนินการ',
+                width: '250px',
+                align: 'center',
+                nowrap: true,
+                sortable: false,
+                renderCell: (_, row) => (
+                  <TableActions
+                    id={row.fuel_type_id} // Encrypt the ID for security in URLs
+                    editHref="/oil-type/form"
+                    onDelete={(id) => handleDelete(id)}
+                  />
+                ),
+              },
+            ]}
+            data={oilTypeData}
+            hasPagination={true}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
+            pageSizeOptions={[10, 25, 50, 100]}
+          />
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -163,7 +163,7 @@ export default function gasTypeFormPage() {
                 disabled={isLoading}
                 type="submit"
               >
-                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
+                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึก'}
               </Button>
               <Button
                 type="button"
