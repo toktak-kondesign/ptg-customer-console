@@ -251,11 +251,14 @@ export default function UserGroupPage() {
                 sortable: true,
               },
               {
-                id: "update_date",
+                id: "create_date",
                 label: "วันที่ดำเนินการ",
                 align: "center",
                 nowrap: true,
                 sortable: true,
+                renderCell: (_: unknown, row: RowData) => (
+                  <p>{row.create_date && `${row.create_date} น.`}</p>
+                ),
               },
               {
                 id: "actions",

@@ -300,7 +300,7 @@ export default function UserGroupSettingsPage() {
                                     <span className="text-gray-500 mr-2">
                                       └
                                     </span>
-                                    {child.module_name} PID {child.user_p_id}
+                                    {child.module_name}
                                   </div>
                                 </td>
                                 {/* Render permission checkboxes */}
