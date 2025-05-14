@@ -370,7 +370,7 @@ export default function UserAccessLogPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <a
-                    href={`/access-log/${encryptId(row.id)}`}
+                    href={`/access-log/${row.log_id}`}
                     className="px-2 py-1  rounded-md hover:bg-green-700 hover:text-white transition-colors inline-flex items-center justify-center"
                   >
                     <svg

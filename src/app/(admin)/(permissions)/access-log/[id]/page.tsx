@@ -54,7 +54,6 @@ export default function UserAccessLogDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { id } = params;
-  const decryptedId = typeof id === "string" ? decryptId(id) : "0";
   const [logData, setLogData] = useState<Log>();
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -63,7 +62,7 @@ export default function UserAccessLogDetailPage() {
     const fetchLogData = async () => {
       try {
         const responseLogData = await callApi<Log>(
-          `${API_BASE_URL}/v1/accesslog/view/${decryptedId}`,
+          `${API_BASE_URL}/v1/accesslog/view/${id}`,
           "GET"
         );
         setLogData(responseLogData);
@@ -75,6 +74,18 @@ export default function UserAccessLogDetailPage() {
     fetchLogData();
   }, [id, router]);
 
+  const castActionToThaiText = (actions: string | undefined) => {
+    switch (actions) {
+      case "insert":
+        return "เพิ่ม";
+      case "update":
+        return "แก้ไข";
+      case "delete":
+        return "ลบ";
+      default:
+        return "-"; // Or some default rendering
+    }
+  };
 
   return (
     <div className="p-4">
@@ -131,7 +142,9 @@ export default function UserAccessLogDetailPage() {
                     <td className="py-2 font-medium text-gray-600 dark:text-gray-300">
                       หัวข้อ:
                     </td>
-                    <td className="py-2">{logData?.actions}</td>
+                    <td className="py-2">
+                      {castActionToThaiText(logData?.actions)}
+                    </td>
                   </tr>
                   <tr>
                     <td className="py-2 font-medium text-gray-600 dark:text-gray-300">
