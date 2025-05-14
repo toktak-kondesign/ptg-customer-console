@@ -1,184 +1,237 @@
-'use client';
-import * as React from "react";
-import { useState, useEffect } from "react";
+"use client";
+import React, { useState, useEffect, ChangeEvent } from "react";
 import { useRouter, useParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Swal from "sweetalert2";
+import callApi from "@/services/api";
+import Input from "@/components/form/input/InputField";
+import TextArea from "@/components/form/input/TextArea";
+
+import Button from "@/components/ui/button/Button";
+import { useAuth } from "@/context/auth/AuthContext";
+
+interface InsertItem {
+  groups_desc: string;
+  group_name: string;
+  is_status: number;
+  company_id: string;
+}
 
 export default function UserGroupFormPage() {
-    const router = useRouter();
-    const params = useParams();
-    const id = params.id as string;
-    const isEditMode = id !== 'new';
+  const { user } = useAuth();
+  const params = useParams();
+  const router = useRouter();
+  const id = (params?.id as string) || "new";
+  const isEditMode = id !== "new";
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-    // Form state
-    const [formData, setFormData] = useState({
-        name: '',
-        description: '',
-        status: 'active'
-    });
+  // Form states
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [insertData, setInsertData] = useState<InsertItem>({
+    groups_desc: "",
+    group_name: "",
+    is_status: 0,
+    company_id: "",
+  });
 
-    // Load data if in edit mode
-    useEffect(() => {
-        if (isEditMode) {
-            // This would be replaced with your actual API call
-            // Example: fetchUserGroup(id).then(data => setFormData(data));
+  // Load data if in edit mode
+  useEffect(() => {
+    if (!user?.company_id) return;
+    setInsertData((prevData) => ({
+      ...prevData,
+      company_id: user.company_id,
+    }));
 
-            // For now, we'll use mock data
-            setFormData({
-                name: 'เจ้าหน้าที่',
-                description: 'คำอธิบายกลุ่มผู้ใช้',
-                status: 'active'
-            });
+    const fetchEditData = async () => {
+      if (isEditMode && id !== "new") {
+        try {
+          const responseEditData = await callApi<InsertItem>(
+            `${API_BASE_URL}/v1/user_group/view/${id}`,
+            "GET"
+          );
+          console.log("EDIT :: ", responseEditData);
+          setInsertData(responseEditData);
+        } catch (error) {
+          console.error("Error loading user data:", error);
+          // router.push('/users');
         }
-    }, [isEditMode, id]);
-
-    // Handle form changes
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
+      }
     };
+    fetchEditData();
+  }, [isEditMode, id, user]);
 
-    // Handle radio button changes
-    const handleRadioChange = (value: string) => {
-        setFormData(prev => ({
-            ...prev,
-            status: value
-        }));
-    };
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value, type, checked, files } = e.target as HTMLInputElement;
 
-    // Handle form submission
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        console.log('Form data submitted:', formData);
+    if (type === "file" && files && files.length > 0) {
+      setInsertData((prevData) => ({
+        ...prevData,
+        [name]: files[0],
+      }));
+    } else {
+      setInsertData((prevData) => ({
+        ...prevData,
+        [name]:
+          type === "radio"
+            ? parseInt(value)
+            : type === "checkbox"
+            ? checked
+              ? 1
+              : 0
+            : value,
+      }));
+    }
+  };
 
-        // Here you would send the data to your API
-        // Example: saveUserGroup(formData).then(() => router.push('/permissions/user-groups'));
-
-        // Show success message
+  // Handle form submission
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    const method = isEditMode ? "PUT" : "POST";
+    const url = isEditMode
+      ? `${API_BASE_URL}/v1/user_group/update/${id}`
+      : `${API_BASE_URL}/v1/user_group/insert`;
+    try {
+      const response = await callApi<any>(url, method, insertData);
+      // For demo purposes, just log and navigate back
+      if (response) {
+        setIsLoading(false);
         Swal.fire({
-            title: 'บันทึกสำเร็จ!',
-            text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}กลุ่มผู้ใช้เรียบร้อยแล้ว`,
-            icon: 'success',
-            confirmButtonText: 'ตกลง'
-        }).then(() => {
-            // Navigate back to the list page
-            router.push('/user-groups');
-        });
-    };
+          title: "สำเร็จ!",
+          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}กลุ่มผู้ใช้เรียบร้อยแล้ว`,
+          icon: "success",
+          confirmButtonText: "ตกลง",
+        }).then(() => router.push("/user-groups"));
+      }
+    } catch (error: any) {
+      Swal.fire({
+        title: "เกิดข้อผิดพลาด",
+        text:
+          error.code != "ERR_NETWORK" &&
+          error.response.data.messages.error === "Duplicate"
+            ? "มีข้อมูลอยู่แล้วในระบบ"
+            : JSON.stringify(error.code),
+        icon: "error",
+      });
+    }
+  };
 
-    // Handle cancel
-    const handleCancel = () => {
-        router.push('/user-groups');
-    };
-
-    return (
-        <div className="p-6">
-            <PageBreadCrumb
-                pageTitle="กลุ่มผู้เข้าใช้งาน"
-                pageName={[
-                    "จัดการผู้ใช้งาน",
-                    "กลุ่มผู้เข้าใช้งาน",
-                    isEditMode ? "แก้ไขกลุ่มผู้เข้าใช้งาน" : "เพิ่มกลุ่มผู้เข้าใช้งาน"
-                ]}
-                paths={[
-                    '',
-                    '/user-groups'
-                ]}
-            />
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
-                <form onSubmit={handleSubmit}>
-                    <div className="space-y-6">
-                        <div className="flex items-center gap-4">
-                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                                ชื่อกลุ่ม  :<span className="text-red-500"> *</span>
-                            </label>
-                            <div className="w-10/12 md:w-10/12">
-                                <input
-                                    type="text"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="name"
-                                    name="name"
-                                    value={formData.name}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-start gap-4">
-                            <label htmlFor="description" className="w-2/12 md:w-2/12 text-sm font-medium mt-2">
-                                คำอธิบาย  :
-                            </label>
-                            <div className="w-10/12 md:w-10/12">
-                                <textarea
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="description"
-                                    name="description"
-                                    rows={5}
-                                    value={formData.description}
-                                    onChange={handleChange}
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label className="w-2/12 md:w-2/12 text-sm font-medium">
-                                สถานะ :<span className="text-red-500"> *</span>
-                            </label>
-                            <div className="flex space-x-6">
-                                <div className="flex items-center space-x-2">
-                                    <input
-                                        className="form-check-input"
-                                        type="radio"
-                                        name="status"
-                                        id="statusActive"
-                                        checked={formData.status === 'active'}
-                                        onChange={() => handleRadioChange('active')}
-                                    />
-                                    <label htmlFor="statusActive" className="text-sm">เปิดใช้งาน</label>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                    <input
-                                        className="form-check-input"
-                                        type="radio"
-                                        name="status"
-                                        id="statusInactive"
-                                        checked={formData.status === 'inactive'}
-                                        onChange={() => handleRadioChange('inactive')}
-                                    />
-                                    <label htmlFor="statusInactive" className="text-sm">ปิด</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex justify-end space-x-4 pt-6 border-t">
-                            <button
-                                type="submit"
-                                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition primary-root text-white hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300"
-                            >
-                                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                </svg> */}
-
-                                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={handleCancel}
-                                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-red-800 border-gray-300 text-white hover:bg-red-700 transition"
-                            >
-                                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                                </svg> */}
-
-                                ยกเลิก
-                            </button>
-                        </div>
-                    </div>
-                </form>
+  return (
+    <div className="p-6">
+      <PageBreadCrumb
+        pageTitle="กลุ่มผู้เข้าใช้งาน"
+        pageName={[
+          "จัดการผู้ใช้งาน",
+          "กลุ่มผู้เข้าใช้งาน",
+          isEditMode ? "แก้ไขกลุ่มผู้เข้าใช้งาน" : "เพิ่มกลุ่มผู้เข้าใช้งาน",
+        ]}
+        paths={["", "/user-groups"]}
+      />
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-6">
+            <div className="flex items-center gap-4">
+              <label
+                htmlFor="group_name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
+                ชื่อกลุ่ม :<span className="text-red-500"> *</span>
+              </label>
+              <div className="w-10/12 md:w-10/12">
+                <Input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="group_name"
+                  name="group_name"
+                  defaultValue={insertData.group_name}
+                  onChange={handleInputChange}
+                  required
+                />
+              </div>
             </div>
-        </div>
-    )
+            <div className="flex items-start gap-4">
+              <label
+                htmlFor="description"
+                className="w-2/12 md:w-2/12 text-sm font-medium mt-2"
+              >
+                คำอธิบาย :
+              </label>
+              <div className="w-10/12 md:w-10/12">
+                <TextArea
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  rows={5}
+                  value={insertData.groups_desc}
+                  onChange={(value) => {
+                    setInsertData((prevData) => ({
+                      ...prevData,
+                      groups_desc: value,
+                    }));
+                  }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <label className="w-2/12 md:w-2/12 text-sm font-medium">
+                สถานะ :<span className="text-red-500"> *</span>
+              </label>
+              <div className="flex space-x-6">
+                <div className="flex items-center space-x-2">
+                  <input
+                    className="form-check-input"
+                    type="radio"
+                    name="is_status"
+                    id="statusActive"
+                    value={0}
+                    checked={insertData.is_status === 0}
+                    onChange={handleInputChange}
+                  />
+                  <label htmlFor="statusActive" className="text-sm">
+                    เปิดใช้งาน
+                  </label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <input
+                    className="form-check-input"
+                    type="radio"
+                    name="is_status"
+                    id="statusInactive"
+                    value={1}
+                    checked={insertData.is_status === 1}
+                    onChange={handleInputChange}
+                  />
+                  <label htmlFor="statusInactive" className="text-sm">
+                    ปิด
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end space-x-4 pt-6 border-t">
+              <Button
+                variant="secondary"
+                className="primary-root text-white"
+                disabled={isLoading}
+                type="submit"
+              >
+                {isLoading
+                  ? "กำลังบันทึก..."
+                  : isEditMode
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึก"}
+              </Button>
+              <Button
+                type="button"
+                className="bg-red-800 hover:bg-red-600 transition-colors text-white"
+                onClick={() => router.push("/user-groups")}
+                disabled={isLoading}
+              >
+                ยกเลิก
+              </Button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
