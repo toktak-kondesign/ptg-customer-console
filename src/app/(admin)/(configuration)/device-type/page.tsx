@@ -76,7 +76,7 @@ export default function DeviceTypePage() {
       );
       const enrichedData = response.data.map((devicetype, index) => ({
         ...devicetype,
-        id: ++index,
+        id: (page - 1) * pageSize + index + 1,
       }));
       setDeviceTypeData(enrichedData);
       setTotalCount(response.total);

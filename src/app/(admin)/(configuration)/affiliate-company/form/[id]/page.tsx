@@ -212,7 +212,6 @@ export default function AffiliateCompanyFormPage() {
       const response = await callApi<Option>(url, method, insertData);
       // For demo purposes, just log and navigate back
       if (response) {
-        setIsLoading(false);
         Swal.fire({
           title: 'สำเร็จ!',
           text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}บริษัทในเครือเรียบร้อยแล้ว`,
@@ -221,10 +220,11 @@ export default function AffiliateCompanyFormPage() {
         }).then(() => router.push('/affiliate-company'));
       }
     } catch (error: any) {
+      setIsLoading(false);
       Swal.fire({
         title: 'เกิดข้อผิดพลาด',
         text:
-          error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+          error.code != 'ERR_NETWORK' && error.response.data.message.error === 'Duplicate'
             ? 'มีข้อมูลอยู่แล้วในระบบ'
             : JSON.stringify(error.code),
         icon: 'error',
@@ -441,19 +441,19 @@ export default function AffiliateCompanyFormPage() {
                 อีเมล :
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="email"
                   name="email"
-                  value={insertData.email}
+                  defaultValue={insertData.email}
                   onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center space-x-4">
-              <label className="w-1/4 text-gray-700">
+              <label className="w-1/6 text-gray-700">
                 สถานะ :<span className="text-red-500"> *</span>
               </label>
               <input

@@ -73,7 +73,7 @@ export default function OilTypePage() {
       );
       const enrichedData = response.data.map((oiltype, index) => ({
         ...oiltype,
-        id: ++index,
+        id: (page - 1) * pageSize + index + 1,
       }));
       setOilTypeData(enrichedData);
       setTotalCount(response.total);

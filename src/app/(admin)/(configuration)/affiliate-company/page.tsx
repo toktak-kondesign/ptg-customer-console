@@ -84,7 +84,7 @@ export default function AffiliateCompanyPage() {
       );
       const enrichedData = response.data.map((affiliateCompany, index) => ({
         ...affiliateCompany,
-        id: ++index,
+        id: (page - 1) * pageSize + index + 1,
       }));
       setAffiliateCompanyData(enrichedData);
       setTotalCount(response.total);

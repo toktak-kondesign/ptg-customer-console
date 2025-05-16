@@ -73,7 +73,7 @@ export default function GasTypePage() {
       );
       const enrichedData = response.data.map((gastype, index) => ({
         ...gastype,
-        id: ++index,
+        id: (page - 1) * pageSize + index + 1,
       }));
       setGasTypeData(enrichedData);
       setTotalCount(response.total);
