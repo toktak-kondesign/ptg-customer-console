@@ -1,12 +1,12 @@
-"use client";
-import React, { useState, useRef, useCallback, ChangeEvent } from "react";
-import dayjs from "dayjs";
-import buddhistEra from "dayjs/plugin/buddhistEra";
-import "dayjs/locale/th";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import { encryptId } from "@/utils/idEncryption";
-import callApi from "@/services/api";
+'use client';
+import React, { useState, useRef, useCallback, ChangeEvent } from 'react';
+import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import 'dayjs/locale/th';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import { encryptId } from '@/utils/idEncryption';
+import callApi from '@/services/api';
 
 export interface ResponseAccessLog {
   data: AccessLog[];
@@ -43,24 +43,22 @@ interface Search {
 export default function UserAccessLogPage() {
   // States for date values
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-  const [startDate, setStartDate] = useState<string>("");
-  const [endDate, setEndDate] = useState<string>("");
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
-  const [activeCalendar, setActiveCalendar] = useState<"start" | "end" | null>(
-    null
-  );
+  const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [accesslogData, setAccesslogData] = useState<AccessLog[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [search, setSearch] = useState<Search>({
-    keywords: "",
-    system_id: "",
-    module_id: "",
-    company_id: "",
-    user_id: "",
-    start_date: "",
-    end_date: "",
+    keywords: '',
+    system_id: '',
+    module_id: '',
+    company_id: '',
+    user_id: '',
+    start_date: '',
+    end_date: '',
   });
 
   // Refs for calendar positioning
@@ -78,13 +76,13 @@ export default function UserAccessLogPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || "",
+        order: sortColumn || 'create_date',
         sort: sortDirection,
         search: search.keywords,
         system_id: search.system_id,
@@ -96,31 +94,24 @@ export default function UserAccessLogPage() {
       });
 
       const response = await callApi<ResponseAccessLog>(
-        `${API_BASE_URL}/v1/accesslog/list?${query.toString()}`
+        `${API_BASE_URL}/v1/accesslog/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((company, index) => ({
         ...company,
-        id: ++index,
+        id: (page - 1) * pageSize + index + 1,
       }));
       setAccesslogData(enrichedData);
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger]
+    [refetchTrigger],
   );
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setSearch((prevData) => ({
       ...prevData,
-      [name]:
-        type === "radio"
-          ? parseInt(value)
-          : type === "checkbox"
-          ? checked
-            ? 1
-            : 0
-          : value,
+      [name]: type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
     }));
   };
 
@@ -128,8 +119,8 @@ export default function UserAccessLogPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ประวัติการเข้าใช้งาน"
-        pageName={["จัดการผู้ใช้งาน", "ประวัติการเข้าใช้งาน"]}
-        paths={["", "/access-log"]}
+        pageName={['จัดการผู้ใช้งาน', 'ประวัติการเข้าใช้งาน']}
+        paths={['', '/access-log']}
       />
 
       <div className="mt-3 bg-white p-8 rounded-md shadow-md text-sm dark:bg-gray-800 dark:text-white/90">
@@ -160,10 +151,7 @@ export default function UserAccessLogPage() {
                 >
                   ระบบงาน
                 </label>
-                <select
-                  id="inputSystem"
-                  className="w-full p-2 border rounded-md"
-                >
+                <select id="inputSystem" className="w-full p-2 border rounded-md">
                   <option>ทั้งหมด</option>
                   <option>e-Licensing</option>
                   <option>จัดการผู้ใช้งาน</option>
@@ -278,7 +266,7 @@ export default function UserAccessLogPage() {
               <div
                 ref={calendarRef}
                 className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
-                style={{ position: "fixed" }}
+                style={{ position: 'fixed' }}
               >
                 {/* <DatePickerCalendar /> */}
               </div>
@@ -304,11 +292,11 @@ export default function UserAccessLogPage() {
             className="text-sm"
             id="access-log-table"
             columns={[
-              { id: "id", label: "ลำดับ", align: "center", sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: "create_date",
-                label: "วันที่เข้าใช้งาน",
-                align: "center",
+                id: 'create_date',
+                label: 'วันที่เข้าใช้งาน',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_: unknown, row: RowData) => (
@@ -316,35 +304,36 @@ export default function UserAccessLogPage() {
                 ),
               },
               {
-                id: "action_name",
-                label: "ชื่อผู้เข้าใช้งานระบบ",
-                align: "left",
+                id: 'action_name',
+                label: 'ชื่อผู้เข้าใช้งานระบบ',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
+                sortField: 'user_id'
               },
               {
-                id: "actions",
-                label: "หัวข้อ",
-                align: "center",
+                id: 'actions',
+                label: 'หัวข้อ',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => {
                   switch (row.actions) {
-                    case "insert":
-                      return "เพิ่ม";
-                    case "update":
-                      return "แก้ไข";
-                    case "delete":
-                      return "ลบ";
+                    case 'insert':
+                      return 'เพิ่ม';
+                    case 'update':
+                      return 'แก้ไข';
+                    case 'delete':
+                      return 'ลบ';
                     default:
-                      return "-"; // Or some default rendering
+                      return '-'; // Or some default rendering
                   }
                 },
               },
               {
-                id: "system_name",
-                label: "ระบบงาน",
-                align: "left",
+                id: 'system_name',
+                label: 'ระบบงาน',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
@@ -356,16 +345,16 @@ export default function UserAccessLogPage() {
                 ),
               },
               {
-                id: "ip_address",
-                label: "IP Address",
-                align: "left",
+                id: 'ip_address',
+                label: 'IP Address',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "tools",
-                label: "รายละเอียด",
-                align: "center",
+                id: 'tools',
+                label: 'รายละเอียด',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
@@ -403,6 +392,8 @@ export default function UserAccessLogPage() {
             totalCount={totalCount}
             isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
+            defaultSortColumn="create_date" // เรียงลำดับเริ่มต้นด้วยคอลัมน์ที่มี id เป็น "name"
+            defaultSortDirection="desc" // เรียงลำดับแบบ descending
           />
         </div>
       </div>
@@ -411,21 +402,17 @@ export default function UserAccessLogPage() {
 }
 
 // Date Picker Calendar Component
-function DatePickerCalendar({
-  onSelect,
-}: {
-  onSelect: (date: dayjs.Dayjs) => void;
-}) {
+function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => void }) {
   const [currentMonth, setCurrentMonth] = useState<dayjs.Dayjs>(dayjs());
   const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(null);
 
   // Ensure Thai locale is applied
-  dayjs.locale("th");
+  dayjs.locale('th');
 
   // Generate calendar days
   const generateCalendarDays = () => {
-    const startOfMonth = currentMonth.startOf("month");
-    const endOfMonth = currentMonth.endOf("month");
+    const startOfMonth = currentMonth.startOf('month');
+    const endOfMonth = currentMonth.endOf('month');
     const startDay = startOfMonth.day(); // Day of week (0-6)
     const daysInMonth = endOfMonth.date();
 
@@ -439,11 +426,9 @@ function DatePickerCalendar({
     // Add cells for each day in the month
     for (let day = 1; day <= daysInMonth; day++) {
       const date = currentMonth.date(day);
-      const isToday =
-        date.format("YYYY-MM-DD") === dayjs().format("YYYY-MM-DD");
+      const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
       const isSelected =
-        selectedDate &&
-        date.format("YYYY-MM-DD") === selectedDate.format("YYYY-MM-DD");
+        selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
 
       calendarDays.push(
         <div
@@ -452,13 +437,13 @@ function DatePickerCalendar({
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
                         ${
                           isToday
-                            ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-                            : ""
+                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+                            : ''
                         }
                         ${
                           isSelected
-                            ? "bg-blue-500 text-white"
-                            : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                            ? 'bg-blue-500 text-white'
+                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
                         }
                     `}
           onClick={() => {
@@ -467,7 +452,7 @@ function DatePickerCalendar({
           }}
         >
           {day}
-        </div>
+        </div>,
       );
     }
 
@@ -476,32 +461,32 @@ function DatePickerCalendar({
 
   // Previous month
   const prevMonth = () => {
-    setCurrentMonth(currentMonth.subtract(1, "month"));
+    setCurrentMonth(currentMonth.subtract(1, 'month'));
   };
 
   // Next month
   const nextMonth = () => {
-    setCurrentMonth(currentMonth.add(1, "month"));
+    setCurrentMonth(currentMonth.add(1, 'month'));
   };
 
   // Thai month names manually defined
   const thMonths = [
-    "มกราคม",
-    "กุมภาพันธ์",
-    "มีนาคม",
-    "เมษายน",
-    "พฤษภาคม",
-    "มิถุนายน",
-    "กรกฎาคม",
-    "สิงหาคม",
-    "กันยายน",
-    "ตุลาคม",
-    "พฤศจิกายน",
-    "ธันวาคม",
+    'มกราคม',
+    'กุมภาพันธ์',
+    'มีนาคม',
+    'เมษายน',
+    'พฤษภาคม',
+    'มิถุนายน',
+    'กรกฎาคม',
+    'สิงหาคม',
+    'กันยายน',
+    'ตุลาคม',
+    'พฤศจิกายน',
+    'ธันวาคม',
   ];
 
   // Day names
-  const dayNames = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+  const dayNames = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 
   return (
     <div className="select-none">
@@ -531,8 +516,7 @@ function DatePickerCalendar({
 
         <h3 className="text-lg font-medium">
           {/* Display month name and Buddhist year */}
-          {thMonths[currentMonth.month()]}{" "}
-          {parseInt(currentMonth.format("YYYY")) + 543}
+          {thMonths[currentMonth.month()]} {parseInt(currentMonth.format('YYYY')) + 543}
         </h3>
 
         <button
