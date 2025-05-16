@@ -113,9 +113,9 @@ export default function DeviceTypeFormPage() {
 
     try {
       const response = await callApi<Option>(url, method, insertData);
+
       // For demo purposes, just log and navigate back
       if (response) {
-        setIsLoading(false);
         Swal.fire({
           title: 'สำเร็จ!',
           text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทอุปกรณ์เรียบร้อยแล้ว`,
@@ -124,10 +124,12 @@ export default function DeviceTypeFormPage() {
         }).then(() => router.push('/device-type'));
       }
     } catch (error: any) {
+      setIsLoading(false);
+      console.log('ERROR ❌', error);
       Swal.fire({
         title: 'เกิดข้อผิดพลาด',
         text:
-          error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+          error.code != 'ERR_NETWORK' && error.response.data.message.error === 'Duplicate'
             ? 'มีข้อมูลอยู่แล้วในระบบ'
             : JSON.stringify(error.code),
         icon: 'error',
@@ -190,6 +192,7 @@ export default function DeviceTypeFormPage() {
                 <select
                   id="repair_type"
                   name="repair_type"
+                  required
                   value={insertData.repair_type}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
