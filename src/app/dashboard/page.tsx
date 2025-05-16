@@ -35,8 +35,8 @@ const DataTable = ({ title }: { title: string }) => {
   return (
     <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
       <div className="flex items-center mb-4">
-        <div className="w-6 h-6 bg-gray-700 flex items-center justify-center mr-2">
-          <span className="text-white text-xs">📊</span>
+        <div className="w-6 h-6 flex items-center justify-center mr-2">
+          <span className="text-base"><FontAwesomeIcon icon={faChartBar} /></span>
         </div>
         <h2 className="text-sm font-medium">{title}</h2>
       </div>
@@ -116,7 +116,7 @@ const PieChart = ({ title }: { title: string }) => {
   return (
     <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
       <div className="flex items-center mb-4">
-        <div className="w-6 h-6 bg-gray-700 flex items-center justify-center mr-2">
+        <div className="w-6 h-6 flex items-center justify-center mr-2">
           <span className="text-base"><FontAwesomeIcon icon={faChartBar} /></span>
         </div>
         <h2 className="text-sm font-medium">{title}</h2>
@@ -160,7 +160,7 @@ const BarChart = ({ title }: { title: string }) => {
   return (
     <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
       <div className="flex items-center mb-4">
-        <div className="w-6 h-6 bg-gray-700 flex items-center justify-center mr-2">
+        <div className="w-6 h-6 flex items-center justify-center mr-2">
           <span className="text-base"><FontAwesomeIcon icon={faChartBar} /></span>
         </div>
         <h2 className="text-sm font-medium">{title}</h2>
