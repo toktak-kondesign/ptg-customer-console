@@ -358,9 +358,7 @@ export default function UserFormPage() {
           </div>
 
           <div className="flex items-center space-x-4">
-            <label className="w-3/12 text-gray-700">
-              ชื่อ-นามสกุล (อังกฤษ) :
-            </label>
+            <label className="w-3/12 text-gray-700">ชื่อ-นามสกุล (อังกฤษ) :</label>
             <select
               className="w-2/12 p-2 border rounded-md"
               name="prefix_id"
@@ -390,13 +388,10 @@ export default function UserFormPage() {
               value={insertData?.lastName_en}
               onChange={handleInputChange}
               placeholder="นามสกุล (อังกฤษ)"
-              required
             />
           </div>
           <div className="flex items-center space-x-4">
-            <label className="w-3/12 text-gray-700">
-              อีเมล :
-            </label>
+            <label className="w-3/12 text-gray-700">อีเมล :</label>
             <input
               type="email"
               className="w-8/12 p-2 border rounded-md"
@@ -408,9 +403,7 @@ export default function UserFormPage() {
           </div>
 
           <div className="flex items-center space-x-4">
-            <label className="w-3/12 text-gray-700">
-              เบอร์โทรศัพท์ :
-            </label>
+            <label className="w-3/12 text-gray-700">เบอร์โทรศัพท์ :</label>
             <input
               type="tel"
               className="w-8/12 p-2 border rounded-md"
@@ -459,9 +452,7 @@ export default function UserFormPage() {
                   </option>
                 ))}
             </select>
-            <label className="pl-2 text-gray-700">
-              แผนก :
-            </label>
+            <label className="pl-2 text-gray-700">แผนก :</label>
             <select
               className="w-2/12 p-2 border rounded-md"
               name="department_id"
@@ -476,9 +467,7 @@ export default function UserFormPage() {
                   </option>
                 ))}
             </select>
-            <label className="pl-2 text-gray-700">
-              หน่วยงาน :
-            </label>
+            <label className="pl-2 text-gray-700">หน่วยงาน :</label>
             <select
               className="w-2/12 p-2 border rounded-md"
               name="subdepartment_id"
@@ -496,9 +485,7 @@ export default function UserFormPage() {
           </div>
 
           <div className="flex items-center space-x-4">
-            <label className="w-1/4 text-gray-700">
-              ตำแหน่ง :
-            </label>
+            <label className="w-1/4 text-gray-700">ตำแหน่ง :</label>
             <input
               type="text"
               className="w-2/3 p-2 border rounded-md"
