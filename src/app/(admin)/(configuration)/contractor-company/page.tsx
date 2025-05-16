@@ -1,6 +1,5 @@
 'use client';
-import * as React from 'react';
-import { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
@@ -9,68 +8,134 @@ import Input from '@/components/form/input/InputField';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Select from '@/components/form/Select';
 import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusBadge from '@/components/ui/badges/StatusBadge';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+import callApi from '@/services/api';
+
+export interface ResponseContractorCompany {
+  data: ContractorCompany[];
+  total: number;
+  perPage: string;
+  page: string;
+}
+
+export interface ContractorCompany {
+  id: number;
+  running_no: number;
+  supplier_id: string;
+  supplier_code: string;
+  supplier_name: string;
+  group_code: any;
+  supplier_type: string;
+  tax_id: string;
+  contact_name: string;
+  email: string;
+  phone: string;
+  fax: string;
+  address: string;
+  province_id: string;
+  district_id: string;
+  subdistrict_id: string;
+  zipcode: string;
+  status: number;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: any;
+  is_delete: number;
+  delete_date: any;
+  delete_by: any;
+  company_id: string;
+  repair_type_id: string;
+  user_prefix_name: string;
+  user_firstName_th: string;
+  user_lastName_th: string;
+  action_name: string;
+}
 
 export default function ContractorCompanyPage() {
   const router = useRouter();
+  const [contractorCompanyData, setContractorCompanyData] = useState<ContractorCompany[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState<string>('');
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter] = useState<string>('');
-  const [, setProvinceFilter] = useState<string>('');
 
-  // Original data from API (with numeric IDs)
-  const originalData = [
-    {
-      id: 1,
-      companyName:
-        'บริษัท รับเหมา จำกัด <br/><span style="color:#738ffe"> เลขผู้เสียภาษี : 0000000000000</span>',
-      coordinator: 'นายมานะ มากมี',
-      address: 'xxxxxxxxxxx',
-      tel: '088-7898544',
-      fax: '02-222-2222',
-      email: 'demo@gmail.com',
-      status: 'ปกติ',
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: 'asc' | 'desc';
+    }) => {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: page.toString(),
+        perPage: pageSize.toString(),
+        order: sortColumn || '',
+        search: search,
+        sort: sortDirection,
+      });
+
+      const response = await callApi<ResponseContractorCompany>(
+        `${API_BASE_URL}/v1/contractor_company/list?${query.toString()}`,
+      );
+
+      const enrichedData = response.data.map((contractorCompany, index) => ({
+        ...contractorCompany,
+        id: ++index,
+      }));
+
+      setContractorCompanyData(enrichedData);
+      setTotalCount(response.total);
+      setLoading(false);
     },
-  ];
+    [refetchTrigger],
+  );
 
-  // Use original data with numeric IDs for display
-  const contractorCompany: RowData[] = originalData;
-
-  // Handler for deleting user groups
   const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบบริษัทผู้รับเหมานี้ใช่หรือไม่?',
+      text: 'คุณต้องการลบบริษัทในเครือนี้ใช่หรือไม่?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
       cancelButtonColor: '#d33',
       confirmButtonText: 'ใช่, ลบเลย!',
       cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
+    }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'บริษัทผู้รับเหมาถูกลบเรียบร้อยแล้ว', 'success');
+        setLoading(true);
+        const responseDeleteData = await callApi(
+          `${API_BASE_URL}/v1/contractor_company/delete/${id}`,
+          'DELETE',
+        );
+        if (responseDeleteData) {
+          setLoading(false);
+          Swal.fire('ลบแล้ว!', 'บริษัทในเครือถูกลบเรียบร้อยแล้ว', 'success');
+          setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
+        }
       }
     });
   };
 
   // Handler for search
   const handleSearch = () => {
-    console.log('Search term:', searchTerm);
-    console.log('Status filter:', statusFilter);
-    // Implement actual search logic here
+    setRefetchTrigger((prev) => prev + 1);
   };
 
   return (
@@ -99,7 +164,7 @@ export default function ContractorCompanyPage() {
                 { value: '0', label: 'กรุงเทพมหานคร' },
                 { value: '1', label: 'สมุทรปราการ' },
               ]}
-              onChange={(value) => setProvinceFilter(value)}
+              onChange={(value) => console.log(value)}
             />
           </div>
           <div className="w-2/12">
@@ -147,12 +212,13 @@ export default function ContractorCompanyPage() {
 
         <div className="mt-3">
           <DataTable
+            key={refetchTrigger}
             className="w-full text-sm"
-            id="user-groups-table"
+            id="contractor-company-table"
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'companyName',
+                id: 'supplier_name',
                 label: 'ชื่อบริษัท',
                 align: 'left',
                 nowrap: true,
@@ -164,14 +230,14 @@ export default function ContractorCompanyPage() {
                 ),
               },
               {
-                id: 'coordinator',
+                id: 'contact_name',
                 label: 'ผู้ประสานงาน',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               { id: 'address', label: 'ที่อยู่', align: 'left', nowrap: true, sortable: true },
-              { id: 'tel', label: 'โทรศัพท์', align: 'left', nowrap: true, sortable: true },
+              { id: 'phone', label: 'โทรศัพท์', align: 'left', nowrap: true, sortable: true },
               { id: 'fax', label: 'โทรสาร', align: 'left', nowrap: true, sortable: true },
               { id: 'email', label: 'อีเมล', align: 'left', nowrap: true, sortable: true },
               {
@@ -179,7 +245,7 @@ export default function ContractorCompanyPage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <StatusBadge status={value as string} />,
+                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
               },
               {
                 id: 'actions',
@@ -189,16 +255,18 @@ export default function ContractorCompanyPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    id={row.id} // Encrypt the ID for security in URLs
                     editHref="/contractor-company/form"
                     onDelete={(id) => handleDelete(id)}
                   />
                 ),
               },
             ]}
-            data={contractorCompany}
+            data={contractorCompanyData}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
           />
         </div>
