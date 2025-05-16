@@ -43,6 +43,7 @@ export interface DeviceType {
 export default function DeviceTypePage() {
   const router = useRouter();
   const [deviceTypeData, setDeviceTypeData] = useState<DeviceType[]>([]);
+  const [search, setSearch] = useState<string>('');
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +70,7 @@ export default function DeviceTypePage() {
         perPage: pageSize.toString(),
         order: sortColumn || '',
         sort: sortDirection,
+        search: search,
       });
 
       const response = await callApi<ResponseDeviceType>(
@@ -82,7 +84,7 @@ export default function DeviceTypePage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [],
+    [refetchTrigger],
   );
 
   const handleDelete = (id: string | number) => {
@@ -113,12 +115,6 @@ export default function DeviceTypePage() {
     });
   };
 
-  // Handler for search
-  const handleSearch = () => {
-    // console.log('Search term:', searchTerm);
-    // console.log('Status filter:', statusFilter);
-  };
-
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -134,11 +130,15 @@ export default function DeviceTypePage() {
             <Input
               placeholder="ระบุประเภทอุปกรณ์"
               type="text"
-              //   onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="w-2/12">
-            <Button size="sm" className="w-full mt-6 primary-root" onClick={handleSearch}>
+            <Button
+              size="sm"
+              className="w-full mt-6 primary-root"
+              onClick={() => setRefetchTrigger((prev) => prev + 1)}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -186,7 +186,12 @@ export default function DeviceTypePage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              {
+                id: 'id',
+                label: 'ลำดับ',
+                align: 'center',
+                sortable: false,
+              },
               {
                 id: 'equipType_code',
                 label: 'รหัสประเภทอุปกรณ์',
