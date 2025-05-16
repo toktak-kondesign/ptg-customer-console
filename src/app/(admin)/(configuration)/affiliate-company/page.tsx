@@ -220,6 +220,7 @@ export default function AffiliateCompanyPage() {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
+                width: '150px',
                 sortable: true,
                 renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
               },
