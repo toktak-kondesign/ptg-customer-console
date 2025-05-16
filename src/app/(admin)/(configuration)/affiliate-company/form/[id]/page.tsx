@@ -441,19 +441,19 @@ export default function AffiliateCompanyFormPage() {
                 อีเมล :
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="email"
                   name="email"
-                  value={insertData.email}
+                  defaultValue={insertData.email}
                   onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center space-x-4">
-              <label className="w-1/4 text-gray-700">
+              <label className="w-1/6 text-gray-700">
                 สถานะ :<span className="text-red-500"> *</span>
               </label>
               <input
