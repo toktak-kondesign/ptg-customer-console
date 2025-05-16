@@ -9,7 +9,7 @@ const MetricCard = ({ title, count, color }: { title: string, count: string | nu
   return (
     <div className="flex flex-col justify-between h-full rounded-md overflow-hidden shadow-sm border border-gray-200 bg-white">
       <div className="p-4 flex flex-col items-center justify-center">
-        <div className="text-lg font-medium text-gray-600">{count}</div>
+        <div className="text-2xl font-medium text-gray-600">{count}</div>
       </div>
       <div className={`py-2 px-4 ${color} text-center`}>
         <span className="text-sm font-medium text-white">{title}</span>
@@ -180,21 +180,21 @@ export default function Dashboard() {
       <div className="grid grid-cols-12 gap-4 md:gap-6">
         <div className="col-span-12">
           <div className="mb-4">
-            <h3 className="text-lg font-medium mb-2">ข้อมูลรายเดือน</h3>
+            <h3 className="text-lg font-medium mb-2">ข้อมูลงานซ่อม</h3>
           </div>
 
           {/* Metrics row */}
           <div className="grid grid-cols-4 gap-4 mb-4">
-            <MetricCard title="เจ้าหน้าที่" count="11" color="bg-orange-500" />
+            <MetricCard title="แจ้งซ่อม" count="11" color="bg-orange-500" />
             <MetricCard title="รอตรวจสอบ" count="0" color="bg-blue-500" />
-            <MetricCard title="กำลังดำเนิน" count="37" color="bg-indigo-700" />
-            <MetricCard title="สิ้นสุด / ยกเลิก" count="0" color="bg-purple-600" />
+            <MetricCard title="ดำเนินการ" count="37" color="bg-indigo-700" />
+            <MetricCard title="ส่งซ่อม/เคลม" count="0" color="bg-purple-600" />
           </div>
 
           {/* Second metrics row */}
           <div className="grid grid-cols-4 gap-4 mb-6">
-            <MetricCard title="รอผู้รู้จำนวนการ" count="11" color="bg-pink-500" />
-            <MetricCard title="ยกเลิกแล้ว" count="0" color="bg-red-500" />
+            <MetricCard title="รอผู้แจ้งดำเนินการ" count="11" color="bg-pink-500" />
+            <MetricCard title="รอส่งมอบ" count="0" color="bg-red-500" />
             <MetricCard title="สำเร็จ" count="1935" color="bg-green-600" />
             <MetricCard title="ยกเลิก" count="1" color="bg-red-600" />
           </div>
