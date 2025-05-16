@@ -47,6 +47,7 @@ export default function OilTypePage() {
   const [error, setError] = useState<string | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [search, setSearch] = useState<string>('');
 
   const fetchData = useCallback(
     async ({
@@ -66,6 +67,7 @@ export default function OilTypePage() {
         perPage: pageSize.toString(),
         order: sortColumn || '',
         sort: sortDirection,
+        search: search,
       });
 
       const response = await callApi<ResponseOilType>(
@@ -79,7 +81,7 @@ export default function OilTypePage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [],
+    [refetchTrigger],
   );
 
   const handleDelete = (id: string | number) => {
@@ -132,11 +134,15 @@ export default function OilTypePage() {
             <Input
               placeholder="ระบุประเภทน้ำมัน"
               type="text"
-              //   onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="w-2/12">
-            <Button size="sm" className="w-full mt-6 primary-root" onClick={handleSearch}>
+            <Button
+              size="sm"
+              className="w-full mt-6 primary-root"
+              onClick={() => setRefetchTrigger((prev) => prev + 1)}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -184,7 +190,7 @@ export default function OilTypePage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', width: '200px', sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', width: '180px', sortable: false },
               {
                 id: 'type_name',
                 label: 'ประเภทน้ำมัน',

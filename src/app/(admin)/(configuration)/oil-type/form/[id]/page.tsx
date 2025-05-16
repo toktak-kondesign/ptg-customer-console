@@ -118,12 +118,12 @@ export default function UserGroupFormPage() {
                 ประเภทน้ำมัน :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="type_name"
                   name="type_name"
-                  value={insertData.type_name}
+                  defaultValue={insertData.type_name}
                   onChange={handleInputChange}
                   required
                 />
