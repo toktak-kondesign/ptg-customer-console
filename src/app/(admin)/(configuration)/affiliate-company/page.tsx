@@ -1,48 +1,99 @@
 'use client';
-import * as React from 'react';
-import { useState } from 'react';
+
+import React, { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
-import Label from '@/components/form/Label';
-import Input from '@/components/form/input/InputField';
+import Swal, { SweetAlertResult } from 'sweetalert2';
+
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-// import Select from "@/components/form/Select";
 import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import StatusBadge from '@/components/ui/badges/StatusBadge';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import callApi from '@/services/api';
+import Input from '@/components/form/input/InputField';
+
+export interface ResponseAffiliateCompany {
+  data: AffiliateCompany[];
+  total: number;
+  perPage: number;
+  page: string;
+}
+
+export interface AffiliateCompany {
+  id: number;
+  running_no: number;
+  PTGCompany_id: string;
+  company_code: string;
+  company_name: string;
+  tax_id: string;
+  email: any;
+  phone: string;
+  fax: string;
+  address: string;
+  province_id: string;
+  district_id: string;
+  subdistrict_id: string;
+  zipcode: string;
+  status: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+  is_delete: number;
+  delete_date: any;
+  delete_by: any;
+  company_id: string;
+  user_prefix_name: any;
+  user_firstName_th: any;
+  user_lastName_th: any;
+  action_name: string;
+}
 
 export default function AffiliateCompanyPage() {
   const router = useRouter();
+  const [affiliateCompanyData, setAffiliateCompanyData] = useState<AffiliateCompany[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-  // State for search filters
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter] = useState<string>('');
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: 'asc' | 'desc';
+    }) => {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: page.toString(),
+        perPage: pageSize.toString(),
+        order: sortColumn || '',
+        sort: sortDirection,
+      });
 
-  // Original data from API (with numeric IDs)
-  const originalData = [
-    {
-      id: 1,
-      companyName: 'บริษัท ผาทองทุ่งสง จำกัด',
-      taxID: '0000000000000',
-      address: 'เลขที่ 47/1 ถ.ท่าแพใต้ ต.ปากแพรก อ.ทุ่งสง จ.นครศรีธรรมราช 80110',
-      tel: '1634',
-      fax: '',
-      email: 'demo@gmail.com',
-      status: 'ปกติ',
+      const response = await callApi<ResponseAffiliateCompany>(
+        `${API_BASE_URL}/v1/affiliate_company/list?${query.toString()}`,
+      );
+      const enrichedData = response.data.map((affiliateCompany, index) => ({
+        ...affiliateCompany,
+        id: ++index,
+      }));
+      setAffiliateCompanyData(enrichedData);
+      setTotalCount(response.total);
+      setLoading(false);
     },
-  ];
+    [],
+  );
 
-  // Use original data with numeric IDs for display
-  const affiliateCompany: RowData[] = originalData;
-
-  // Handler for deleting user groups
   const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
@@ -53,21 +104,29 @@ export default function AffiliateCompanyPage() {
       cancelButtonColor: '#d33',
       confirmButtonText: 'ใช่, ลบเลย!',
       cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
+    }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'บริษัทในเครือถูกลบเรียบร้อยแล้ว', 'success');
+        setLoading(true);
+        const responseDeleteData = await callApi(
+          `${API_BASE_URL}/v1/affiliate_company/delete/${id}`,
+          'DELETE',
+        );
+        if (responseDeleteData) {
+          setLoading(false);
+          Swal.fire('ลบแล้ว!', 'บริษัทในเครือถูกลบเรียบร้อยแล้ว', 'success');
+          setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
+        }
       }
     });
   };
 
+  console.log('affiliateCompanyData', affiliateCompanyData);
+
   // Handler for search
   const handleSearch = () => {
-    console.log('Search term:', searchTerm);
-    console.log('Status filter:', statusFilter);
+    // console.log('Search term:', searchTerm);
+    // console.log('Status filter:', statusFilter);
     // Implement actual search logic here
   };
 
@@ -82,11 +141,11 @@ export default function AffiliateCompanyPage() {
         {/* Search and Filter */}
         <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
           <div className="relative w-10/12">
-            <Label>คำค้น</Label>
+            <label>คำค้น</label>
             <Input
               placeholder="ระบุชื่อบริษัท หรือ เลขประจำตัวผู้เสียภาษี"
               type="text"
-              onChange={(e) => setSearchTerm(e.target.value)}
+              // onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           <div className="w-2/12">
@@ -134,26 +193,27 @@ export default function AffiliateCompanyPage() {
 
         <div className="mt-3">
           <DataTable
+            key={refetchTrigger}
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'companyName',
+                id: 'company_name',
                 label: 'ชื่อบริษัท',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'taxID',
+                id: 'tax_id',
                 label: 'เลขประจำตัวผู้เสียภาษี',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               { id: 'address', label: 'ที่อยู่', align: 'left', nowrap: true, sortable: true },
-              { id: 'tel', label: 'โทรศัพท์', align: 'left', nowrap: true, sortable: true },
+              { id: 'phone', label: 'โทรศัพท์', align: 'left', nowrap: true, sortable: true },
               { id: 'fax', label: 'โทรสาร', align: 'left', nowrap: true, sortable: true },
               { id: 'email', label: 'อีเมล', align: 'left', nowrap: true, sortable: true },
               {
@@ -161,7 +221,7 @@ export default function AffiliateCompanyPage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <StatusBadge status={value as string} />,
+                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
               },
               {
                 id: 'actions',
@@ -171,16 +231,18 @@ export default function AffiliateCompanyPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    id={row.PTGCompany_id} // Encrypt the ID for security in URLs
                     editHref="/affiliate-company/form"
-                    onDelete={(id) => handleDelete(id)}
+                    onDelete={() => handleDelete(row.PTGCompany_id)}
                   />
                 ),
               },
             ]}
-            data={affiliateCompany}
+            data={affiliateCompanyData}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
           />
         </div>
