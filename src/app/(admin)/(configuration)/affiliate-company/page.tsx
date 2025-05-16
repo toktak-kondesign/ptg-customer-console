@@ -212,7 +212,19 @@ export default function AffiliateCompanyPage() {
                 nowrap: true,
                 sortable: true,
               },
-              { id: 'address', label: 'ที่อยู่', align: 'left', nowrap: true, sortable: true },
+              {
+                id: 'address',
+                label: 'ที่อยู่',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (_, row) => (
+                  <p>
+                    {row.address} {row.SubDistrictName} {row.DistrictName} {row.province_name}{' '}
+                    {row.zipcode}
+                  </p>
+                ),
+              },
               { id: 'phone', label: 'โทรศัพท์', align: 'left', nowrap: true, sortable: true },
               { id: 'fax', label: 'โทรสาร', align: 'left', nowrap: true, sortable: true },
               { id: 'email', label: 'อีเมล', align: 'left', nowrap: true, sortable: true },
@@ -220,7 +232,6 @@ export default function AffiliateCompanyPage() {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
-                width: '150px',
                 sortable: true,
                 renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
               },
