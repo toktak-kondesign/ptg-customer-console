@@ -9,7 +9,6 @@ import Button from '@/components/ui/button/Button';
 import TableActions from '@/components/ui/table/TableActions';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import StatusBadge from '@/components/ui/badges/StatusBadge';
-import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi from '@/services/api';
 import Input from '@/components/form/input/InputField';
 
@@ -47,6 +46,7 @@ export default function GasTypePage() {
   const [error, setError] = useState<string | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [search, setSearch] = useState<string>('');
 
   const fetchData = useCallback(
     async ({
@@ -66,6 +66,7 @@ export default function GasTypePage() {
         perPage: pageSize.toString(),
         order: sortColumn || '',
         sort: sortDirection,
+        search: search,
       });
 
       const response = await callApi<ResponseGasType>(
@@ -79,7 +80,7 @@ export default function GasTypePage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [],
+    [refetchTrigger],
   );
 
   const handleDelete = (id: string | number) => {
@@ -132,11 +133,15 @@ export default function GasTypePage() {
             <Input
               placeholder="ระบุชนิดแก๊ส"
               type="text"
-              //   onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="w-2/12">
-            <Button size="sm" className="w-full mt-6 primary-root" onClick={handleSearch}>
+            <Button
+              size="sm"
+              className="w-full mt-6 primary-root"
+              onClick={() => setRefetchTrigger((prev) => prev + 1)}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -184,7 +189,7 @@ export default function GasTypePage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', width: '200px', sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', width: '200px', sortable: false },
               { id: 'type_name', label: 'ชื่อรุ่น', align: 'left', nowrap: true, sortable: true },
               {
                 id: 'status',

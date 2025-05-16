@@ -319,10 +319,9 @@ export default function CompanyFormPage() {
                 htmlFor="parent_company_id"
                 className="block text-sm font-medium text-gray-700 mb-1"
               >
-                สังกัดภายใต้บริษัท <span className="text-red-500">*</span>
+                สังกัดภายใต้บริษัท
               </label>
               <Select2
-                required
                 options={parentCompanies}
                 value={insertData.parent_company_id || ''}
                 onChange={(value) =>
@@ -368,7 +367,7 @@ export default function CompanyFormPage() {
                 หมายเลขโทรศัพท์
               </label>
               <Input
-                id="telephone"
+                id="phone"
                 name="phone"
                 defaultValue={insertData.phone}
                 onChange={handleInputChange}
@@ -394,11 +393,12 @@ export default function CompanyFormPage() {
             <label htmlFor="address" className="block text-sm font-medium text-gray-700 mb-1">
               ที่อยู่
             </label>
-            <TextArea
+            <Input
+              id="address"
+              name="address"
               placeholder="กรุณากรอกที่อยู่"
-              value={insertData.address}
-              onChange={(value) => handleTextAreaChange(value, 'address')}
-              rows={4}
+              defaultValue={insertData.address}
+              onChange={handleInputChange}
             />
           </div>
 

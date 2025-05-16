@@ -251,12 +251,12 @@ export default function AffiliateCompanyFormPage() {
                 รหัสบริษัท :<span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="company_code"
                   name="company_code"
-                  value={insertData.company_code}
+                  defaultValue={insertData.company_code}
                   onChange={handleInputChange}
                   required
                 />
@@ -267,12 +267,12 @@ export default function AffiliateCompanyFormPage() {
                 ชื่อบริษัท :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="company_name"
                   name="company_name"
-                  value={insertData.company_name}
+                  defaultValue={insertData.company_name}
                   onChange={handleInputChange}
                   required
                 />
@@ -283,12 +283,12 @@ export default function AffiliateCompanyFormPage() {
                 เลขประจำตัวผู้เสียภาษี :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="tax_id"
                   name="tax_id"
-                  value={insertData.tax_id}
+                  defaultValue={insertData.tax_id}
                   onChange={handleInputChange}
                   required
                 />
@@ -299,12 +299,12 @@ export default function AffiliateCompanyFormPage() {
                 ที่อยู่ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="address"
                   name="address"
-                  value={insertData.address}
+                  defaultValue={insertData.address}
                   onChange={handleInputChange}
                   required
                 />
@@ -327,6 +327,7 @@ export default function AffiliateCompanyFormPage() {
                     name="province_id"
                     value={insertData.province_id}
                     onChange={handleSelectInputChange}
+                    required
                     className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                   >
                     <option value="">-- เลือกจังหวัด --</option>
@@ -350,6 +351,7 @@ export default function AffiliateCompanyFormPage() {
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                   disabled={!insertData.province_id}
+                  required
                 >
                   <option value="">-- เลือกอำเภอ --</option>
                   {districts.map((district) => (
@@ -372,6 +374,7 @@ export default function AffiliateCompanyFormPage() {
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                   disabled={!insertData.district_id}
+                  required
                 >
                   <option value="">-- เลือกตำบล --</option>
                   {subDistricts.map((subDistrict) => (
@@ -408,14 +411,13 @@ export default function AffiliateCompanyFormPage() {
                 โทรศัพท์ :
               </label>
               <div className="w-4/12 md:w-4/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="phone"
                   name="phone"
-                  value={insertData.phone}
+                  defaultValue={insertData.phone}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
               <label
@@ -425,14 +427,13 @@ export default function AffiliateCompanyFormPage() {
                 โทรสาร :
               </label>
               <div className="w-4/12 md:w-4/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="fax"
                   name="fax"
-                  value={insertData.fax}
+                  defaultValue={insertData.fax}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
@@ -448,7 +449,6 @@ export default function AffiliateCompanyFormPage() {
                   name="email"
                   defaultValue={insertData.email}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>

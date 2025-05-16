@@ -94,7 +94,6 @@ export default function CompanyPage() {
     [],
   );
 
-
   const handleDelete = (id: string | number) => {
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
@@ -161,7 +160,15 @@ export default function CompanyPage() {
               nowrap: true,
               sortable: true,
             },
-            { id: 'address', label: 'ที่อยู่', align: 'left', sortable: true },
+            {
+              id: 'address',
+              label: 'ที่อยู่',
+              align: 'left',
+              sortable: true,
+              renderCell: (_: unknown, row: RowData) => (
+                <p>{`${row.address} ${row.SubDistrict} ${row.District} ${row.ProvinceName} ${row.zipcode}`}</p>
+              ),
+            },
             {
               id: 'part',
               label: 'ฝ่าย',

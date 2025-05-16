@@ -344,6 +344,7 @@ export default function UserFormPage() {
               value={insertData?.firstName_th}
               onChange={handleInputChange}
               placeholder="ชื่อ (ไทย)"
+              required
             />
             <input
               type="text"
@@ -352,12 +353,13 @@ export default function UserFormPage() {
               value={insertData?.lastName_th}
               onChange={handleInputChange}
               placeholder="นามสกุล (ไทย)"
+              required
             />
           </div>
 
           <div className="flex items-center space-x-4">
             <label className="w-3/12 text-gray-700">
-              ชื่อ-นามสกุล (อังกฤษ) :<span className="text-red-500"> *</span>
+              ชื่อ-นามสกุล (อังกฤษ) :
             </label>
             <select
               className="w-2/12 p-2 border rounded-md"
@@ -393,7 +395,7 @@ export default function UserFormPage() {
           </div>
           <div className="flex items-center space-x-4">
             <label className="w-3/12 text-gray-700">
-              อีเมล :<span className="text-red-500"> *</span>
+              อีเมล :
             </label>
             <input
               type="email"
@@ -407,7 +409,7 @@ export default function UserFormPage() {
 
           <div className="flex items-center space-x-4">
             <label className="w-3/12 text-gray-700">
-              เบอร์โทรศัพท์ :<span className="text-red-500"> *</span>
+              เบอร์โทรศัพท์ :
             </label>
             <input
               type="tel"
@@ -458,14 +460,13 @@ export default function UserFormPage() {
                 ))}
             </select>
             <label className="pl-2 text-gray-700">
-              แผนก :<span className="text-red-500"> *</span>
+              แผนก :
             </label>
             <select
               className="w-2/12 p-2 border rounded-md"
               name="department_id"
               value={insertData?.department_id}
               onChange={handleSelectInputChange}
-              required
             >
               <option value="">เลือกแผนก</option>
               {departmentOptions &&
@@ -476,14 +477,13 @@ export default function UserFormPage() {
                 ))}
             </select>
             <label className="pl-2 text-gray-700">
-              หน่วยงาน :<span className="text-red-500"> *</span>
+              หน่วยงาน :
             </label>
             <select
               className="w-2/12 p-2 border rounded-md"
               name="subdepartment_id"
               value={insertData?.subdepartment_id}
               onChange={handleSelectInputChange}
-              required
             >
               <option value="">เลือกหน่วยงาน</option>
               {subdepartmentOptions &&
@@ -497,7 +497,7 @@ export default function UserFormPage() {
 
           <div className="flex items-center space-x-4">
             <label className="w-1/4 text-gray-700">
-              ตำแหน่ง :<span className="text-red-500"> *</span>
+              ตำแหน่ง :
             </label>
             <input
               type="text"
