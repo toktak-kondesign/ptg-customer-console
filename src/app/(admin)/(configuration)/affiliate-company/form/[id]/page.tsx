@@ -212,7 +212,6 @@ export default function AffiliateCompanyFormPage() {
       const response = await callApi<Option>(url, method, insertData);
       // For demo purposes, just log and navigate back
       if (response) {
-        setIsLoading(false);
         Swal.fire({
           title: 'สำเร็จ!',
           text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}บริษัทในเครือเรียบร้อยแล้ว`,
@@ -221,10 +220,11 @@ export default function AffiliateCompanyFormPage() {
         }).then(() => router.push('/affiliate-company'));
       }
     } catch (error: any) {
+      setIsLoading(false);
       Swal.fire({
         title: 'เกิดข้อผิดพลาด',
         text:
-          error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+          error.code != 'ERR_NETWORK' && error.response.data.message.error === 'Duplicate'
             ? 'มีข้อมูลอยู่แล้วในระบบ'
             : JSON.stringify(error.code),
         icon: 'error',
