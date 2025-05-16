@@ -1,15 +1,15 @@
-"use client";
-import React, { useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import Swal, { SweetAlertResult } from "sweetalert2";
+'use client';
+import React, { useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import Swal, { SweetAlertResult } from 'sweetalert2';
 
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Button from "@/components/ui/button/Button";
-import TableActions from "@/components/ui/table/TableActions";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import StatusBadge from "@/components/ui/badges/StatusBadge";
-import callApi from "@/services/api";
-import SearchForm from "./searchForm";
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Button from '@/components/ui/button/Button';
+import TableActions from '@/components/ui/table/TableActions';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import StatusBadge from '@/components/ui/badges/StatusBadge';
+import callApi from '@/services/api';
+import SearchForm from './searchForm';
 
 export interface ResponseUsers {
   data: Users[];
@@ -75,18 +75,18 @@ export default function UserStaffPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || "",
+        order: sortColumn || '',
         sort: sortDirection,
       });
 
       const response = await callApi<ResponseUsers>(
-        `${API_BASE_URL}/v1/users/list?${query.toString()}`
+        `${API_BASE_URL}/v1/users/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((user, index) => ({
         ...user,
@@ -96,36 +96,29 @@ export default function UserStaffPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    []
+    [],
   );
 
   const handleDelete = (id: string | number) => {
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
-      title: "คุณแน่ใจหรือไม่?",
-      text: "คุณต้องการลบรายชื่อผู้เข้าใช้งานนี้ใช่หรือไม่?",
-      icon: "warning",
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการลบรายชื่อผู้เข้าใช้งานนี้ใช่หรือไม่?',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "ใช่, ลบเลย!",
-      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ใช่, ลบเลย!',
+      cancelButtonText: 'ยกเลิก',
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
         setLoading(true);
-        const responseDeleteData = await callApi(
-          `${API_BASE_URL}/v1/users/delete/${id}`,
-          "DELETE"
-        );
+        const responseDeleteData = await callApi(`${API_BASE_URL}/v1/users/delete/${id}`, 'DELETE');
 
         if (responseDeleteData) {
           setLoading(false);
-          Swal.fire(
-            "ลบแล้ว!",
-            "รายชื่อผู้เข้าใช้งานถูกลบเรียบร้อยแล้ว",
-            "success"
-          );
+          Swal.fire('ลบแล้ว!', 'รายชื่อผู้เข้าใช้งานถูกลบเรียบร้อยแล้ว', 'success');
           setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
         }
       }
@@ -136,8 +129,8 @@ export default function UserStaffPage() {
     <div className="p-2">
       <PageBreadCrumb
         pageTitle="รายชื่อผู้เข้าใช้งาน"
-        pageName={["จัดการผู้ใช้งาน", "รายชื่อผู้เข้าใช้งาน"]}
-        paths={["", "/user-groups"]}
+        pageName={['จัดการผู้ใช้งาน', 'รายชื่อผู้เข้าใช้งาน']}
+        paths={['', '/user-groups']}
       />
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
@@ -149,7 +142,7 @@ export default function UserStaffPage() {
               size="sm"
               variant="secondary"
               className="mt-4"
-              onClick={() => router.push("/users/form/new")}
+              onClick={() => router.push('/users/form/new')}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -159,11 +152,7 @@ export default function UserStaffPage() {
                 stroke="currentColor"
                 className="size-6"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4.5v15m7.5-7.5h-15"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
               เพิ่มข้อมูล
             </Button>
@@ -173,77 +162,78 @@ export default function UserStaffPage() {
             className="text-sm"
             id="users-table"
             columns={[
-              { id: "id", label: "ลำดับ", align: "center", sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: "fullName_th",
-                label: "ชื่อ-นามสกุล (ไทย)",
-                align: "left",
+                id: 'fullName_th',
+                label: 'ชื่อ-นามสกุล (ไทย)',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "fullName_en",
-                label: "ชื่อ-นามสกุล (อังกฤษ)",
-                align: "left",
+                id: 'fullName_en',
+                label: 'ชื่อ-นามสกุล (อังกฤษ)',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "company_name",
-                label: "บริษัท",
-                align: "left",
+                id: 'company_name',
+                label: 'บริษัท',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "positions",
-                label: "ฝ่าย",
-                align: "left",
+                id: 'part_name',
+                label: 'ฝ่าย',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                sortField: 'part_id',
+              },
+              {
+                id: 'department_name',
+                label: 'แผนก',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                sortField: 'department_id',
+              },
+              {
+                id: 'subdepartment_name',
+                label: 'หน่วยงาน',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                sortField: 'subdepartment_id',
+              },
+              {
+                id: 'email',
+                label: 'อีเมล',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "subdepartment_name",
-                label: "แผนก",
-                align: "left",
+                id: 'group_name',
+                label: 'กลุ่มผู้ใช้งานระบบ',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "department_name",
-                label: "หน่วยงาน",
-                align: "left",
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "email",
-                label: "อีเมล",
-                align: "left",
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "group_name",
-                label: "กลุ่มผู้ใช้งานระบบ",
-                align: "left",
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "status",
-                label: "สถานะ",
-                align: "center" as const,
+                id: 'status',
+                label: 'สถานะ',
+                align: 'center' as const,
                 sortable: true,
                 nowrap: true,
-                renderCell: (value: string | number) => (
-                  <StatusBadge status={value.toString()} />
-                ),
+                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
               },
               {
-                id: "last_visit_date",
-                label: "เข้าใช้งานล่าสุด",
-                align: "center",
+                id: 'last_visit_date',
+                label: 'เข้าใช้งานล่าสุด',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_: unknown, row: RowData) => (
@@ -251,16 +241,16 @@ export default function UserStaffPage() {
                 ),
               },
               {
-                id: "action_name",
-                label: "ผู้บันทึกรายการ",
-                align: "left",
+                id: 'action_name',
+                label: 'ผู้บันทึกรายการ',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "create_date",
-                label: "วันที่ดำเนินการ",
-                align: "center",
+                id: 'create_date',
+                label: 'วันที่ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_: unknown, row: RowData) => (
@@ -268,9 +258,9 @@ export default function UserStaffPage() {
                 ),
               },
               {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center",
+                id: 'actions',
+                label: 'ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_: unknown, row: RowData) => (
