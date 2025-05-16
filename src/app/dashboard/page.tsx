@@ -1,6 +1,8 @@
 'use client';
 
 import { useAuth } from '@/context/auth/AuthContext';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faChartBar } from '@fortawesome/free-regular-svg-icons';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
 
@@ -115,7 +117,7 @@ const PieChart = ({ title }: { title: string }) => {
     <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
       <div className="flex items-center mb-4">
         <div className="w-6 h-6 bg-gray-700 flex items-center justify-center mr-2">
-          <span className="text-white text-xs">📊</span>
+          <span className="text-base"><FontAwesomeIcon icon={faChartBar} /></span>
         </div>
         <h2 className="text-sm font-medium">{title}</h2>
       </div>
@@ -159,7 +161,7 @@ const BarChart = ({ title }: { title: string }) => {
     <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
       <div className="flex items-center mb-4">
         <div className="w-6 h-6 bg-gray-700 flex items-center justify-center mr-2">
-          <span className="text-white text-xs">📊</span>
+          <span className="text-base"><FontAwesomeIcon icon={faChartBar} /></span>
         </div>
         <h2 className="text-sm font-medium">{title}</h2>
       </div>
@@ -202,21 +204,21 @@ export default function Dashboard() {
           {/* Data tables and charts */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className="lg:col-span-7">
-              <DataTable title="สถานะรายงาน แยกตาม สำนักงาน" />
+              <DataTable title="สถานะงานซ่อม แยกตามผู้ดำเนินการ" />
             </div>
 
             <div className="lg:col-span-5">
-              <PieChart title="สรุปสถานะรายงาน" />
+              <PieChart title="สรุปสถานะงานซ่อม" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
             <div>
-              <BarChart title="สถิติการรายงานตามประเภทอุปกรณ์" />
+              <BarChart title="สถิติการซ่อมแยกตามประเภทงานซ่อม" />
             </div>
 
             <div>
-              <BarChart title="สถิติการรายงานตามประเภทผู้ใช้งาน" />
+              <BarChart title="สถิติการซ่อมแยกตามหมวดหมู่อุปกรณ์" />
             </div>
           </div>
         </div>
