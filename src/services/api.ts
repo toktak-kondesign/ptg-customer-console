@@ -55,12 +55,12 @@ api.interceptors.response.use(
 
       if (refreshToken) {
         try {
-          const refreshResponse = await axios.post<{ accessToken: string }>(
+          const refreshResponse = await axios.post<{ access_token: string }>(
             `${API_BASE_URL}/v1/auth/refresh`,
             { refresh_token: refreshToken },
           );
 
-          const newAccessToken = refreshResponse.data.accessToken;
+          const newAccessToken = refreshResponse.data.access_token;
           setAccessToken(newAccessToken);
 
           if (originalRequest.headers) {
