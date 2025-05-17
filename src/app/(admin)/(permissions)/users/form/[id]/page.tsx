@@ -139,35 +139,58 @@ export default function UserFormPage() {
   }, []);
 
   const fetchPartData = async (company_id: string) => {
-    const responsePart = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
-      'POST',
-    );
+    try {
+      const responsePart = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
+        'POST',
+      );
 
-    if (Array.isArray(responsePart)) {
-      setPartOptions(responsePart); // ✅ if already Option[]
+      if (Array.isArray(responsePart)) {
+        setPartOptions(responsePart); // ✅ if already Option[]
+      }
+    } catch (error: any) {
+      console.error('Error loading subdepartment data :::: ', error.response.data);
     }
   };
 
   const fetchDepartmentData = async (part_id: string) => {
-    const responseDepartment = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/departmentsBypart/${part_id}`,
-      'POST',
-    );
+    try {
+      const responseDepartment = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/departmentsBypart/${part_id}`,
+        'POST',
+      );
 
-    if (Array.isArray(responseDepartment)) {
-      setDepartmentOptions(responseDepartment); // ✅ if already Option[]
+      if (Array.isArray(responseDepartment)) {
+        setDepartmentOptions(responseDepartment); // ✅ if already Option[]
+      }
+    } catch (error: any) {
+      console.error('Error loading subdepartment data :::: ', error.response.data);
+      if (error.response.data.status === 404) {
+        setInsertData((prevData) => ({
+          ...prevData,
+          department_id: '',
+        }));
+      }
     }
   };
 
   const fetchSubdepartmentData = async (department_id: string) => {
-    const responseSubdepartment = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/subdepartmentsBydepartment/${department_id}`,
-      'POST',
-    );
-
-    if (Array.isArray(responseSubdepartment)) {
-      setSubdepartmentOptions(responseSubdepartment); // ✅ if already Option[]
+    try {
+      const responseSubdepartment = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/subdepartmentsBydepartment/${department_id}`,
+        'POST',
+      );
+      if (Array.isArray(responseSubdepartment)) {
+        setSubdepartmentOptions(responseSubdepartment);
+      }
+    } catch (error: any) {
+      console.error('Error loading subdepartment data :::: ', error.response.data);
+      if (error.response.data.status === 404) {
+        setInsertData((prevData) => ({
+          ...prevData,
+          subdepartment_id: '',
+        }));
+      }
     }
   };
 
@@ -185,7 +208,12 @@ export default function UserFormPage() {
           );
 
           console.log('EDIT :: ', responseEditData);
-          setInsertData({ ...responseEditData, password: '' });
+          setInsertData({
+            ...responseEditData,
+            password: '',
+            department_id: responseEditData.department_id ?? '',
+            subdepartment_id: responseEditData.subdepartment_id ?? '',
+          });
 
           if (responseEditData.company_id) {
             fetchPartData(responseEditData.company_id);
@@ -195,10 +223,11 @@ export default function UserFormPage() {
             fetchDepartmentData(responseEditData.part_id);
           }
 
-          fetchSubdepartmentData(responseEditData.department_id);
+          if (responseEditData.department_id) {
+            fetchSubdepartmentData(responseEditData.department_id);
+          }
         } catch (error) {
           console.error('Error loading user data:', error);
-          // router.push('/users');
         }
       }
     };
@@ -238,14 +267,26 @@ export default function UserFormPage() {
     const { name, value } = e.target;
     if (name === 'company_id') {
       fetchPartData(value);
+      setInsertData((prevParams) => ({
+        ...prevParams,
+        part_id: '',
+      }));
     }
 
     if (name === 'part_id') {
       fetchDepartmentData(value);
+      setInsertData((prevParams) => ({
+        ...prevParams,
+        department_id: '',
+      }));
     }
 
     if (name === 'department_id') {
       fetchSubdepartmentData(value);
+      setInsertData((prevParams) => ({
+        ...prevParams,
+        subdepartment_id: '',
+      }));
     }
 
     setInsertData((prevParams) => ({
