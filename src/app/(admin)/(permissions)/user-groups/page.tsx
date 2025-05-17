@@ -1,17 +1,17 @@
-"use client";
-import React, { useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import Swal, { SweetAlertResult } from "sweetalert2";
-import { useAuth } from "@/context/auth/AuthContext";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Button from "@/components/ui/button/Button";
-import TableActions from "@/components/ui/table/TableActions";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import StatusBadge from "@/components/ui/badges/StatusBadge";
-import callApi from "@/services/api";
-import Input from "@/components/form/input/InputField";
-import Label from "@/components/form/Label";
-import Select from "@/components/form/Select";
+'use client';
+import React, { useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import Swal, { SweetAlertResult } from 'sweetalert2';
+import { useAuth } from '@/context/auth/AuthContext';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Button from '@/components/ui/button/Button';
+import TableActions from '@/components/ui/table/TableActions';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import StatusBadge from '@/components/ui/badges/StatusBadge';
+import callApi from '@/services/api';
+import Input from '@/components/form/input/InputField';
+import Label from '@/components/form/Label';
+import Select from '@/components/form/Select';
 
 export interface ResponseUserGroup {
   data: UserGroup[];
@@ -46,8 +46,8 @@ export default function UserGroupPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [userGroupData, setUserGroupData] = useState<UserGroup[]>([]);
-  const [search, setSearch] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [search, setSearch] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export default function UserGroupPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       if (!user?.company_id) return;
       setLoading(true);
@@ -73,14 +73,14 @@ export default function UserGroupPage() {
         const query = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
-          order: sortColumn || "",
+          order: sortColumn || '',
           sort: sortDirection,
           search: search,
           company_id: user.company_id,
-          is_status: statusFilter || "", // include filter
+          is_status: statusFilter || '', // include filter
         });
         const response = await callApi<ResponseUserGroup>(
-          `${API_BASE_URL}/v1/user_group/list?${query.toString()}`
+          `${API_BASE_URL}/v1/user_group/list?${query.toString()}`,
         );
         const enrichedData = response.data.map((devicetype, index) => ({
           ...devicetype,
@@ -90,38 +90,38 @@ export default function UserGroupPage() {
         setTotalCount(response.total);
         setLoading(false);
       } catch (err) {
-        console.error("Error fetching user groups:", err);
-        setError("ไม่สามารถโหลดข้อมูลได้");
-        Swal.fire("เกิดข้อผิดพลาด", "ไม่สามารถโหลดข้อมูลได้", "error");
+        console.error('Error fetching user groups:', err);
+        setError('ไม่สามารถโหลดข้อมูลได้');
+        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถโหลดข้อมูลได้', 'error');
       } finally {
         setLoading(false);
       }
     },
-    [user, refetchTrigger]
+    [user, refetchTrigger],
   );
 
   const handleDelete = (id: string | number) => {
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
-      title: "คุณแน่ใจหรือไม่?",
-      text: "คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?",
-      icon: "warning",
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการลบกลุ่มผู้ใช้นี้ใช่หรือไม่?',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "ใช่, ลบเลย!",
-      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ใช่, ลบเลย!',
+      cancelButtonText: 'ยกเลิก',
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
         setLoading(true);
         const responseDeleteData = await callApi(
           `${API_BASE_URL}/v1/user_group/delete/${id}`,
-          "DELETE"
+          'DELETE',
         );
         if (responseDeleteData) {
           setLoading(false);
-          Swal.fire("ลบแล้ว!", "กลุ่มผู้ใช้ถูกลบเรียบร้อยแล้ว", "success");
+          Swal.fire('ลบแล้ว!', 'กลุ่มผู้ใช้ถูกลบเรียบร้อยแล้ว', 'success');
           setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
         }
       }
@@ -132,8 +132,8 @@ export default function UserGroupPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="กลุ่มผู้เข้าใช้งาน"
-        pageName={["จัดการผู้ใช้งาน", "กลุ่มผู้เข้าใช้งาน"]}
-        paths={["/user-groups"]}
+        pageName={['จัดการผู้ใช้งาน', 'กลุ่มผู้เข้าใช้งาน']}
+        paths={['/user-groups']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
@@ -148,15 +148,17 @@ export default function UserGroupPage() {
           </div>
           <div className="w-4/12">
             <Label>สถานะ</Label>
-            <Select
-              placeholder="สถานะ"
-              options={[
-                { value: "0", label: "ทั้งหมด" },
-                { value: "1", label: "ใช้งาน" },
-                { value: "2", label: "ปิด" },
-              ]}
-              onChange={(value) => setStatusFilter(value)}
-            />
+            <select
+              id="seach_status"
+              name="seach_status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+            >
+              <option value="">ทั้งหมด</option>
+              <option value="0">ใช้งาน</option>
+              <option value="1">ปิด</option>
+            </select>
           </div>
           <div className="w-2/12">
             <Button
@@ -189,7 +191,7 @@ export default function UserGroupPage() {
             size="sm"
             variant="secondary"
             className="mt-6"
-            onClick={() => router.push("/user-groups/form/new")}
+            onClick={() => router.push('/user-groups/form/new')}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -199,11 +201,7 @@ export default function UserGroupPage() {
               stroke="currentColor"
               className="size-6"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
             เพิ่มข้อมูล
           </Button>
@@ -214,18 +212,18 @@ export default function UserGroupPage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: "id", label: "ลำดับ", align: "center", sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: "group_name",
-                label: "ชื่อกลุ่ม",
-                align: "left",
+                id: 'group_name',
+                label: 'ชื่อกลุ่ม',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "permissions",
-                label: "กำหนดสิทธิ์การใช้งาน",
-                align: "center",
+                id: 'permissions',
+                label: 'กำหนดสิทธิ์การใช้งาน',
+                align: 'center',
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
@@ -235,25 +233,23 @@ export default function UserGroupPage() {
                 ),
               },
               {
-                id: "is_status",
-                label: "สถานะ",
-                align: "center",
+                id: 'is_status',
+                label: 'สถานะ',
+                align: 'center',
                 sortable: true,
-                renderCell: (value: string | number) => (
-                  <StatusBadge status={value.toString()} />
-                ),
+                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
               },
               {
-                id: "action_name",
-                label: "ผู้บันทึกรายการ",
-                align: "left",
+                id: 'action_name',
+                label: 'ผู้บันทึกรายการ',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "create_date",
-                label: "วันที่ดำเนินการ",
-                align: "center",
+                id: 'create_date',
+                label: 'วันที่ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_: unknown, row: RowData) => (
@@ -261,9 +257,9 @@ export default function UserGroupPage() {
                 ),
               },
               {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center",
+                id: 'actions',
+                label: 'ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
