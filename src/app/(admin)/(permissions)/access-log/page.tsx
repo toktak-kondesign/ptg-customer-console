@@ -1,13 +1,11 @@
 'use client';
-import React, { useState, useRef, useCallback, ChangeEvent } from 'react';
-import dayjs from 'dayjs';
-import buddhistEra from 'dayjs/plugin/buddhistEra';
-import 'dayjs/locale/th';
+import React, { useState, useEffect, useCallback, ChangeEvent } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
-import { encryptId } from '@/utils/idEncryption';
 import callApi from '@/services/api';
-
+import DatepickerSearch from '@/components/form/DatepickerSearch';
+import dayjs from 'dayjs';
+import Input from '@/components/form/input/InputField';
 export interface ResponseAccessLog {
   data: AccessLog[];
   total: number;
@@ -35,36 +33,73 @@ interface Search {
   system_id: string;
   module_id: string;
   company_id: string;
-  user_id: string;
+  user_name: string;
   start_date: string;
   end_date: string;
+}
+
+interface Option {
+  text: string;
+  id: string;
+}
+
+export interface module {
+  text: string;
+  id: number;
+  is_dropdown: number;
+  parant?: Parant[];
+}
+
+export interface Parant {
+  text: string;
+  id: number;
 }
 
 export default function UserAccessLogPage() {
   // States for date values
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-  const [startDate, setStartDate] = useState<string>('');
-  const [endDate, setEndDate] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-  const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
-  const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [accesslogData, setAccesslogData] = useState<AccessLog[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
+  const [systemData, setSystemData] = useState<Option[]>();
+  const [moduleData, setModuleData] = useState<module[]>();
   const [search, setSearch] = useState<Search>({
     keywords: '',
     system_id: '',
     module_id: '',
     company_id: '',
-    user_id: '',
-    start_date: '',
-    end_date: '',
+    user_name: '',
+    start_date: dayjs().format('YYYY-MM-DD'),
+    end_date: dayjs().format('YYYY-MM-DD'),
   });
 
-  // Refs for calendar positioning
-  const startDateRef = useRef<HTMLInputElement>(null);
-  const endDateRef = useRef<HTMLInputElement>(null);
-  const calendarRef = useRef<HTMLDivElement>(null);
+  // Load data if in edit mode
+  useEffect(() => {
+    const fetchSearchData = async () => {
+      try {
+        const responseSystemData = await callApi<Option[]>(
+          `${API_BASE_URL}/v1/select/system`,
+          'POST',
+        );
+        setSystemData(responseSystemData);
+      } catch (error) {
+        console.error('Error loading user data:', error);
+      }
+    };
+
+    fetchSearchData();
+  }, []);
+
+  const fetchPartData = async (id: string) => {
+    const responsePart = await callApi<Option>(`${API_BASE_URL}/v1/select/system_module`, 'POST', {
+      system_id: id,
+    });
+
+    if (Array.isArray(responsePart)) {
+      setModuleData(responsePart); // ✅ if already Option[]
+    }
+  };
 
   const fetchData = useCallback(
     async ({
@@ -88,7 +123,7 @@ export default function UserAccessLogPage() {
         system_id: search.system_id,
         module_id: search.module_id,
         company_id: search.company_id,
-        user_id: search.user_id,
+        user_name: search.user_name,
         start_date: search.start_date,
         end_date: search.end_date,
       });
@@ -115,6 +150,22 @@ export default function UserAccessLogPage() {
     }));
   };
 
+  const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    if (name === 'system_id') {
+      fetchPartData(value);
+    }
+
+    setSearch((prevParams) => ({
+      ...prevParams,
+      [name]: value,
+    }));
+  };
+
+  const formatDateToGregorian = (date: dayjs.Dayjs) => {
+    return date.format('YYYY-MM-DD');
+  };
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -132,17 +183,20 @@ export default function UserAccessLogPage() {
                   className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
                   htmlFor="inputSearch"
                 >
-                  ค้นหา
+                  หัวข้อ
                 </label>
-                <input
-                  placeholder="หัวข้อ"
-                  type="text"
+                <select
                   id="keywords"
                   name="keywords"
-                  value={search.keywords}
                   className="w-full p-2 border rounded-md"
-                  onChange={handleInputChange}
-                />
+                  value={search.keywords}
+                  onChange={handleSelectInputChange}
+                >
+                  <option value="">ทั้งหมด</option>
+                  <option value="insert">เพิ่ม</option>
+                  <option value="update">แก้ไข</option>
+                  <option value="delete">ลบ</option>
+                </select>
               </div>
               <div>
                 <label
@@ -151,10 +205,20 @@ export default function UserAccessLogPage() {
                 >
                   ระบบงาน
                 </label>
-                <select id="inputSystem" className="w-full p-2 border rounded-md">
-                  <option>ทั้งหมด</option>
-                  <option>e-Licensing</option>
-                  <option>จัดการผู้ใช้งาน</option>
+                <select
+                  id="system_id"
+                  name="system_id"
+                  className="w-full p-2 border rounded-md"
+                  value={search.system_id}
+                  onChange={handleSelectInputChange}
+                >
+                  <option value="">ทั้งหมด</option>
+                  {systemData &&
+                    systemData.map((system: Option, index: number) => (
+                      <option key={index} value={system.id}>
+                        {system.text}
+                      </option>
+                    ))}
                 </select>
               </div>
               <div>
@@ -164,84 +228,59 @@ export default function UserAccessLogPage() {
                 >
                   เมนูการใช้งาน
                 </label>
-                <select id="inputMenu" className="w-full p-2 border rounded-md">
-                  <option>ทั้งหมด</option>
-                  <option>ตรวจสอบการขึ้นทะเบียน</option>
-                  <option>ตรวจสอบการขอแก้ไข</option>
-                  <option>กลุ่มผู้ใช้งานระบบ</option>
-                  <option>รายชื่อผู้เข้าใช้งาน</option>
+                <select
+                  className="w-full p-2 border rounded-md"
+                  id="module_id"
+                  name="module_id"
+                  value={search.module_id}
+                  onChange={handleSelectInputChange}
+                >
+                  <option value="">ทั้งหมด</option>
+                  {moduleData &&
+                    moduleData.map((module: module, index: number) => (
+                      <React.Fragment key={index}>
+                        {module.is_dropdown === 1 ? (
+                          <optgroup label={module.text}>
+                            {module.parant &&
+                              module.parant.map((parant: Parant, parantIndex: number) => (
+                                <option key={parantIndex} value={parant.id}>
+                                  - {parant.text}
+                                </option>
+                              ))}
+                          </optgroup>
+                        ) : (
+                          <option value={module.id} style={{ fontWeight: 'bold' }}>
+                            {module.text}
+                          </option>
+                        )}
+                      </React.Fragment>
+                    ))}
                 </select>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-              <div>
-                <label
-                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-                  htmlFor="startDate"
-                >
-                  วันที่เริ่มต้น
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    id="endDate"
-                    ref={endDateRef}
-                    value={endDate}
-                    onClick={() => {}}
-                    placeholder="วัน/เดือน/ปี"
-                    readOnly
-                    className="w-full p-2 border rounded-md cursor-pointer"
-                  />
-                  <div
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                    // onClick={() => openCalendar('start')}
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      fill="currentColor"
-                      viewBox="0 0 16 16"
-                    >
-                      <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <label
-                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-                  htmlFor="endDate"
-                >
-                  ถึงวันที่
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    id="endDate"
-                    ref={endDateRef}
-                    value={endDate}
-                    onClick={() => {}}
-                    placeholder="วัน/เดือน/ปี"
-                    readOnly
-                    className="w-full p-2 border rounded-md cursor-pointer"
-                  />
-                  <div
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                    onClick={() => {}}
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      fill="currentColor"
-                      viewBox="0 0 16 16"
-                    >
-                      <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
+              <DatepickerSearch
+                label="วันที่เริ่มต้น"
+                defaultDate={search.start_date}
+                formatCallback={formatDateToGregorian}
+                onDateChange={(date) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    start_date: date,
+                  }));
+                }}
+              />
+              <DatepickerSearch
+                label="ถึงวันที่"
+                defaultDate={search.end_date}
+                formatCallback={formatDateToGregorian}
+                onDateChange={(date) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    end_date: date,
+                  }));
+                }}
+              />
               <div>
                 <label
                   className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
@@ -249,29 +288,17 @@ export default function UserAccessLogPage() {
                 >
                   ชื่อผู้เข้าใช้งาน
                 </label>
-                <input
+                <Input
                   type="text"
                   placeholder="ชื่อผู้เข้าใช้งาน"
                   className="w-full p-2 border rounded-md"
-                  id="user_id"
-                  name="user_id"
-                  value={search.user_id}
+                  id="user_name"
+                  name="user_name"
+                  defaultValue={search.user_name}
                   onChange={handleInputChange}
                 />
               </div>
             </div>
-
-            {/* Calendar Popup */}
-            {calendarOpen && (
-              <div
-                ref={calendarRef}
-                className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
-                style={{ position: 'fixed' }}
-              >
-                {/* <DatePickerCalendar /> */}
-              </div>
-            )}
-
             <div className="flex justify-end mt-4">
               <button
                 type="button"
@@ -309,7 +336,7 @@ export default function UserAccessLogPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                sortField: 'user_id'
+                sortField: 'user_id',
               },
               {
                 id: 'actions',
@@ -396,180 +423,6 @@ export default function UserAccessLogPage() {
             defaultSortDirection="desc" // เรียงลำดับแบบ descending
           />
         </div>
-      </div>
-    </div>
-  );
-}
-
-// Date Picker Calendar Component
-function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => void }) {
-  const [currentMonth, setCurrentMonth] = useState<dayjs.Dayjs>(dayjs());
-  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(null);
-
-  // Ensure Thai locale is applied
-  dayjs.locale('th');
-
-  // Generate calendar days
-  const generateCalendarDays = () => {
-    const startOfMonth = currentMonth.startOf('month');
-    const endOfMonth = currentMonth.endOf('month');
-    const startDay = startOfMonth.day(); // Day of week (0-6)
-    const daysInMonth = endOfMonth.date();
-
-    const calendarDays = [];
-
-    // Add empty cells for days before the first day of month
-    for (let i = 0; i < startDay; i++) {
-      calendarDays.push(<div key={`empty-${i}`} className="h-8 w-8"></div>);
-    }
-
-    // Add cells for each day in the month
-    for (let day = 1; day <= daysInMonth; day++) {
-      const date = currentMonth.date(day);
-      const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
-      const isSelected =
-        selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
-
-      calendarDays.push(
-        <div
-          key={`day-${day}`}
-          className={`
-                        flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${
-                          isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }
-                    `}
-          onClick={() => {
-            setSelectedDate(date);
-            onSelect(date);
-          }}
-        >
-          {day}
-        </div>,
-      );
-    }
-
-    return calendarDays;
-  };
-
-  // Previous month
-  const prevMonth = () => {
-    setCurrentMonth(currentMonth.subtract(1, 'month'));
-  };
-
-  // Next month
-  const nextMonth = () => {
-    setCurrentMonth(currentMonth.add(1, 'month'));
-  };
-
-  // Thai month names manually defined
-  const thMonths = [
-    'มกราคม',
-    'กุมภาพันธ์',
-    'มีนาคม',
-    'เมษายน',
-    'พฤษภาคม',
-    'มิถุนายน',
-    'กรกฎาคม',
-    'สิงหาคม',
-    'กันยายน',
-    'ตุลาคม',
-    'พฤศจิกายน',
-    'ธันวาคม',
-  ];
-
-  // Day names
-  const dayNames = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
-
-  return (
-    <div className="select-none">
-      <div className="flex justify-between items-center mb-4">
-        <button
-          data-calendar-nav="prev"
-          onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            prevMonth();
-          }}
-          className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            fill="currentColor"
-            viewBox="0 0 16 16"
-          >
-            <path
-              fillRule="evenodd"
-              d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"
-            />
-          </svg>
-        </button>
-
-        <h3 className="text-lg font-medium">
-          {/* Display month name and Buddhist year */}
-          {thMonths[currentMonth.month()]} {parseInt(currentMonth.format('YYYY')) + 543}
-        </h3>
-
-        <button
-          data-calendar-nav="next"
-          onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            nextMonth();
-          }}
-          className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            fill="currentColor"
-            viewBox="0 0 16 16"
-          >
-            <path
-              fillRule="evenodd"
-              d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"
-            />
-          </svg>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-7 gap-1 mb-2">
-        {dayNames.map((day, index) => (
-          <div
-            key={`dayname-${index}`}
-            className="text-center text-xs text-gray-500 dark:text-gray-400"
-          >
-            {day}
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-7 gap-1">{generateCalendarDays()}</div>
-
-      <div className="mt-4 text-right">
-        <button
-          data-calendar-nav="today"
-          onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            const today = dayjs();
-            setSelectedDate(today);
-            onSelect(today);
-          }}
-          className="px-3 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600"
-        >
-          วันนี้
-        </button>
       </div>
     </div>
   );

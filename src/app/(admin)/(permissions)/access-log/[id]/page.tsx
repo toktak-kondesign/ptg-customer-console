@@ -1,10 +1,10 @@
-"use client";
-import React, { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Link from "next/link";
-import { decryptId } from "@/utils/idEncryption";
-import callApi from "@/services/api";
+'use client';
+import React, { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Link from 'next/link';
+import { decryptId } from '@/utils/idEncryption';
+import callApi from '@/services/api';
 
 export interface Log {
   log_id: number;
@@ -26,6 +26,7 @@ export interface Log {
 }
 
 export interface Message {
+  length: number;
   prefix_id: string;
   firstName_th: string;
   lastName_th: string;
@@ -63,11 +64,11 @@ export default function UserAccessLogDetailPage() {
       try {
         const responseLogData = await callApi<Log>(
           `${API_BASE_URL}/v1/accesslog/view/${id}`,
-          "GET"
+          'GET',
         );
         setLogData(responseLogData);
       } catch (error) {
-        console.error("Error loading user data:", error);
+        console.error('Error loading user data:', error);
       }
     };
 
@@ -76,14 +77,14 @@ export default function UserAccessLogDetailPage() {
 
   const castActionToThaiText = (actions: string | undefined) => {
     switch (actions) {
-      case "insert":
-        return "เพิ่ม";
-      case "update":
-        return "แก้ไข";
-      case "delete":
-        return "ลบ";
+      case 'insert':
+        return 'เพิ่ม';
+      case 'update':
+        return 'แก้ไข';
+      case 'delete':
+        return 'ลบ';
       default:
-        return "-"; // Or some default rendering
+        return '-'; // Or some default rendering
     }
   };
 
@@ -91,8 +92,8 @@ export default function UserAccessLogDetailPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ประวัติการเข้าใช้งาน"
-        pageName={["จัดการผู้ใช้งาน", "ประวัติการเข้าใช้งาน"]}
-        paths={["", "/access-log"]}
+        pageName={['จัดการผู้ใช้งาน', 'ประวัติการเข้าใช้งาน']}
+        paths={['', '/access-log']}
       />
 
       <div className="mt-3 bg-white p-8 rounded-md shadow-md text-sm dark:bg-gray-800 dark:text-white/90">
@@ -139,23 +140,15 @@ export default function UserAccessLogDetailPage() {
                     <td className="py-2">{logData?.user_name}</td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">
-                      หัวข้อ:
-                    </td>
-                    <td className="py-2">
-                      {castActionToThaiText(logData?.actions)}
-                    </td>
+                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">หัวข้อ:</td>
+                    <td className="py-2">{castActionToThaiText(logData?.actions)}</td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">
-                      ระบบงาน:
-                    </td>
+                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">ระบบงาน:</td>
                     <td className="py-2">{logData?.system_name}</td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">
-                      เมนู:
-                    </td>
+                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">เมนู:</td>
                     <td className="py-2">{logData?.module_name}</td>
                   </tr>
                   <tr>
@@ -174,15 +167,42 @@ export default function UserAccessLogDetailPage() {
               </h3>
               <table className="w-full">
                 <tbody>
-                  {Object.entries(logData?.message || {}).map(
-                    ([key, value]) => (
-                      <tr key={key}>
-                        <td className="py-2 font-medium text-gray-600 dark:text-gray-300 w-1/3">
-                          {key}
-                        </td>
-                        <td className="py-2">{String(value)}</td>
-                      </tr>
+                  {logData?.message ? (
+                    Array.isArray(logData.message) ? (
+                      logData.message.map((messageObject, messageIndex) => (
+                        <React.Fragment key={messageIndex}>
+                          {Object.entries(messageObject).map(([key, value]) => (
+                            <tr key={`${messageIndex}-${key}`}>
+                              <td className="py-2 font-medium text-gray-600 dark:text-gray-300 w-1/3">
+                                {key}
+                              </td>
+                              <td className="py-2">{String(value)}</td>
+                            </tr>
+                          ))}
+                          {messageIndex < logData.message.length - 1 && (
+                            <tr>
+                              <td
+                                colSpan={2}
+                                className="py-1 border-b border-gray-200 dark:border-gray-700"
+                              ></td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      ))
+                    ) : (
+                      Object.entries(logData.message).map(([key, value]) => (
+                        <tr key={key}>
+                          <td className="py-2 font-medium text-gray-600 dark:text-gray-300 w-1/3">
+                            {key}
+                          </td>
+                          <td className="py-2">{String(value)}</td>
+                        </tr>
+                      ))
                     )
+                  ) : (
+                    <tr>
+                      <td colSpan={2}>No message details available.</td>
+                    </tr>
                   )}
                 </tbody>
               </table>
