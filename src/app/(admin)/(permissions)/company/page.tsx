@@ -11,6 +11,8 @@ import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import StatusBadge from '@/components/ui/badges/StatusBadge';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi from '@/services/api';
+import Input from '@/components/form/input/InputField';
+import Label from '@/components/form/Label';
 
 // Interfaces
 export interface ResponseCompany {
@@ -54,8 +56,9 @@ export default function CompanyPage() {
   const [companyData, setCompanyData] = useState<Company[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const [search, setSearch] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Fetch company data
@@ -78,6 +81,8 @@ export default function CompanyPage() {
         perPage: pageSize.toString(),
         order: sortColumn || '',
         sort: sortDirection,
+        search: search,
+        status: statusFilter || '', // include filter
       });
 
       const response = await callApi<ResponseCompany>(
@@ -91,7 +96,7 @@ export default function CompanyPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [],
+    [refetchTrigger],
   );
 
   const handleDelete = (id: string | number) => {
@@ -135,6 +140,56 @@ export default function CompanyPage() {
       />
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
+        {/* Search and Filter */}
+        <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
+          <div className="relative w-6/12">
+            <Label>ค้นหา</Label>
+            <Input
+              placeholder="ระบุชื่อบริษัท หรือ เลขผู้เสียภาษี"
+              type="text"
+              defaultValue={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="w-4/12">
+            <Label>สถานะ</Label>
+            <select
+              id="seach_status"
+              name="seach_status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+            >
+              <option value="">ทั้งหมด</option>
+              <option value="0">ใช้งาน</option>
+              <option value="1">ปิด</option>
+            </select>
+          </div>
+          <div className="w-2/12">
+            <Button
+              size="sm"
+              className="w-full mt-6 primary-root"
+              onClick={() => setRefetchTrigger((prev) => prev + 1)}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                />
+              </svg>
+              ค้นหา
+            </Button>
+          </div>
+        </div>
+        {/* Search and Filter */}
         <div className="flex justify-end mb-2 mt-6">
           <Button
             size="sm"
