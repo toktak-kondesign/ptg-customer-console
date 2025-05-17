@@ -488,8 +488,8 @@ export default function CompanyFormPage() {
           </div>
 
           {/* Status */}
-          <div className="flex items-center space-x-4">
-            <label className="w-1/4 text-gray-700">
+          <div className="flex items-center gap-4">
+            <label className="w-1/12 md:w-1/12 text-sm font-medium">
               สถานะ :<span className="text-red-500"> *</span>
             </label>
             <input

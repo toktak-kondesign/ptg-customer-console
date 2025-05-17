@@ -450,24 +450,30 @@ export default function SubDepartmentPage() {
 
           <div className="grid grid-cols-1 gap-x-6 gap-y-5">
             <div className="col-span-1">
-              <Label>รหัสหน่วยงาน</Label>
+              <Label>
+                รหัสหน่วยงาน <span className="text-red-500">*</span>
+              </Label>
               <Input
                 type="text"
                 name="subdepartment_code"
                 defaultValue={formData.subdepartment_code as string}
                 onChange={handleInputChange}
                 placeholder="รหัสหน่วยงาน"
+                required
               />
             </div>
 
             <div className="col-span-1">
-              <Label>ชื่อหน่วยงาน</Label>
+              <Label>
+                ชื่อหน่วยงาน <span className="text-red-500">*</span>
+              </Label>
               <Input
                 type="text"
                 name="subdepartment_name"
                 defaultValue={formData.subdepartment_name as string}
                 onChange={handleInputChange}
                 placeholder="ชื่อหน่วยงาน"
+                required
               />
             </div>
 

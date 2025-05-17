@@ -437,7 +437,9 @@ export default function DepartmentPage() {
 
           <div className="grid grid-cols-1 gap-x-6 gap-y-5">
             <div className="col-span-1">
-              <Label>รหัสแผนก </Label>
+              <Label>
+                รหัสแผนก <span className="text-red-500">*</span>
+              </Label>
               <Input
                 type="text"
                 required
@@ -449,7 +451,9 @@ export default function DepartmentPage() {
             </div>
 
             <div className="col-span-1">
-              <Label>ชื่อแผนก</Label>
+              <Label>
+                ชื่อแผนก <span className="text-red-500">*</span>
+              </Label>
               <Input
                 type="text"
                 required
