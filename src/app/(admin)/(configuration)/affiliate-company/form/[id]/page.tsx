@@ -4,9 +4,8 @@ import { useState, useEffect, ChangeEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Select2 from '@/components/ui/select/Select2';
 import Input from '@/components/form/input/InputField';
-import TextArea from '@/components/form/input/TextArea';
+
 import Button from '@/components/ui/button/Button';
 import callApi from '@/services/api';
 
