@@ -16,6 +16,11 @@ interface Option {
   id: string;
 }
 
+interface OptionLocal {
+  value: string;
+  label: string;
+}
+
 interface Province {
   text: string;
   id: number;
@@ -61,6 +66,12 @@ export default function ContractorCompanyFormPage() {
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [groupData, setGroupData] = useState<OptionLocal[]>([
+    { value: 'S01', label: 'บุคคลธรรมดา' },
+    { value: 'S02', label: 'นิติบุคคล' },
+    { value: 'S03', label: 'ราชการ' },
+  ]);
+
   const [insertData, setInsertData] = useState<InsertItem>({
     supplier_code: '',
     supplier_name: '',
@@ -269,22 +280,21 @@ export default function ContractorCompanyFormPage() {
                 ประเภท :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
-                <Select
-                  defaultValue={insertData.group_code}
-                  placeholder="เลือกประเภท"
-                  options={[
-                    { value: 'S01', label: 'บุคคลธรรมดา' },
-                    { value: 'S02', label: 'นิติบุคคล' },
-                    { value: 'S03', label: 'ราชการ' },
-                  ]}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  onChange={(value) =>
-                    setInsertData((prevData) => ({
-                      ...prevData,
-                      group_code: value,
-                    }))
-                  }
-                />
+                <select
+                  id="group_code"
+                  name="group_code"
+                  value={insertData.group_code}
+                  onChange={handleSelectInputChange}
+                  required
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                >
+                  <option value="">-- เลือกประเภท --</option>
+                  {groupData.map((group) => (
+                    <option key={group.value} value={group.value}>
+                      {group.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="flex items-center gap-4">
