@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
@@ -18,6 +18,12 @@ export interface ResponseContractorCompany {
   total: number;
   perPage: string;
   page: string;
+}
+
+interface Province {
+  text: string;
+  id: number;
+  ProvinceCode: string;
 }
 
 export interface ContractorCompany {
@@ -63,10 +69,28 @@ export default function ContractorCompanyPage() {
   const [search, setSearch] = useState<string>('');
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [provinces, setProvinces] = useState<Province[]>([]);
 
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter] = useState<string>('');
+  const [provinceCode, setProvinceCode] = useState<string>('');
+
+  useEffect(() => {
+    fetchProvincesData();
+  }, [router]);
+
+  const fetchProvincesData = async () => {
+    const responseProvinces = await callApi<Province>(
+      `${API_BASE_URL}/v1/select/province`,
+      'POST',
+      {
+        length: '-1',
+      },
+    );
+    if (Array.isArray(responseProvinces)) {
+      setProvinces(responseProvinces); // ✅ if already Option[]
+    }
+  };
 
   const fetchData = useCallback(
     async ({
@@ -87,6 +111,7 @@ export default function ContractorCompanyPage() {
         order: sortColumn || '',
         search: search,
         sort: sortDirection,
+        provinceCode: provinceCode,
       });
 
       const response = await callApi<ResponseContractorCompany>(
@@ -133,11 +158,6 @@ export default function ContractorCompanyPage() {
     });
   };
 
-  // Handler for search
-  const handleSearch = () => {
-    setRefetchTrigger((prev) => prev + 1);
-  };
-
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -153,22 +173,33 @@ export default function ContractorCompanyPage() {
             <Input
               placeholder="ระบุชื่อบริษัท โทรศัพท์ หรือ อีเมล"
               type="text"
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="relative w-4/12">
             <Label>จังหวัด</Label>
-            <Select
-              placeholder="เลือก จังหวัด"
-              options={[
-                { value: '0', label: 'กรุงเทพมหานคร' },
-                { value: '1', label: 'สมุทรปราการ' },
-              ]}
-              onChange={(value) => console.log(value)}
-            />
+            <select
+              id="provinceCode"
+              name="provinceCode"
+              value={provinceCode}
+              onChange={(e) => setProvinceCode(e.target.value)}
+              required
+              className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+            >
+              <option value="">-- เลือกจังหวัด --</option>
+              {provinces.map((province) => (
+                <option key={province.id} value={province.ProvinceCode}>
+                  {province.text}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="w-2/12">
-            <Button size="sm" className="w-full mt-6 primary-root" onClick={handleSearch}>
+            <Button
+              size="sm"
+              className="w-full mt-6 primary-root"
+              onClick={() => setRefetchTrigger((prev) => prev + 1)}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -236,7 +267,19 @@ export default function ContractorCompanyPage() {
                 nowrap: true,
                 sortable: true,
               },
-              { id: 'address', label: 'ที่อยู่', align: 'left', nowrap: true, sortable: true },
+              {
+                id: 'address',
+                label: 'ที่อยู่',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (_, row) => (
+                  <p>
+                    {row.address} {row.SubDistrictName} {row.DistrictName} {row.province_name}{' '}
+                    {row.zipcode}
+                  </p>
+                ),
+              },
               { id: 'phone', label: 'โทรศัพท์', align: 'left', nowrap: true, sortable: true },
               { id: 'fax', label: 'โทรสาร', align: 'left', nowrap: true, sortable: true },
               { id: 'email', label: 'อีเมล', align: 'left', nowrap: true, sortable: true },
@@ -255,9 +298,9 @@ export default function ContractorCompanyPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={row.id} // Encrypt the ID for security in URLs
+                    id={row.supplier_id} // Encrypt the ID for security in URLs
                     editHref="/contractor-company/form"
-                    onDelete={(id) => handleDelete(id)}
+                    onDelete={() => handleDelete(row.supplier_id)}
                   />
                 ),
               },
