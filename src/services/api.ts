@@ -11,6 +11,7 @@ import {
   getAccessToken,
   setAccessToken,
   getRefreshToken,
+  setRefreshToken,
   clearAllTokens,
 } from '@/services/authStorage';
 
@@ -55,13 +56,15 @@ api.interceptors.response.use(
 
       if (refreshToken) {
         try {
-          const refreshResponse = await axios.post<{ access_token: string }>(
+          const refreshResponse = await axios.post<{ access_token: string; refresh_token: string }>(
             `${API_BASE_URL}/v1/auth/refresh`,
             { refresh_token: refreshToken },
           );
 
           const newAccessToken = refreshResponse.data.access_token;
+          const newRefreshToken = refreshResponse.data.refresh_token;
           setAccessToken(newAccessToken);
+          setRefreshToken(newRefreshToken);
 
           if (originalRequest.headers) {
             // ตรวจสอบว่า headers มีอยู่ก่อนที่จะกำหนดค่า
