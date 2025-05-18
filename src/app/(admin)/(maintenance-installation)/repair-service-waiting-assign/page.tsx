@@ -19,6 +19,7 @@ export default function ServiceTypePage() {
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
   const [isOpenReturn, setIsOpenReturn] = useState<boolean>(false);
   const [comment, setComment] = useState('');
+
   // Original data from API (with numeric IDs)
   const originalData = [
     {

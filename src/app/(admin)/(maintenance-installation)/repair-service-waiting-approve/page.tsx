@@ -159,7 +159,7 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
               },
-           
+
               {
                 id: 'responsible_person',
                 label: 'ผู้รับผิดชอบ',
@@ -199,14 +199,23 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
-                  <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/external-repair-list/form"
-                    closeHref="/external-repair-list/form"
-                    onPrint={(id) => handlePrint(id)}
-                  />
-                ),
+                renderCell: (_, row) => {
+                  const approveHref =
+                    row.status === 'รออนุมัติพักใบงาน'
+                      ? '/repair-service-waiting-approve/approve'
+                      : row.status === 'รออนุมัติคืนงาน'
+                      ? '/repair-service-waiting-approve/return-work'
+                      : '';
+
+                  return (
+                    <TableActions
+                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      viewHref="/external-repair-list/form"
+                      approveHref={approveHref}
+                      onPrint={(id) => handlePrint(id)}
+                    />
+                  );
+                },
               },
             ]}
             data={externalRepairList}

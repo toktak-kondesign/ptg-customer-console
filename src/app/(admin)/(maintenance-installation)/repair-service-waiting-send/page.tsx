@@ -1,8 +1,6 @@
 'use client';
 import * as React from 'react';
-// import { useRouter } from 'next/navigation';
-// import Swal from 'sweetalert2';
-// import type { SweetAlertResult } from 'sweetalert2';
+import { useState } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
@@ -11,8 +9,14 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
+import { Modal } from '@/components/ui/modal';
+import Swal, { SweetAlertResult } from 'sweetalert2';
 
 export default function ExternalRepairListPage() {
+  const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
+  const [comment, setComment] = useState('');
+  const [loading, setLoading] = useState(false);
+
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
   const originalData = [
@@ -84,12 +88,65 @@ export default function ExternalRepairListPage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
-  function handleBreakWorkClick(id: string | number): void {
-    throw new Error('Function not implemented.');
-  }
+  const handleStartWork = (id: string | number) => {
+    setIsOpenStartWork(true);
+  };
+
+  const handleStopWork = (id: string | number) => {
+    // Show confirmation dialog with SweetAlert2
+    Swal.fire({
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการยกเลิกหยุดพักใบงานนี้ใช่หรือไม่?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#f00',
+      confirmButtonText: 'ยืนยัน',
+      cancelButtonText: 'ยกเลิก',
+    });
+  };
 
   return (
     <div className="p-4">
+      <Modal
+        isOpen={isOpenStartWork}
+        onClose={() => setIsOpenStartWork(false)}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          บันทึกพักใบงาน
+        </h4>
+
+        <p>เลขที่แจ้งซ่อม : XXXXX</p>
+        <p>วันที่แจ้ง : XXXXXXXXXX</p>
+        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        {/* <p>ระบุเหตุผลที่ขอพักใบงาน </p> */}
+        <textarea
+          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+          rows={4}
+          placeholder="ระบุเหตุผลที่ขอพักใบงาน..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            onClick={() => setIsOpenStartWork(false)}
+            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsOpenStartWork(false)}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
       <PageBreadCrumb
         pageTitle="รายการซ่อมส่งงานช่าง"
         pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'รายการซ่อมส่งงานช่าง']}
@@ -243,11 +300,9 @@ export default function ExternalRepairListPage() {
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/external-repair-list/form"
                     onStartWork={
-                      row.status === 'พักใบงาน' ? undefined : (id) => handleBreakWorkClick(id)
+                      row.status === 'พักใบงาน' ? undefined : (id) => handleStartWork(id)
                     }
-                    onStopWork={
-                      row.status === 'พักใบงาน' ? (id) => handleBreakWorkClick(id) : undefined
-                    }
+                    onStopWork={row.status === 'พักใบงาน' ? (id) => handleStopWork(id) : undefined}
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),
