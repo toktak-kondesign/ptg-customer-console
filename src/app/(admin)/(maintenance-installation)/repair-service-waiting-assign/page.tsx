@@ -17,6 +17,7 @@ import SearchForm from './searchForm';
 export default function ServiceTypePage() {
   const router = useRouter();
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
+  const [isOpenReturn, setIsOpenReturn] = useState<boolean>(false);
   const [comment, setComment] = useState('');
   // Original data from API (with numeric IDs)
   const originalData = [
@@ -61,7 +62,7 @@ export default function ServiceTypePage() {
 
   // Handler for deleting
   const handleReturn = (id: string | number) => {
-    console.log(id);
+    setIsOpenReturn(true);
   };
 
   return (
@@ -71,13 +72,55 @@ export default function ServiceTypePage() {
         onClose={() => setIsOpenCancel(false)}
         className="max-w-[584px] p-5 lg:p-8"
       >
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ยกเลิกรายการแจ้งซ่อม
+        </h4>
 
-        {/* กล่องความเห็น */}
+        <p>เลขที่แจ้งซ่อม : XXXXX</p>
+        <p>วันที่แจ้ง : XXXXXXXXXX</p>
+        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
           placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            onClick={() => setIsOpenCancel(false)}
+            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsOpenCancel(false)}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        isOpen={isOpenReturn}
+        onClose={() => setIsOpenReturn(false)}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ส่งกลับรายการแจ้งซ่อม
+        </h4>
+
+        <p>เลขที่แจ้งซ่อม : XXXXX</p>
+        <p>วันที่แจ้ง : XXXXXXXXXX</p>
+        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <textarea
+          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการส่งกลับ..."
           value={comment}
           onChange={(e) => setComment(e.target.value)}
         />
@@ -172,6 +215,7 @@ export default function ServiceTypePage() {
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/repair-service-waiting-assign/form"
                     assignHref="/repair-service-waiting-assign/form"
+                    repairOutsideHref="/repair-service-waiting-assign/repair-outside"
                     onPrint={(id) => handlePrint(id)}
                     onReturn={(id) => handleReturn(id)}
                     onCancel={(id) => handleCancel(id)}

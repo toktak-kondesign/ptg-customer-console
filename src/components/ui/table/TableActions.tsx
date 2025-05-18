@@ -12,6 +12,7 @@ interface TableActionProps {
   onPermissions?: (id: string | number) => void;
   onList?: (id: string | number) => void;
   onView?: (id: string | number) => void;
+  onRepairOutside?: (id: string | number) => void;
   onClose?: (id: string | number) => void;
   onCancel?: (id: string | number) => void;
   onApprove?: (id: string | number) => void;
@@ -31,6 +32,7 @@ interface TableActionProps {
   permissionsHref?: string;
   listHref?: string;
   viewHref?: string;
+  repairOutsideHref?: string;
   printHref?: string;
   rateHref?: string;
   className?: string;
@@ -56,6 +58,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onPermissions,
   onList,
   onView,
+  onRepairOutside,
   onPrint,
   onRate,
   onClose,
@@ -75,6 +78,7 @@ const TableActions: React.FC<TableActionProps> = ({
   permissionsHref,
   listHref,
   viewHref,
+  repairOutsideHref,
   printHref,
   rateHref,
   closeHref,
@@ -121,6 +125,13 @@ const TableActions: React.FC<TableActionProps> = ({
     if (!viewHref && onView) {
       e.preventDefault();
       onView(id);
+    }
+  };
+
+  const handleRepairOutsideClick = (e: React.MouseEvent) => {
+    if (!repairOutsideHref && onRepairOutside) {
+      e.preventDefault();
+      onRepairOutside(id);
     }
   };
 
@@ -672,6 +683,55 @@ const TableActions: React.FC<TableActionProps> = ({
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {/* View Button */}
+      {(onRepairOutside || repairOutsideHref) &&
+        (repairOutsideHref ? (
+          <Tooltip content="ส่งซ่อมภายนอก">
+            <Link
+              href={`${repairOutsideHref}/${id}?mode=repairOutside`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleRepairOutsideClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="1.5"
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="ส่งซ่อมภายนอก">
+            <button
+              onClick={handleRepairOutsideClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="1.5"
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
                 />
               </svg>
             </button>
