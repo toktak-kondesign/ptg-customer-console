@@ -133,7 +133,7 @@ export default function UserGroupFormPage() {
               <div className="w-10/12 md:w-10/12">
                 <Select
                   placeholder="เลือกผู้รับผิดชอบ"
-                  options={[{ value: '0', label: 'นายทดสอบ ระบบ' }]}
+                  options={[{ value: '0', label: 'หัวหน้าช่างซ่อม' }]}
                   onChange={(value) => setStatusFilter(value)}
                 />
               </div>
