@@ -9,7 +9,6 @@ export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
   const { logout } = useAuth();
   const { user } = useAuth();
-  console.log("USER DATA", user);
   function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
     e.stopPropagation();
     setIsOpen((prev) => !prev);

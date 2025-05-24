@@ -1,18 +1,18 @@
-'use client';
+"use client";
 
-import React, { useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import Swal, { SweetAlertResult } from 'sweetalert2';
-
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
-import TableActions from '@/components/ui/table/TableActions';
-import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
-import StatusBadge from '@/components/ui/badges/StatusBadge';
-import { Tooltip } from '@/components/ui/tooltip/Tooltip';
-import callApi from '@/services/api';
-import Input from '@/components/form/input/InputField';
-import Label from '@/components/form/Label';
+import React, { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Swal, { SweetAlertResult } from "sweetalert2";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import TableActions from "@/components/ui/table/TableActions";
+import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+import StatusBadge from "@/components/ui/badges/StatusBadge";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
+import callApi from "@/services/api";
+import Input from "@/components/form/input/InputField";
+import Label from "@/components/form/Label";
+import { usePermissions } from "@/context/PermissionContext";
 
 // Interfaces
 export interface ResponseCompany {
@@ -52,16 +52,15 @@ export interface Company {
 
 // Component
 export default function CompanyPage() {
+  const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
   const [companyData, setCompanyData] = useState<Company[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-  const [search, setSearch] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [search, setSearch] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("");
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-
-  // Fetch company data
 
   const fetchData = useCallback(
     async ({
@@ -73,20 +72,20 @@ export default function CompanyPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: 'asc' | 'desc';
+      sortDirection: "asc" | "desc";
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || '',
+        order: sortColumn || "",
         sort: sortDirection,
         search: search,
-        status: statusFilter || '', // include filter
+        status: statusFilter || "", // include filter
       });
 
       const response = await callApi<ResponseCompany>(
-        `${API_BASE_URL}/v1/companys/list?${query.toString()}`,
+        `${API_BASE_URL}/v1/companys/list?${query.toString()}`
       );
       const enrichedData = response.data.map((company, index) => ({
         ...company,
@@ -96,47 +95,47 @@ export default function CompanyPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger],
+    [refetchTrigger]
   );
 
   const handleDelete = (id: string | number) => {
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบข้อมูลบริษัทนี้ใช่หรือไม่?',
-      icon: 'warning',
+      title: "คุณแน่ใจหรือไม่?",
+      text: "คุณต้องการลบข้อมูลบริษัทนี้ใช่หรือไม่?",
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ลบเลย!',
-      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ใช่, ลบเลย!",
+      cancelButtonText: "ยกเลิก",
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
         setLoading(true);
         const responseDeleteData = await callApi(
           `${API_BASE_URL}/v1/companys/delete/${id}`,
-          'DELETE',
+          "DELETE"
         );
         if (responseDeleteData) {
           setLoading(false);
-          Swal.fire('ลบแล้ว!', 'ข้อมูลบริษัทถูกลบเรียบร้อยแล้ว', 'success');
+          Swal.fire("ลบแล้ว!", "ข้อมูลบริษัทถูกลบเรียบร้อยแล้ว", "success");
           setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
         }
       }
     });
   };
 
-  // if (loading) return <div>Loading...</div>;
+  console.log("companyData", companyData);
 
-  console.log('companyData', companyData);
+  console.log({ add_p, update_p, delete_p });
 
   return (
     <div className="w-full p-4">
       <PageBreadCrumb
         pageTitle="ข้อมูลบริษัท"
-        pageName={['จัดการผู้ใช้งาน', 'ข้อมูลบริษัท']}
-        paths={['', '/company']}
+        pageName={["จัดการผู้ใช้งาน", "ข้อมูลบริษัท"]}
+        paths={["", "/company"]}
       />
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
@@ -191,15 +190,17 @@ export default function CompanyPage() {
         </div>
         {/* Search and Filter */}
         <div className="flex justify-end mb-2 mt-6">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="primary-root text-white"
-            onClick={() => router.push('/company/form/new')}
-          >
-            <AddIcon />
-            เพิ่มข้อมูล
-          </Button>
+          {add_p === 1 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="primary-root text-white"
+              onClick={() => router.push("/company/form/new")}
+            >
+              <AddIcon />
+              เพิ่มข้อมูล
+            </Button>
+          )}
         </div>
 
         <DataTable
@@ -207,31 +208,33 @@ export default function CompanyPage() {
           className="w-full text-sm"
           id="company-table"
           columns={[
-            { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+            { id: "id", label: "ลำดับ", align: "center", sortable: true },
             {
-              id: 'company_name',
-              label: 'ชื่อบริษัท',
-              align: 'left' as const,
+              id: "company_name",
+              label: "ชื่อบริษัท",
+              align: "left" as const,
               nowrap: true,
               sortable: true,
             },
             {
-              id: 'address',
-              label: 'ที่อยู่',
-              align: 'left',
+              id: "address",
+              label: "ที่อยู่",
+              align: "left",
               sortable: true,
               renderCell: (_: unknown, row: RowData) => (
                 <p>{`${row.address} ${row.SubDistrict} ${row.District} ${row.ProvinceName} ${row.zipcode}`}</p>
               ),
             },
             {
-              id: 'part',
-              label: 'ฝ่าย',
-              align: 'center' as const,
+              id: "part",
+              label: "ฝ่าย",
+              align: "center" as const,
               renderCell: (_: unknown, row: RowData) => (
                 <Tooltip content="จัดการข้อมูลฝ่าย">
                   <button
-                    onClick={() => router.push(`/part/${row.company_id}`)}
+                    onClick={() =>
+                      router.push(`/company/part/${row.company_id}`)
+                    }
                     className="text-blue-600 hover:text-blue-800"
                   >
                     <PartIcon />
@@ -241,33 +244,39 @@ export default function CompanyPage() {
               sortable: false,
             },
             {
-              id: 'phone',
-              label: 'โทรศัพท์',
-              align: 'left' as const,
+              id: "phone",
+              label: "โทรศัพท์",
+              align: "left" as const,
               nowrap: true,
               sortable: true,
             },
-            { id: 'email', label: 'อีเมล', align: 'left', sortable: true },
+            { id: "email", label: "อีเมล", align: "left", sortable: true },
             {
-              id: 'status',
-              label: 'สถานะ',
-              align: 'center' as const,
+              id: "status",
+              label: "สถานะ",
+              align: "center" as const,
               sortable: true,
               nowrap: true,
-              renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
-            },
-            {
-              id: 'actions',
-              label: 'ดำเนินการ',
-              align: 'center' as const,
-              renderCell: (_: unknown, row: RowData) => (
-                <TableActions
-                  id={row.company_id}
-                  // onEdit={() => router.push(`/company/form/${row.id}`)}
-                  onDelete={() => handleDelete(row.company_id)}
-                  editHref={`/company/form`}
-                />
+              renderCell: (value: string | number) => (
+                <StatusBadge status={value.toString()} />
               ),
+            },
+            {
+              id: "actions",
+              label: "ดำเนินการ",
+              align: "center" as const,
+              renderCell: (_: unknown, row: RowData) => {
+                if (!update_p && !delete_p) return null;
+                return (
+                  <TableActions
+                    id={row.company_id}
+                    editHref={update_p ? `/company/form` : undefined}
+                    onDelete={
+                      delete_p ? () => handleDelete(row.company_id) : undefined
+                    }
+                  />
+                );
+              },
               nowrap: true,
               sortable: false,
             },
@@ -294,7 +303,11 @@ const AddIcon = () => (
     stroke="currentColor"
     className="size-6"
   >
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M12 4.5v15m7.5-7.5h-15"
+    />
   </svg>
 );
 
