@@ -1,84 +1,141 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useState, useEffect, ChangeEvent } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Input from '@/components/form/input/InputField';
+import Button from '@/components/ui/button/Button';
+import callApi from '@/services/api';
+
 import Swal from 'sweetalert2';
-import Select from '@/components/form/Select';
 
-export default function UserGroupFormPage() {
-  const router = useRouter();
+interface InsertItem {
+  type_name: string;
+  image_name: string;
+  responsible: string;
+  status: number;
+}
+
+interface ResponsibleItem {
+  id: string;
+  text: string;
+}
+
+export default function ServiceTypeFormPage() {
   const params = useParams();
-  const id = params.id as string;
+  const router = useRouter();
+  const id = (params?.id as string) || 'new';
   const isEditMode = id !== 'new';
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-  // Form state
-  const [formData, setFormData] = useState({
-    name: '',
-    image: '',
-    status: 'active',
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [insertData, setInsertData] = useState<InsertItem>({
+    type_name: '',
+    image_name: '',
+    responsible: '',
+    status: 0,
   });
+  const [responsibleData, setResponsibleData] = useState<ResponsibleItem[]>([]);
 
-  // Load data if in edit mode
   useEffect(() => {
-    if (isEditMode) {
-      // This would be replaced with your actual API call
-      // Example: fetchUserGroup(id).then(data => setFormData(data));
+    const fetchServiceTypeData = async () => {
+      if (isEditMode && id !== 'new') {
+        try {
+          const responseEditData = await callApi<InsertItem>(
+            `${API_BASE_URL}/v1/servicetype/view/${id}`,
+            'GET',
+          );
 
-      // For now, we'll use mock data
-      setFormData({
-        name: 'ยานพาหนะ',
-        image: '',
-        status: 'active',
+          console.log('EDIT :: ', responseEditData);
+          setInsertData(responseEditData);
+        } catch (error) {
+          console.error('Error loading user data:', error);
+          // router.push('/users');
+        }
+      }
+    };
+
+    const fetchServiceResponsibleData = async () => {
+      try {
+        const responseEditData = await callApi<ResponsibleItem[]>(
+          `${API_BASE_URL}/v1/select/userByCompanyLogin`,
+          'POST',
+          {
+            search: '',
+            length: '-1', //ไม่ใส่มาก็ได้
+          },
+        );
+
+        console.log('EDIT :: ', responseEditData);
+        setResponsibleData(responseEditData);
+      } catch (error) {
+        console.error('Error loading user data:', error);
+        // router.push('/users');
+      }
+    };
+
+    fetchServiceTypeData();
+    fetchServiceResponsibleData();
+  }, [id, isEditMode, router]);
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked, files } = e.target;
+    if (type === 'file' && files && files.length > 0) {
+      setInsertData((prevData) => ({
+        ...prevData,
+        [name]: files[0],
+      }));
+    } else {
+      setInsertData((prevData) => ({
+        ...prevData,
+        [name]:
+          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+      }));
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    const method = isEditMode ? 'PUT' : 'POST';
+    const url = isEditMode
+      ? `${API_BASE_URL}/v1/servicetype/update/${id}`
+      : `${API_BASE_URL}/v1/servicetype/insert`;
+
+    try {
+      const response = await callApi<any>(url, method, insertData);
+      // For demo purposes, just log and navigate back
+      if (response) {
+        setIsLoading(false);
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทซ่อมเรียบร้อยแล้ว`,
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => router.push('/service-type'));
+      }
+    } catch (error: any) {
+      Swal.fire({
+        title: 'เกิดข้อผิดพลาด',
+        text:
+          error.code != 'ERR_NETWORK' && error.response.data.message.error === 'Duplicate'
+            ? 'มีข้อมูลอยู่แล้วในระบบ'
+            : JSON.stringify(error.code),
+        icon: 'error',
       });
     }
-  }, [isEditMode, id]);
+  };
 
-  // Handle form changes
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
+    console.log('target', e.target);
+
+    setInsertData((prevParams) => ({
+      ...prevParams,
       [name]: value,
     }));
   };
-
-  // Handle radio button changes
-  const handleRadioChange = (value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      status: value,
-    }));
-  };
-
-  // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Form data submitted:', formData);
-
-    // Here you would send the data to your API
-    // Example: saveUserGroup(formData).then(() => router.push('/permissions/user-groups'));
-
-    // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push('/service-type');
-    });
-  };
-
-  // Handle cancel
-  const handleCancel = () => {
-    router.push('/service-type');
-  };
-
-  function setStatusFilter(value: string): void {
-    throw new Error('Function not implemented.');
-  }
 
   return (
     <div className="p-6">
@@ -102,10 +159,10 @@ export default function UserGroupFormPage() {
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
+                  id="type_name"
+                  name="type_name"
+                  defaultValue={insertData.type_name}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
@@ -118,81 +175,79 @@ export default function UserGroupFormPage() {
                 <input
                   type="file"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="name"
-                  name="name"
-                  value={formData.image}
-                  onChange={handleChange}
-                  required
+                  id="image_name"
+                  name="image_name"
+                  defaultValue={insertData.image_name}
+                  onChange={handleInputChange}
                 />
               </div>
             </div>
             <div className="flex items-start gap-4">
               <label htmlFor="description" className="w-2/12 md:w-2/12 text-sm font-medium mt-2">
-                ผู้รับผิดชอบ :
+                ผู้รับผิดชอบ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
-                <Select
-                  placeholder="เลือกผู้รับผิดชอบ"
-                  options={[{ value: '0', label: 'นายทดสอบ ระบบ' }]}
-                  onChange={(value) => setStatusFilter(value)}
-                />
+                <select
+                  id="responsible"
+                  name="responsible"
+                  value={insertData.responsible}
+                  onChange={handleSelectInputChange}
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                  required
+                >
+                  <option value="">-- เลือกผู้รับผิดชอบ --</option>
+                  {responsibleData.map((responsibleData) => (
+                    <option key={responsibleData.id} value={responsibleData.id}>
+                      {responsibleData.text}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <label className="w-2/12 md:w-2/12 text-sm font-medium">
+            <div className="flex items-center space-x-4">
+              <label className="w-1/6 text-gray-700">
                 สถานะ :<span className="text-red-500"> *</span>
               </label>
-              <div className="flex space-x-6">
-                <div className="flex items-center space-x-2">
-                  <input
-                    className="form-check-input"
-                    type="radio"
-                    name="status"
-                    id="statusActive"
-                    checked={formData.status === 'active'}
-                    onChange={() => handleRadioChange('active')}
-                  />
-                  <label htmlFor="statusActive" className="text-sm">
-                    เปิดใช้งาน
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    className="form-check-input"
-                    type="radio"
-                    name="status"
-                    id="statusInactive"
-                    checked={formData.status === 'inactive'}
-                    onChange={() => handleRadioChange('inactive')}
-                  />
-                  <label htmlFor="statusInactive" className="text-sm">
-                    ปิด
-                  </label>
-                </div>
-              </div>
+              <input
+                type="radio"
+                className="ml-2"
+                name="status"
+                id="statusOpen"
+                value={0}
+                required
+                checked={insertData?.status === 0}
+                onChange={handleInputChange}
+              />
+              <label className="text-gray-700">เปิดใช้งาน</label>
+              <input
+                type="radio"
+                className="ml-4"
+                name="status"
+                id="statusOff"
+                value={1}
+                required
+                checked={insertData?.status === 1}
+                onChange={handleInputChange}
+              />
+              <label className="text-gray-700">ปิด</label>
             </div>
-            <div className="flex justify-end space-x-4 pt-6 border-t">
-              <button
+            <div className="flex justify-end space-x-4 mt-6">
+              <Button
+                variant="secondary"
+                className="primary-root text-white"
+                disabled={isLoading}
                 type="submit"
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition primary-root text-white hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300"
               >
-                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                </svg> */}
-
-                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-              </button>
-
-              <button
+                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึก'}
+              </Button>
+              <Button
                 type="button"
-                onClick={handleCancel}
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-red-800 border-gray-300 text-white hover:bg-red-700 transition"
+                className="bg-red-800 hover:bg-red-600 transition-colors text-white"
+                onClick={() => router.push('/service-type')}
+                disabled={isLoading}
               >
-                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                                </svg> */}
                 ยกเลิก
-              </button>
+              </Button>
             </div>
           </div>
         </form>

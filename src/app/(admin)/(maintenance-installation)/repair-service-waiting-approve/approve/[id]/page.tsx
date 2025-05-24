@@ -159,18 +159,18 @@ export default function UserGroupFormPage() {
     // Show success message
     Swal.fire({
       title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}บันทึกเรียบร้อยแล้ว`,
       icon: 'success',
       confirmButtonText: 'ตกลง',
     }).then(() => {
       // Navigate back to the list page
-      router.push('/repair-service-waiting-assign');
+      router.push('/repair-service-waiting-approve');
     });
   };
 
   // Handle cancel
   const handleCancel = () => {
-    router.push('/repair-service-waiting-assign');
+    router.push('/repair-service-waiting-approve');
   };
 
   const handleDeleteAssign = (id: number | string) => {
@@ -207,7 +207,7 @@ export default function UserGroupFormPage() {
           'รายการซ่อมรออนุมัติ',
           'รออนุมัติขอพักใบงาน',
         ]}
-        paths={['', '', '/repair-service-waiting-assign']}
+        paths={['', '', '/repair-service-waiting-approve']}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
@@ -401,7 +401,6 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">การวินิจฉัย</th>
                         <th className="border bg-gray-200 p-2">คำสั่งให้ดำเนินการซ่อม</th>
                         <th className="border bg-gray-200 p-2">ผู้รับผิดชอบ</th>
-                        <th className="border bg-gray-200 p-2">ลบ</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -419,12 +418,6 @@ export default function UserGroupFormPage() {
                             <td className="border p-2">XXXXXXXXXXXXXXXXXXX</td>
                             <td className="border p-2">XXXXXXXXXXXXXX</td>
                             <td className="border p-2">ประกาศิต ศรีมุกดา</td>
-                            <td className="border p-2">
-                              <TableActions
-                                id={problem.id} // Encrypt the ID for security in URLs
-                                onDelete={(id) => handleDeleteAssign(id)}
-                              />
-                            </td>
                           </tr>
                         ))}
                     </tbody>
@@ -473,12 +466,12 @@ export default function UserGroupFormPage() {
           </div>
 
           <div className="flex justify-end space-x-4 border-t pt-6">
-            {/* <button
+            <button
               type="submit"
               className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
             >
-              {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-            </button> */}
+              บันทึก
+            </button>
 
             <button
               type="button"
