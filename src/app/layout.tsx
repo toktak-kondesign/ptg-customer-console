@@ -1,12 +1,11 @@
-import { Sarabun } from 'next/font/google';
-import './globals.css';
+import { Sarabun } from "next/font/google";
+import "./globals.css";
 
-import { SidebarProvider } from '@/context/SidebarContext';
-import { ThemeProvider } from '@/context/ThemeContext';
-import { AuthProvider } from '@/context/auth/AuthContext';
-import { TooltipProvider } from '@radix-ui/react-tooltip';
-
-
+import { SidebarProvider } from "@/context/SidebarContext";
+import { ThemeProvider } from "@/context/ThemeContext";
+import { AuthProvider } from "@/context/auth/AuthContext";
+import { TooltipProvider } from "@radix-ui/react-tooltip";
+import { PermissionProvider } from "@/context/PermissionContext";
 
 const sarabun = Sarabun({
   subsets: ["latin"],
@@ -25,7 +24,7 @@ export default function RootLayout({
           <AuthProvider>
             <TooltipProvider>
               <SidebarProvider>
-                {children}
+                <PermissionProvider>{children}</PermissionProvider>
               </SidebarProvider>
             </TooltipProvider>
           </AuthProvider>

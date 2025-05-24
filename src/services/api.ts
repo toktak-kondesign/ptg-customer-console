@@ -6,16 +6,16 @@ import axios, {
   AxiosError,
   InternalAxiosRequestConfig,
   AxiosHeaders,
-} from 'axios';
+} from "axios";
 import {
   getAccessToken,
   setAccessToken,
   getRefreshToken,
   setRefreshToken,
   clearAllTokens,
-} from '@/services/authStorage';
+} from "@/services/authStorage";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
 });
@@ -38,7 +38,7 @@ api.interceptors.request.use(
   },
   (error: AxiosError) => {
     return Promise.reject(error);
-  },
+  }
 );
 
 // Response Interceptor
@@ -56,10 +56,12 @@ api.interceptors.response.use(
 
       if (refreshToken) {
         try {
-          const refreshResponse = await axios.post<{ access_token: string; refresh_token: string }>(
-            `${API_BASE_URL}/v1/auth/refresh`,
-            { refresh_token: refreshToken },
-          );
+          const refreshResponse = await axios.post<{
+            access_token: string;
+            refresh_token: string;
+          }>(`${API_BASE_URL}/v1/auth/refresh`, {
+            refresh_token: refreshToken,
+          });
 
           const newAccessToken = refreshResponse.data.access_token;
           const newRefreshToken = refreshResponse.data.refresh_token;
@@ -73,30 +75,30 @@ api.interceptors.response.use(
           return api(originalRequest);
         } catch (refreshError: any) {
           clearAllTokens();
-          if (typeof window !== 'undefined') {
-            window.location.href = '/login';
+          if (typeof window !== "undefined") {
+            window.location.href = "/login";
           }
           return Promise.reject(refreshError);
         }
       } else {
         clearAllTokens();
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login';
+        if (typeof window !== "undefined") {
+          window.location.href = "/login";
         }
         return Promise.reject(error);
       }
     }
 
     return Promise.reject(error);
-  },
+  }
 );
 
 // Function สำหรับ Call API ทั่วไป พร้อม Generic Type สำหรับ Response Data
 const callApi = async <T>(
   url: string,
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' = 'GET',
+  method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" = "GET",
   data: any = null,
-  headers: Record<string, string> = {},
+  headers: Record<string, string> = {}
 ): Promise<T> => {
   try {
     const response: AxiosResponse<T> = await api({
