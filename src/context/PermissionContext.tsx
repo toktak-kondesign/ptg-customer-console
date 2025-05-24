@@ -19,6 +19,7 @@ import {
   Permissions,
   PermissionContextValue,
 } from "@/types/permissions"; // Adjust path
+import { useAuth } from "@/context/auth/AuthContext";
 
 // Initialize context with a default value that matches PermissionContextValue
 const defaultPermissions: Permissions = {
@@ -53,19 +54,22 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
 
   const pathname = usePathname();
   const router = useRouter();
+  const { user } = useAuth();
 
   // Effect to fetch data from API
   useEffect(() => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     const fetchPermissions = async () => {
       setLoading(true);
       setError(null);
       try {
-        // callApi<PermissionCategory[]> implies the root level is an array of categories
         const data = await callApi<ApiResponse>(
           `${API_BASE_URL}/v1/menuPermission`,
           "GET"
         );
-        // Wrap the fetched array into the ApiResponse structure
         setApiResponse(data);
       } catch (err: any) {
         console.error("Failed to fetch menu permissions:", err);
@@ -75,7 +79,6 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
         setLoading(false);
       }
     };
-
     fetchPermissions();
   }, []); // Empty dependency array means this runs once on mount
 
