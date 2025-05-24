@@ -222,7 +222,9 @@ export default function CompanyPage() {
               align: "left",
               sortable: true,
               renderCell: (_: unknown, row: RowData) => (
-                <p>{`${row.address} ${row.SubDistrict} ${row.District} ${row.ProvinceName} ${row.zipcode}`}</p>
+                <p>{`${row.address ?? ""} ${row.SubDistrict ?? ""} ${
+                  row.District ?? ""
+                } ${row.ProvinceName ?? ""} ${row.zipcode ?? ""}`}</p>
               ),
             },
             {
