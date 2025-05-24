@@ -89,15 +89,6 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
     }
   }, [apiResponse]); // Depends on apiResponse being set
 
-  //   // Effect to check current route permissions when router is ready or permissionsMap changes
-  //   useEffect(() => {
-  //     // In App Router, usePathname is directly available, no need for router.isReady
-  //     if (pathname && Object.keys(permissionsMap).length > 0) {
-  //       const perms = checkPermissions(pathname, permissionsMap); // Use pathname directly
-  //       setCurrentPermissions(perms);
-  //     }
-  //   }, [pathname, permissionsMap]);
-
   // Effect to check current route permissions and redirect if needed
   useEffect(() => {
     // Only proceed if permissions are loaded and pathname is available
