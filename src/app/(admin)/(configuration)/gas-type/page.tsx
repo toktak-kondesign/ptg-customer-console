@@ -111,13 +111,6 @@ export default function GasTypePage() {
     });
   };
 
-  // Handler for search
-  const handleSearch = () => {
-    // console.log('Search term:', searchTerm);
-    // console.log('Status filter:', statusFilter);
-    // Implement actual search logic here
-  };
-
   return (
     <div className="p-4">
       <PageBreadCrumb
