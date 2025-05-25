@@ -11,6 +11,7 @@ import StatusBadge from "@/components/ui/badges/StatusBadge";
 import callApi from "@/services/api";
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
+import { usePermissions } from "@/context/PermissionContext";
 export interface ResponseUserGroup {
   data: UserGroup[];
   total: number;
@@ -41,6 +42,7 @@ export interface UserGroup {
 }
 
 export default function UserGroupPage() {
+  const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
   const { user } = useAuth();
   const [userGroupData, setUserGroupData] = useState<UserGroup[]>([]);
@@ -190,28 +192,30 @@ export default function UserGroupPage() {
         {/* Search and Filter */}
 
         <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push("/user-groups/form/new")}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
+          {add_p === 1 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-6"
+              onClick={() => router.push("/user-groups/form/new")}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
-            </svg>
-            เพิ่มข้อมูล
-          </Button>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-6"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
+              </svg>
+              เพิ่มข้อมูล
+            </Button>
+          )}
         </div>
 
         <div className="mt-3">
@@ -292,8 +296,10 @@ export default function UserGroupPage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={row.group_id} // Encrypt the ID for security in URLs
-                    editHref="/user-groups/form"
-                    onDelete={(id) => handleDelete(id)}
+                    editHref={update_p ? "/user-groups/form" : undefined}
+                    onDelete={
+                      delete_p ? () => handleDelete(row.group_id) : undefined
+                    }
                   />
                 ),
               },
