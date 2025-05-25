@@ -7,7 +7,11 @@ import React, {
   useEffect,
   ReactNode,
 } from "react";
-import { setAccessToken, setRefreshToken } from "@/services/authStorage";
+import {
+  setAccessToken,
+  setRefreshToken,
+  clearAllTokens,
+} from "@/services/authStorage";
 import callApi from "@/services/api";
 
 import { useRouter } from "next/navigation";
@@ -145,10 +149,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem("user");
-    // Remove from cookies too
-    Cookies.remove("user");
+    clearAllTokens();
     setUser(null);
+    Cookies.remove("user");
     router.push("/login");
   };
 
