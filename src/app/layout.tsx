@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { AuthProvider } from "@/context/auth/AuthContext";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { PermissionProvider } from "@/context/PermissionContext";
+import { AppDataProvider } from "@/context/AppDataContext";
 
 const sarabun = Sarabun({
   subsets: ["latin"],
@@ -23,9 +24,11 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <TooltipProvider>
-              <SidebarProvider>
-                <PermissionProvider>{children}</PermissionProvider>
-              </SidebarProvider>
+              <AppDataProvider>
+                <SidebarProvider>
+                  <PermissionProvider>{children}</PermissionProvider>
+                </SidebarProvider>
+              </AppDataProvider>
             </TooltipProvider>
           </AuthProvider>
         </ThemeProvider>

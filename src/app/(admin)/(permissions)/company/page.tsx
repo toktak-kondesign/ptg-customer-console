@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Swal, { SweetAlertResult } from "sweetalert2";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
@@ -125,10 +125,6 @@ export default function CompanyPage() {
       }
     });
   };
-
-  console.log("companyData", companyData);
-
-  console.log({ add_p, update_p, delete_p });
 
   return (
     <div className="w-full p-4">

@@ -1,9 +1,8 @@
 // components/SidebarMenuCategory.tsx
 "use client";
 import React from "react";
-import { useSidebar } from "../context/SidebarContext";
+import { useSidebar } from "@/context/SidebarContext";
 import { SidebarMenuItems } from "./SidebarMenuItems";
-import { HorizontaLDots } from "./HorizontaLDots"; // สมมติว่ามี Component นี้อยู่
 
 interface SidebarMenuCategoryProps {
   category: {
@@ -37,7 +36,7 @@ const SidebarMenuCategory: React.FC<SidebarMenuCategoryProps> = ({
         {isExpanded || isHovered || isMobileOpen ? (
           category.title || ""
         ) : (
-          <HorizontaLDots />
+         ""
         )}
       </h2>
       <SidebarMenuItems
