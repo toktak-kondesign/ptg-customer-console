@@ -107,7 +107,9 @@ export default function UserFormPage() {
             isEditMode ? "แก้ไข" : "เพิ่ม"
           }ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
           icon: "success",
-          confirmButtonText: "ตกลง",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
         }).then(() => {
           router.push("/users");
         });
