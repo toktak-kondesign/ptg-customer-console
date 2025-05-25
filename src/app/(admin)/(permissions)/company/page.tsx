@@ -204,7 +204,13 @@ export default function CompanyPage() {
           className="w-full text-sm"
           id="company-table"
           columns={[
-            { id: "id", label: "ลำดับ", align: "center", sortable: true },
+            {
+              id: "id",
+              label: "ลำดับ",
+              align: "center",
+              sortable: true,
+              sortField: "running_no",
+            },
             {
               id: "company_name",
               label: "ชื่อบริษัท",
@@ -285,6 +291,8 @@ export default function CompanyPage() {
           totalCount={totalCount}
           isLoading={loading}
           pageSizeOptions={[10, 25, 50, 100]}
+          defaultSortColumn="id"
+          defaultSortDirection="desc"
         />
       </div>
     </div>

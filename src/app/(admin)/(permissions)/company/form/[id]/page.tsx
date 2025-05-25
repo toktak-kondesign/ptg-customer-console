@@ -256,7 +256,9 @@ export default function CompanyFormPage() {
           title: "สำเร็จ!",
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ข้อมูลบริษัทเรียบร้อยแล้ว`,
           icon: "success",
-          confirmButtonText: "ตกลง",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
         }).then(() => router.push("/company"));
       }
     } catch (error: any) {
@@ -271,7 +273,7 @@ export default function CompanyFormPage() {
       });
     }
   };
-  
+
   return (
     <div className="w-full p-4">
       <PageBreadCrumb

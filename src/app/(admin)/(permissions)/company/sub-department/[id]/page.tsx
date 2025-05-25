@@ -218,7 +218,9 @@ export default function SubDepartmentPage() {
           title: "สำเร็จ!",
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ข้อมูลหน่วยงานเรียบร้อยแล้ว`,
           icon: "success",
-          confirmButtonText: "ตกลง",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
         }).then(() => {
           setRefetchTrigger((prev) => prev + 1);
         });
@@ -261,11 +263,14 @@ export default function SubDepartmentPage() {
           );
           if (responseDeleteData) {
             setLoading(false);
-            Swal.fire(
-              "ลบแล้ว!",
-              "ข้อมูลหน่วยงานถูกลบเรียบร้อยแล้ว",
-              "success"
-            ).then(() => setRefetchTrigger((prev) => prev + 1));
+            Swal.fire({
+              title: "ลบแล้ว!",
+              text: `ข้อมูลหน่วยงานถูกลบเรียบร้อยแล้ว`,
+              icon: "success",
+              showConfirmButton: false,
+              timer: 1500,
+              timerProgressBar: true,
+            }).then(() => setRefetchTrigger((prev) => prev + 1));
           }
         } catch (error: any) {
           Swal.fire({
@@ -378,7 +383,13 @@ export default function SubDepartmentPage() {
           key={refetchTrigger}
           className="text-sm"
           columns={[
-            { id: "id", label: "ลำดับ", align: "center", sortable: true },
+            {
+              id: "id",
+              label: "ลำดับ",
+              align: "center",
+              sortable: true,
+              sortField: "running_no",
+            },
             {
               id: "subdepartment_code",
               label: "รหัสหน่วยงาน",
@@ -468,6 +479,8 @@ export default function SubDepartmentPage() {
           totalCount={totalCount}
           isLoading={loading}
           pageSizeOptions={[10, 25, 50, 100]}
+          defaultSortColumn="id"
+          defaultSortDirection="desc"
         />
       </div>
 
