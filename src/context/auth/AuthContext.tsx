@@ -13,7 +13,6 @@ import {
   clearAllTokens,
 } from "@/services/authStorage";
 import callApi from "@/services/api";
-
 import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 
@@ -30,6 +29,7 @@ type User = {
   department_name: any;
   company_id: string;
   company_name: string;
+  is_admin: number;
 };
 
 type AuthContextType = {
@@ -61,6 +61,7 @@ interface UserData {
   group_id: string;
   group_name: string;
   department_id: any;
+  is_admin: number;
   department_name: any;
   company_id: string;
   company_name: string;
