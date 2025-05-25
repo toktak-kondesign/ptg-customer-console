@@ -3,10 +3,10 @@ import React, { useState, useEffect, ChangeEvent } from "react";
 import { useRouter, useParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Swal from "sweetalert2";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from "@/services/api";
 import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
-
+import Select2 from "@/components/ui/select/Select2Api";
 import Button from "@/components/ui/button/Button";
 import { useAuth } from "@/context/auth/AuthContext";
 
@@ -17,13 +17,22 @@ interface InsertItem {
   company_id: string;
 }
 
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface CompanyApiResponseItem {
+  id: string;
+  text: string;
+}
+
 export default function UserGroupFormPage() {
   const { user } = useAuth();
   const params = useParams();
   const router = useRouter();
   const id = (params?.id as string) || "new";
   const isEditMode = id !== "new";
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Form states
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -37,10 +46,13 @@ export default function UserGroupFormPage() {
   // Load data if in edit mode
   useEffect(() => {
     if (!user?.company_id) return;
-    setInsertData((prevData) => ({
-      ...prevData,
-      company_id: user.company_id,
-    }));
+
+    if (!isEditMode) {
+      setInsertData((prevData) => ({
+        ...prevData,
+        company_id: user.company_id,
+      }));
+    }
 
     const fetchEditData = async () => {
       if (isEditMode && id !== "new") {
@@ -85,9 +97,38 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CompanyApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/company`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Company data not found (404).");
+      } else {
+        console.error("Failed to fetch companies:", error);
+      }
+
+      return [];
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log(insertData);
     setIsLoading(true);
     const method = isEditMode ? "PUT" : "POST";
     const url = isEditMode
@@ -96,16 +137,19 @@ export default function UserGroupFormPage() {
     try {
       const response = await callApi<any>(url, method, insertData);
       // For demo purposes, just log and navigate back
+      setIsLoading(false);
       if (response) {
-        setIsLoading(false);
         Swal.fire({
           title: "สำเร็จ!",
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}กลุ่มผู้ใช้เรียบร้อยแล้ว`,
           icon: "success",
-          confirmButtonText: "ตกลง",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
         }).then(() => router.push("/user-groups"));
       }
     } catch (error: any) {
+      setIsLoading(false);
       Swal.fire({
         title: "เกิดข้อผิดพลาด",
         text:
@@ -162,7 +206,8 @@ export default function UserGroupFormPage() {
                 <TextArea
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   rows={5}
-                  value={insertData.groups_desc}
+                  placeholder="ระบุคำอธิบาย"
+                  value={insertData.groups_desc ?? ""}
                   onChange={(value) => {
                     setInsertData((prevData) => ({
                       ...prevData,
@@ -172,6 +217,29 @@ export default function UserGroupFormPage() {
                 />
               </div>
             </div>
+            {user?.is_admin && (
+              <div className="flex items-start gap-4">
+                <label className="w-2/12 md:w-2/12 text-sm font-medium">
+                  บริษัท :<span className="text-red-500"> *</span>
+                </label>
+                <div className="w-10/12 md:w-10/12">
+                  <Select2
+                    value={insertData.company_id}
+                    onChange={(value) => {
+                      setInsertData((prevData) => ({
+                        ...prevData,
+                        company_id: value,
+                      }));
+                    }}
+                    className="w-full"
+                    fetchOptions={fetchCompaniesData}
+                    isSearchable={true}
+                    placeholder="เลือกบริษัท"
+                    required={true}
+                  />
+                </div>
+              </div>
+            )}
             <div className="flex items-center gap-4">
               <label className="w-2/12 md:w-2/12 text-sm font-medium">
                 สถานะ :<span className="text-red-500"> *</span>
