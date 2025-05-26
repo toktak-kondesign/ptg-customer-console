@@ -396,7 +396,7 @@ export default function SupplierPage() {
                 sortable: false,
                 renderCell: (_, row: RowData) => (
                   <TableActions
-                    id={row.id} // Encrypt the ID for security in URLs
+                    id={row.supplier_id} // Encrypt the ID for security in URLs
                     editHref="/supplier/form"
                     onDelete={(id) => handleDelete(id)}
                   />

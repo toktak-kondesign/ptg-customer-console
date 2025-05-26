@@ -132,8 +132,8 @@ export default function UserGroupFormPage() {
     setIsLoading(true);
     const method = isEditMode ? "PUT" : "POST";
     const endpoint = isEditMode
-      ? `${API_BASE_URL}/v1/contractor_company/update/${id}`
-      : `${API_BASE_URL}/v1/contractor_company/insert`;
+      ? `${API_BASE_URL}/v1/supplier/update/${id}`
+      : `${API_BASE_URL}/v1/supplier/insert`;
 
     try {
       const response = await callApi(endpoint, method, formData);
@@ -142,10 +142,10 @@ export default function UserGroupFormPage() {
           title: "สำเร็จ!",
           text: `${
             isEditMode ? "แก้ไข" : "เพิ่ม"
-          }บริษัทผู้รับเหมาเรียบร้อยแล้ว`,
+          } Supplier เรียบร้อยแล้ว`,
           icon: "success",
           confirmButtonText: "ตกลง",
-        }).then(() => router.push("/contractor-company"));
+        }).then(() => router.push("/supplier"));
       }
     } catch (error: any) {
       Swal.fire({
@@ -585,7 +585,7 @@ export default function UserGroupFormPage() {
               <Button
                 type="button"
                 className="bg-red-800 hover:bg-red-600 transition-colors text-white"
-                onClick={() => router.push("/contractor-company")}
+                onClick={() => router.push("/supplier")}
                 disabled={isLoading}
               >
                 ยกเลิก
