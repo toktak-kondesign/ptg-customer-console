@@ -1,12 +1,15 @@
-"use client";
-import * as React from "react";
-import { useState, useEffect, ChangeEvent } from "react";
-import { useParams, useRouter } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Input from "@/components/form/input/InputField";
-import Button from "@/components/ui/button/Button";
-import callApi,{API_BASE_URL} from "@/services/api";
-import Swal from "sweetalert2";
+'use client';
+import * as React from 'react';
+import { useState, useEffect, ChangeEvent } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Input from '@/components/form/input/InputField';
+import Button from '@/components/ui/button/Button';
+import callApi from '@/services/api';
+
+import Swal from 'sweetalert2';
+import Select from '@/components/form/Select';
 
 interface Option {
   text: string;
@@ -58,31 +61,33 @@ interface InsertItem {
 export default function ContractorCompanyFormPage() {
   const params = useParams();
   const router = useRouter();
-  const id = (params?.id as string) || "new";
-  const isEditMode = id !== "new";
+  const id = (params?.id as string) || 'new';
+  const isEditMode = id !== 'new';
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [groupData] = useState<OptionLocal[]>([
-    { value: "S01", label: "บุคคลธรรมดา" },
-    { value: "S02", label: "นิติบุคคล" },
-    { value: "S03", label: "ราชการ" },
+  const [groupData, setGroupData] = useState<OptionLocal[]>([
+    { value: 'S01', label: 'บุคคลธรรมดา' },
+    { value: 'S02', label: 'นิติบุคคล' },
+    { value: 'S03', label: 'ราชการ' },
   ]);
 
   const [insertData, setInsertData] = useState<InsertItem>({
-    supplier_code: "",
-    supplier_name: "",
-    tax_id: "",
-    contact_name: "",
-    email: "",
-    phone: "",
-    fax: "",
-    address: "",
-    province_id: "",
-    district_id: "",
-    subdistrict_id: "",
-    zipcode: "",
+    supplier_code: '',
+    supplier_name: '',
+    tax_id: '',
+    contact_name: '',
+    email: '',
+    phone: '',
+    fax: '',
+    address: '',
+    province_id: '',
+    district_id: '',
+    subdistrict_id: '',
+    zipcode: '',
     status: 0,
-    repair_type_id: "",
-    group_code: "",
+    repair_type_id: '',
+    group_code: '',
   });
 
   const [provinces, setProvinces] = useState<Province[]>([]);
@@ -93,14 +98,14 @@ export default function ContractorCompanyFormPage() {
     fetchProvincesData();
 
     const fetchContractorCompanyData = async () => {
-      if (isEditMode && id !== "new") {
+      if (isEditMode && id !== 'new') {
         try {
           const responseEditData = await callApi<InsertItem>(
             `${API_BASE_URL}/v1/contractor_company/view/${id}`,
-            "GET"
+            'GET',
           );
 
-          console.log("EDIT :: ", responseEditData);
+          console.log('EDIT :: ', responseEditData);
           setInsertData(responseEditData);
 
           if (responseEditData.province_id) {
@@ -111,7 +116,7 @@ export default function ContractorCompanyFormPage() {
             fetchSubDistrictData(responseEditData.district_id);
           }
         } catch (error) {
-          console.error("Error loading user data:", error);
+          console.error('Error loading user data:', error);
           // router.push('/users');
         }
       }
@@ -122,7 +127,7 @@ export default function ContractorCompanyFormPage() {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
-    if (type === "file" && files && files.length > 0) {
+    if (type === 'file' && files && files.length > 0) {
       setInsertData((prevData) => ({
         ...prevData,
         [name]: files[0],
@@ -131,39 +136,25 @@ export default function ContractorCompanyFormPage() {
       setInsertData((prevData) => ({
         ...prevData,
         [name]:
-          type === "radio"
-            ? parseInt(value)
-            : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
       }));
     }
   };
 
   const fetchProvincesData = async () => {
-    const responseProvinces = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/province`,
-      "POST",
-      {
-        length: "-1",
-      }
-    );
+    const responseProvinces = await callApi<Option>(`${API_BASE_URL}/v1/select/province`, 'POST', {
+      length: '-1',
+    });
     if (Array.isArray(responseProvinces)) {
       setProvinces(responseProvinces); // ✅ if already Option[]
     }
   };
 
   const fetchDistrictData = async (provinceCode: string) => {
-    const responseDistrict = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/district`,
-      "POST",
-      {
-        ProvinceCode: provinceCode,
-        length: "-1",
-      }
-    );
+    const responseDistrict = await callApi<Option>(`${API_BASE_URL}/v1/select/district`, 'POST', {
+      ProvinceCode: provinceCode,
+      length: '-1',
+    });
 
     if (Array.isArray(responseDistrict)) {
       setDistricts(responseDistrict); // ✅ if already Option[]
@@ -173,11 +164,11 @@ export default function ContractorCompanyFormPage() {
   const fetchSubDistrictData = async (districtCode: string) => {
     const responseSubDistric = await callApi<Option>(
       `${API_BASE_URL}/v1/select/subDistrict`,
-      "POST",
+      'POST',
       {
         DistrictCode: districtCode,
-        length: "-1",
-      }
+        length: '-1',
+      },
     );
 
     if (Array.isArray(responseSubDistric)) {
@@ -187,31 +178,31 @@ export default function ContractorCompanyFormPage() {
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    console.log("target", e.target);
+    console.log('target', e.target);
 
-    if (name === "province_id") {
+    if (name === 'province_id') {
       fetchDistrictData(value);
       setSubDistricts([]);
       setInsertData((prevParams) => ({
         ...prevParams,
-        zipcode: "",
-        district_id: "",
-        subdistrict_id: "",
+        zipcode: '',
+        district_id: '',
+        subdistrict_id: '',
       }));
     }
 
-    if (name === "district_id") {
+    if (name === 'district_id') {
       fetchSubDistrictData(value);
       setInsertData((prevParams) => ({
         ...prevParams,
-        zipcode: "",
-        subdistrict_id: "",
+        zipcode: '',
+        subdistrict_id: '',
       }));
     }
 
-    if (name === "subdistrict_id") {
+    if (name === 'subdistrict_id') {
       const selectedOption = e.target.options[e.target.selectedIndex];
-      const zipCode = selectedOption.getAttribute("data-zipcode");
+      const zipCode = selectedOption.getAttribute('data-zipcode');
       setInsertData((prevParams) => ({
         ...prevParams,
         zipcode: zipCode,
@@ -227,34 +218,31 @@ export default function ContractorCompanyFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const method = isEditMode ? "PUT" : "POST";
+    const method = isEditMode ? 'PUT' : 'POST';
     const url = isEditMode
-      ? `${API_BASE_URL}/v1/supplier/update/${id}`
-      : `${API_BASE_URL}/v1/supplier/insert`;
+      ? `${API_BASE_URL}/v1/contractor_company/update/${id}`
+      : `${API_BASE_URL}/v1/contractor_company/insert`;
 
     try {
       const response = await callApi<Option>(url, method, insertData);
       // For demo purposes, just log and navigate back
       if (response) {
         Swal.fire({
-          title: "สำเร็จ!",
-          text: `${
-            isEditMode ? "แก้ไข" : "เพิ่ม"
-          }บริษัทผู้รับเหมาเรียบร้อยแล้ว`,
-          icon: "success",
-          confirmButtonText: "ตกลง",
-        }).then(() => router.push("/supplier"));
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}บริษัทผู้รับเหมาเรียบร้อยแล้ว`,
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => router.push('/contractor-company'));
       }
     } catch (error: any) {
       setIsLoading(false);
       Swal.fire({
-        title: "เกิดข้อผิดพลาด",
+        title: 'เกิดข้อผิดพลาด',
         text:
-          error.code != "ERR_NETWORK" &&
-          error.response.data.message.error === "Duplicate"
-            ? "มีข้อมูลอยู่แล้วในระบบ"
+          error.code != 'ERR_NETWORK' && error.response.data.message.error === 'Duplicate'
+            ? 'มีข้อมูลอยู่แล้วในระบบ'
             : JSON.stringify(error.code),
-        icon: "error",
+        icon: 'error',
       });
     }
   };
@@ -264,20 +252,17 @@ export default function ContractorCompanyFormPage() {
       <PageBreadCrumb
         pageTitle="บริษัทผู้รับเหมา"
         pageName={[
-          "ตั้งค่าข้อมูลพื้นฐาน",
-          "บริษัทผู้รับเหมา",
-          isEditMode ? "แก้ไขบริษัทผู้รับเหมา" : "เพิ่มบริษัทผู้รับเหมา",
+          'ตั้งค่าข้อมูลพื้นฐาน',
+          'บริษัทผู้รับเหมา',
+          isEditMode ? 'แก้ไขบริษัทผู้รับเหมา' : 'เพิ่มบริษัทผู้รับเหมา',
         ]}
-        paths={["", "/contractor-company"]}
+        paths={['', '/contractor-company']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ชื่อบริษัท :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -291,10 +276,7 @@ export default function ContractorCompanyFormPage() {
                   required
                 />
               </div>
-              <label
-                htmlFor="name"
-                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
-              >
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
                 ประเภท :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -316,10 +298,7 @@ export default function ContractorCompanyFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
                 เลขประจำตัวผู้เสียภาษี :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -335,10 +314,7 @@ export default function ContractorCompanyFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="address"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ที่อยู่ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -354,10 +330,7 @@ export default function ContractorCompanyFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-7">
-              <label
-                htmlFor="province"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="province" className="w-2/12 md:w-2/12 text-sm font-medium">
                 จังหวัด :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -378,10 +351,7 @@ export default function ContractorCompanyFormPage() {
                 </select>
               </div>
 
-              <label
-                htmlFor="district"
-                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
-              >
+              <label htmlFor="district" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
                 อำเภอ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -404,10 +374,7 @@ export default function ContractorCompanyFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-7">
-              <label
-                htmlFor="subdistrict"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="subdistrict" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ตำบล :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -444,17 +411,14 @@ export default function ContractorCompanyFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="zipcode"
                   name="zipcode"
-                  defaultValue={insertData.zipcode ?? ""}
+                  defaultValue={insertData.zipcode ?? ''}
                   onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-7">
-              <label
-                htmlFor="subdistrict"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="subdistrict" className="w-2/12 md:w-2/12 text-sm font-medium">
                 โทรศัพท์ :
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -485,10 +449,7 @@ export default function ContractorCompanyFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="address"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
                 อีเมล :
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -503,10 +464,7 @@ export default function ContractorCompanyFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="address"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ผู้ประสานงาน :
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -564,16 +522,12 @@ export default function ContractorCompanyFormPage() {
                 disabled={isLoading}
                 type="submit"
               >
-                {isLoading
-                  ? "กำลังบันทึก..."
-                  : isEditMode
-                  ? "บันทึกการแก้ไข"
-                  : "บันทึกข้อมูล"}
+                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
               </Button>
               <Button
                 type="button"
                 className="bg-red-800 hover:bg-red-600 transition-colors text-white"
-                onClick={() => router.push("/contractor-company")}
+                onClick={() => router.push('/contractor-company')}
                 disabled={isLoading}
               >
                 ยกเลิก
