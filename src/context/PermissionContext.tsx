@@ -70,10 +70,10 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
     ) {
       const publicPaths = ["/login", "/no-permission", "/"];
 
+      const normalizedPath = pathname.replace(/\/+$/, "") || "/";
       const perms = checkPermissions(pathname, permissionsMap);
 
-      if (publicPaths.includes(pathname)) {
-        setCurrentPermissions(perms);
+      if (publicPaths.includes(normalizedPath)) {
         return;
       }
 
