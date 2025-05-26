@@ -1,101 +1,226 @@
-'use client';
-import * as React from 'react';
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Swal from 'sweetalert2';
-import MultiSelect from '@/components/form/MultiSelect';
-import Select from '@/components/form/Select';
+"use client";
+import * as React from "react";
+import { useState, useEffect, ChangeEvent } from "react";
+import { useRouter, useParams } from "next/navigation";
+import Swal from "sweetalert2";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import MultiSelect from "@/components/form/MultiSelect";
+import Select from "@/components/form/Select";
+import Input from "@/components/form/input/InputField";
+import callApi, { API_BASE_URL } from "@/services/api";
+import Button from "@/components/ui/button/Button";
+
+interface Option {
+  text: string;
+  id: string;
+}
+
+interface Province extends Option {
+  ProvinceCode: string;
+}
+
+interface District extends Option {
+  DistrictCode: string;
+}
+
+interface SubDistrict extends Option {
+  LocationCode: string;
+  ZipCode: string;
+}
+
+interface InsertItem {
+  supplier_code: string;
+  supplier_name: string;
+  tax_id: string;
+  contact_name: string;
+  email: string;
+  phone: string;
+  fax: string;
+  address: string;
+  province_id: string;
+  district_id: string;
+  subdistrict_id: string;
+  zipcode: string | null;
+  status: number;
+  repair_type_id: string;
+  group_code: string;
+}
+
+const SUPPLIER_TYPES = [
+  { value: "", label: "ทั้งหมด" },
+  { value: "S01", label: "บุคคลธรรมดา" },
+  { value: "S02", label: "นิติบุคคล" },
+  { value: "S03", label: "ราชการ" },
+];
 
 export default function UserGroupFormPage() {
   const router = useRouter();
-  const params = useParams();
-  const id = params.id as string;
-  const isEditMode = id !== 'new';
-  // Form state
-  const [formData, setFormData] = useState({
-    id: 1,
-    code: '',
-    supplierName: '',
-    taxId: '',
-    contactPerson: '',
-    address: '',
-    province: '',
-    district: '',
-    subdistrict: '',
-    zipCoode: '',
-    phoneNumber: '',
-    fax: '',
-    email: '',
-    serviceType: [],
-    status: 'active',
+  const { id } = useParams();
+  const isEditMode = id !== "new";
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [provinces, setProvinces] = useState<Province[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [subDistricts, setSubDistricts] = useState<SubDistrict[]>([]);
+
+  const [formData, setFormData] = useState<InsertItem>({
+    supplier_code: "",
+    supplier_name: "",
+    group_code: "",
+    tax_id: "",
+    contact_name: "",
+    email: "",
+    phone: "",
+    fax: "",
+    address: "",
+    province_id: "",
+    district_id: "",
+    subdistrict_id: "",
+    zipcode: "",
+    status: 0,
+    repair_type_id: "",
   });
 
-  // Load data if in edit mode
   useEffect(() => {
-    if (isEditMode) {
-      // This would be replaced with your actual API call
-      // Example: fetchUserGroup(id).then(data => setFormData(data));
+    fetchProvinces();
+    if (isEditMode) fetchSupplierData();
+  }, [id]);
 
-      // For now, we'll use mock data
-      setFormData({
-        id: 1,
-        code: 'S1804810',
-        supplierName: 'บริษัท ทดสอบ จำกัด',
-        taxId: '0000000000000',
-        contactPerson: 'นายดำดี ดีใจ',
-        address: 'xxxxxxxx',
-        province: '0',
-        district: '0',
-        subdistrict: '0',
-        zipCoode: '10260',
-        phoneNumber: '088-7898544',
-        fax: '02-222-2222',
-        email: 'demo@gmail.com',
-        serviceType: [],
-        status: 'active',
-      });
+  const fetchProvinces = async () => {
+    const response = await callApi<Option>(
+      `${API_BASE_URL}/v1/select/province`,
+      "POST",
+      { length: "-1" }
+    );
+    if (Array.isArray(response)) setProvinces(response);
+  };
+
+  const fetchDistricts = async (provinceCode: string) => {
+    const response = await callApi<Option>(
+      `${API_BASE_URL}/v1/select/district`,
+      "POST",
+      { ProvinceCode: provinceCode, length: "-1" }
+    );
+    if (Array.isArray(response)) setDistricts(response);
+  };
+
+  const fetchSubDistricts = async (districtCode: string) => {
+    const response = await callApi<Option>(
+      `${API_BASE_URL}/v1/select/subDistrict`,
+      "POST",
+      { DistrictCode: districtCode, length: "-1" }
+    );
+    if (Array.isArray(response)) setSubDistricts(response);
+  };
+
+  const fetchSupplierData = async () => {
+    try {
+      const data = await callApi<InsertItem>(
+        `${API_BASE_URL}/v1/supplier/view/${id}`,
+        "GET"
+      );
+      setFormData(data);
+      if (data.province_id) fetchDistricts(data.province_id);
+      if (data.district_id) fetchSubDistricts(data.district_id);
+    } catch (error) {
+      console.error("Error loading user data:", error);
     }
-  }, [isEditMode, id]);
+  };
 
-  // Handle form changes
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
-  ) => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    const method = isEditMode ? "PUT" : "POST";
+    const endpoint = isEditMode
+      ? `${API_BASE_URL}/v1/contractor_company/update/${id}`
+      : `${API_BASE_URL}/v1/contractor_company/insert`;
+
+    try {
+      const response = await callApi(endpoint, method, formData);
+      if (response) {
+        Swal.fire({
+          title: "สำเร็จ!",
+          text: `${
+            isEditMode ? "แก้ไข" : "เพิ่ม"
+          }บริษัทผู้รับเหมาเรียบร้อยแล้ว`,
+          icon: "success",
+          confirmButtonText: "ตกลง",
+        }).then(() => router.push("/contractor-company"));
+      }
+    } catch (error: any) {
+      Swal.fire({
+        title: "เกิดข้อผิดพลาด",
+        text:
+          error.code !== "ERR_NETWORK" &&
+          error.response?.data?.message?.error === "Duplicate"
+            ? "มีข้อมูลอยู่แล้วในระบบ"
+            : JSON.stringify(error.code),
+        icon: "error",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked, files } = e.target;
+    if (type === "file" && files && files.length > 0) {
+      setFormData((prevData) => ({
+        ...prevData,
+        [name]: files[0],
+      }));
+    } else {
+      setFormData((prevData) => ({
+        ...prevData,
+        [name]:
+          type === "radio"
+            ? parseInt(value)
+            : type === "checkbox"
+            ? checked
+              ? 1
+              : 0
+            : value,
+      }));
+    }
+  };
+
+  const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData((prevData) => ({
-      ...prevData,
+    console.log("target", e.target);
+
+    if (name === "province_id") {
+      fetchDistricts(value);
+      setSubDistricts([]);
+      setFormData((prevParams) => ({
+        ...prevParams,
+        zipcode: "",
+        district_id: "",
+        subdistrict_id: "",
+      }));
+    }
+
+    if (name === "district_id") {
+      fetchSubDistricts(value);
+      setFormData((prevParams) => ({
+        ...prevParams,
+        zipcode: "",
+        subdistrict_id: "",
+      }));
+    }
+
+    if (name === "subdistrict_id") {
+      const selectedOption = e.target.options[e.target.selectedIndex];
+      const zipCode = selectedOption.getAttribute("data-zipcode");
+      setFormData((prevParams) => ({
+        ...prevParams,
+        zipcode: zipCode,
+      }));
+    }
+
+    setFormData((prevParams) => ({
+      ...prevParams,
       [name]: value,
     }));
-  };
-
-  // Handle radio button changes
-  const handleRadioChange = (value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      status: value,
-    }));
-  };
-
-  // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Form data submitted:', formData);
-    // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push('/supplier');
-    });
-  };
-
-  // Handle cancel
-  const handleCancel = () => {
-    router.push('/supplier');
   };
 
   return (
@@ -103,151 +228,193 @@ export default function UserGroupFormPage() {
       <PageBreadCrumb
         pageTitle="Supplier"
         pageName={[
-          'ตั้งค่าข้อมูลพื้นฐาน',
-          'Supplier',
-          isEditMode ? 'แก้ไข Supplier' : 'เพิ่ม Supplier',
+          "ตั้งค่าข้อมูลพื้นฐาน",
+          "Supplier",
+          isEditMode ? "แก้ไข Supplier" : "เพิ่ม Supplier",
         ]}
-        paths={['', '/service-type']}
+        paths={["", "/service-type"]}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="supplier_code"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 รหัส Supplier :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="code"
-                  name="code"
-                  value={formData.code}
-                  onChange={handleChange}
+                  id="supplier_code"
+                  name="supplier_code"
+                  defaultValue={formData.supplier_code}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="supplier_name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ชื่อ Supplier :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
-                <input
+                <Input
                   type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="supplierName"
-                  name="supplierName"
-                  value={formData.supplierName}
-                  onChange={handleChange}
+                  id="supplier_name"
+                  name="supplier_name"
+                  defaultValue={formData.supplier_name}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 ประเภท :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
-              <Select
-                  placeholder="เลือกประเภท"
-                  options={[{ value: '0', label: 'นิติบุคคล' },
-                    { value: '1', label: 'บุคคลธรรมดา' },
-                    { value: '2', label: 'ราชการ' },]}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  onChange={(value) =>
+                <select
+                  value={formData.group_code}
+                  onChange={(e) => {
                     setFormData((prevData) => ({
                       ...prevData,
-                      district: value,
-                    }))
-                  }
-                />
+                      group_code: e.target.value,
+                    }));
+                  }}
+                  required
+                  className="h-11 w-full appearance-none rounded-lg border border-gray-300 px-4 py-2.5 pr-11 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 text-gray-800 dark:text-white/90"
+                >
+                  <option value="">-- เลือกประเภท --</option>
+                  {SUPPLIER_TYPES.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 เลขประจำตัวผู้เสียภาษี :<span className="text-red-500"> *</span>
               </label>
               <div className="w-6/12 md:w-6/12">
-                <input
+                <Input
                   type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="supplierName"
-                  name="supplierName"
-                  value={formData.taxId}
-                  onChange={handleChange}
+                  id="tax_id"
+                  name="tax_id"
+                  defaultValue={formData.tax_id}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="address"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ที่อยู่ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="address"
                   name="address"
-                  value={formData.address}
-                  onChange={handleChange}
+                  defaultValue={formData.address}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-7">
-              <label htmlFor="province" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="province"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 จังหวัด :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
-                <Select
-                  placeholder="เลือกจังหวัด"
-                  options={[{ value: '0', label: 'กรุงเทพมหานคร' }]}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  onChange={(value) =>
-                    setFormData((prevData) => ({
-                      ...prevData,
-                      province: value,
-                    }))
-                  }
-                />
+                <select
+                  id="province_id"
+                  name="province_id"
+                  value={formData.province_id}
+                  onChange={handleSelectInputChange}
+                  required
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                >
+                  <option value="">-- เลือกจังหวัด --</option>
+                  {provinces.map((province) => (
+                    <option key={province.id} value={province.ProvinceCode}>
+                      {province.text}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              <label htmlFor="district" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="district"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 อำเภอ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
-                <Select
-                  placeholder="เลือกอำเภอ"
-                  options={[{ value: '0', label: 'บางนา' }]}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  onChange={(value) =>
-                    setFormData((prevData) => ({
-                      ...prevData,
-                      district: value,
-                    }))
-                  }
-                />
+                <select
+                  id="district_id"
+                  name="district_id"
+                  value={formData.district_id}
+                  onChange={handleSelectInputChange}
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                  disabled={!formData.province_id}
+                  required
+                >
+                  <option value="">-- เลือกอำเภอ --</option>
+                  {districts.map((district) => (
+                    <option key={district.id} value={district.DistrictCode}>
+                      {district.text}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
             <div className="flex items-center gap-7">
-              <label htmlFor="subdistrict" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="subdistrict"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ตำบล :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
-                <Select
-                  placeholder="เลือกตำบล"
-                  options={[{ value: '0', label: 'บางนาเหนือ' }]}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  onChange={(value) =>
-                    setFormData((prevData) => ({
-                      ...prevData,
-                      subdistrict: value,
-                    }))
-                  }
-                  defaultValue={formData.subdistrict}
-                />
+                <select
+                  id="subdistrict_id"
+                  name="subdistrict_id"
+                  value={formData.subdistrict_id}
+                  onChange={handleSelectInputChange}
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                  disabled={!formData.district_id}
+                  required
+                >
+                  <option value="">-- เลือกตำบล --</option>
+                  {subDistricts.map((subDistrict) => (
+                    <option
+                      key={subDistrict.id}
+                      value={subDistrict.LocationCode}
+                      data-zipcode={subDistrict.ZipCode}
+                    >
+                      {subDistrict.text} ({subDistrict.ZipCode})
+                    </option>
+                  ))}
+                </select>
               </div>
               <label
                 htmlFor="subdistrict"
@@ -256,31 +423,31 @@ export default function UserGroupFormPage() {
                 รหัสไปรษณีย์ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
-                <input
+                <Input
                   type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="zipCoode"
-                  name="zipCoode"
-                  value={formData.zipCoode}
-                  onChange={handleChange}
+                  id="zipcode"
+                  name="zipcode"
+                  defaultValue={formData.zipcode ?? ""}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-7">
-              <label htmlFor="subdistrict" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="subdistrict"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 โทรศัพท์ :
               </label>
               <div className="w-4/12 md:w-4/12">
-                <input
+                <Input
                   type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="phoneNumber"
-                  name="phoneNumber"
-                  value={formData.phoneNumber}
-                  onChange={handleChange}
-                  required
+                  id="phone"
+                  name="phone"
+                  defaultValue={formData.phone}
+                  onChange={handleInputChange}
                 />
               </div>
               <label
@@ -290,65 +457,79 @@ export default function UserGroupFormPage() {
                 โทรสาร :
               </label>
               <div className="w-4/12 md:w-4/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="fax"
                   name="fax"
-                  value={formData.fax}
-                  onChange={handleChange}
-                  required
+                  defaultValue={formData.fax}
+                  onChange={handleInputChange}
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-4">
-              <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="address"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 อีเมล :
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="email"
                   name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
+                  defaultValue={formData.email}
+                  onChange={handleInputChange}
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-4">
-              <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="address"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ผู้ประสานงาน :
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <Input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="contactPerson"
-                  name="contactPerson"
-                  value={formData.contactPerson}
-                  onChange={handleChange}
-                  required
+                  id="contact_name"
+                  name="contact_name"
+                  defaultValue={formData.contact_name}
+                  onChange={handleInputChange}
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ประเภทงานซ่อม :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
                 <MultiSelect
                   label=""
                   options={[
-                    { value: '1', text: 'ยานพาหนะ', selected: false },
-                    { value: '2', text: 'เครื่องจักรโรงงาน', selected: false },
-                    { value: '3', text: 'ระบบไฟฟ้า & แอร์สำนักงาน', selected: false },
-                    { value: '4', text: 'เครื่องคอมพิวเตอร์', selected: false },
-                    { value: '5', text: 'งานซ่อมอาคาร & ก่อสร้าง', selected: false },
+                    { value: "1", text: "ยานพาหนะ", selected: false },
+                    { value: "2", text: "เครื่องจักรโรงงาน", selected: false },
+                    {
+                      value: "3",
+                      text: "ระบบไฟฟ้า & แอร์สำนักงาน",
+                      selected: false,
+                    },
+                    { value: "4", text: "เครื่องคอมพิวเตอร์", selected: false },
+                    {
+                      value: "5",
+                      text: "งานซ่อมอาคาร & ก่อสร้าง",
+                      selected: false,
+                    },
                   ]}
                 />
               </div>
@@ -364,8 +545,9 @@ export default function UserGroupFormPage() {
                     type="radio"
                     name="status"
                     id="statusActive"
-                    checked={formData.status === 'active'}
-                    onChange={() => handleRadioChange('active')}
+                    value={0}
+                    checked={formData.status === 0}
+                    onChange={handleInputChange}
                   />
                   <label htmlFor="statusActive" className="text-sm">
                     เปิดใช้งาน
@@ -377,8 +559,9 @@ export default function UserGroupFormPage() {
                     type="radio"
                     name="status"
                     id="statusInactive"
-                    checked={formData.status === 'inactive'}
-                    onChange={() => handleRadioChange('inactive')}
+                    value={1}
+                    checked={formData.status === 1}
+                    onChange={handleInputChange}
                   />
                   <label htmlFor="statusInactive" className="text-sm">
                     ปิด
@@ -387,19 +570,26 @@ export default function UserGroupFormPage() {
               </div>
             </div>
             <div className="flex justify-end space-x-4 pt-6 border-t">
-              <button
+              <Button
+                variant="secondary"
+                className="primary-root text-white"
+                disabled={isLoading}
                 type="submit"
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition primary-root text-white hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300"
               >
-                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-              </button>
-              <button
+                {isLoading
+                  ? "กำลังบันทึก..."
+                  : isEditMode
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึกข้อมูล"}
+              </Button>
+              <Button
                 type="button"
-                onClick={handleCancel}
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-red-800 border-gray-300 text-white hover:bg-red-700 transition"
+                className="bg-red-800 hover:bg-red-600 transition-colors text-white"
+                onClick={() => router.push("/contractor-company")}
+                disabled={isLoading}
               >
                 ยกเลิก
-              </button>
+              </Button>
             </div>
           </div>
         </form>
