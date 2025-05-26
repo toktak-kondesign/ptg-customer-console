@@ -182,7 +182,7 @@ export default function UserStaffPage() {
       );
       const enrichedData = response.data.map((user, index) => ({
         ...user,
-        id: ++index,
+        id: (page - 1) * pageSize + index + 1,
       }));
       setUsersData(enrichedData);
       setTotalCount(response.total);
