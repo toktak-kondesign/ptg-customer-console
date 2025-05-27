@@ -191,7 +191,9 @@ export default function PartPage() {
           title: "สำเร็จ!",
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ข้อมูลฝ่ายเรียบร้อยแล้ว`,
           icon: "success",
-          confirmButtonText: "ตกลง",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
         }).then(() => {
           setRefetchTrigger((prev) => prev + 1);
         });
@@ -234,11 +236,14 @@ export default function PartPage() {
           );
           if (responseDeleteData) {
             setLoading(false);
-            Swal.fire(
-              "ลบแล้ว!",
-              "ข้อมูลฝ่ายถูกลบเรียบร้อยแล้ว",
-              "success"
-            ).then(() => setRefetchTrigger((prev) => prev + 1));
+            Swal.fire({
+              title: "ลบแล้ว!",
+              text: `ข้อมูลฝ่ายถูกลบเรียบร้อยแล้ว`,
+              icon: "success",
+              showConfirmButton: false,
+              timer: 1500,
+              timerProgressBar: true,
+            }).then(() => setRefetchTrigger((prev) => prev + 1));
           }
         } catch (error: any) {
           Swal.fire({
@@ -299,7 +304,13 @@ export default function PartPage() {
           className="w-full text-sm"
           id="part-table"
           columns={[
-            { id: "id", label: "ลำดับ", align: "center", sortable: true },
+            {
+              id: "id",
+              label: "ลำดับ",
+              align: "center",
+              sortable: true,
+              sortField: "running_no",
+            },
             {
               id: "part_code",
               label: "รหัสฝ่าย",
@@ -420,6 +431,8 @@ export default function PartPage() {
           totalCount={totalCount}
           isLoading={loading}
           pageSizeOptions={[10, 25, 50, 100]}
+          defaultSortColumn="id"
+          defaultSortDirection="desc"
         />
       </div>
 

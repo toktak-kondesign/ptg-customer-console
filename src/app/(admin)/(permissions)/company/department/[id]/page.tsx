@@ -181,7 +181,9 @@ export default function DepartmentPage() {
           title: "สำเร็จ!",
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ข้อมูลแผนกเรียบร้อยแล้ว`,
           icon: "success",
-          confirmButtonText: "ตกลง",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
         }).then(() => {
           setRefetchTrigger((prev) => prev + 1);
         });
@@ -224,11 +226,14 @@ export default function DepartmentPage() {
           );
           if (responseDeleteData) {
             setLoading(false);
-            Swal.fire(
-              "ลบแล้ว!",
-              "ข้อมูลแผนกถูกลบเรียบร้อยแล้ว",
-              "success"
-            ).then(() => setRefetchTrigger((prev) => prev + 1));
+            Swal.fire({
+              title: "ลบแล้ว!",
+              text: `ข้อมูลแผนกถูกลบเรียบร้อยแล้ว`,
+              icon: "success",
+              showConfirmButton: false,
+              timer: 1500,
+              timerProgressBar: true,
+            }).then(() => setRefetchTrigger((prev) => prev + 1));
           }
         } catch (error: any) {
           Swal.fire({
@@ -338,7 +343,13 @@ export default function DepartmentPage() {
           key={refetchTrigger}
           className="text-sm"
           columns={[
-            { id: "id", label: "ลำดับ", align: "center", sortable: true },
+            {
+              id: "id",
+              label: "ลำดับ",
+              align: "center",
+              sortable: true,
+              sortField: "running_no",
+            },
             {
               id: "department_code",
               label: "รหัสแผนก",
@@ -461,6 +472,8 @@ export default function DepartmentPage() {
           totalCount={totalCount}
           isLoading={loading}
           pageSizeOptions={[10, 25, 50, 100]}
+          defaultSortColumn="id"
+          defaultSortDirection="desc"
         />
       </div>
 

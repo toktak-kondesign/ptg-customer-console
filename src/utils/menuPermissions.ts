@@ -39,6 +39,17 @@ export function checkPermissions(
       ? pathname.slice(0, -1)
       : pathname;
 
+  console.log("is permission", normalizedPathname);
+  if (normalizedPathname.startsWith("/dashboard")) {
+    console.log("is dashboard");
+    return {
+      read_p: 1,
+      add_p: 1,
+      update_p: 1,
+      delete_p: 1,
+    };
+  }
+
   // Exact match first
   if (permissionsMap[normalizedPathname]) {
     return permissionsMap[normalizedPathname];
@@ -50,15 +61,6 @@ export function checkPermissions(
     if (normalizedPathname.startsWith(link) && link !== "/") {
       return permissionsMap[link];
     }
-  }
-
-  if (normalizedPathname.startsWith("/dashboard")) {
-    return {
-      read_p: 1,
-      add_p: 1,
-      update_p: 1,
-      delete_p: 1,
-    };
   }
 
   return {

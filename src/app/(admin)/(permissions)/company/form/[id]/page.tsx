@@ -8,8 +8,6 @@ import Select2 from "@/components/ui/select/Select2";
 import Input from "@/components/form/input/InputField";
 import Button from "@/components/ui/button/Button";
 import callApi from "@/services/api";
-import { usePermissions } from "@/context/PermissionContext";
-
 import Swal from "sweetalert2";
 
 export interface Select2Option {
@@ -32,14 +30,12 @@ interface District {
   id: number;
   DistrictCode: string;
 }
-
 interface SubDistrict {
   text: string;
   id: number;
   LocationCode: string;
   ZipCode: string;
 }
-
 interface InsertItem {
   parent_company_id: string;
   company_code: string;
@@ -58,7 +54,6 @@ interface InsertItem {
   is_mainCompany: number;
 }
 export default function CompanyFormPage() {
-  const { add_p, update_p } = usePermissions();
   const params = useParams();
   const router = useRouter();
   const id = (params?.id as string) || "new";
@@ -261,7 +256,9 @@ export default function CompanyFormPage() {
           title: "สำเร็จ!",
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ข้อมูลบริษัทเรียบร้อยแล้ว`,
           icon: "success",
-          confirmButtonText: "ตกลง",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
         }).then(() => router.push("/company"));
       }
     } catch (error: any) {
@@ -276,7 +273,7 @@ export default function CompanyFormPage() {
       });
     }
   };
-  
+
   return (
     <div className="w-full p-4">
       <PageBreadCrumb
