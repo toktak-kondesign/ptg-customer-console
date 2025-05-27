@@ -59,7 +59,7 @@ export interface SupplierCompany {
 interface Search {
   search: string;
   provinceCode: string;
-  supplier_type: string;
+  group_code: string;
 }
 
 interface OptionLocal {
@@ -84,7 +84,7 @@ export default function SupplierPage() {
   const [search, setSearch] = useState<Search>({
     search: "",
     provinceCode: "",
-    supplier_type: "",
+    group_code: "",
   });
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [provinces, setProvinces] = useState<Province[]>([]);
@@ -212,11 +212,11 @@ export default function SupplierPage() {
           <div className="w-4/12">
             <Label>ประเภทบริษัท</Label>
             <select
-              value={search.supplier_type}
+              value={search.group_code}
               onChange={(e) => {
                 setSearch((prevData) => ({
                   ...prevData,
-                  supplier_type: e.target.value,
+                  group_code: e.target.value,
                 }));
               }}
               required
