@@ -59,7 +59,7 @@ export default function ServiceTypeFormPage() {
     const fetchServiceResponsibleData = async () => {
       try {
         const responseEditData = await callApi<ResponsibleItem[]>(
-          `${API_BASE_URL}/v1/select/userByCompanyLogin`,
+          `${API_BASE_URL}/v1/select/groupsBylogin`,
           'POST',
           {
             search: '',
