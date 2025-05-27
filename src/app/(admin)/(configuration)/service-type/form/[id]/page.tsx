@@ -64,6 +64,7 @@ export default function ServiceTypeFormPage() {
           {
             search: '',
             length: '-1', //ไม่ใส่มาก็ได้
+            is_loginonly: '1',
           },
         );
 
