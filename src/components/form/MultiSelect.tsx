@@ -8,10 +8,11 @@ export interface Option {
 interface MultiSelectProps {
   label: string;
   options: Option[];
-  defaultSelected?: string[];
+  defaultSelected?: string[]; // This prop needs to trigger an update
   onChange?: (selected: string[]) => void;
   disabled?: boolean;
   placeholder?: string;
+  required?: boolean;
 }
 
 const MultiSelect: React.FC<MultiSelectProps> = ({
@@ -21,11 +22,20 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
   onChange,
   disabled = false,
   placeholder = "Select an option",
+  required = false,
 }) => {
   const [selectedOptions, setSelectedOptions] =
     useState<string[]>(defaultSelected);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // --- NEW useEffect for defaultSelected prop updates ---
+  useEffect(() => {
+    // This effect runs whenever defaultSelected prop changes
+    // It updates the internal state to reflect the new default
+    setSelectedOptions(defaultSelected);
+  }, [defaultSelected]); // Dependency array: run when defaultSelected changes
+  // --- END NEW useEffect ---
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -121,10 +131,34 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                     </div>
                   ))
                 ) : (
-                  <div className="pl-2 pt-1 text-md text-gray-900 cursor-pointer group-hover:text-gray-400 dark:text-gray-400">
+                  <div className="pl-2 pt-1 text-sm text-gray-400 dark:text-gray-500">
                     {placeholder}
                   </div>
                 )}
+              </div>
+              <div className="flex items-center py-1 pl-1 pr-1 w-7">
+                <button
+                  type="button"
+                  onClick={toggleDropdown}
+                  className="w-5 h-5 text-gray-700 outline-none cursor-pointer focus:outline-none dark:text-gray-400"
+                >
+                  <svg
+                    className={`stroke-current ${isOpen ? "rotate-180" : ""}`}
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M4.79175 7.39551L10.0001 12.6038L15.2084 7.39551"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
               </div>
             </div>
           </div>

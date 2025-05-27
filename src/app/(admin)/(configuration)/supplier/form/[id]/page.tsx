@@ -4,17 +4,19 @@ import { useState, useEffect, ChangeEvent } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Swal from "sweetalert2";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import MultiSelect from "@/components/form/MultiSelect";
-import Select from "@/components/form/Select";
 import Input from "@/components/form/input/InputField";
 import callApi, { API_BASE_URL } from "@/services/api";
 import Button from "@/components/ui/button/Button";
-
+import { showApiErrorAlert } from "@/utils/errorHandler";
+import Select, { MultiValue } from "react-select";
 interface Option {
   text: string;
   id: string;
 }
-
+interface ReactSelectOption {
+  value: string;
+  label: string;
+}
 interface Province extends Option {
   ProvinceCode: string;
 }
@@ -42,7 +44,7 @@ interface InsertItem {
   subdistrict_id: string;
   zipcode: string | null;
   status: number;
-  repair_type_id: string;
+  repair_type_id: string[];
   group_code: string;
 }
 
@@ -52,7 +54,6 @@ const SUPPLIER_TYPES = [
   { value: "S02", label: "นิติบุคคล" },
   { value: "S03", label: "ราชการ" },
 ];
-
 export default function UserGroupFormPage() {
   const router = useRouter();
   const { id } = useParams();
@@ -62,7 +63,7 @@ export default function UserGroupFormPage() {
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
   const [subDistricts, setSubDistricts] = useState<SubDistrict[]>([]);
-
+  const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
   const [formData, setFormData] = useState<InsertItem>({
     supplier_code: "",
     supplier_name: "",
@@ -78,10 +79,11 @@ export default function UserGroupFormPage() {
     subdistrict_id: "",
     zipcode: "",
     status: 0,
-    repair_type_id: "",
+    repair_type_id: [],
   });
 
   useEffect(() => {
+    fetchRepairType();
     fetchProvinces();
     if (isEditMode) fetchSupplierData();
   }, [id]);
@@ -93,6 +95,30 @@ export default function UserGroupFormPage() {
       { length: "-1" }
     );
     if (Array.isArray(response)) setProvinces(response);
+  };
+
+  const fetchRepairType = async () => {
+    try {
+      const response = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/repair_type`,
+        "POST",
+        { length: "-1" }
+      );
+
+      if (Array.isArray(response)) {
+        const formattedOptions = response.map(
+          (item: { id: string; text: string }) => ({
+            value: item.id,
+            label: item.text,
+          })
+        );
+        setRepairType(formattedOptions);
+      } else {
+        console.warn("Unexpected response format", response);
+      }
+    } catch (error) {
+      console.error("Failed to fetch repair types", error);
+    }
   };
 
   const fetchDistricts = async (provinceCode: string) => {
@@ -119,6 +145,7 @@ export default function UserGroupFormPage() {
         `${API_BASE_URL}/v1/supplier/view/${id}`,
         "GET"
       );
+      console.log(data);
       setFormData(data);
       if (data.province_id) fetchDistricts(data.province_id);
       if (data.district_id) fetchSubDistricts(data.district_id);
@@ -140,23 +167,15 @@ export default function UserGroupFormPage() {
       if (response) {
         Swal.fire({
           title: "สำเร็จ!",
-          text: `${
-            isEditMode ? "แก้ไข" : "เพิ่ม"
-          } Supplier เรียบร้อยแล้ว`,
+          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"} Supplier เรียบร้อยแล้ว`,
           icon: "success",
-          confirmButtonText: "ตกลง",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
         }).then(() => router.push("/supplier"));
       }
     } catch (error: any) {
-      Swal.fire({
-        title: "เกิดข้อผิดพลาด",
-        text:
-          error.code !== "ERR_NETWORK" &&
-          error.response?.data?.message?.error === "Duplicate"
-            ? "มีข้อมูลอยู่แล้วในระบบ"
-            : JSON.stringify(error.code),
-        icon: "error",
-      });
+      showApiErrorAlert(error);
     } finally {
       setIsLoading(false);
     }
@@ -186,7 +205,6 @@ export default function UserGroupFormPage() {
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    console.log("target", e.target);
 
     if (name === "province_id") {
       fetchDistricts(value);
@@ -222,6 +240,28 @@ export default function UserGroupFormPage() {
       [name]: value,
     }));
   };
+
+  function RepairTypeMultiSelect() {
+    return (
+      <Select
+        isMulti
+        options={repairType}
+        value={repairType.filter((opt) =>
+          formData.repair_type_id.includes(opt.value)
+        )}
+        onChange={(value: MultiValue<ReactSelectOption>) => {
+          setFormData((prev) => ({
+            ...prev,
+            repair_type_id: value.map((v) => v.value),
+          }));
+        }}
+        classNamePrefix="select"
+        placeholder="เลือกประเภทงานซ่อม..."
+        noOptionsMessage={() => "ไม่พบข้อมูลประเภทงานซ่อม"}
+        className="basic-multi-select"
+      />
+    );
+  }
 
   return (
     <div className="p-6">
@@ -514,24 +554,7 @@ export default function UserGroupFormPage() {
                 ประเภทงานซ่อม :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
-                <MultiSelect
-                  label=""
-                  options={[
-                    { value: "1", text: "ยานพาหนะ", selected: false },
-                    { value: "2", text: "เครื่องจักรโรงงาน", selected: false },
-                    {
-                      value: "3",
-                      text: "ระบบไฟฟ้า & แอร์สำนักงาน",
-                      selected: false,
-                    },
-                    { value: "4", text: "เครื่องคอมพิวเตอร์", selected: false },
-                    {
-                      value: "5",
-                      text: "งานซ่อมอาคาร & ก่อสร้าง",
-                      selected: false,
-                    },
-                  ]}
-                />
+                <RepairTypeMultiSelect />
               </div>
             </div>
             <div className="flex items-center gap-4">
