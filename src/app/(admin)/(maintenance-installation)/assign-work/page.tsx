@@ -1,10 +1,6 @@
 'use client';
 import * as React from 'react';
-// import { useRouter } from 'next/navigation';
-// import Swal from 'sweetalert2';
-// import type { SweetAlertResult } from 'sweetalert2';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-// import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
@@ -13,9 +9,15 @@ import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Modal } from '@/components/ui/modal';
 
 export default function ExternalRepairListPage() {
   const router = useRouter();
+  const [isOpenReturnWork, setIsOpenReturnWork] = useState<boolean>(false);
+  const [isOpenBreakWork, setIsOpenBreakWork] = useState<boolean>(false);
+  const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
+  const [comment, setComment] = useState('');
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
   const originalData = [
@@ -87,11 +89,100 @@ export default function ExternalRepairListPage() {
   const onView = (id: string | number) => {
     // If id is an encrypted string, decrypt it to get the original numeric ID
     console.log(id);
-    router.push('/external-repair-list/form/view');
+    router.push('/assign-work/form/view');
+  };
+
+  // Handler for deleting
+  const handleReturnWork = (id: string | number) => {
+    setIsOpenReturnWork(true);
+  };
+
+  const handleBreakWork = (id: string | number) => {
+    setIsOpenBreakWork(true);
+  };
+
+  const handleCancel = (id: string | number) => {
+    setIsOpenCancel(true);
   };
 
   return (
     <div className="p-4">
+      <Modal
+        isOpen={isOpenReturnWork}
+        onClose={() => setIsOpenReturnWork(false)}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          คืนงานรายการแจ้งซ่อม
+        </h4>
+
+        <p>เลขที่แจ้งซ่อม : XXXXX</p>
+        <p>วันที่แจ้ง : XXXXXXXXXX</p>
+        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <textarea
+          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการคืนงาน..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            onClick={() => setIsOpenCancel(false)}
+            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsOpenCancel(false)}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        isOpen={isOpenBreakWork}
+        onClose={() => setIsOpenBreakWork(false)}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ขอพักใบงานรายการแจ้งซ่อม
+        </h4>
+
+        <p>เลขที่แจ้งซ่อม : XXXXX</p>
+        <p>วันที่แจ้ง : XXXXXXXXXX</p>
+        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <textarea
+          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการขอพักใบงาน..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            onClick={() => setIsOpenCancel(false)}
+            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsOpenCancel(false)}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
       <PageBreadCrumb
         pageTitle="งานที่ได้รับมอบหมาย"
         pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'งานที่ได้รับมอบหมาย']}
@@ -106,7 +197,7 @@ export default function ExternalRepairListPage() {
             size="sm"
             variant="secondary"
             className="mt-6"
-            onClick={() => router.push('/external-repair-list/form/new')}
+            onClick={() => router.push('/assign-work/form/new')}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -225,9 +316,9 @@ export default function ExternalRepairListPage() {
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     onView={(id) => onView(id)}
-                    closeHref="/external-repair-list/form"
-                    returnWorkHref="/external-repair-list/form"
-                    breakWorkHref="/external-repair-list/form"
+                    closeHref="/assign-work/close-work"
+                    onReturnWork={(id) => handleReturnWork(id)}
+                    onBreakWork={(id) => handleBreakWork(id)}
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),

@@ -812,7 +812,7 @@ const TableActions: React.FC<TableActionProps> = ({
             </Link>
           </Tooltip>
         ) : (
-          <Tooltip content="ส่งกลับ">
+          <Tooltip content="คืนงาน">
             <button
               onClick={handleReturnWorkClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
