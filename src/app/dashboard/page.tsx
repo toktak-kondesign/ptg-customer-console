@@ -365,20 +365,12 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+          <div className="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-4">
             <div>
               <BarChart
                 title="สถิติการซ่อมแยกตามประเภทงานซ่อม"
                 categories={categoriesType}
                 data={categoriesTypeData}
-              />
-            </div>
-
-            <div>
-              <BarChart
-                title="สถิติการซ่อมแยกตามหมวดหมู่อุปกรณ์"
-                categories={categoriesDevice}
-                data={categoriesDeviceData}
               />
             </div>
           </div>

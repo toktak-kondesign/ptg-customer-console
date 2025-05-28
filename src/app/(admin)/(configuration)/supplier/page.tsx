@@ -328,14 +328,15 @@ export default function SupplierPage() {
                 id: "supplier_name",
                 label: "ชื่อ Supplier",
                 align: "left",
+                nowrap: true,
                 sortable: true,
-                renderCell: (_, row: RowData) => (
-                  <div
-                    dangerouslySetInnerHTML={{
-                      __html: `${row.supplier_name} <br/><span style='color:#738ffe'>เลขผู้เสียภาษี : ${row.tax_id}</span>`,
-                    }}
-                  />
-                ),
+              },
+              {
+                id: "tax_id",
+                label: "เลขประจำตัวผู้เสียภาษี",
+                align: "left",
+                nowrap: true,
+                sortable: true,
               },
               {
                 id: "contact_name",

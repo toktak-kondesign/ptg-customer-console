@@ -295,7 +295,7 @@ export default function UserGroupFormPage() {
                 />
               </div>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-8">
               <label
                 htmlFor="supplier_name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
@@ -327,7 +327,6 @@ export default function UserGroupFormPage() {
                       group_code: e.target.value,
                     }));
                   }}
-                  required
                   className="h-11 w-full appearance-none rounded-lg border border-gray-300 px-4 py-2.5 pr-11 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 text-gray-800 dark:text-white/90"
                 >
                   <option value="">-- เลือกประเภท --</option>
@@ -362,7 +361,7 @@ export default function UserGroupFormPage() {
                 htmlFor="address"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                ที่อยู่ :<span className="text-red-500"> *</span>
+                ที่อยู่ :
               </label>
               <div className="w-10/12 md:w-10/12">
                 <Input
@@ -371,7 +370,6 @@ export default function UserGroupFormPage() {
                   name="address"
                   defaultValue={formData.address}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
@@ -381,7 +379,7 @@ export default function UserGroupFormPage() {
                 htmlFor="province"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                จังหวัด :<span className="text-red-500"> *</span>
+                จังหวัด :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <select
@@ -389,7 +387,6 @@ export default function UserGroupFormPage() {
                   name="province_id"
                   value={formData.province_id}
                   onChange={handleSelectInputChange}
-                  required
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
                   <option value="">-- เลือกจังหวัด --</option>
@@ -405,7 +402,7 @@ export default function UserGroupFormPage() {
                 htmlFor="district"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                อำเภอ :<span className="text-red-500"> *</span>
+                อำเภอ :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <select
@@ -415,7 +412,6 @@ export default function UserGroupFormPage() {
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                   disabled={!formData.province_id}
-                  required
                 >
                   <option value="">-- เลือกอำเภอ --</option>
                   {districts.map((district) => (
@@ -432,7 +428,7 @@ export default function UserGroupFormPage() {
                 htmlFor="subdistrict"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                ตำบล :<span className="text-red-500"> *</span>
+                ตำบล :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <select
@@ -442,7 +438,6 @@ export default function UserGroupFormPage() {
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                   disabled={!formData.district_id}
-                  required
                 >
                   <option value="">-- เลือกตำบล --</option>
                   {subDistricts.map((subDistrict) => (
@@ -460,7 +455,7 @@ export default function UserGroupFormPage() {
                 htmlFor="subdistrict"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                รหัสไปรษณีย์ :<span className="text-red-500"> *</span>
+                รหัสไปรษณีย์ :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <Input
@@ -469,7 +464,6 @@ export default function UserGroupFormPage() {
                   name="zipcode"
                   defaultValue={formData.zipcode ?? ""}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
