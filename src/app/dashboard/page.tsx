@@ -1,13 +1,27 @@
-'use client';
+"use client";
 
-import { useAuth } from '@/context/auth/AuthContext';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartBar } from '@fortawesome/free-regular-svg-icons';
-import Highcharts from 'highcharts';
-import HighchartsReact from 'highcharts-react-official';
+import { useAuth } from "@/context/auth/AuthContext";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faChartBar } from "@fortawesome/free-regular-svg-icons";
+import Highcharts from "highcharts";
+import HighchartsReact from "highcharts-react-official";
+
+interface PieData {
+  name: string;
+  y: number;
+  color: string;
+}
 
 // Dashboard metric card component
-const MetricCard = ({ title, count, color }: { title: string, count: string | number, color: string }) => {
+const MetricCard = ({
+  title,
+  count,
+  color,
+}: {
+  title: string;
+  count: string | number;
+  color: string;
+}) => {
   return (
     <div className="flex flex-col justify-between h-full rounded-md overflow-hidden shadow-sm border border-gray-200 bg-white">
       <div className="p-4 flex flex-col items-center justify-center">
@@ -24,19 +38,75 @@ const MetricCard = ({ title, count, color }: { title: string, count: string | nu
 const DataTable = ({ title }: { title: string }) => {
   // Sample data for the table
   const data = [
-    { id: 'YYG001', col1: '', col2: '', col3: '', col4: '', col5: '', col6: '', col7: '38' },
-    { id: 'สาขา', col1: '', col2: '', col3: '', col4: '', col5: '', col6: '', col7: '' },
-    { id: 'PG007', col1: '', col2: '', col3: '', col4: '', col5: '', col6: '', col7: '' },
-    { id: 'MF001', col1: '9', col2: '', col3: '', col4: '', col5: '', col6: '', col7: '186' },
-    { id: 'MT153', col1: '7', col2: '', col3: '', col4: '', col5: '', col6: '', col7: '360' },
-    { id: 'MT192', col1: '7', col2: '2', col3: '', col4: '', col5: '', col6: '', col7: '476' }
+    {
+      id: "YYG001",
+      col1: "",
+      col2: "",
+      col3: "",
+      col4: "",
+      col5: "",
+      col6: "",
+      col7: "38",
+    },
+    {
+      id: "สาขา",
+      col1: "",
+      col2: "",
+      col3: "",
+      col4: "",
+      col5: "",
+      col6: "",
+      col7: "",
+    },
+    {
+      id: "PG007",
+      col1: "",
+      col2: "",
+      col3: "",
+      col4: "",
+      col5: "",
+      col6: "",
+      col7: "",
+    },
+    {
+      id: "MF001",
+      col1: "9",
+      col2: "",
+      col3: "",
+      col4: "",
+      col5: "",
+      col6: "",
+      col7: "186",
+    },
+    {
+      id: "MT153",
+      col1: "7",
+      col2: "",
+      col3: "",
+      col4: "",
+      col5: "",
+      col6: "",
+      col7: "360",
+    },
+    {
+      id: "MT192",
+      col1: "7",
+      col2: "2",
+      col3: "",
+      col4: "",
+      col5: "",
+      col6: "",
+      col7: "476",
+    },
   ];
 
   return (
     <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
       <div className="flex items-center mb-4">
         <div className="w-6 h-6 flex items-center justify-center mr-2">
-          <span className="text-base"><FontAwesomeIcon icon={faChartBar} /></span>
+          <span className="text-base">
+            <FontAwesomeIcon icon={faChartBar} />
+          </span>
         </div>
         <h2 className="text-sm font-medium">{title}</h2>
       </div>
@@ -74,50 +144,77 @@ const DataTable = ({ title }: { title: string }) => {
   );
 };
 
+const serviceTypeBuilding = [
+  { name: "อยู่ระหว่างดำเนินการ (20)", y: 20, color: "#F9C730" }, // Matches "กำลังดำเนินการ"
+  { name: "รอผู้จัดการฝ่ายอนุมัติ (15)", y: 15, color: "#00C6FF" }, // Matches "รอตรวจสอบ"
+  { name: "กำลังจัด (80)", y: 80, color: "#008000" }, // Retained, no direct match
+  { name: "สิ้นสุด / ยกเลิก (80)", y: 80, color: "#8E44AD" }, // Partial match with "ยกเลิก"
+  { name: "รอมอบหมายงานช่าง (3)", y: 3, color: "#FF69B4" }, // Matches "รอผู้รับรู้จำนวน"
+  { name: "ยกเลิกแล้ว (0)", y: 0, color: "#3498DB" }, // Retained, similar to "ยกเลิก"
+  { name: "ดำเนินการเสร็จแล้ว (100)", y: 100, color: "#2ECC71" }, // Matches "สำเร็จ"
+  { name: "ยกเลิก (1)", y: 1, color: "#E74C3C" }, // Direct match
+  { name: "พักใบงาน (10)", y: 10, color: "#6366F1" }, // New status, indigo-500
+  { name: "รออนุมัติพักใบงาน (25)", y: 25, color: "#F59E0B" }, // New status, amber-500
+  { name: "ส่งซ่อมภายนอก (5)", y: 5, color: "#10B981" }, // New status, emerald-500
+  { name: "รออนุมัติคืนงาน (3)", y: 3, color: "#EC4899" }, // New status, pink-500
+  { name: "ผู้จัดการฝ่ายไม่อนุมัติ (42)", y: 42, color: "#6B7280" }, // New status, gray-500
+];
+
+const serviceType = [
+  { name: "อยู่ระหว่างดำเนินการ (30)", y: 30, color: "#F9C730" }, // Matches "กำลังดำเนินการ"
+  { name: "รอผู้จัดการฝ่ายอนุมัติ (25)", y: 25, color: "#00C6FF" }, // Matches "รอตรวจสอบ"
+  { name: "กำลังจัด (99)", y: 99, color: "#008000" }, // Retained, no direct match
+  { name: "สิ้นสุด / ยกเลิก (80)", y: 80, color: "#8E44AD" }, // Partial match with "ยกเลิก"
+  { name: "รอมอบหมายงานช่าง (3)", y: 3, color: "#FF69B4" }, // Matches "รอผู้รับรู้จำนวน"
+  { name: "ยกเลิกแล้ว (0)", y: 0, color: "#3498DB" }, // Retained, similar to "ยกเลิก"
+  { name: "ดำเนินการเสร็จแล้ว (358)", y: 358, color: "#2ECC71" }, // Matches "สำเร็จ"
+  { name: "ยกเลิก (1)", y: 1, color: "#E74C3C" }, // Direct match
+  { name: "พักใบงาน (10)", y: 10, color: "#6366F1" }, // New status, indigo-500
+  { name: "รออนุมัติพักใบงาน (25)", y: 25, color: "#F59E0B" }, // New status, amber-500
+  { name: "ส่งซ่อมภายนอก (5)", y: 5, color: "#10B981" }, // New status, emerald-500
+  { name: "รออนุมัติคืนงาน (3)", y: 3, color: "#EC4899" }, // New status, pink-500
+  { name: "ผู้จัดการฝ่ายไม่อนุมัติ (44)", y: 44, color: "#6B7280" }, // New status, gray-500
+];
+
 // Pie Chart component
-const PieChart = ({ title }: { title: string }) => {
+const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
   const options = {
     chart: {
-      type: 'pie',
-      height: 300
+      type: "pie",
+      height: 300,
     },
     title: {
-      text: ''
+      text: "",
     },
     tooltip: {
-      pointFormat: '{series.name}: <b>{point.percentage:.1f}%</b>'
+      pointFormat: "{series.name}: <b>{point.percentage:.1f}%</b>",
     },
     plotOptions: {
       pie: {
         allowPointSelect: true,
-        cursor: 'pointer',
+        cursor: "pointer",
         dataLabels: {
           enabled: true,
-          format: '{point.name}: {point.percentage:.1f} %'
-        }
-      }
+          format: "{point.name}: {point.percentage:.1f} %",
+        },
+      },
     },
-    series: [{
-      name: 'สัดส่วน',
-      colorByPoint: true,
-      data: [
-        { name: 'กำลังดำเนินการ (11)', y: 3, color: '#F9C730' },
-        { name: 'รอตรวจสอบ (0)', y: 0, color: '#00C6FF' },
-        { name: 'กำลังจัด (27)', y: 87, color: '#008000' },
-        { name: 'สิ้นสุด / ยกเลิก (0)', y: 0, color: '#8E44AD' },
-        { name: 'รอผู้รับรู้จำนวน (11)', y: 3, color: '#FF69B4' },
-        { name: 'ยกเลิกแล้ว (0)', y: 0, color: '#3498DB' },
-        { name: 'สำเร็จ (1950)', y: 6, color: '#2ECC71' },
-        { name: 'ยกเลิก (1)', y: 1, color: '#E74C3C' }
-      ]
-    }]
+    series: [
+      {
+        name: "สัดส่วน",
+        colorByPoint: true,
+        data: data,
+      },
+    ],
   };
 
   return (
     <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
       <div className="flex items-center mb-4">
         <div className="w-6 h-6 flex items-center justify-center mr-2">
-          <span className="text-base"><FontAwesomeIcon icon={faChartBar} /></span>
+          <span className="text-base">
+            <FontAwesomeIcon icon={faChartBar} />
+          </span>
         </div>
         <h2 className="text-sm font-medium">{title}</h2>
       </div>
@@ -126,42 +223,73 @@ const PieChart = ({ title }: { title: string }) => {
   );
 };
 
+const categoriesType = [
+  "ยานพาหนะ (189)",
+  "เครื่องจักรโรงงาน (40)",
+  "ระบบไฟฟ้า & แอร์สำนักงาน (21)",
+  "เครื่องคอมพิวเตอร์ (349)",
+  "งานซ่อมอาคาร & ก่อสร้าง (248)",
+];
+
+const categoriesTypeData = [189, 40, 21, 349, 248];
+
+const categoriesDevice = [
+  "ยานพาหนะ (150)",
+  "เครื่องจักรโรงงาน (100)",
+  "ระบบไฟฟ้า & แอร์สำนักงาน (88)",
+  "เครื่องคอมพิวเตอร์ (98)",
+];
+
+const categoriesDeviceData = [150, 100, 88, 98];
+
 // Bar Chart component
-const BarChart = ({ title }: { title: string }) => {
+const BarChart = ({
+  title,
+  categories,
+  data,
+}: {
+  title: string;
+  categories: string[];
+  data: number[];
+}) => {
   const options = {
     chart: {
-      type: 'column',
-      height: 300
+      type: "column",
+      height: 300,
     },
     title: {
-      text: ''
+      text: "",
     },
     xAxis: {
-      categories: ['อุปกรณ์คอมพิวเตอร์ (189)', 'เครื่องพิมพ์ (40)', 'จอภาพ (21)', 'อุปกรณ์เครือข่าย (737)', 'เครื่องพิมพ์ 2000 (248)', 'เครื่องบันทึก (26)', 'เครื่องทาบบัตร (32)', 'เครื่องอื่นๆ'],
+      categories: categories,
       labels: {
         rotation: -45,
         style: {
-          fontSize: '8px'
-        }
-      }
+          fontSize: "8px",
+        },
+      },
     },
     yAxis: {
       title: {
-        text: 'จำนวน'
-      }
+        text: "จำนวน",
+      },
     },
-    series: [{
-      name: 'จำนวน',
-      data: [120, 80, 50, 470, 240, 80, 30, 10],
-      color: '#3498DB'
-    }]
+    series: [
+      {
+        name: "จำนวน",
+        data: data,
+        color: "#3498DB",
+      },
+    ],
   };
 
   return (
     <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
       <div className="flex items-center mb-4">
         <div className="w-6 h-6 flex items-center justify-center mr-2">
-          <span className="text-base"><FontAwesomeIcon icon={faChartBar} /></span>
+          <span className="text-base">
+            <FontAwesomeIcon icon={faChartBar} />
+          </span>
         </div>
         <h2 className="text-sm font-medium">{title}</h2>
       </div>
@@ -176,7 +304,9 @@ export default function Dashboard() {
   return (
     <>
       <div className="mb-4">
-        <h1 className="text-2xl font-semibold">ยินดีต้อนรับ คุณ {user?.name}</h1>
+        <h1 className="text-2xl font-semibold">
+          ยินดีต้อนรับ คุณ {user?.name}
+        </h1>
       </div>
 
       <div className="grid grid-cols-12 gap-4 md:gap-6">
@@ -187,15 +317,31 @@ export default function Dashboard() {
 
           {/* Metrics row */}
           <div className="grid grid-cols-4 gap-4 mb-4">
-            <MetricCard title="แจ้งซ่อม" count="11" color="bg-orange-500" />
-            <MetricCard title="รอตรวจสอบ" count="0" color="bg-blue-500" />
-            <MetricCard title="ดำเนินการ" count="37" color="bg-indigo-700" />
-            <MetricCard title="ส่งซ่อม/เคลม" count="0" color="bg-purple-600" />
+            <MetricCard
+              title="รายการแจ้งซ่อมทั้งหมด"
+              count="11"
+              color="bg-orange-500"
+            />
+            <MetricCard
+              title="รอ ผจก.ฝ่ายอนุมัติ"
+              count="0"
+              color="bg-blue-500"
+            />
+            <MetricCard
+              title="รอมอบหมายช่าง"
+              count="37"
+              color="bg-indigo-700"
+            />
+            <MetricCard title="ส่งซ่อมภายนอก" count="0" color="bg-purple-600" />
           </div>
 
           {/* Second metrics row */}
           <div className="grid grid-cols-4 gap-4 mb-6">
-            <MetricCard title="รอผู้แจ้งดำเนินการ" count="11" color="bg-pink-500" />
+            <MetricCard
+              title="อยู่ระหว่างดำเนินการ"
+              count="11"
+              color="bg-pink-500"
+            />
             <MetricCard title="รอส่งมอบ" count="0" color="bg-red-500" />
             <MetricCard title="สำเร็จ" count="1935" color="bg-green-600" />
             <MetricCard title="ยกเลิก" count="1" color="bg-red-600" />
@@ -204,21 +350,36 @@ export default function Dashboard() {
           {/* Data tables and charts */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className="lg:col-span-7">
-              <DataTable title="สถานะงานซ่อม แยกตามผู้ดำเนินการ" />
+              {/* <DataTable title="สถานะงานซ่อม แยกตามผู้ดำเนินการ" /> */}
+              <PieChart
+                title="สรุปสถานะงานซ่อมอาคารและก่อสร้าง"
+                data={serviceTypeBuilding}
+              />
             </div>
 
             <div className="lg:col-span-5">
-              <PieChart title="สรุปสถานะงานซ่อม" />
+              <PieChart
+                title="สรุปสถานะงานซ่อมบำรุง/ติดตั้งอุปกรณ์"
+                data={serviceType}
+              />
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
             <div>
-              <BarChart title="สถิติการซ่อมแยกตามประเภทงานซ่อม" />
+              <BarChart
+                title="สถิติการซ่อมแยกตามประเภทงานซ่อม"
+                categories={categoriesType}
+                data={categoriesTypeData}
+              />
             </div>
 
             <div>
-              <BarChart title="สถิติการซ่อมแยกตามหมวดหมู่อุปกรณ์" />
+              <BarChart
+                title="สถิติการซ่อมแยกตามหมวดหมู่อุปกรณ์"
+                categories={categoriesDevice}
+                data={categoriesDeviceData}
+              />
             </div>
           </div>
         </div>
