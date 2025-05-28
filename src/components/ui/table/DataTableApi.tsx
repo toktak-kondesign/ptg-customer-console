@@ -491,9 +491,9 @@ const DataTable: React.FC<DataTableProps> = ({
           </div>
 
           <div className="text-sm text-gray-500">
-            Showing {data.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} to{" "}
-            {Math.min(currentPage * pageSize, totalCount || data.length)} of{" "}
-            {totalCount || data.length} entries
+            แสดง {data.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} ถึง{" "}
+            {Math.min(currentPage * pageSize, totalCount || data.length)}{" "}
+            จากทั้งหมด {totalCount || data.length} รายการ
           </div>
 
           <div className="flex items-center space-x-1">
