@@ -1,85 +1,161 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, ChangeEvent } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
+import Button from '@/components/ui/button/Button';
+import callApi from '@/services/api';
+import TimeDurationSelector, { Duration } from '@/components/form/TimeDurationSelector';
+import { showApiErrorAlert } from '@/utils/errorHandler';
 
-export default function UserGroupFormPage() {
-  const router = useRouter();
+interface InsertItem {
+  repair_type_id: string;
+  repair_list_name: string;
+  image_name: string;
+  hour: number;
+  minute: number;
+  status: number;
+}
+
+interface ServiceType {
+  running_no: number;
+  repair_type_id: string;
+  type_name: string;
+  image_name: any;
+  status: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+  is_delete: number;
+  delete_date: any;
+  delete_by: any;
+  company_id: string;
+  responsible: any;
+  user_prefix_name: any;
+  user_firstName_th: any;
+  user_lastName_th: any;
+}
+
+interface ResponsibleItem {
+  id: string;
+  text: string;
+}
+
+export default function ServiceTypeListFormPage() {
   const params = useParams();
-  const id = params.id as string;
-  const mainId = params.main as string;
-
+  const router = useRouter();
+  const id = (params?.id as string) || 'new';
+  const main = params?.main as string;
   const isEditMode = id !== 'new';
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-  // Form state
-  const [formData, setFormData] = useState({
-    type_name: 'ยานพาหนะ',
-    name: '',
-    image: '',
-    period: '',
-    status: 'active',
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [serviceType, setServiceType] = useState<ServiceType>();
+  const [insertData, setInsertData] = useState<InsertItem>({
+    repair_list_name: '',
+    repair_type_id: '',
+    image_name: '',
+    hour: 0,
+    minute: 0,
+    status: 0,
   });
 
-  // Load data if in edit mode
   useEffect(() => {
-    if (isEditMode) {
-      // This would be replaced with your actual API call
-      // Example: fetchUserGroup(id).then(data => setFormData(data));
+    const fetchServiceTypeData = async () => {
+      try {
+        const responseEditData = await callApi<ServiceType>(
+          `${API_BASE_URL}/v1/servicetype/view/${main}`,
+          'GET',
+        );
 
-      // For now, we'll use mock data
-      setFormData({
-        type_name: 'ยานพาหนะ',
-        image: '',
-        name: 'น้ำยาหม้อน้ำ',
-        period: '0 วัน 00:30:00 ชม.',
-        status: 'active',
-      });
+        console.log('EDIT :: ', responseEditData);
+        setServiceType(responseEditData);
+        setInsertData((prevDuration) => ({
+          ...prevDuration, // ใช้ spread operator เพื่อเก็บข้อมูล id, name เดิมไว้
+          repair_type_id: responseEditData.repair_type_id,
+        }));
+      } catch (error) {
+        console.error('Error loading user data:', error);
+        // router.push('/users');
+      }
+    };
+    const fetchServiceTypeListData = async () => {
+      if (isEditMode && id !== 'new') {
+        try {
+          const responseEditData = await callApi<InsertItem>(
+            `${API_BASE_URL}/v1/servicetype-list/view/${id}`,
+            'GET',
+          );
+
+          console.log('EDIT :: ', responseEditData);
+          setInsertData(responseEditData);
+        } catch (error) {
+          console.error('Error loading user data:', error);
+          // router.push('/users');
+        }
+      }
+    };
+    fetchServiceTypeData();
+    fetchServiceTypeListData();
+  }, [id, isEditMode, router]);
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked, files } = e.target;
+    if (type === 'file' && files && files.length > 0) {
+      setInsertData((prevData) => ({
+        ...prevData,
+        [name]: files[0],
+      }));
+    } else {
+      setInsertData((prevData) => ({
+        ...prevData,
+        [name]:
+          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+      }));
     }
-  }, [isEditMode, id]);
-
-  // Handle form changes
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
   };
 
-  // Handle radio button changes
-  const handleRadioChange = (value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      status: value,
-    }));
-  };
-
-  // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Form data submitted:', formData);
+    setIsLoading(true);
+    const method = isEditMode ? 'PUT' : 'POST';
+    const url = isEditMode
+      ? `${API_BASE_URL}/v1/servicetype-list/update/${id}`
+      : `${API_BASE_URL}/v1/servicetype-list/insert`;
 
-    // Here you would send the data to your API
-    // Example: saveUserGroup(formData).then(() => router.push('/permissions/user-groups'));
-
-    // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push(`/service-type/list/${mainId}`);
-    });
+    try {
+      const response = await callApi<any>(url, method, insertData);
+      // For demo purposes, just log and navigate back
+      if (response) {
+        setIsLoading(false);
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+          icon: 'success',
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
+        }).then(() => router.push(`/service-type/list/${main}`));
+      }
+    } catch (error: any) {
+      showApiErrorAlert(error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  // Handle cancel
-  const handleCancel = () => {
-    router.push(`/service-type/list/${mainId}`);
-  };
+  const handleDurationChange = useCallback(
+    (newDuration: Duration): void => {
+      setInsertData((prevDuration) => ({
+        ...prevDuration, // ใช้ spread operator เพื่อเก็บข้อมูล id, name เดิมไว้
+        hour: newDuration.hours,
+        minute: newDuration.minutes,
+      }));
+    },
+    [setInsertData],
+  );
 
   return (
     <div className="p-6">
@@ -88,9 +164,10 @@ export default function UserGroupFormPage() {
         pageName={[
           'ตั้งค่าข้อมูลพื้นฐาน',
           'ประเภทงานซ่อม',
+          'รายการบำรุงรักษา',
           isEditMode ? 'แก้ไขรายการบำรุงรักษา' : 'เพิ่มรายการบำรุงรักษา',
         ]}
-        paths={['', '/service-type']}
+        paths={['', '/service-type', `/service-type/list/${main}`]}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
@@ -105,8 +182,8 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="type_name"
                   name="type_name"
-                  value={formData.type_name}
-                  onChange={handleChange}
+                  defaultValue={serviceType?.type_name}
+                  onChange={handleInputChange}
                   disabled
                 />
               </div>
@@ -119,10 +196,10 @@ export default function UserGroupFormPage() {
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
+                  id="repair_list_name"
+                  name="repair_list_name"
+                  defaultValue={insertData.repair_list_name}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
@@ -135,11 +212,11 @@ export default function UserGroupFormPage() {
                 <input
                   type="file"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="name"
-                  name="name"
-                  value={formData.image}
-                  onChange={handleChange}
-                  required
+                  id="image_name"
+                  name="image_name"
+                  defaultValue={insertData.image_name}
+                  onChange={handleInputChange}
+                  //   required
                 />
               </div>
             </div>
@@ -148,7 +225,12 @@ export default function UserGroupFormPage() {
                 ระยะเวลาดำเนินการ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
-                <input
+                <TimeDurationSelector
+                  initialHours={insertData.hour} // ส่งค่าชั่วโมงเริ่มต้น
+                  initialMinutes={insertData.minute} // ส่งค่านาทีเริ่มต้น
+                  onDurationChange={handleDurationChange} // เมื่อค่าเปลี่ยน จะเรียก setSelectedDuration เพื่ออัปเดต state
+                />
+                {/* <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="name"
@@ -156,64 +238,53 @@ export default function UserGroupFormPage() {
                   value={formData.period}
                   onChange={handleChange}
                   required
-                />
+                /> */}
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <label className="w-2/12 md:w-2/12 text-sm font-medium">
+            <div className="flex items-center space-x-4">
+              <label className="w-1/6 text-gray-700">
                 สถานะ :<span className="text-red-500"> *</span>
               </label>
-              <div className="flex space-x-6">
-                <div className="flex items-center space-x-2">
-                  <input
-                    className="form-check-input"
-                    type="radio"
-                    name="status"
-                    id="statusActive"
-                    checked={formData.status === 'active'}
-                    onChange={() => handleRadioChange('active')}
-                  />
-                  <label htmlFor="statusActive" className="text-sm">
-                    เปิดใช้งาน
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    className="form-check-input"
-                    type="radio"
-                    name="status"
-                    id="statusInactive"
-                    checked={formData.status === 'inactive'}
-                    onChange={() => handleRadioChange('inactive')}
-                  />
-                  <label htmlFor="statusInactive" className="text-sm">
-                    ปิด
-                  </label>
-                </div>
-              </div>
+              <input
+                type="radio"
+                className="ml-2"
+                name="status"
+                id="statusOpen"
+                value={0}
+                required
+                checked={insertData?.status === 0}
+                onChange={handleInputChange}
+              />
+              <label className="text-gray-700">เปิดใช้งาน</label>
+              <input
+                type="radio"
+                className="ml-4"
+                name="status"
+                id="statusOff"
+                value={1}
+                required
+                checked={insertData?.status === 1}
+                onChange={handleInputChange}
+              />
+              <label className="text-gray-700">ปิด</label>
             </div>
-            <div className="flex justify-end space-x-4 pt-6 border-t">
-              <button
+            <div className="flex justify-end space-x-4 mt-6">
+              <Button
+                variant="secondary"
+                className="primary-root text-white"
+                disabled={isLoading}
                 type="submit"
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition primary-root text-white hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300"
               >
-                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                </svg> */}
-
-                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-              </button>
-
-              <button
+                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึก'}
+              </Button>
+              <Button
                 type="button"
-                onClick={handleCancel}
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-red-800 border-gray-300 text-white hover:bg-red-700 transition"
+                className="bg-red-800 hover:bg-red-600 transition-colors text-white"
+                onClick={() => router.push(`/service-type/list/${main}`)}
+                disabled={isLoading}
               >
-                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                                </svg> */}
                 ยกเลิก
-              </button>
+              </Button>
             </div>
           </div>
         </form>

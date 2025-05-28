@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 
@@ -18,6 +18,13 @@ export interface ResponseServiceTypeList {
   total: number;
   perPage: number;
   page: string;
+}
+
+interface InsertItem {
+  type_name: string;
+  image_name: string;
+  responsible: string;
+  status: number;
 }
 
 export interface ServiceTypeList {
@@ -54,7 +61,26 @@ export default function ServiceTypeListPage() {
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [search, setSearch] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [serviceType, setServiceType] = useState<InsertItem>();
+
+  useEffect(() => {
+    const fetchServiceTypeData = async () => {
+      try {
+        const responseEditData = await callApi<InsertItem>(
+          `${API_BASE_URL}/v1/servicetype/view/${id}`,
+          'GET',
+        );
+
+        console.log('EDIT :: ', responseEditData);
+        setServiceType(responseEditData);
+      } catch (error) {
+        console.error('Error loading user data:', error);
+        // router.push('/users');
+      }
+    };
+
+    fetchServiceTypeData();
+  }, [id, router]);
 
   const fetchData = useCallback(
     async ({
@@ -74,8 +100,6 @@ export default function ServiceTypeListPage() {
         perPage: pageSize.toString(),
         order: sortColumn || '',
         sort: sortDirection,
-        search: search,
-        status: statusFilter,
       });
 
       const response = await callApi<ResponseServiceTypeList>(
@@ -129,7 +153,7 @@ export default function ServiceTypeListPage() {
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         <div className="flex justify-start">
-          <h1> ประเภทงานซ่อม :: ยานพาหนะ</h1>
+          <h1> ประเภทงานซ่อม :: {serviceType?.type_name}</h1>
         </div>
         <div className="flex justify-end">
           <Button
@@ -195,7 +219,7 @@ export default function ServiceTypeListPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={row.repair_type_id} // Encrypt the ID for security in URLs
+                    id={row.repair_list_id} // Encrypt the ID for security in URLs
                     editHref={`/service-type/list/form/${id}`}
                     onDelete={(id) => handleDelete(id)}
                   />

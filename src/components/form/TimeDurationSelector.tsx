@@ -1,7 +1,7 @@
 import React, { useState, useEffect, ChangeEvent, JSX } from 'react';
 
 // Define interfaces for props and state
-interface Duration {
+export interface Duration {
   hours: number;
   minutes: number;
 }
@@ -27,7 +27,10 @@ export default function TimeDurationSelector({
   // Effect to call onDurationChange whenever any time unit changes
   useEffect(() => {
     // Ensure values are numbers and within valid range before calling onDurationChange
-    const clampedHours: number = Math.max(0, Math.min(UNLIMITED_HOURS_MAX, parseInt(hours as string) || 0));
+    const clampedHours: number = Math.max(
+      0,
+      Math.min(UNLIMITED_HOURS_MAX, parseInt(hours as string) || 0),
+    );
     const clampedMinutes: number = Math.max(0, Math.min(59, parseInt(minutes as string) || 0));
 
     if (onDurationChange) {
@@ -43,7 +46,7 @@ export default function TimeDurationSelector({
     setter: React.Dispatch<React.SetStateAction<number | string>>,
     min: number,
     max: number,
-    e: ChangeEvent<HTMLInputElement>
+    e: ChangeEvent<HTMLInputElement>,
   ): void => {
     let value: string = e.target.value;
     // Allow empty string for a brief moment while typing, but treat as 0 for calculations
@@ -61,9 +64,13 @@ export default function TimeDurationSelector({
   };
 
   return (
-    <div className="flex justify-center items-center gap-2"> {/* Changed to flex row for inline elements */}
+    <div className="flex justify-start items-start gap-2">
+      {' '}
+      {/* Changed to flex row for inline elements */}
       {/* Hours Input */}
-      <div className="flex items-center"> {/* Use flex to align input and label */}
+      <div className="flex items-center">
+        {' '}
+        {/* Use flex to align input and label */}
         <input
           id="hours"
           type="number"
@@ -74,15 +81,17 @@ export default function TimeDurationSelector({
           max={UNLIMITED_HOURS_MAX} // Use the new max value
           step="1"
         />
-        <label htmlFor="hours" className="text-sm font-medium text-gray-700 ml-2"> {/* Added left margin */}
+        <label htmlFor="hours" className="text-sm font-medium text-gray-700 ml-2">
+          {' '}
+          {/* Added left margin */}
           ชม.
         </label>
       </div>
-
       <span className="text-2xl font-bold text-gray-700">:</span> {/* Separator */}
-
       {/* Minutes Input */}
-      <div className="flex items-center"> {/* Use flex to align input and label */}
+      <div className="flex items-center">
+        {' '}
+        {/* Use flex to align input and label */}
         <input
           id="minutes"
           type="number"
@@ -93,7 +102,9 @@ export default function TimeDurationSelector({
           max="59"
           step="1"
         />
-        <label htmlFor="minutes" className="text-sm font-medium text-gray-700 ml-2"> {/* Added left margin */}
+        <label htmlFor="minutes" className="text-sm font-medium text-gray-700 ml-2">
+          {' '}
+          {/* Added left margin */}
           นาที
         </label>
       </div>
