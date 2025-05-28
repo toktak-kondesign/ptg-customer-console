@@ -270,14 +270,14 @@
 
 // export default DataTable;
 
-'use client';
+"use client";
 
-import * as React from 'react';
+import * as React from "react";
 
 export interface Column {
   id: string;
   label: string;
-  align?: 'left' | 'center' | 'right';
+  align?: "left" | "center" | "right";
   nowrap?: boolean;
   width?: string;
   sortable?: boolean;
@@ -306,27 +306,27 @@ interface DataTableProps {
     page: number;
     pageSize: number;
     sortColumn: string | null;
-    sortDirection: 'asc' | 'desc';
+    sortDirection: "asc" | "desc";
   }) => void;
   defaultSortColumn?: string;
-  defaultSortDirection?: 'asc' | 'desc';
+  defaultSortDirection?: "asc" | "desc";
 }
 
 const DataTable: React.FC<DataTableProps> = ({
   columns,
   data,
   totalCount,
-  id = 'dataTable',
-  className = '',
+  id = "dataTable",
+  className = "",
   hasPagination = false,
   onRowClick,
   isLoading = false,
-  emptyMessage = 'ไม่พบข้อมูล',
+  emptyMessage = "ไม่พบข้อมูล",
   initialPageSize = 10,
   pageSizeOptions = [10, 25, 50, 100],
   onFetchData,
   defaultSortColumn,
-  defaultSortDirection = 'asc',
+  defaultSortDirection = "asc",
 }) => {
   const initialSortColumn = React.useMemo(() => {
     if (defaultSortColumn) {
@@ -338,25 +338,30 @@ const DataTable: React.FC<DataTableProps> = ({
     return null;
   }, [columns, defaultSortColumn]);
 
-  const [sortColumn, setSortColumn] = React.useState<string | null>(initialSortColumn);
-  const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>(
-    initialSortColumn ? defaultSortDirection : 'asc',
+  const [sortColumn, setSortColumn] = React.useState<string | null>(
+    initialSortColumn
+  );
+  const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
+    initialSortColumn ? defaultSortDirection : "asc"
   );
   const [currentPage, setCurrentPage] = React.useState<number>(1);
   const [pageSize, setPageSize] = React.useState<number>(initialPageSize);
 
-  const totalPages = Math.max(1, Math.ceil((totalCount || data.length) / pageSize));
+  const totalPages = Math.max(
+    1,
+    Math.ceil((totalCount || data.length) / pageSize)
+  );
 
   const handleSort = React.useCallback(
     (columnId: string) => {
       if (sortColumn === columnId) {
-        setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+        setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
       } else {
         setSortColumn(columnId);
-        setSortDirection('asc');
+        setSortDirection("asc");
       }
     },
-    [sortColumn],
+    [sortColumn]
   );
 
   React.useEffect(() => {
@@ -373,7 +378,7 @@ const DataTable: React.FC<DataTableProps> = ({
       >
         <colgroup>
           {columns.map((col) => (
-            <col key={col.id} style={{ width: col.width || 'auto' }} />
+            <col key={col.id} style={{ width: col.width || "auto" }} />
           ))}
         </colgroup>
 
@@ -382,26 +387,29 @@ const DataTable: React.FC<DataTableProps> = ({
             {columns.map((column) => (
               <th
                 key={column.id}
-                className={`text-${column.align || 'center'} ${
-                  column.sortable ? 'cursor-pointer' : ''
+                className={`text-${column.align || "center"} ${
+                  column.sortable ? "cursor-pointer" : ""
                 } ${
                   sortColumn === (column.sortField || column.id)
                     ? `dt-ordering-${sortDirection}`
-                    : ''
-                }`}
+                    : ""
+                } ${column.nowrap ? "whitespace-nowrap" : ""}`}
                 onClick={
-                  column.sortable ? () => handleSort(column.sortField || column.id) : undefined
+                  column.sortable
+                    ? () => handleSort(column.sortField || column.id)
+                    : undefined
                 }
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    column.sortable && handleSort(column.sortField || column.id);
+                  if (e.key === "Enter" || e.key === " ") {
+                    column.sortable &&
+                      handleSort(column.sortField || column.id);
                   }
                 }}
                 aria-sort={
                   sortColumn === (column.sortField || column.id)
-                    ? sortDirection === 'asc'
-                      ? 'ascending'
-                      : 'descending'
+                    ? sortDirection === "asc"
+                      ? "ascending"
+                      : "descending"
                     : undefined
                 }
                 tabIndex={column.sortable ? 0 : -1}
@@ -432,17 +440,21 @@ const DataTable: React.FC<DataTableProps> = ({
               <tr
                 key={row.id}
                 className={
-                  onRowClick ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700' : ''
+                  onRowClick
+                    ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
+                    : ""
                 }
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
               >
                 {columns.map((column) => (
                   <td
                     key={`${row.id}-${column.id}`}
-                    className={`text-${column.align || 'center'}`}
-                    {...(column.nowrap ? { nowrap: '' } : {})}
+                    className={`text-${column.align || "center"}`}
+                    {...(column.nowrap ? { nowrap: "" } : {})}
                   >
-                    {column.renderCell ? column.renderCell(row[column.id], row) : row[column.id]}
+                    {column.renderCell
+                      ? column.renderCell(row[column.id], row)
+                      : row[column.id]}
                   </td>
                 ))}
               </tr>
@@ -454,7 +466,10 @@ const DataTable: React.FC<DataTableProps> = ({
       {hasPagination && (
         <div className="flex flex-col md:flex-row justify-between items-center mt-4 gap-4">
           <div className="flex items-center space-x-2">
-            <label htmlFor={`${id}-page-size`} className="text-sm text-gray-600">
+            <label
+              htmlFor={`${id}-page-size`}
+              className="text-sm text-gray-600"
+            >
               แสดง
             </label>
             <select
@@ -476,8 +491,8 @@ const DataTable: React.FC<DataTableProps> = ({
           </div>
 
           <div className="text-sm text-gray-500">
-            Showing {data.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} to{' '}
-            {Math.min(currentPage * pageSize, totalCount || data.length)} of{' '}
+            Showing {data.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} to{" "}
+            {Math.min(currentPage * pageSize, totalCount || data.length)} of{" "}
             {totalCount || data.length} entries
           </div>
 
@@ -514,8 +529,8 @@ const DataTable: React.FC<DataTableProps> = ({
                   key={pageNum}
                   className={`px-3 py-1 rounded border ${
                     currentPage === pageNum
-                      ? 'bg-blue-500 text-white border-blue-500'
-                      : 'border-gray-300 text-gray-500 hover:bg-gray-50'
+                      ? "bg-blue-500 text-white border-blue-500"
+                      : "border-gray-300 text-gray-500 hover:bg-gray-50"
                   }`}
                   onClick={() => setCurrentPage(pageNum)}
                 >
@@ -527,7 +542,9 @@ const DataTable: React.FC<DataTableProps> = ({
             <button
               className="px-3 py-1 rounded border border-gray-300 text-gray-500 disabled:opacity-50 hover:bg-gray-50"
               disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              }
             >
               ›
             </button>
