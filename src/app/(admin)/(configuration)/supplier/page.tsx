@@ -1,17 +1,18 @@
 // Refactored SupplierPage.tsx
-"use client";
-import React, { useState, useCallback, useEffect, ChangeEvent } from "react";
-import { useRouter } from "next/navigation";
-import Swal from "sweetalert2";
-import type { SweetAlertResult } from "sweetalert2";
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Button from "@/components/ui/button/Button";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import TableActions from "@/components/ui/table/TableActions";
-import StatusBadge from "@/components/ui/badges/StatusBadge";
-import callApi, { API_BASE_URL } from "@/services/api";
+'use client';
+import React, { useState, useCallback, useEffect, ChangeEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import Swal from 'sweetalert2';
+import type { SweetAlertResult } from 'sweetalert2';
+import Label from '@/components/form/Label';
+import Input from '@/components/form/input/InputField';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Button from '@/components/ui/button/Button';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import TableActions from '@/components/ui/table/TableActions';
+import StatusBadge from '@/components/ui/badges/StatusBadge';
+import callApi, { API_BASE_URL } from '@/services/api';
+import { usePermissions } from '@/context/PermissionContext';
 
 interface Province {
   text: string;
@@ -68,23 +69,22 @@ interface OptionLocal {
 }
 
 const SUPPLIER_TYPES: OptionLocal[] = [
-  { value: "", label: "ทั้งหมด" },
-  { value: "S01", label: "บุคคลธรรมดา" },
-  { value: "S02", label: "นิติบุคคล" },
-  { value: "S03", label: "ราชการ" },
+  { value: '', label: 'ทั้งหมด' },
+  { value: 'S01', label: 'บุคคลธรรมดา' },
+  { value: 'S02', label: 'นิติบุคคล' },
+  { value: 'S03', label: 'ราชการ' },
 ];
 
 export default function SupplierPage() {
+  const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
-  const [supplierCompanyData, setSupplierCompanyData] = useState<
-    SupplierCompany[]
-  >([]);
+  const [supplierCompanyData, setSupplierCompanyData] = useState<SupplierCompany[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState<Search>({
-    search: "",
-    provinceCode: "",
-    group_code: "",
+    search: '',
+    provinceCode: '',
+    group_code: '',
   });
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [provinces, setProvinces] = useState<Province[]>([]);
@@ -96,8 +96,8 @@ export default function SupplierPage() {
   const fetchProvincesData = async () => {
     const responseProvinces = await callApi<Province[]>(
       `${API_BASE_URL}/v1/select/province`,
-      "POST",
-      { length: "-1" }
+      'POST',
+      { length: '-1' },
     );
     if (Array.isArray(responseProvinces)) setProvinces(responseProvinces);
   };
@@ -112,13 +112,13 @@ export default function SupplierPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || "running_no",
+        order: sortColumn || 'running_no',
         sort: sortDirection,
         ...search,
       });
@@ -132,49 +132,45 @@ export default function SupplierPage() {
           (supplierCompany: SupplierCompany, index: number) => ({
             ...supplierCompany,
             id: (page - 1) * pageSize + index + 1,
-          })
+          }),
         );
 
         setSupplierCompanyData(enrichedData);
         setTotalCount(response.total);
       } catch (error) {
-        Swal.fire(
-          "เกิดข้อผิดพลาด",
-          "ไม่สามารถโหลดข้อมูล Supplier ได้",
-          "error"
-        );
+        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถโหลดข้อมูล Supplier ได้', 'error');
       } finally {
         setLoading(false);
       }
     },
-    [refetchTrigger]
+    [refetchTrigger],
   );
 
   const handleDelete = (id: number | string) => {
     Swal.fire({
-      title: "คุณแน่ใจหรือไม่?",
-      text: "คุณต้องการลบ Supplier นี้ใช่หรือไม่?",
-      icon: "warning",
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการลบ Supplier นี้ใช่หรือไม่?',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "ใช่, ลบเลย!",
-      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ใช่, ลบเลย!',
+      cancelButtonText: 'ยกเลิก',
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         setLoading(true);
         try {
-          await callApi(`${API_BASE_URL}/v1/supplier/delete/${id}`, "DELETE");
+          await callApi(`${API_BASE_URL}/v1/supplier/delete/${id}`, 'DELETE');
           setRefetchTrigger((prev) => prev + 1);
           Swal.fire({
-            title: "ลบแล้ว!",
+            title: 'ลบแล้ว!',
             text: `Supplier ถูกลบเรียบร้อยแล้ว`,
-            icon: "success",
+            icon: 'success',
             showConfirmButton: false,
             timer: 1500,
           });
         } catch {
-          Swal.fire("เกิดข้อผิดพลาด", "ไม่สามารถลบ Supplier ได้", "error");
+          Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถลบ Supplier ได้', 'error');
         } finally {
           setLoading(false);
         }
@@ -182,9 +178,7 @@ export default function SupplierPage() {
     });
   };
 
-  const handleInputChange = (
-    e: ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setSearch((prev) => ({ ...prev, [name]: value }));
   };
@@ -193,8 +187,8 @@ export default function SupplierPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="Supplier"
-        pageName={["ตั้งค่าข้อมูลพื้นฐาน", "Supplier"]}
-        paths={["", ""]}
+        pageName={['ตั้งค่าข้อมูลพื้นฐาน', 'Supplier']}
+        paths={['', '']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
@@ -244,10 +238,7 @@ export default function SupplierPage() {
             >
               <option value="">ทั้งหมด</option>
               {provinces.map((province) => (
-                <option
-                  key={province.ProvinceCode}
-                  value={province.ProvinceCode}
-                >
+                <option key={province.ProvinceCode} value={province.ProvinceCode}>
                   {province.text}
                 </option>
               ))}
@@ -280,28 +271,26 @@ export default function SupplierPage() {
         {/* Search and Filter */}
 
         <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push("/supplier/form/new")}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
+          {add_p === 1 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-6"
+              onClick={() => router.push('/supplier/form/new')}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
-            </svg>
-            เพิ่มข้อมูล
-          </Button>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-6"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              เพิ่มข้อมูล
+            </Button>
+          )}
         </div>
 
         <div className="mt-3">
@@ -311,95 +300,93 @@ export default function SupplierPage() {
             id="supplier-table"
             columns={[
               {
-                id: "id",
-                label: "ลำดับ",
-                align: "center",
+                id: 'id',
+                label: 'ลำดับ',
+                align: 'center',
                 sortable: true,
-                sortField: "running_no",
+                sortField: 'running_no',
               },
               {
-                id: "supplier_code",
-                label: "รหัส",
-                align: "left",
+                id: 'supplier_code',
+                label: 'รหัส',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "supplier_name",
-                label: "ชื่อ Supplier",
-                align: "left",
+                id: 'supplier_name',
+                label: 'ชื่อ Supplier',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "tax_id",
-                label: "เลขประจำตัวผู้เสียภาษี",
-                align: "left",
+                id: 'tax_id',
+                label: 'เลขประจำตัวผู้เสียภาษี',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "contact_name",
-                label: "ผู้ประสานงาน",
-                align: "left",
+                id: 'contact_name',
+                label: 'ผู้ประสานงาน',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "address",
-                label: "ที่อยู่",
-                align: "left",
+                id: 'address',
+                label: 'ที่อยู่',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
                   <p>
-                    {row.address} {row.SubDistrictName} {row.DistrictName}{" "}
-                    {row.province_name} {row.zipcode}
+                    {row.address} {row.SubDistrictName} {row.DistrictName} {row.province_name}{' '}
+                    {row.zipcode}
                   </p>
                 ),
               },
               {
-                id: "phone",
-                label: "โทรศัพท์",
-                align: "left",
+                id: 'phone',
+                label: 'โทรศัพท์',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "fax",
-                label: "โทรสาร",
-                align: "left",
+                id: 'fax',
+                label: 'โทรสาร',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "email",
-                label: "อีเมล",
-                align: "left",
+                id: 'email',
+                label: 'อีเมล',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "status",
-                label: "สถานะ",
-                align: "center",
+                id: 'status',
+                label: 'สถานะ',
+                align: 'center',
                 sortable: true,
                 nowrap: true,
-                renderCell: (value) => (
-                  <StatusBadge status={value.toString()} />
-                ),
+                renderCell: (value) => <StatusBadge status={value.toString()} />,
               },
               {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center",
+                id: 'actions',
+                label: 'ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row: RowData) => (
                   <TableActions
                     id={row.supplier_id} // Encrypt the ID for security in URLs
-                    editHref="/supplier/form"
-                    onDelete={(id) => handleDelete(id)}
+                    editHref={update_p ? '/supplier/form' : undefined}
+                    onDelete={delete_p ? (id) => handleDelete(id) : undefined}
                   />
                 ),
               },

@@ -12,6 +12,7 @@ import StatusBadge from '@/components/ui/badges/StatusBadge';
 import callApi from '@/services/api';
 import Input from '@/components/form/input/InputField';
 import Image from 'next/image';
+import { usePermissions } from '@/context/PermissionContext';
 
 export interface ResponseServiceType {
   data: ServiceType[];
@@ -42,6 +43,7 @@ export interface ServiceType {
 }
 
 export default function ServiceTypePage() {
+  const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
   const [serviceTypeData, setServiceTypeData] = useState<ServiceType[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -175,24 +177,26 @@ export default function ServiceTypePage() {
         {/* Search and Filter */}
 
         <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push('/service-type/form/new')}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
+          {add_p === 1 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-6"
+              onClick={() => router.push('/service-type/form/new')}
             >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            เพิ่มข้อมูล
-          </Button>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-6"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              เพิ่มข้อมูล
+            </Button>
+          )}
         </div>
 
         <div className="mt-3">
@@ -258,8 +262,8 @@ export default function ServiceTypePage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={row.repair_type_id} // Encrypt the ID for security in URLs
-                    editHref="/service-type/form"
-                    onDelete={(id) => handleDelete(id)}
+                    editHref={update_p ? '/service-type/form' : undefined}
+                    onDelete={delete_p ? (id) => handleDelete(id) : undefined}
                   />
                 ),
               },
