@@ -13,10 +13,11 @@ import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusBadge from '@/components/ui/badges/StatusBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
+import { usePermissions } from '@/context/PermissionContext';
 
 export default function DeviceListPage() {
   const router = useRouter();
-
+  const { add_p, update_p, delete_p } = usePermissions();
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -132,39 +133,48 @@ export default function DeviceListPage() {
 
         <div className="flex justify-end">
           <div style={{ marginRight: 5 }}>
-            <Button
-              size="sm"
-              variant="secondary"
-              className="mt-6"
-              onClick={() => router.push('/device-list/form/new')}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="size-6"
+            {add_p === 1 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="mt-6"
+                onClick={() => router.push('/device-list/form/new')}
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-              </svg>
-              เพิ่มข้อมูล
-            </Button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="size-6"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                เพิ่มข้อมูล
+              </Button>
+            )}
           </div>
           <div>
-            <Button size="sm" variant="secondary" className="mt-6" onClick={() => router.push('/')}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="size-6"
+            {add_p === 1 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="mt-6"
+                onClick={() => router.push('/')}
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-              </svg>
-              Equipment
-            </Button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="size-6"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Equipment
+              </Button>
+            )}
           </div>
         </div>
 
@@ -224,8 +234,8 @@ export default function DeviceListPage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    editHref="/device-list/form"
-                    onDelete={(id) => handleDelete(id)}
+                    editHref={update_p ? '/device-list/form' : undefined}
+                    onDelete={delete_p ? (id) => handleDelete(id) : undefined}
                   />
                 ),
               },
