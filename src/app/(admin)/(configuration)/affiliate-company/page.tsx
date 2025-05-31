@@ -254,7 +254,7 @@ export default function AffiliateCompanyPage() {
                   <TableActions
                     id={row.PTGCompany_id} // Encrypt the ID for security in URLs
                     editHref={update_p ? '/affiliate-company/form' : undefined}
-                    onDelete={update_p ? () => handleDelete(row.PTGCompany_id) : undefined}
+                    onDelete={delete_p ? () => handleDelete(row.PTGCompany_id) : undefined}
                   />
                 ),
               },
