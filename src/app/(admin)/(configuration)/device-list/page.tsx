@@ -1,6 +1,5 @@
 'use client';
-import * as React from 'react';
-import { useState } from 'react';
+import React, { useState, useCallback, useEffect, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
@@ -9,67 +8,148 @@ import Input from '@/components/form/input/InputField';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Select from '@/components/form/Select';
 import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusBadge from '@/components/ui/badges/StatusBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
+import callApi, { API_BASE_URL } from '@/services/api';
 import { usePermissions } from '@/context/PermissionContext';
 
+export interface DeviceList {
+  id: number;
+  Equipments_id: string
+  EquipID: string
+  Description: string
+  SerialNum: string
+  xVehicleID_c: string
+  Model: string
+  Brand: string
+  StatusID: string
+  user_prefix_name: any
+  action_name: string
+  "StatusID-text": string
+}
+
+interface Search {
+  search: string;
+  equipType_code: string;
+  StatusID: string;
+}
+
+interface DeviceType {
+  text: string;
+  code: string;
+}
+
+
 export default function DeviceListPage() {
-  const router = useRouter();
   const { add_p, update_p, delete_p } = usePermissions();
-  // State for search filters
-  const [searchTerm, setSearchTerm] = useState<string>('');
+   const router = useRouter();
+   const [deviceListData, setDeviceListData] = useState<DeviceList[]>([]);
+   const [totalCount, setTotalCount] = useState<number>(0);
+   const [loading, setLoading] = useState(false);
+   const [search, setSearch] = useState<Search>({
+     search: '',
+     equipType_code: '',
+     StatusID: '',
+   });
+   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('');
+    const [deviceType, setDeviceType] = useState<DeviceType[]>([]);
 
-  // Original data from API (with numeric IDs)
-  const originalData = [
-    {
-      id: 1,
-      EquioID: 'EQ600300272',
-      name: 'B1-2 : หินวิ่งนอก',
-      carInformation: 'เลขตัวถัง \n ยี่ห้อ \nรุ่น',
-      carRegistration: '70-4162 นศ',
-      responsiblePerson: 'xxxxx',
-      status: 'ปกติ',
+  useEffect(() => {
+    fetchDeviceTypeData();
+  }, []);
+
+  const fetchDeviceTypeData = async () => {
+    const responseDeviceType = await callApi<DeviceType[]>(
+      `${API_BASE_URL}/v1/select/equipType`,
+      'POST',
+    );
+    if (Array.isArray(responseDeviceType)) setDeviceType(responseDeviceType);
+  };
+
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: 'asc' | 'desc';
+    }) => {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: page.toString(),
+        perPage: pageSize.toString(),
+        order: sortColumn || 'running_no',
+        sort: sortDirection,
+        ...search,
+      });
+      try {
+        const response = await callApi<{
+          data: DeviceList[];
+          total: number;
+        }>(`${API_BASE_URL}/v1/devicelist/list?${query.toString()}`);
+
+        const enrichedData = response.data.map(
+          (deviceList: DeviceList, index: number) => ({
+            ...deviceList,
+            id: (page - 1) * pageSize + index + 1,
+          }),
+        );
+
+        setDeviceListData(enrichedData);
+        setTotalCount(response.total);
+      } catch (error) {
+        Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถโหลดข้อมูล Supplier ได้', 'error');
+      } finally {
+        setLoading(false);
+      }
     },
-  ];
+    [refetchTrigger],
+  );
 
-  // Use original data with numeric IDs for display
-  const deviceList: RowData[] = originalData;
 
-  // Handler for deleting user groups
-  const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
-    // Show confirmation dialog with SweetAlert2
+const handleDelete = (id: number | string) => {
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบประเภทงานซ่อมนี้ใช่หรือไม่?',
+      text: 'คุณต้องการลบรายการอุปกรณ์นี้ใช่หรือไม่?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
       cancelButtonColor: '#d33',
       confirmButtonText: 'ใช่, ลบเลย!',
       cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
+    }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
-        // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'ประเภทงานซ่อมถูกลบเรียบร้อยแล้ว', 'success');
+        setLoading(true);
+        try {
+          await callApi(`${API_BASE_URL}/v1/devicelist/delete/${id}`, 'DELETE');
+          setRefetchTrigger((prev) => prev + 1);
+          Swal.fire({
+            title: 'ลบแล้ว!',
+            text: `รายการอุปกรณ์ถูกลบเรียบร้อยแล้ว`,
+            icon: 'success',
+            showConfirmButton: false,
+            timer: 1500,
+          });
+        } catch {
+          Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถลบรายการอุปกรณ์ ได้', 'error');
+        } finally {
+          setLoading(false);
+        }
       }
     });
   };
-
-  // Handler for search
-  const handleSearch = () => {
-    console.log('Search term:', searchTerm);
-    console.log('Status filter:', statusFilter);
-    // Implement actual search logic here
-  };
+ 
+   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+      const { name, value } = e.target;
+      setSearch((prev) => ({ ...prev, [name]: value }));
+    };
 
   return (
     <div className="p-4">
@@ -84,33 +164,51 @@ export default function DeviceListPage() {
           <div className="relative w-6/12">
             <Label>ค้นหา</Label>
             <Input
+            name="search"
               placeholder="ชื่อรถ/เครื่องจักร/อุปกรณ์ หรือ ทะเบียน"
               type="text"
-              onChange={(e) => setSearchTerm(e.target.value)}
+               onChange={handleInputChange}
             />
           </div>
           <div className="w-4/12">
             <Label>ประเภทอุปกรณ์</Label>
-            <Select
-              placeholder="ทั้งหมด"
-              options={[
-                { value: '0', label: 'รถบรรทุก / รถพ่วง' },
-                { value: '1', label: 'ถังยางมะตอย' },
-                { value: '2', label: 'ถังน้ำมันมันเตา' },
-              ]}
-              onChange={(value) => setStatusFilter(value)}
-            />
+            <select
+              value={search.equipType_code}
+              onChange={(e) => {
+                setSearch((prevData) => ({
+                  ...prevData,
+                  equipType_code: e.target.value,
+                }));
+              }}
+              required
+              className="h-11 w-full appearance-none rounded-lg border border-gray-300 px-4 py-2.5 pr-11 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 text-gray-800 dark:text-white/90"
+            >
+              <option value="">ทั้งหมด</option>
+              {deviceType.map((deviceType) => (
+                <option key={deviceType.code} value={deviceType.code}>
+                  {deviceType.text}
+                </option>
+              ))}
+            </select>
           </div>
+           
+          
           <div className="w-4/12">
-            <Label>สถานะ</Label>
-            <Select
-              placeholder="ทั้งหมด"
-              options={[{ value: '0', label: 'ปกติ' }]}
-              onChange={(value) => setStatusFilter(value)}
-            />
+            <label>สถานะ</label>
+            <select
+              id="seach_status"
+              name="seach_status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+            >
+              <option value="">ทั้งหมด</option>
+              <option value="0">ใช้งาน</option>
+              <option value="1">ปิด</option>
+            </select>
           </div>
           <div className="w-2/12">
-            <Button size="sm" className="w-full mt-6 primary-root" onClick={handleSearch}>
+            <Button size="sm" className="w-full mt-6 primary-root"  onClick={() => setRefetchTrigger((prev) => prev + 1)}>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -180,13 +278,14 @@ export default function DeviceListPage() {
 
         <div className="mt-3">
           <DataTable
+            key={refetchTrigger}
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
-              { id: 'EquioID', label: 'EquioID', align: 'left', nowrap: true, sortable: true },
+              { id: 'EquipID', label: 'EquioID', align: 'left', nowrap: true, sortable: true },
               {
-                id: 'name',
+                id: 'Description',
                 label: 'ชื่อรถ/เครื่องจักร/อุปกรณ์',
                 align: 'left',
                 nowrap: true,
@@ -198,32 +297,33 @@ export default function DeviceListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                  />
+                 renderCell: (_, row) => (
+                  <p>
+                   เลขตัวถัง : {row.SerialNum} <br/> ยี่ห้อ : {row.Brand}<br/> รุ่น : {row.Model}
+                  </p>
                 ),
               },
               {
-                id: 'carRegistration',
+                id: 'xVehicleID_c',
                 label: 'ทะเบียนรถ',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'responsiblePerson',
+                id: 'action_name',
                 label: 'ผู้รับผิดชอบ',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
-              {
-                id: 'status',
+             {
+                id: 'StatusID-text',
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <StatusBadge status={value as string} />,
+                nowrap: true,
+                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
               },
               {
                 id: 'actions',
@@ -231,19 +331,23 @@ export default function DeviceListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
+                renderCell: (_, row: RowData) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    id={row.EquipID} // Encrypt the ID for security in URLs
                     editHref={update_p ? '/device-list/form' : undefined}
                     onDelete={delete_p ? (id) => handleDelete(id) : undefined}
                   />
                 ),
               },
             ]}
-            data={deviceList}
+            data={deviceListData}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
+            defaultSortColumn="id" // เรียงลำดับเริ่มต้นด้วยคอลัมน์ที่มี id เป็น "name"
+            defaultSortDirection="desc" // เรียงลำดับแบบ descending
           />
         </div>
       </div>
