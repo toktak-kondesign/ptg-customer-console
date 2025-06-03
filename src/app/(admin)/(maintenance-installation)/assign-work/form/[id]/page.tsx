@@ -448,7 +448,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     สถานะ <span className="text-red-500">*</span>
                   </label>
-                  <select className="w-full rounded-md border border-gray-300 px-3 py-2" required>
+                  <select className="w-full rounded-md border border-gray-300 px-3 py-2" disabled required>
                     <option value="ส่งซ่อมภายนอก">ดำเนินการเสร็จแล้ว</option>
                     <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
                   </select>
