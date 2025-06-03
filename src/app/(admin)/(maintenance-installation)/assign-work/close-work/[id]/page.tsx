@@ -35,6 +35,7 @@ interface Problem {
   equipment: EquipmentData | null;
   description: string;
   additionalDetails: string;
+  attachments: string[];
 }
 
 export default function UserGroupFormPage() {
@@ -93,6 +94,7 @@ export default function UserGroupFormPage() {
         },
         description: '',
         additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
+        attachments: ['เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค2.pdf'],
       },
     ]);
   }, []);
@@ -112,6 +114,7 @@ export default function UserGroupFormPage() {
       },
       description: '',
       additionalDetails: 'เปลี่ยนถ่ายของเหลว',
+      attachments: ['เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค2.pdf'],
     },
   ]);
 
@@ -151,11 +154,6 @@ export default function UserGroupFormPage() {
     // ... ข้อมูลอุปกรณ์อื่น ๆ
   };
 
-  const attachedFiles_sum = [
-    { name: 'เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค1.pdf' },
-    { name: 'เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค2.pdf' },
-    { name: 'เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค3.pdf' },
-  ];
   useEffect(() => {
     if (selectedEquipment && equipmentData[selectedEquipment]) {
       setEquipmentDetails(equipmentData[selectedEquipment]);
@@ -202,11 +200,11 @@ export default function UserGroupFormPage() {
   return (
     <div className="p-6">
       <PageBreadCrumb
-        pageTitle="ปิดงานส่งซ่อมภายนอก"
+        pageTitle="ปิดงานซ่อม"
         pageName={[
           'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
           'งานที่ได้รับมอบหมาย',
-          'ปิดงานส่งซ่อมภายนอก',
+          'ปิดงานซ่อม',
         ]}
         paths={['', '/assign-work']}
       />
@@ -215,15 +213,14 @@ export default function UserGroupFormPage() {
           <div className="space-y-6">
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">วันที่</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
                   <input
                     type="text"
                     value={formattedCurrentDate}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -233,7 +230,8 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     defaultValue={formattedRequestDate}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -248,8 +246,8 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     value={employeeInfo.name}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2 flex gap-4 grid-cols-2">
@@ -258,8 +256,8 @@ export default function UserGroupFormPage() {
                     <input
                       type="text"
                       value={employeeInfo.employeeId}
-                      disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      readOnly
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="flex-1">
@@ -267,8 +265,8 @@ export default function UserGroupFormPage() {
                     <input
                       type="text"
                       value={employeeInfo.position}
-                      disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      readOnly
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -277,8 +275,8 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     value={employeeInfo.company}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -286,8 +284,8 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     value={employeeInfo.division}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -295,8 +293,8 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     value={employeeInfo.section}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -304,8 +302,8 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     value={employeeInfo.departmentGroup}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -322,52 +320,37 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">ลำดับ</th>
                         <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                         <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                        <th className="border bg-gray-200 p-2">เอกสารแนบ</th>
                       </tr>
                     </thead>
                     <tbody>
                       {problemDetails.length > 0 &&
                         problemDetails.map((problem) => (
                           <tr key={problem.id}>
-                            <td className="border p-2 text-center">{problem.id}</td>
-                            <td className="border p-2">
+                            <td className="border p-2 text-center text-sm">{problem.id}</td>
+                            <td className="border p-2 text-sm">
                               {problem.equipment?.registrationNumber}
                               <br />
                               {problem.equipment?.engineNumber} : {problem.equipment?.equipmentType}
                               <br />
                               {problem.equipment?.name}
                             </td>
-                            <td className="border p-2">{problem.additionalDetails}</td>
+                            <td className="border p-2 text-sm">{problem.additionalDetails}</td>
+                            <td className="border p-2 text-sm">
+                              {problem.attachments.length > 0 &&
+                                problem.attachments.map((attachment, index) => (
+                                  <div key={index} className="flex items-center justify-between">
+                                    <span className="truncate py-1 text-sm font-medium text-gray-700">
+                                      {attachment}
+                                    </span>
+                                  </div>
+                                ))}
+                            </td>
                           </tr>
                         ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
-            </div>
-
-            <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
-              <div className="mt-4">
-                <ul className="mt-5">
-                  <ul className="mt-2 space-y-2">
-                    {attachedFiles_sum.map((file, index) => (
-                      <li key={index} className="flex items-center justify-between rounded-lg p-2">
-                        <span className="truncate py-1 text-sm font-medium text-gray-700">
-                          {file.name}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  {/* {attachedFiles.map((file, index) => (
-                    <li key={index} className="border-bottom mt-1 flex items-center p-2">
-                      {file.name}
-                      <TableActions
-                        id={index} // Encrypt the ID for security in URLs
-                        onDelete={(id) => removeFile(id)}
-                      />
-                    </li>
-                  ))} */}
-                </ul>
               </div>
             </div>
 
@@ -382,10 +365,28 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     value="คุปติกร ดำเนิน"
-                    disabled
-                    className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700 text-sm"
                   />
                 </div>
+                {/* การวินิจฉัย */}
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    การวินิจฉัย <span className="text-red-500">*</span>
+                  </label>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">
+                    sample data mockup (ไม่พบข้อมูล)
+                  </div>
+                </div>
+
+                {/* คำสั่งให้ดำเนินการซ่อม */}
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
+                  </label>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">sample data mockup (ไม่พบข้อมูล)</div>
+                </div>
+
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
                     วัน/เวลา ที่เริ่มให้บริการ : <span className="text-red-500">*</span>
@@ -393,7 +394,8 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     defaultValue={formattedCurrentDate}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -403,14 +405,15 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     defaultValue={formattedRequestDate}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2 md:col-span-2">
                   <label className="mb-1 block text-sm font-medium">
                     ประเภทบริการ <span className="text-red-500">*</span>
                   </label>
-                  <select className="w-full rounded-md border border-gray-300 px-3 py-2" required>
+                  <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" readOnly required>
                     <option value="การติดตั้ง">การติดตั้ง</option>
                     <option value="ซ่อมแซม">ซ่อมแซม</option>
                     <option value="แก้ไข">แก้ไข</option>
@@ -424,7 +427,8 @@ export default function UserGroupFormPage() {
                   </label>
                   <textarea
                     rows={4}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     placeholder="กรอกรายละเอียด..."
                     required
                   />
@@ -433,7 +437,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     สถานะ <span className="text-red-500">*</span>
                   </label>
-                  <select className="w-full rounded-md border border-gray-300 px-3 py-2" required>
+                  <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" readOnly required>
                     <option value="ส่งซ่อมภายนอก">ดำเนินการเสร็จแล้ว</option>
                     <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
                   </select>
