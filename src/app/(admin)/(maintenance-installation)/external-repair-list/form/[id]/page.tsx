@@ -364,12 +364,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     การวินิจฉัย <span className="text-red-500">*</span>
                   </label>
-                  <textarea
-                    rows={4}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                    placeholder="กรอกรายละเอียด..."
-                    required
-                  />
+                  <span className="bg-gray-100 px-3 py-2 text-gray-700">sample data mockup (ไม่พบข้อมูล)</span>
                 </div>
 
                 {/* คำสั่งให้ดำเนินการซ่อม */}
@@ -377,12 +372,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
                   </label>
-                  <textarea
-                    rows={4}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                    placeholder="กรอกรายละเอียด..."
-                    required
-                  />
+                  <span className="bg-gray-100 px-3 py-2 text-gray-700">sample data mockup (ไม่พบข้อมูล)</span>
                 </div>
 
                 {/* รายละเอียดการดำเนินงาน */}
