@@ -367,19 +367,20 @@ export default function UserGroupFormPage() {
                   </select> */}
                   <UndertakerMultiSelect />
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">การวินิจฉัย:</label>
-                  <textarea
-                    placeholder=""
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  ></textarea>
+                {/* การวินิจฉัย */}
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    การวินิจฉัย <span className="text-red-500">*</span>
+                  </label>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">คำสั่งให้ดำเนินการซ่อม:</label>
-                  <textarea
-                    placeholder=""
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  ></textarea>
+
+                {/* คำสั่งให้ดำเนินการซ่อม */}
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
+                  </label>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
                 </div>
                 <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white">
                   [+] บันทึก
