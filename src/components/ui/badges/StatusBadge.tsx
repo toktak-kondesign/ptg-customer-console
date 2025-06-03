@@ -16,6 +16,7 @@ const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className = '' }) => 
       case 'active':
       case 'ใช้งาน':
       case 'ปกติ':
+      case 'สถานะปกติ':
       case '0':
         return 'bg-green-100 w-32 text-green-800 dark:bg-green-900 dark:text-green-300';
       case 'inactive':
@@ -25,6 +26,7 @@ const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className = '' }) => 
         return 'bg-red-100 w-32 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
       case 'pending':
       case 'รอดำเนินการ':
+      case 'อยู่ระหว่างซ่อมแซม':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'banned':
       case 'ระงับ':

@@ -1,198 +1,299 @@
-'use client';
-import * as React from 'react';
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Swal from 'sweetalert2';
-import Select from '@/components/form/Select';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
-// import StatusBadge from '@/components/ui/badges/StatusBadge';
-// import TableActions from '@/components/ui/table/TableActions';
-// import { decryptId } from '@/utils/idEncryption';
+"use client";
+import * as React from "react";
+import { useState, useEffect, ChangeEvent } from "react";
+import { useRouter, useParams } from "next/navigation";
+import Swal from "sweetalert2";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Input from "@/components/form/input/InputField";
+import callApi, { API_BASE_URL } from "@/services/api";
+import Button from "@/components/ui/button/Button";
+import { showApiErrorAlert } from "@/utils/errorHandler";
+import Select, { MultiValue } from "react-select";
+import { useAuth } from "@/context/auth/AuthContext";
+import Select2 from "@/components/ui/select/Select2Api";
+interface Option {
+  text: string;
+  id: string;
+}
+
+interface DeviceType {
+  text: string;
+  code: string;
+}
+
+interface CarTypeApiResponseItem {
+  id: string;
+  text: string;
+}
+
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface CompanyApiResponseItem {
+  id: string;
+  text: string;
+}
+
+interface InsertItem {
+  EquipID: string;
+  InActive: number;
+  Description: string;
+  StatusID: string;
+  SerialNum: string;
+  Brand: string;
+  Model: string;
+  equipType_code: string;
+  Comments: string;
+  xBrand_c: string;
+  xFuelType_c: string;
+  xFuelType2_c: string;
+  xGasTank_c: string;
+  xgpS_c: string;
+  xHorsepower_c: string;
+  xrfiD_c: string;
+  xTow_c: string;
+  xTrafficCone_c: string;
+  xVehicleID_c: string;
+  xWheel_c: string;
+  xWorkType_c: string;
+  xHead_c: string;
+  xTrail_c: string;
+  xCarTail_c: string;
+  xTypeAcc_c: string;
+  xGasType_c: string;
+  xIsCrane_c: Number;
+  create_by: string;
+  create_date: string;
+  update_by: string;
+  update_date: string;
+  xColor_c: string;
+  company_id: string;
+  Equipments_id: string;
+  empCode: string;
+  repair_type_id: string;
+  carType_id: string;
+}
 
 export default function UserGroupFormPage() {
   const router = useRouter();
-  const params = useParams();
-  const id = params.id as string;
-  const isEditMode = id !== 'new';
-  const [, setStatusFilter] = useState<string>('');
-
-  // Form state
-  const [formData, setFormData] = useState({
-    EquipID: '',
-    name: '',
-    reasonCode: '',
-    reasonCode_2: '',
-    status_eq: '',
-    statusLock: '',
-    carRegis: '',
-    number: '',
-    groupAcc: '',
-    model: '',
-    brand: '',
-    horsePower: '',
-    engineNumber: '',
-    serialNumber: '',
-    wheel: '',
-    RFID: '',
-    tail: '',
-    tailDetail: '',
-    head: '',
-    vehicleWeight: '',
-    weightLatest: '',
-    weightHighest: '',
-    highLoad: '',
-    longLoad: '',
-    wideLoad: '',
-    numberOfDelivery: '',
-    vehicalReportGroup: '',
-    remark: '',
-    dailyUsage: '',
-    gps: '',
-    templeteJob: '',
-    cementRaft: '',
-    customerID: '',
-    fuelTannkCapacity_1: '',
-    fuelConsumption: '',
-    fuelTannkCapacity_2: '',
-    NGVRegisNumber: '',
-    gasNumber: '',
-    gasCapacity: '',
-    moreInfo: '',
-    tripGoal: '',
-    equ_name: '',
-    equ_surname: '',
-    department: '',
-    section: '',
-    equ_ID: '',
-    tel:'',
+  const { id } = useParams();
+  const isEditMode = id !== "new";
+  const { user } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [deviceType, setDeviceType] = useState<DeviceType[]>([]);
+  const [formData, setFormData] = useState<InsertItem>({
+    EquipID: "",
+    InActive: 0,
+    Description: "",
+    StatusID: "",
+    SerialNum: "",
+    Brand: "",
+    Model: "",
+    equipType_code: "",
+    Comments: "",
+    xBrand_c: "",
+    xFuelType_c: "",
+    xFuelType2_c: "",
+    xGasTank_c: "",
+    xgpS_c: "",
+    xHorsepower_c: "",
+    xrfiD_c: "",
+    xTow_c: "",
+    xTrafficCone_c: "",
+    xVehicleID_c: "",
+    xWheel_c: "",
+    xWorkType_c: "",
+    xHead_c: "",
+    xTrail_c: "",
+    xCarTail_c: "",
+    xTypeAcc_c: "",
+    xGasType_c: "",
+    xIsCrane_c: 1,
+    create_by: "",
+    create_date: "",
+    update_by: "",
+    update_date: "",
+    xColor_c: "",
+    company_id: "",
+    Equipments_id: "",
+    empCode: "",
+    repair_type_id: "",
+    carType_id: "",
   });
 
-  const originalData = [
-    {
-      id: 1,
-      productGroup: '',
-      moreInfotable: '',
-    },
-    {
-      id: 2,
-      productGroup: '',
-      moreInfotable: '',
-    },
-    {
-      id: 3,
-      productGroup: '',
-      moreInfotable: '',
-    },
-    {
-      id: 4,
-      productGroup: '',
-      moreInfotable: '',
-    },
-  ];
-
-  const deviceList: RowData[] = originalData;
-  // Load data if in edit mode
   useEffect(() => {
-    if (isEditMode) {
-      // This would be replaced with your actual API call
-      // Example: fetchUserGroup(id).then(data => setFormData(data));
+    fetchDeviceTypeData();
+  }, []);
 
-      // For now, we'll use mock data
-      setFormData({
-        EquipID: 'EQ600300272',
-        name: 'B1-2:หินวิ่งนอก',
-        reasonCode: 'Z041',
-        reasonCode_2: 'L05 ค่าก๊าซ NGV',
-        status_eq: 'active',
-        statusLock: 'active',
-        carRegis: '70-4162 นศ',
-        number: 'B1-2',
-        groupAcc: 'TA001',
-        model: 'FXZZ78QXBFQ',
-        brand: 'ISUZU',
-        horsePower: '354',
-        engineNumber: '6UV1401051',
-        serialNumber: 'MP1FX27787DT000061',
-        wheel: '10',
-        RFID: '0008222674',
-        tail: 'active',
-        tailDetail: '70-4163 นศ',
-        head: '',
-        vehicleWeight: '26,810.00',
-        weightLatest: '15,000.00',
-        weightHighest: '30000.00',
-        highLoad: '170.00',
-        longLoad: '500.00',
-        wideLoad: '240.00',
-        numberOfDelivery: '0',
-        vehicalReportGroup: 'CT001',
-        remark: '',
-        dailyUsage: '0',
-        gps: '1',
-        templeteJob: '',
-        cementRaft: '',
-        customerID: 'C160168',
-        fuelTannkCapacity_1: '0.00',
-        fuelConsumption: '0.00',
-        fuelTannkCapacity_2: '0.00',
-        NGVRegisNumber: '704162',
-        gasNumber: '8',
-        gasCapacity: '0.00',
-        moreInfo: '',
-        tripGoal: '52.00',
-        equ_name: 'อภิเดช',
-        equ_surname: 'มงคล',
-        department: 'LG',
-        section: 'VS',
-        equ_ID : '002592',
-        tel:'0961123456',
-      });
+  const fetchDeviceTypeData = async () => {
+    const responseDeviceType = await callApi<DeviceType[]>(
+      `${API_BASE_URL}/v1/select/equipType`,
+      "POST"
+    );
+    if (Array.isArray(responseDeviceType)) setDeviceType(responseDeviceType);
+  };
+
+ const fetchCarTypeData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CarTypeApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/carType`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Car Type data not found (404).");
+      } else {
+        console.error("Failed to fetch CarType:", error);
+      }
+
+      return [];
     }
-  }, [isEditMode, id]);
+  };
 
-  // Handle form changes
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CompanyApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/${
+          user?.is_admin ? "company" : "companysByLogin"
+        }`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Company data not found (404).");
+      } else {
+        console.error("Failed to fetch companies:", error);
+      }
+
+      return [];
+    }
+  };
+
+  const fetchDeviceListData = async () => {
+    try {
+      const data = await callApi<InsertItem>(
+        `${API_BASE_URL}/v1/devicelist/view/${id}`,
+        "GET"
+      );
+      console.log(data);
+      setFormData(data);
+      // if (data.province_id) fetchDistricts(data.province_id);
+      // if (data.district_id) fetchSubDistricts(data.district_id);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    const method = isEditMode ? "PUT" : "POST";
+    const endpoint = isEditMode
+      ? `${API_BASE_URL}/v1/devicelist/update/${id}`
+      : `${API_BASE_URL}/v1/devicelist/insert`;
+
+    try {
+      const response = await callApi(endpoint, method, formData);
+      if (response) {
+        Swal.fire({
+          title: "สำเร็จ!",
+          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"} รายการอุปกรณ์เรียบร้อยแล้ว`,
+          icon: "success",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
+        }).then(() => router.push("/device-list"));
+      }
+    } catch (error: any) {
+      showApiErrorAlert(error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked, files } = e.target;
+    if (type === "file" && files && files.length > 0) {
+      setFormData((prevData) => ({
+        ...prevData,
+        [name]: files[0],
+      }));
+    } else {
+      setFormData((prevData) => ({
+        ...prevData,
+        [name]:
+          type === "radio"
+            ? parseInt(value)
+            : type === "checkbox"
+            ? checked
+              ? 1
+              : 0
+            : value,
+      }));
+    }
+  };
+
+  const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
+
+    // if (name === "province_id") {
+    //   fetchDistricts(value);
+    //   setSubDistricts([]);
+    //   setFormData((prevParams) => ({
+    //     ...prevParams,
+    //     zipcode: "",
+    //     district_id: "",
+    //     subdistrict_id: "",
+    //   }));
+    // }
+
+    // if (name === "district_id") {
+    //   fetchSubDistricts(value);
+    //   setFormData((prevParams) => ({
+    //     ...prevParams,
+    //     zipcode: "",
+    //     subdistrict_id: "",
+    //   }));
+    // }
+
+    // if (name === "subdistrict_id") {
+    //   const selectedOption = e.target.options[e.target.selectedIndex];
+    //   const zipCode = selectedOption.getAttribute("data-zipcode");
+    //   setFormData((prevParams) => ({
+    //     ...prevParams,
+    //     zipcode: zipCode,
+    //   }));
+    // }
+
+    setFormData((prevParams) => ({
+      ...prevParams,
       [name]: value,
     }));
-  };
-
-  // Handle radio button changes
-  const handleRadioChange = (value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      status_eq: value,
-      statusLock: value,
-      status: value,
-    }));
-  };
-
-  // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Form data submitted:', formData);
-
-    // Here you would send the data to your API
-    // Example: saveUserGroup(formData).then(() => router.push('/permissions/user-groups'));
-
-    // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push('/device-list');
-    });
-  };
-
-  // Handle cancel
-  const handleCancel = () => {
-    router.push('/device-list');
   };
 
   return (
@@ -200,18 +301,21 @@ export default function UserGroupFormPage() {
       <PageBreadCrumb
         pageTitle="รายการอุปกรณ์"
         pageName={[
-          'ตั้งค่าข้อมูลพื้นฐาน',
-          'ข้อมูลอุปกรณ์',
-          'รายการอุปกรณ์',
-          isEditMode ? 'แก้ไขรายการอุปกรณ์' : 'เพิ่มรายการอุปกรณ์',
+          "ตั้งค่าข้อมูลพื้นฐาน",
+          "ข้อมูลอุปกรณ์",
+          "รายการอุปกรณ์",
+          isEditMode ? "แก้ไขรายการอุปกรณ์" : "เพิ่มรายการอุปกรณ์",
         ]}
-        paths={['', '', '/device-list']}
+        paths={["", "", "/device-list"]}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form className="text-sm" onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="EquipID"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 EquipID :<span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
@@ -220,50 +324,63 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="EquipID"
                   name="EquipID"
-                  value={formData.EquipID}
-                  onChange={handleChange}
+                  defaultValue={formData.EquipID}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 Status :<span className="text-red-500 "> *</span>
               </label>
               <div className="w-2/12 md:w-2/12">
-                <Select
-                  placeholder="เลือก Status"
-                  options={[
-                    { value: '1', label: 'ทั้งหมด' },
-                    { value: '0', label: 'สถานะปกติ' },
-                  ]}
-                  onChange={(value) => setStatusFilter(value)}
-                />
+                <select
+                  id="StatusID-text"
+                  name="StatusID-text"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                >
+                  <option value="">ทั้งหมด</option>
+                  <option value="PTG1">สถานะปกติ</option>
+                  <option value="PTG2">อยู่ระหว่างซ่อมแซม</option>
+                  <option value="PTG3">ยกเลิกการใช้งาน</option>
+                </select>
               </div>
-              <label className="w-1/12 md:w-1/12 text-sm font-medium text-right">Inactive</label>
+              <label className="w-1/12 md:w-1/12 text-sm font-medium text-right">
+                Inactive
+              </label>
               <div className="flex space-x-6">
                 <div className="flex items-center space-x-2">
                   <input
                     className="form-check-input"
                     type="checkbox"
-                    name="status_eq"
-                    id="status_eq"
-                    checked={formData.status_eq === 'active'}
-                    onChange={() => handleRadioChange('active')}
+                    name="InActive"
+                    id="InActive"
+                    checked={formData.InActive === 1}
+                    onChange={handleInputChange}
                   />
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                ชื่อรถ/เครื่องจักร/อุปกรณ์ :<span className="text-red-500"> *</span>
+              <label
+                htmlFor="Description"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
+                ชื่อรถ/เครื่องจักร/อุปกรณ์ :
+                <span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
+                  id="Description"
+                  name="Description"
+                  defaultValue={formData.Description}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
@@ -273,64 +390,99 @@ export default function UserGroupFormPage() {
               ข้อมูลรถ
             </h1>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="xVehicleID_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ทะเบียน :<span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="carRegis"
-                  name="carRegis"
-                  value={formData.carRegis}
-                  onChange={handleChange}
+                  id="xVehicleID_c"
+                  name="xVehicleID_c"
+                  defaultValue={formData.xVehicleID_c}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="equipType_code"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 Type :<span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
-                <Select
-                  placeholder="เลือก Type"
-                  options={[
-                    { value: '1', label: 'ทั้งหมด' },
-                    { value: '0', label: 'รถบรรทุก / รถพ่วง' },
-                  ]}
-                  onChange={(value) => setStatusFilter(value)}
-                />
+                <select
+                  id="equipType_code"
+                  name="equipType_code"
+                  value={formData.equipType_code}
+                  onChange={handleSelectInputChange}
+                  required
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                >
+                  <option value="">ทั้งหมด</option>
+                  {deviceType.map((deviceType) => (
+                    <option key={deviceType.code} value={deviceType.code}>
+                      {deviceType.text}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="company_id"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 รถบริษัท :<span className="text-red-500 "> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
-                <Select
-                  placeholder="เลือกรถบริษัท"
-                  options={[
-                    { value: '0', label: 'ทั้งหมด' },
-                    { value: '1', label: 'บริษัท เอกทรานสปอร์ต จำกัด' },
-                  ]}
-                  onChange={(value) => setStatusFilter(value)}
+              <Select2
+                  value={formData.company_id}
+                  onChange={(value) => {
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      company_id: value,
+                    }));
+                  }}
+                  fetchOptions={fetchCompaniesData}
+                  isSearchable={true}
+                  placeholder="เลือกบริษัท"
+                  required={true}
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="carType_id"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ชนิดรถ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
-                <Select
+                <Select2
+                  value={formData.carType_id}
+                  onChange={(value) => {
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      carType_id: value,
+                    }));
+                  }}
+                  fetchOptions={fetchCarTypeData}
+                  isSearchable={true}
                   placeholder="เลือกชนิดรถ"
-                  options={[{ value: '0', label: 'ทั้งหมด' }]}
-                  onChange={(value) => setStatusFilter(value)}
+                  required={true}
                 />
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 เบอร์ :<span className="text-red-500 "> *</span>
               </label>
-              <div className="w-3/12 md:w-3/12">
+              {/* <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
@@ -340,143 +492,174 @@ export default function UserGroupFormPage() {
                   onChange={handleChange}
                   required
                 />
-              </div>
+              </div> */}
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="xTypeAcc_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 กลุ่มบัญชี :<span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="groupAcc"
-                  name="groupAcc"
-                  value={formData.groupAcc}
-                  onChange={handleChange}
+                  id="xTypeAcc_c"
+                  name="xTypeAcc_c"
+                  defaultValue={formData.xTypeAcc_c}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="xBrand_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 รุ่น :<span className="text-red-500 "> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="model"
-                  name="model"
-                  value={formData.model}
-                  onChange={handleChange}
+                  id="xBrand_c"
+                  name="xBrand_c"
+                  defaultValue={formData.Model}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="Brand"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 Brand / ยี่ห้อ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="brand"
-                  name="brand"
-                  value={formData.brand}
-                  onChange={handleChange}
+                  id="Brand"
+                  name="Brand"
+                  defaultValue={formData.Brand}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="xHorsepower_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 แรงม้า :<span className="text-red-500 "> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="horsePower"
-                  name="horsePower"
-                  value={formData.horsePower}
-                  onChange={handleChange}
+                  id="xHorsepower_c"
+                  name="xHorsepower_c"
+                  defaultValue={formData.xHorsepower_c}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="Model"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 เลขเครื่องยนต์ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="engineNumber"
-                  name="engineNumber"
-                  value={formData.engineNumber}
-                  onChange={handleChange}
+                  id="Model"
+                  name="Model"
+                  defaultValue={formData.Model}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
-                Serial Number/เลขตัวถัง :<span className="text-red-500 "> *</span>
+              <label
+                htmlFor="SerialNum"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
+                Serial Number/เลขตัวถัง :
+                <span className="text-red-500 "> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="serialNumber"
-                  name="serialNumber"
-                  value={formData.serialNumber}
-                  onChange={handleChange}
+                  id="SerialNum"
+                  name="SerialNum"
+                  defaultValue={formData.SerialNum}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              {/* <label
+                htmlFor="xColor_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 สี :<span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <Select
                   placeholder="เลือกสี"
                   options={[
-                    { value: '0', label: 'ทั้งหมด' },
-                    { value: '1', label: 'ดำ' },
+                    { value: "0", label: "ทั้งหมด" },
+                    { value: "1", label: "ดำ" },
                   ]}
                   onChange={(value) => setStatusFilter(value)}
                 />
-              </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              </div> */}
+              <label
+                htmlFor="xWheel_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 จำนวนล้อ :<span className="text-red-500 "> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="wheel"
-                  name="wheel"
-                  value={formData.wheel}
-                  onChange={handleChange}
+                  id="xWheel_c"
+                  name="xWheel_c"
+                  defaultValue={formData.xWheel_c}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="xrfiD_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 RFID :<span className="text-red-500"> *</span>
               </label>
               <div className="w-2/12 md:w-2/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="RFID"
-                  name="RFID"
-                  value={formData.RFID}
-                  onChange={handleChange}
+                  id="xrfiD_c"
+                  name="xrfiD_c"
+                  defaultValue={formData.xrfiD_c}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
-              <label htmlFor="name" className="w-1/12 md:w-1/12 text-sm font-medium text-right">
+              {/* <label
+                htmlFor="xCarTail_c"
+                className="w-1/12 md:w-1/12 text-sm font-medium text-right"
+              >
                 ท้าย
               </label>
               <div className="flex space-x-6">
@@ -484,41 +667,47 @@ export default function UserGroupFormPage() {
                   <input
                     className="form-check-input"
                     type="checkbox"
-                    name="tail"
-                    id="tail"
-                    checked={formData.tail === 'active'}
-                    onChange={() => handleRadioChange('active')}
+                    name="xCarTail_c"
+                    id="xCarTail_c"
+                    checked={formData.xCarTail_c === 0}
+                     onChange={handleInputChange}
                   />
                 </div>
-              </div>
+              </div> */}
               <div className="w-2/12 md:w-2/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="tailDetail"
-                  name="tailDetail"
-                  value={formData.tailDetail}
-                  onChange={handleChange}
+                  id="xCarTail_c"
+                  name="xCarTail_c"
+                  defaultValue={formData.xCarTail_c}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="xHead_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 หัว :<span className="text-red-500"> *</span>
               </label>
               <div className="w-2/12 md:w-2/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="head"
-                  name="head"
-                  value={formData.head}
-                  onChange={handleChange}
+                  id="xHead_c"
+                  name="xHead_c"
+                  defaultValue={formData.xHead_c}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="xIsCrane_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 เครน
               </label>
               <div className="flex space-x-6">
@@ -526,14 +715,17 @@ export default function UserGroupFormPage() {
                   <input
                     className="form-check-input"
                     type="checkbox"
-                    name="tail"
-                    id="tail"
-                    checked={formData.tail === 'active'}
-                    onChange={() => handleRadioChange('active')}
+                    name="xIsCrane_c"
+                    id="xIsCrane_c"
+                    checked={formData.xIsCrane_c === 0}
+                    onChange={handleInputChange}
                   />
                 </div>
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              {/* <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 กลุ่มรายงานรถ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-2/12 md:w-2/12">
@@ -546,20 +738,23 @@ export default function UserGroupFormPage() {
                   onChange={handleChange}
                   required
                 />
-              </div>
+              </div> */}
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="Comments"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 หมายเหตุ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
-                  id="remark"
-                  name="remark"
-                  value={formData.remark}
-                  onChange={handleChange}
+                  id="Comments"
+                  name="Comments"
+                  defaultValue={formData.Comments}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
@@ -573,23 +768,29 @@ export default function UserGroupFormPage() {
                   Calculate
                 </button>
               </div> */}
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="xgpS_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 GPS :
               </label>
               <div className="w-2/12 md:w-2/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="gps"
-                  name="gps"
-                  value={formData.gps}
-                  onChange={handleChange}
+                  id="xgpS_c"
+                  name="xgpS_c"
+                  defaultValue={formData.xgpS_c}
+                  onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+            {/* <div className="flex items-center gap-4">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 Template Job :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -609,23 +810,29 @@ export default function UserGroupFormPage() {
               ข้อมูลน้ำมัน
             </h1>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ประเภทน้ำมัน 1 :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <Select
                   placeholder="เลือก ประเภทน้ำมัน 1"
-                  options={[{ value: '0', label: 'ทั้งหมด' }]}
+                  options={[{ value: "0", label: "ทั้งหมด" }]}
                   onChange={(value) => setStatusFilter(value)}
                 />
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 ประเภทน้ำมัน 2 :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <Select
                   placeholder="เลือก ประเภทน้ำมัน 1"
-                  options={[{ value: '0', label: 'ทั้งหมด' }]}
+                  options={[{ value: "0", label: "ทั้งหมด" }]}
                   onChange={(value) => setStatusFilter(value)}
                 />
               </div>
@@ -635,7 +842,10 @@ export default function UserGroupFormPage() {
               ข้อมูลแก๊ส
             </h1>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 เลขทะเบียน NGV :
               </label>
               <div className="w-3/12 md:w-3/12">
@@ -649,23 +859,29 @@ export default function UserGroupFormPage() {
                   required
                 />
               </div>
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
                 ชนิดแก๊ส :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <Select
                   placeholder="เลือก ชนิดแก๊ส"
                   options={[
-                    { value: '0', label: 'ทั้งหมด' },
-                    { value: '1', label: 'NGV' },
-                    { value: '2', label: 'LPG' },
+                    { value: "0", label: "ทั้งหมด" },
+                    { value: "1", label: "NGV" },
+                    { value: "2", label: "LPG" },
                   ]}
                   onChange={(value) => setStatusFilter(value)}
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 จำนวนถังแก๊ส :
               </label>
               <div className="w-3/12 md:w-3/12">
@@ -682,148 +898,130 @@ export default function UserGroupFormPage() {
             </div>
             <div className="flex justify-end space-x-4 pt-2 border-t"></div>
             <h1 className="text-blue-500" style={{ fontSize: 17 }}>
-            ข้อมูลพนักงาน
+              ข้อมูลพนักงาน
             </h1>
             <div className="flex items-center gap-4">
-                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                                พนักงาน  :
-                            </label>
-                            <div className="w-2/12 md:w-2/12">
-                                <input
-                                    type="text"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="equ_ID"
-                                    name="equ_ID"
-                                    placeholder="รหัสพนักงาน"
-                                    value={formData.equ_ID}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                            <div className="w-3/12 md:w-3/12">
-                                <input
-                                    type="text"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="equ_name"
-                                    name="equ_name"
-                                    placeholder="ชื่อ"
-                                    value={formData.equ_name}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                            <div className="w-3/12 md:w-3/12">
-                                <input
-                                    type="text"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="equ_surname"
-                                    name="equ_surname"
-                                    placeholder="นามสกุล"
-                                    value={formData.equ_surname}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                                ฝ่าย  :
-                            </label>
-                            <div className="w-4/12 md:w-4/12">
-                                <input
-                                    type="text"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="department"
-                                    name="department"
-                                    value={formData.department}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                                แผนก  :
-                            </label>
-                            <div className="w-4/12 md:w-4/12">
-                            <input
-                                    type="text"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="section"
-                                    name="section"
-                                    value={formData.section}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                                เบอร์ติดต่อ  :
-                            </label>
-                            <div className="w-2/12 md:w-2/12">
-                            <input
-                                    type="text"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                                    id="tel"
-                                    name="tel"
-                                    value={formData.tel}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-            {/* <div className="flex items-center gap-4">
-                            <label className="w-2/12 md:w-2/12 text-sm font-medium">
-                                สถานะ :<span className="text-red-500"> *</span>
-                            </label>
-                            <div className="flex space-x-6">
-                                <div className="flex items-center space-x-2">
-                                    <input
-                                        className="form-check-input"
-                                        type="radio"
-                                        name="status"
-                                        id="statusActive"
-                                        checked={formData.status === 'active'}
-                                        onChange={() => handleRadioChange('active')}
-                                    />
-                                    <label htmlFor="statusActive" className="text-sm">เปิดใช้งาน</label>
-                                </div>
-                                <div className="flex items-center space-x-2">
-                                    <input
-                                        className="form-check-input"
-                                        type="radio"
-                                        name="status"
-                                        id="statusInactive"
-                                        checked={formData.status === 'inactive'}
-                                        onChange={() => handleRadioChange('inactive')}
-                                    />
-                                    <label htmlFor="statusInactive" className="text-sm">ปิด</label>
-                                </div>
-                            </div>
-                        </div> */}
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
+                พนักงาน :
+              </label>
+              <div className="w-2/12 md:w-2/12">
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="equ_ID"
+                  name="equ_ID"
+                  placeholder="รหัสพนักงาน"
+                  value={formData.equ_ID}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="w-3/12 md:w-3/12">
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="equ_name"
+                  name="equ_name"
+                  placeholder="ชื่อ"
+                  value={formData.equ_name}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="w-3/12 md:w-3/12">
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="equ_surname"
+                  name="equ_surname"
+                  placeholder="นามสกุล"
+                  value={formData.equ_surname}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
+                ฝ่าย :
+              </label>
+              <div className="w-4/12 md:w-4/12">
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="department"
+                  name="department"
+                  value={formData.department}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
+                แผนก :
+              </label>
+              <div className="w-4/12 md:w-4/12">
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="section"
+                  name="section"
+                  value={formData.section}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
+                เบอร์ติดต่อ :
+              </label>
+              <div className="w-2/12 md:w-2/12">
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="tel"
+                  name="tel"
+                  value={formData.tel}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+            </div> */}
             <div className="flex justify-end space-x-4 pt-6 border-t">
-              <button
+              <Button
+                variant="secondary"
+                className="primary-root text-white"
+                disabled={isLoading}
                 type="submit"
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg transition primary-root text-white hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300"
               >
-                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                </svg> */}
-
-                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-              </button>
-
-              <button
+                {isLoading
+                  ? "กำลังบันทึก..."
+                  : isEditMode
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึกข้อมูล"}
+              </Button>
+              <Button
                 type="button"
-                onClick={handleCancel}
-                className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-red-800 border-gray-300 text-white hover:bg-red-700 transition"
+                className="bg-red-800 hover:bg-red-600 transition-colors text-white"
+                onClick={() => router.push("/device-list")}
+                disabled={isLoading}
               >
-                {/* <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                                </svg> */}
                 ยกเลิก
-              </button>
+              </Button>
             </div>
           </div>
         </form>

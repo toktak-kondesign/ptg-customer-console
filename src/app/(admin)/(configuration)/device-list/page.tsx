@@ -33,7 +33,6 @@ export interface DeviceList {
 interface Search {
   search: string;
   equipType_code: string;
-  StatusID: string;
 }
 
 interface DeviceType {
@@ -51,7 +50,6 @@ export default function DeviceListPage() {
    const [search, setSearch] = useState<Search>({
      search: '',
      equipType_code: '',
-     StatusID: '',
    });
    const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -87,6 +85,7 @@ export default function DeviceListPage() {
         perPage: pageSize.toString(),
         order: sortColumn || 'running_no',
         sort: sortDirection,
+        StatusID: statusFilter,
         ...search,
       });
       try {
@@ -181,7 +180,7 @@ const handleDelete = (id: number | string) => {
                 }));
               }}
               required
-              className="h-11 w-full appearance-none rounded-lg border border-gray-300 px-4 py-2.5 pr-11 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 text-gray-800 dark:text-white/90"
+              className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
             >
               <option value="">ทั้งหมด</option>
               {deviceType.map((deviceType) => (
@@ -191,20 +190,19 @@ const handleDelete = (id: number | string) => {
               ))}
             </select>
           </div>
-           
-          
           <div className="w-4/12">
             <label>สถานะ</label>
             <select
-              id="seach_status"
-              name="seach_status"
+              id="StatusID-text"
+              name="StatusID-text"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
             >
               <option value="">ทั้งหมด</option>
-              <option value="0">ใช้งาน</option>
-              <option value="1">ปิด</option>
+              <option value="PTG1">สถานะปกติ</option>
+              <option value="PTG2">อยู่ระหว่างซ่อมแซม</option>
+              <option value="PTG3">ยกเลิกการใช้งาน</option>
             </select>
           </div>
           <div className="w-2/12">
