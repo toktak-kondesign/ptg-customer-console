@@ -12,10 +12,8 @@ import Select, { MultiValue } from "react-select";
 import { useAuth } from "@/context/auth/AuthContext";
 import Select2 from "@/components/ui/select/Select2Api";
 import { faL } from "@fortawesome/free-solid-svg-icons";
-// interface Option {
-//   text: string;
-//   id: string;
-// }
+import AsyncSelect from "react-select/async";
+import { SingleValue } from "react-select";
 
 interface CarTypeApiResponseItem {
   id: string;
@@ -42,6 +40,11 @@ interface CompanyApiResponseItem {
   text: string;
 }
 
+interface EmployeeApiResponseItem {
+  id: string;
+  text: string;
+}
+
 interface OilTypeItem {
   id: string;
   text: string;
@@ -50,6 +53,18 @@ interface OilTypeItem {
 interface GasTypeItem {
   id: string;
   text: string;
+}
+
+interface ReactSelectOption {
+  value: string;
+  label: string;
+  option?: EmployeeOption;
+}
+
+export interface Equipment {
+  id: string;
+  text: string;
+  option: EmployeeOption;
 }
 
 interface InsertItem {
@@ -94,7 +109,40 @@ interface InsertItem {
   XEquipTD_c: string;
   XcarReportGroup_c: string;
   xVehicleIDNGV_c: string;
-  fuel_type:string;
+  fuel_type: string;
+}
+
+export interface EmployeeOption {
+  Id: number;
+  running_no: number;
+  user_id: string;
+  prefix_id: string;
+  firstName_th: string;
+  lastName_th: string;
+  firstName_en: string;
+  lastName_en: string;
+  phone: string;
+  email: string;
+  company_id: string;
+  part_id: string;
+  department_id: string;
+  subdepartment_id: any;
+  positions: string;
+  group_id: string;
+  hascode: any;
+  status: number;
+  is_delete: number;
+  last_visit_date: string;
+  electronic_signature: any;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: number;
+  delete_date: any;
+  delete_by: any;
+  password: string;
+  username: string;
+  empCode: string;
 }
 
 export default function UserGroupFormPage() {
@@ -104,8 +152,13 @@ export default function UserGroupFormPage() {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [employeeOptions, setEmployeeOptions] = useState<any[]>([]);
   const [oilTypeData, setOilTypeData] = useState<OilTypeItem[]>([]);
   const [gasTypeData, setGasTypeData] = useState<GasTypeItem[]>([]);
+  const [selectedOptionEmployee, setSelectedOptionEmployee] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [equipmentDetail, setEquipmentDetail] =
+    useState<SingleValue<Equipment>>(null);
   const [formData, setFormData] = useState<InsertItem>({
     EquipID: "",
     InActive: 0,
@@ -237,6 +290,34 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchEmployeeData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<EmployeeApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Employee data not found (404).");
+      } else {
+        console.error("Failed to fetch Employee:", error);
+      }
+
+      return [];
+    }
+  };
+
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
@@ -265,6 +346,34 @@ export default function UserGroupFormPage() {
 
       return [];
     }
+  };
+
+  const loadEmployeeOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
+      "POST",
+      {
+        search: inputValue,
+      }
+    ).then((data) => {
+      const options = data.map((item: any) => ({
+        value: item.id,
+        label: item.text,
+      }));
+      callback(options);
+    });
+  };
+
+  const loadEmployeeItemOptions = async (repairTypeId: string) => {
+    if (!repairTypeId) return [];
+    const data = await callApi<any[]>(
+      `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
+      "POST"
+    );
+    setEmployeeOptions(data);
   };
 
   useEffect(() => {
@@ -362,6 +471,7 @@ export default function UserGroupFormPage() {
       }));
     }
   };
+  
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -1003,16 +1113,32 @@ export default function UserGroupFormPage() {
                 พนักงาน :
               </label>
               <div className="w-2/12 md:w-2/12">
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="equ_ID"
-                  name="equ_ID"
+                <AsyncSelect<ReactSelectOption, false>
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadEmployeeOptions}
+                  onChange={(option) => {
+                    setSelectedOptionEmployee(option);
+                    setEquipmentDetail(null);
+                    loadEmployeeItemOptions(option?.value || "");
+                  }}
+                  value={selectedOptionEmployee}
                   placeholder="รหัสพนักงาน"
-                  value={formData.equ_ID}
-                  onChange={handleInputChange}
-                  required
                 />
+
+                {/* <Select2
+                  value={formData.empCode}
+                  onChange={(value) => {
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      empCode: value,
+                    }));
+                  }}
+                  fetchOptions={fetchEmployeeData}
+                  isSearchable={true}
+                  placeholder="รหัสพนักงาน"
+                  required={false}
+                /> */}
               </div>
               <div className="w-3/12 md:w-3/12">
                 <input
