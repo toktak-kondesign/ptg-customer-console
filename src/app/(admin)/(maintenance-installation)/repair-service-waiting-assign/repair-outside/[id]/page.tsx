@@ -34,6 +34,7 @@ interface Problem {
   equipment: EquipmentData | null;
   description: string;
   additionalDetails: string;
+  attachments: string[];
 }
 
 interface UnderTakerOption {
@@ -82,6 +83,7 @@ export default function UserGroupFormPage() {
       },
       description: '',
       additionalDetails: 'เปลี่ยนถ่ายของเหลว',
+      attachments: ['เอกสารประกอบ.pdf'],
     },
   ]);
 
@@ -142,6 +144,7 @@ export default function UserGroupFormPage() {
         },
         description: '',
         additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
+        attachments: ['เอกสารประกอบ.pdf'],
       },
     ]);
   }, []);
@@ -207,7 +210,6 @@ export default function UserGroupFormPage() {
           <div className="space-y-6">
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">วันที่</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
@@ -215,7 +217,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={formattedCurrentDate}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -226,7 +228,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     disabled
                     defaultValue={formattedRequestDate}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -242,7 +244,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.name}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2 flex gap-4 grid-cols-2">
@@ -252,7 +254,7 @@ export default function UserGroupFormPage() {
                       type="text"
                       value={employeeInfo.employeeId}
                       disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="flex-1">
@@ -261,7 +263,7 @@ export default function UserGroupFormPage() {
                       type="text"
                       value={employeeInfo.position}
                       disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -271,7 +273,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.company}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -280,7 +282,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.division}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -289,7 +291,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.section}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -298,7 +300,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.departmentGroup}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -316,6 +318,7 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">ลำดับ</th>
                         <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                         <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                        <th className="border bg-gray-200 p-2">เอกสารแนบ</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -338,26 +341,19 @@ export default function UserGroupFormPage() {
                               {problem.equipment?.name}
                             </td>
                             <td className="border p-2">{problem.additionalDetails}</td>
+                            <td className="border p-2">
+                              {problem.attachments.length > 0 &&
+                                problem.attachments.map((attachment, index) => (
+                                  <span key={index} className="block">
+                                    {attachment}
+                                  </span>
+                                ))}
+                            </td>
                           </tr>
                         ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
-            </div>
-
-            <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
-              <div className="mt-4">
-                <ul className="mt-2 space-y-2">
-                  {attachedFiles.map((file, index) => (
-                    <li key={index} className="justify-left flex items-center rounded-lg p-1">
-                      <span className="truncate py-1 text-sm font-medium text-gray-700">
-                        {++index}. {file.name} &nbsp;&nbsp;
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               </div>
             </div>
             <div className="rounded-md border p-4">
@@ -370,19 +366,20 @@ export default function UserGroupFormPage() {
                   </select> */}
                   <UndertakerMultiSelect />
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">การวินิจฉัย:</label>
-                  <textarea
-                    placeholder=""
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  ></textarea>
+                {/* การวินิจฉัย */}
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    การวินิจฉัย <span className="text-red-500">*</span>
+                  </label>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">คำสั่งให้ดำเนินการซ่อม:</label>
-                  <textarea
-                    placeholder=""
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  ></textarea>
+
+                {/* คำสั่งให้ดำเนินการซ่อม */}
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
+                  </label>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
                 </div>
                 <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white">
                   [+] บันทึก

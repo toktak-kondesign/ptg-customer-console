@@ -213,15 +213,14 @@ export default function UserGroupFormPage() {
           <div className="space-y-6">
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">วันที่</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
                   <input
                     type="text"
                     value={formattedCurrentDate}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    readOnly
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -231,7 +230,7 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     defaultValue={formattedRequestDate}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -247,7 +246,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.name}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2 flex gap-4 grid-cols-2">
@@ -257,7 +256,7 @@ export default function UserGroupFormPage() {
                       type="text"
                       value={employeeInfo.employeeId}
                       disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="flex-1">
@@ -266,7 +265,7 @@ export default function UserGroupFormPage() {
                       type="text"
                       value={employeeInfo.position}
                       disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -276,7 +275,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.company}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -285,7 +284,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.division}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -294,7 +293,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.section}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="mb-2">
@@ -303,7 +302,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value={employeeInfo.departmentGroup}
                     disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -327,16 +326,16 @@ export default function UserGroupFormPage() {
                       {problemDetails.length > 0 &&
                         problemDetails.map((problem) => (
                           <tr key={problem.id}>
-                            <td className="border p-2 text-center">{problem.id}</td>
-                            <td className="border p-2">
+                            <td className="border p-2 text-center text-sm">{problem.id}</td>
+                            <td className="border p-2 text-sm">
                               {problem.equipment?.registrationNumber}
                               <br />
                               {problem.equipment?.engineNumber} : {problem.equipment?.equipmentType}
                               <br />
                               {problem.equipment?.name}
                             </td>
-                            <td className="border p-2">{problem.additionalDetails}</td>
-                            <td className="border p-2">{problem.attachments}</td>
+                            <td className="border p-2 text-sm">{problem.additionalDetails}</td>
+                            <td className="border p-2 text-sm">{problem.attachments}</td>
                           </tr>
                         ))}
                     </tbody>
@@ -355,7 +354,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     value="บริษัท แสงชัยเซอร์วิส จำกัด"
                     disabled
-                    className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700"
+                    className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700 text-sm"
                   />
                 </div>
 
@@ -364,7 +363,9 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     การวินิจฉัย <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">
+                    sample data mockup (ไม่พบข้อมูล)
+                  </div>
                 </div>
 
                 {/* คำสั่งให้ดำเนินการซ่อม */}
@@ -372,7 +373,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">sample data mockup (ไม่พบข้อมูล)</div>
                 </div>
 
                 {/* รายละเอียดการดำเนินงาน */}
@@ -382,7 +383,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <textarea
                     rows={4}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     placeholder="กรอกรายละเอียด..."
                     required
                   />
@@ -393,7 +394,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ค่าใช้จ่าย (บาท):</label>
                   <input
                     type="number"
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     placeholder="0"
                   />
                 </div>
@@ -403,7 +404,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     สถานะ <span className="text-red-500">*</span>
                   </label>
-                  <select className="w-full rounded-md border border-gray-300 px-3 py-2" required>
+                  <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" required>
                     <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
                   </select>
                 </div>
@@ -417,7 +418,7 @@ export default function UserGroupFormPage() {
                   <input
                     type="file"
                     onChange={handleFileUpload}
-                    className="w-full rounded-md border p-2"
+                    className="w-full rounded-md border p-2 text-sm"
                     placeholder="เลือกไฟล์"
                   />
                 </div>

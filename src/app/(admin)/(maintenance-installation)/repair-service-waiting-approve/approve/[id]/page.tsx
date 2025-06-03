@@ -35,6 +35,7 @@ interface Problem {
   equipment: EquipmentData | null;
   description: string;
   additionalDetails: string;
+  attachments: string[];
 }
 
 interface UnderTakerOption {
@@ -84,6 +85,7 @@ export default function UserGroupFormPage() {
       },
       description: '',
       additionalDetails: 'เปลี่ยนถ่ายของเหลว',
+      attachments: ['เอกสารประกอบ.pdf'],
     },
   ]);
 
@@ -144,6 +146,7 @@ export default function UserGroupFormPage() {
         },
         description: '',
         additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
+        attachments: ['เอกสารประกอบ.pdf'],
       },
     ]);
   }, []);
@@ -322,6 +325,7 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">ลำดับ</th>
                         <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                         <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                        <th className="border bg-gray-200 p-2">เอกสารแนบ</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -337,26 +341,18 @@ export default function UserGroupFormPage() {
                               {problem.equipment?.name}
                             </td>
                             <td className="border p-2">{problem.additionalDetails}</td>
+                            <td className="border p-2">
+                              {problem.attachments.map((attachment, index) => (
+                                <span key={index} className="block">
+                                  {attachment}
+                                </span>
+                              ))}
+                            </td>
                           </tr>
                         ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
-            </div>
-
-            <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
-              <div className="mt-4">
-                <ul className="mt-2 space-y-2">
-                  {attachedFiles.map((file, index) => (
-                    <li key={index} className="justify-left flex items-center rounded-lg p-1">
-                      <span className="truncate py-1 text-sm font-medium text-gray-700">
-                        {++index}. {file.name} &nbsp;&nbsp;
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               </div>
             </div>
             <div className="rounded-md border p-4">
@@ -369,21 +365,20 @@ export default function UserGroupFormPage() {
                   </select> */}
                   <UndertakerMultiSelect />
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">การวินิจฉัย:</label>
-                  <textarea
-                    placeholder="xxxxxxxxxxxxxx"
-                    disabled
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  ></textarea>
+                {/* การวินิจฉัย */}
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    การวินิจฉัย <span className="text-red-500">*</span>
+                  </label>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">คำสั่งให้ดำเนินการซ่อม:</label>
-                  <textarea
-                    placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                    disabled
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  ></textarea>
+
+                {/* คำสั่งให้ดำเนินการซ่อม */}
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
+                  </label>
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
                 </div>
 
                 <p>วันที่เริ่มงาน : 30/03/2568 13:25:51</p>
@@ -457,7 +452,7 @@ export default function UserGroupFormPage() {
               {/* <label className="mb-4 text-lg font-semibold"></label> */}
               <div className="flex items-center space-x-4">
                 <textarea
-                  placeholder="ระบุเหตุผลที่ขอพักใบงาน"
+                  placeholder="ระบุเหตุผล"
                   rows={4}
                   className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
                 ></textarea>
