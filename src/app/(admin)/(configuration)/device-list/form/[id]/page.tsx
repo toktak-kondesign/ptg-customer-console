@@ -11,6 +11,7 @@ import { showApiErrorAlert } from "@/utils/errorHandler";
 import Select, { MultiValue } from "react-select";
 import { useAuth } from "@/context/auth/AuthContext";
 import Select2 from "@/components/ui/select/Select2Api";
+import { faL } from "@fortawesome/free-solid-svg-icons";
 interface Option {
   text: string;
   id: string;
@@ -22,6 +23,11 @@ interface DeviceType {
 }
 
 interface CarTypeApiResponseItem {
+  id: string;
+  text: string;
+}
+
+interface CarColorApiResponseItem {
   id: string;
   text: string;
 }
@@ -74,6 +80,7 @@ interface InsertItem {
   empCode: string;
   repair_type_id: string;
   carType_id: string;
+  color_id: string;
 }
 
 export default function UserGroupFormPage() {
@@ -122,6 +129,7 @@ export default function UserGroupFormPage() {
     empCode: "",
     repair_type_id: "",
     carType_id: "",
+    color_id: "",
   });
 
   useEffect(() => {
@@ -136,7 +144,7 @@ export default function UserGroupFormPage() {
     if (Array.isArray(responseDeviceType)) setDeviceType(responseDeviceType);
   };
 
- const fetchCarTypeData = async (query: string): Promise<SelectOption[]> => {
+  const fetchCarTypeData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CarTypeApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/carType`,
@@ -158,6 +166,34 @@ export default function UserGroupFormPage() {
         console.error("Car Type data not found (404).");
       } else {
         console.error("Failed to fetch CarType:", error);
+      }
+
+      return [];
+    }
+  };
+
+  const fetchCarColorData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CarColorApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/carColor`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Car Color data not found (404).");
+      } else {
+        console.error("Failed to fetch CarColor:", error);
       }
 
       return [];
@@ -191,21 +227,6 @@ export default function UserGroupFormPage() {
       }
 
       return [];
-    }
-  };
-
-  const fetchDeviceListData = async () => {
-    try {
-      const data = await callApi<InsertItem>(
-        `${API_BASE_URL}/v1/devicelist/view/${id}`,
-        "GET"
-      );
-      console.log(data);
-      setFormData(data);
-      // if (data.province_id) fetchDistricts(data.province_id);
-      // if (data.district_id) fetchSubDistricts(data.district_id);
-    } catch (error) {
-      console.error("Error loading user data:", error);
     }
   };
 
@@ -394,7 +415,7 @@ export default function UserGroupFormPage() {
                 htmlFor="xVehicleID_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                ทะเบียน :<span className="text-red-500"> *</span>
+                ทะเบียน :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
@@ -404,7 +425,6 @@ export default function UserGroupFormPage() {
                   name="xVehicleID_c"
                   defaultValue={formData.xVehicleID_c}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
@@ -413,7 +433,7 @@ export default function UserGroupFormPage() {
                 htmlFor="equipType_code"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                Type :<span className="text-red-500"> *</span>
+                Type :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <select
@@ -421,7 +441,6 @@ export default function UserGroupFormPage() {
                   name="equipType_code"
                   value={formData.equipType_code}
                   onChange={handleSelectInputChange}
-                  required
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
                   <option value="">ทั้งหมด</option>
@@ -436,10 +455,10 @@ export default function UserGroupFormPage() {
                 htmlFor="company_id"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                รถบริษัท :<span className="text-red-500 "> *</span>
+                รถบริษัท :
               </label>
               <div className="w-3/12 md:w-3/12">
-              <Select2
+                <Select2
                   value={formData.company_id}
                   onChange={(value) => {
                     setFormData((prevData) => ({
@@ -450,7 +469,7 @@ export default function UserGroupFormPage() {
                   fetchOptions={fetchCompaniesData}
                   isSearchable={true}
                   placeholder="เลือกบริษัท"
-                  required={true}
+                  required={false}
                 />
               </div>
             </div>
@@ -459,7 +478,7 @@ export default function UserGroupFormPage() {
                 htmlFor="carType_id"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                ชนิดรถ :<span className="text-red-500"> *</span>
+                ชนิดรถ :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <Select2
@@ -473,14 +492,14 @@ export default function UserGroupFormPage() {
                   fetchOptions={fetchCarTypeData}
                   isSearchable={true}
                   placeholder="เลือกชนิดรถ"
-                  required={true}
+                  required={false}
                 />
               </div>
               <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                เบอร์ :<span className="text-red-500 "> *</span>
+                เบอร์ :
               </label>
               {/* <div className="w-3/12 md:w-3/12">
                 <input
@@ -490,7 +509,6 @@ export default function UserGroupFormPage() {
                   name="number"
                   value={formData.number}
                   onChange={handleChange}
-                  required
                 />
               </div> */}
             </div>
@@ -499,7 +517,7 @@ export default function UserGroupFormPage() {
                 htmlFor="xTypeAcc_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                กลุ่มบัญชี :<span className="text-red-500"> *</span>
+                กลุ่มบัญชี :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
@@ -509,14 +527,13 @@ export default function UserGroupFormPage() {
                   name="xTypeAcc_c"
                   defaultValue={formData.xTypeAcc_c}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
               <label
                 htmlFor="xBrand_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                รุ่น :<span className="text-red-500 "> *</span>
+                รุ่น :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
@@ -526,7 +543,6 @@ export default function UserGroupFormPage() {
                   name="xBrand_c"
                   defaultValue={formData.Model}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
@@ -535,7 +551,7 @@ export default function UserGroupFormPage() {
                 htmlFor="Brand"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                Brand / ยี่ห้อ :<span className="text-red-500"> *</span>
+                Brand / ยี่ห้อ :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
@@ -545,14 +561,13 @@ export default function UserGroupFormPage() {
                   name="Brand"
                   defaultValue={formData.Brand}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
               <label
                 htmlFor="xHorsepower_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                แรงม้า :<span className="text-red-500 "> *</span>
+                แรงม้า :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
@@ -562,7 +577,6 @@ export default function UserGroupFormPage() {
                   name="xHorsepower_c"
                   defaultValue={formData.xHorsepower_c}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
@@ -588,9 +602,7 @@ export default function UserGroupFormPage() {
                 htmlFor="SerialNum"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                Serial Number/เลขตัวถัง :
-                <span className="text-red-500 "> *</span>
-              </label>
+                Serial Number/เลขตัวถัง : </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
@@ -599,32 +611,36 @@ export default function UserGroupFormPage() {
                   name="SerialNum"
                   defaultValue={formData.SerialNum}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              {/* <label
+              <label
                 htmlFor="xColor_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                สี :<span className="text-red-500"> *</span>
+                สี :
               </label>
               <div className="w-3/12 md:w-3/12">
-                <Select
+                <Select2
+                  value={formData.color_id}
+                  onChange={(value) => {
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      color_id: value,
+                    }));
+                  }}
+                  fetchOptions={fetchCarColorData}
+                  isSearchable={true}
                   placeholder="เลือกสี"
-                  options={[
-                    { value: "0", label: "ทั้งหมด" },
-                    { value: "1", label: "ดำ" },
-                  ]}
-                  onChange={(value) => setStatusFilter(value)}
+                  required={false}
                 />
-              </div> */}
+              </div>
               <label
                 htmlFor="xWheel_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                จำนวนล้อ :<span className="text-red-500 "> *</span>
+                จำนวนล้อ :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
@@ -634,7 +650,6 @@ export default function UserGroupFormPage() {
                   name="xWheel_c"
                   defaultValue={formData.xWheel_c}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
@@ -643,7 +658,7 @@ export default function UserGroupFormPage() {
                 htmlFor="xrfiD_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                RFID :<span className="text-red-500"> *</span>
+                RFID :
               </label>
               <div className="w-2/12 md:w-2/12">
                 <input
@@ -653,16 +668,15 @@ export default function UserGroupFormPage() {
                   name="xrfiD_c"
                   defaultValue={formData.xrfiD_c}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
-              {/* <label
+              <label
                 htmlFor="xCarTail_c"
                 className="w-1/12 md:w-1/12 text-sm font-medium text-right"
               >
                 ท้าย
               </label>
-              <div className="flex space-x-6">
+              {/* <div className="flex space-x-6">
                 <div className="flex items-center space-x-2">
                   <input
                     className="form-check-input"
@@ -786,25 +800,6 @@ export default function UserGroupFormPage() {
                 />
               </div>
             </div>
-            {/* <div className="flex items-center gap-4">
-              <label
-                htmlFor="name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
-                Template Job :<span className="text-red-500"> *</span>
-              </label>
-              <div className="w-10/12 md:w-10/12">
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
-                  id="templeteJob"
-                  name="templeteJob"
-                  value={formData.templeteJob}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </div>
             <div className="flex justify-end space-x-4 pt-2 border-t"></div>
             <h1 className="text-blue-500" style={{ fontSize: 17 }}>
               ข้อมูลน้ำมัน
@@ -823,7 +818,7 @@ export default function UserGroupFormPage() {
                   onChange={(value) => setStatusFilter(value)}
                 />
               </div>
-              <label
+              {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
@@ -835,14 +830,14 @@ export default function UserGroupFormPage() {
                   options={[{ value: "0", label: "ทั้งหมด" }]}
                   onChange={(value) => setStatusFilter(value)}
                 />
-              </div>
+              </div> */}
             </div>
             <div className="flex justify-end space-x-4 pt-2 border-t"></div>
             <h1 className="text-blue-500" style={{ fontSize: 17 }}>
               ข้อมูลแก๊ส
             </h1>
             <div className="flex items-center gap-4">
-              <label
+              {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -858,8 +853,8 @@ export default function UserGroupFormPage() {
                   onChange={handleChange}
                   required
                 />
-              </div>
-              <label
+              </div> */}
+              {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
@@ -875,10 +870,10 @@ export default function UserGroupFormPage() {
                   ]}
                   onChange={(value) => setStatusFilter(value)}
                 />
-              </div>
+              </div> */}
             </div>
             <div className="flex items-center gap-4">
-              <label
+              {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -894,14 +889,14 @@ export default function UserGroupFormPage() {
                   onChange={handleChange}
                   required
                 />
-              </div>
+              </div> */}
             </div>
             <div className="flex justify-end space-x-4 pt-2 border-t"></div>
             <h1 className="text-blue-500" style={{ fontSize: 17 }}>
               ข้อมูลพนักงาน
             </h1>
             <div className="flex items-center gap-4">
-              <label
+              {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -918,9 +913,9 @@ export default function UserGroupFormPage() {
                   onChange={handleChange}
                   required
                 />
-              </div>
+              </div> */}
               <div className="w-3/12 md:w-3/12">
-                <input
+                {/* <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="equ_name"
@@ -929,10 +924,10 @@ export default function UserGroupFormPage() {
                   value={formData.equ_name}
                   onChange={handleChange}
                   required
-                />
+                /> */}
               </div>
               <div className="w-3/12 md:w-3/12">
-                <input
+                {/* <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="equ_surname"
@@ -941,11 +936,11 @@ export default function UserGroupFormPage() {
                   value={formData.equ_surname}
                   onChange={handleChange}
                   required
-                />
+                /> */}
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label
+              {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -961,10 +956,10 @@ export default function UserGroupFormPage() {
                   onChange={handleChange}
                   required
                 />
-              </div>
+              </div> */}
             </div>
             <div className="flex items-center gap-4">
-              <label
+              {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -980,10 +975,10 @@ export default function UserGroupFormPage() {
                   onChange={handleChange}
                   required
                 />
-              </div>
+              </div> */}
             </div>
             <div className="flex items-center gap-4">
-              <label
+              {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -999,8 +994,8 @@ export default function UserGroupFormPage() {
                   onChange={handleChange}
                   required
                 />
-              </div>
-            </div> */}
+              </div> */}
+            </div>
             <div className="flex justify-end space-x-4 pt-6 border-t">
               <Button
                 variant="secondary"
