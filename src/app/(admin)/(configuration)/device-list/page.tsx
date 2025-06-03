@@ -213,7 +213,6 @@ export default function DeviceListPage() {
               isSearchable={true}
               placeholder="ทั้งหมด"
               required={false}
-              className="h-11"
             />
           </div>
           <div className="w-4/12">

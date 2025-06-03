@@ -12,17 +12,17 @@ import Select, { MultiValue } from "react-select";
 import { useAuth } from "@/context/auth/AuthContext";
 import Select2 from "@/components/ui/select/Select2Api";
 import { faL } from "@fortawesome/free-solid-svg-icons";
-interface Option {
-  text: string;
-  id: string;
-}
-
-interface DeviceType {
-  text: string;
-  code: string;
-}
+// interface Option {
+//   text: string;
+//   id: string;
+// }
 
 interface CarTypeApiResponseItem {
+  id: string;
+  text: string;
+}
+
+interface DeviceTypeApiResponseItem {
   id: string;
   text: string;
 }
@@ -90,7 +90,7 @@ export default function UserGroupFormPage() {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("");
-  const [deviceType, setDeviceType] = useState<DeviceType[]>([]);
+  // const [deviceType, setDeviceType] = useState<DeviceType[]>([]);
   const [formData, setFormData] = useState<InsertItem>({
     EquipID: "",
     InActive: 0,
@@ -132,16 +132,44 @@ export default function UserGroupFormPage() {
     color_id: "",
   });
 
-  useEffect(() => {
-    fetchDeviceTypeData();
-  }, []);
+  // useEffect(() => {
+  //   fetchDeviceTypeData();
+  // }, []);
 
-  const fetchDeviceTypeData = async () => {
-    const responseDeviceType = await callApi<DeviceType[]>(
-      `${API_BASE_URL}/v1/select/equipType`,
-      "POST"
-    );
-    if (Array.isArray(responseDeviceType)) setDeviceType(responseDeviceType);
+  // const fetchDeviceTypeData = async () => {
+  //   const responseDeviceType = await callApi<DeviceType[]>(
+  //     `${API_BASE_URL}/v1/select/equipType`,
+  //     "POST"
+  //   );
+  //   if (Array.isArray(responseDeviceType)) setDeviceType(responseDeviceType);
+  // };
+
+  const fetchDeviceTypeData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<DeviceTypeApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/equipType`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Device Type data not found (404).");
+      } else {
+        console.error("Failed to fetch DeviceType:", error);
+      }
+
+      return [];
+    }
   };
 
   const fetchCarTypeData = async (query: string): Promise<SelectOption[]> => {
@@ -436,7 +464,21 @@ export default function UserGroupFormPage() {
                 Type :
               </label>
               <div className="w-3/12 md:w-3/12">
-                <select
+                <Select2
+                  value={formData.equipType_code}
+                  onChange={(value) => {
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      equipType_code: value,
+                    }));
+                  }}
+                  fetchOptions={fetchDeviceTypeData}
+                  isSearchable={true}
+                  placeholder="เลือกประเภทอุปกรณ์"
+                  required={false}
+                />
+
+                {/* <select
                   id="equipType_code"
                   name="equipType_code"
                   value={formData.equipType_code}
@@ -449,7 +491,7 @@ export default function UserGroupFormPage() {
                       {deviceType.text}
                     </option>
                   ))}
-                </select>
+                </select> */}
               </div>
               <label
                 htmlFor="company_id"
@@ -602,7 +644,8 @@ export default function UserGroupFormPage() {
                 htmlFor="SerialNum"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                Serial Number/เลขตัวถัง : </label>
+                Serial Number/เลขตัวถัง :{" "}
+              </label>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
@@ -805,7 +848,7 @@ export default function UserGroupFormPage() {
               ข้อมูลน้ำมัน
             </h1>
             <div className="flex items-center gap-4">
-              <label
+              {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -817,7 +860,7 @@ export default function UserGroupFormPage() {
                   options={[{ value: "0", label: "ทั้งหมด" }]}
                   onChange={(value) => setStatusFilter(value)}
                 />
-              </div>
+              </div> */}
               {/* <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
