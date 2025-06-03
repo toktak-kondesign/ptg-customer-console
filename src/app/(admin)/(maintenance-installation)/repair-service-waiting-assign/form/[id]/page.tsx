@@ -340,6 +340,7 @@ export default function UserGroupFormPage() {
                               <br />
                               {problem.equipment?.name}
                             </td>
+                            <td className="border p-2">{problem.additionalDetails}</td>
                             <td className="border p-2">
                               {problem.attachments.length > 0 &&
                                 problem.attachments.map((attachment, index) => (
