@@ -200,11 +200,11 @@ export default function UserGroupFormPage() {
   return (
     <div className="p-6">
       <PageBreadCrumb
-        pageTitle="ปิดงานส่งซ่อมภายนอก"
+        pageTitle="ปิดงานซ่อม"
         pageName={[
           'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
           'งานที่ได้รับมอบหมาย',
-          'ปิดงานส่งซ่อมภายนอก',
+          'ปิดงานซ่อม',
         ]}
         paths={['', '/assign-work']}
       />
@@ -436,13 +436,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     รายละเอียดการดำเนินงาน <span className="text-red-500">*</span>
                   </label>
-                  <textarea
-                    rows={4}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="กรอกรายละเอียด..."
-                    readOnly
-                    required
-                  />
+                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ข้อมูลรายละเอียด)</div>
                 </div>
                 <div className="mb-2 md:col-span-2">
                   <label className="mb-1 block text-sm font-medium">

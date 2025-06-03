@@ -219,6 +219,7 @@ export default function UserGroupFormPage() {
                   <input
                     type="text"
                     value={formattedCurrentDate}
+                    readOnly
                     required
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -413,7 +414,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     ประเภทบริการ <span className="text-red-500">*</span>
                   </label>
-                  <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" readOnly required>
+                  <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" required>
                     <option value="การติดตั้ง">การติดตั้ง</option>
                     <option value="ซ่อมแซม">ซ่อมแซม</option>
                     <option value="แก้ไข">แก้ไข</option>
@@ -427,7 +428,6 @@ export default function UserGroupFormPage() {
                   </label>
                   <textarea
                     rows={4}
-                    readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     placeholder="กรอกรายละเอียด..."
                     required
@@ -437,7 +437,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     สถานะ <span className="text-red-500">*</span>
                   </label>
-                  <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" readOnly required>
+                  <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" required>
                     <option value="ส่งซ่อมภายนอก">ดำเนินการเสร็จแล้ว</option>
                     <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
                   </select>
