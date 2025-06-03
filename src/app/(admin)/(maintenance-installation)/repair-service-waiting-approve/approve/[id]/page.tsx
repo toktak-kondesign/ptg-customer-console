@@ -35,6 +35,7 @@ interface Problem {
   equipment: EquipmentData | null;
   description: string;
   additionalDetails: string;
+  attachments: string[];
 }
 
 interface UnderTakerOption {
@@ -84,6 +85,7 @@ export default function UserGroupFormPage() {
       },
       description: '',
       additionalDetails: 'เปลี่ยนถ่ายของเหลว',
+      attachments: ['เอกสารประกอบ.pdf'],
     },
   ]);
 
@@ -144,6 +146,7 @@ export default function UserGroupFormPage() {
         },
         description: '',
         additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
+        attachments: ['เอกสารประกอบ.pdf'],
       },
     ]);
   }, []);
@@ -322,6 +325,7 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">ลำดับ</th>
                         <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                         <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                        <th className="border bg-gray-200 p-2">เอกสารแนบ</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -337,26 +341,18 @@ export default function UserGroupFormPage() {
                               {problem.equipment?.name}
                             </td>
                             <td className="border p-2">{problem.additionalDetails}</td>
+                            <td className="border p-2">
+                              {problem.attachments.map((attachment, index) => (
+                                <span key={index} className="block">
+                                  {attachment}
+                                </span>
+                              ))}
+                            </td>
                           </tr>
                         ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
-            </div>
-
-            <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
-              <div className="mt-4">
-                <ul className="mt-2 space-y-2">
-                  {attachedFiles.map((file, index) => (
-                    <li key={index} className="justify-left flex items-center rounded-lg p-1">
-                      <span className="truncate py-1 text-sm font-medium text-gray-700">
-                        {++index}. {file.name} &nbsp;&nbsp;
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               </div>
             </div>
             <div className="rounded-md border p-4">
