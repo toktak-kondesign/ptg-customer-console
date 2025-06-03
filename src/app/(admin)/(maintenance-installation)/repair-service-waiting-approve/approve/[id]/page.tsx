@@ -453,7 +453,7 @@ export default function UserGroupFormPage() {
               {/* <label className="mb-4 text-lg font-semibold"></label> */}
               <div className="flex items-center space-x-4">
                 <textarea
-                  placeholder="ระบุเหตุผลที่ขอพักใบงาน"
+                  placeholder="ระบุเหตุผล"
                   rows={4}
                   className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
                 ></textarea>
