@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
 import Select, { MultiValue } from 'react-select';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
 import TableActions from '@/components/ui/table/TableActions';
+import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 
 interface EmployeeInfo {
   name: string;
@@ -61,6 +62,8 @@ export default function UserGroupFormPage() {
 
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [selectedTime, setSelectedTime] = useState<string>('');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
   const [attachedFiles, setAttachedFiles] = useState([
@@ -372,7 +375,12 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     การวินิจฉัย <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
+                  <textarea
+                    rows={4}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder="กรอกรายละเอียด..."
+                    required
+                  />
                 </div>
 
                 {/* คำสั่งให้ดำเนินการซ่อม */}
@@ -380,7 +388,36 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
+                  <textarea
+                    rows={4}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder="กรอกรายละเอียด..."
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2">
+                  <div className="mb-2 md:col-span-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      เสร็จสิ้นภายในวันที่ <span className="text-red-500">*</span>
+                    </label>
+                    <DateThaiPicker
+                      selectedDate={selectedDate}
+                      onDateChange={(christDate: string) => setSelectedDate(christDate)}
+                      isRequired
+                    />
+                  </div>
+                  <div className="mb-2 md:col-span-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      เสร็จสิ้นภายในเวลา <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="time"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      value={selectedTime}
+                      onChange={(e) => setSelectedTime(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
                 <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white">
                   [+] บันทึก
