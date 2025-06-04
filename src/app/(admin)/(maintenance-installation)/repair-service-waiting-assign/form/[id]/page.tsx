@@ -395,27 +395,29 @@ export default function UserGroupFormPage() {
                     required
                   />
                 </div>
-                <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    เสร็จสิ้นภายในวันที่ <span className="text-red-500">*</span>
-                  </label>
-                  <DateThaiPicker
-                    selectedDate={selectedDate}
-                    onDateChange={(christDate: string) => setSelectedDate(christDate)}
-                    isRequired
-                  />
-                </div>
-                <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    เสร็จสิ้นภายในเวลา <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="time"
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    value={selectedTime}
-                    onChange={(e) => setSelectedTime(e.target.value)}
-                    required
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2">
+                  <div className="mb-2 md:col-span-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      เสร็จสิ้นภายในวันที่ <span className="text-red-500">*</span>
+                    </label>
+                    <DateThaiPicker
+                      selectedDate={selectedDate}
+                      onDateChange={(christDate: string) => setSelectedDate(christDate)}
+                      isRequired
+                    />
+                  </div>
+                  <div className="mb-2 md:col-span-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      เสร็จสิ้นภายในเวลา <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="time"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      value={selectedTime}
+                      onChange={(e) => setSelectedTime(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
                 <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white">
                   [+] บันทึก
