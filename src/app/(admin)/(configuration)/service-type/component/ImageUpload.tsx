@@ -107,7 +107,7 @@ export default function ImageUpload({
               <button
                 type="button"
                 onClick={handleRemoveImage}
-                className="absolute top-2 right-2 bg-black hover:bg-white text-red-600 hover:text-red-800 rounded-full p-2 shadow-lg hover:shadow-xl transition"
+                className="absolute top-2 right-2 bg-white hover:bg-white text-red-600 border border-gray-200 hover:text-red-800 rounded-full p-2 shadow-md hover:shadow-xl transition"
                 title="ลบรูปภาพ"
               >
                 <FontAwesomeIcon icon={faTrashAlt} className="text-lg" />
