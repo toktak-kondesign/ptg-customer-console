@@ -12,6 +12,7 @@ import StatusBadge from "@/components/ui/badges/StatusBadge";
 import callApi from "@/services/api";
 import Input from "@/components/form/input/InputField";
 import Image from "next/image";
+import { fas } from "@fortawesome/free-solid-svg-icons";
 
 export interface ResponseServiceTypeList {
   data: ServiceTypeList[];
@@ -50,6 +51,8 @@ export interface ServiceTypeList {
   action_name: string;
 }
 
+type ImageValue = string | File | undefined | null;
+
 export default function ServiceTypeListPage() {
   const params = useParams();
   const id = params.id as string;
@@ -81,6 +84,47 @@ export default function ServiceTypeListPage() {
 
     fetchServiceTypeData();
   }, [id, router]);
+
+  function ImagePreview({ value }: { value: ImageValue }) {
+    const [src, setSrc] = useState<string>("/images/no-image.png");
+
+    useEffect(() => {
+      if (value instanceof File) {
+        const url = URL.createObjectURL(value);
+        setSrc(url);
+        return () => URL.revokeObjectURL(url);
+      } else if (
+        typeof value === "string" &&
+        value.length > 0 &&
+        isValidUrl(value.trim())
+      ) {
+        setSrc(API_BASE_URL + "/" + value.trim());
+      } else {
+        setSrc("/images/no-image.png");
+      }
+    }, [value]);
+
+    function isValidUrl(str: string): boolean {
+      try {
+        new URL(str, window.location.origin); // provide base for relative URLs
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    console.log("src", src);
+
+    return (
+      <Image
+        src={src}
+        alt="Service Type Image"
+        width={64}
+        height={64}
+        className="object-cover rounded-md"
+      />
+    );
+  }
 
   const fetchData = useCallback(
     async ({
@@ -198,7 +242,14 @@ export default function ServiceTypeListPage() {
                 label: "รูปภาพ",
                 align: "left",
                 nowrap: true,
-                sortable: true,
+                sortable: false,
+                renderCell: (value) => (
+                  <div className="w-16 h-16 relative">
+                    <ImagePreview
+                      value={typeof value === "number" ? "" : value}
+                    />
+                  </div>
+                ),
               },
               {
                 id: "repair_list_name",

@@ -7,18 +7,18 @@ const nextConfig: NextConfig = {
       test: /\.svg$/,
       use: ["@svgr/webpack"],
     });
-     // Reduce memory usage in development
-  if (dev && !isServer) {
-    config.optimization = {
-      ...config.optimization,
-      splitChunks: {
-        chunks: 'async',
-        minSize: 20000,
-        maxSize: 0,
-        minChunks: 1,
-      },
-    };
-  }
+    // Reduce memory usage in development
+    if (dev && !isServer) {
+      config.optimization = {
+        ...config.optimization,
+        splitChunks: {
+          chunks: "async",
+          minSize: 20000,
+          maxSize: 0,
+          minChunks: 1,
+        },
+      };
+    }
     return config;
   },
   eslint: {
@@ -35,6 +35,9 @@ const nextConfig: NextConfig = {
   //swcMinify: true,
   // หากยังมีปัญหา ให้ลองเพิ่ม
   reactStrictMode: false,
+  images: {
+    domains: ["203.151.136.128"],
+  },
 };
 
 export default nextConfig;

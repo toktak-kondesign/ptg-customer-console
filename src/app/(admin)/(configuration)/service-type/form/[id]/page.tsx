@@ -2,19 +2,19 @@
 import * as React from "react";
 import { useState, useEffect, ChangeEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
-
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import ImageUpload from "../../component/ImageUpload";
 import Button from "@/components/ui/button/Button";
 import callApi from "@/services/api";
-
 import Swal from "sweetalert2";
+import { showApiErrorAlert } from "@/utils/errorHandler";
 
 interface InsertItem {
   type_name: string;
   image_name: File | string;
   responsible: string;
   status: number;
+  deleteFile?: 0 | 1;
   [key: string]: any;
 }
 
@@ -35,6 +35,7 @@ export default function ServiceTypeFormPage() {
     type_name: "",
     image_name: "",
     responsible: "",
+    deleteFile: 0,
     status: 0,
   });
   const [responsibleData, setResponsibleData] = useState<ResponsibleItem[]>([]);
@@ -103,44 +104,11 @@ export default function ServiceTypeFormPage() {
     }
   };
 
-  // const handleSubmit = async (e: React.FormEvent) => {
-  //   e.preventDefault();
-  //   setIsLoading(true);
-  //   const method = isEditMode ? "PUT" : "POST";
-  //   const url = isEditMode
-  //     ? `${API_BASE_URL}/v1/servicetype/update/${id}`
-  //     : `${API_BASE_URL}/v1/servicetype/insert`;
-
-  //   try {
-  //     const response = await callApi<any>(url, method, insertData);
-  //     // For demo purposes, just log and navigate back
-  //     if (response) {
-  //       setIsLoading(false);
-  //       Swal.fire({
-  //         title: "สำเร็จ!",
-  //         text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ประเภทซ่อมเรียบร้อยแล้ว`,
-  //         icon: "success",
-  //         confirmButtonText: "ตกลง",
-  //       }).then(() => router.push("/service-type"));
-  //     }
-  //   } catch (error: any) {
-  //     Swal.fire({
-  //       title: "เกิดข้อผิดพลาด",
-  //       text:
-  //         error.code != "ERR_NETWORK" &&
-  //         error.response.data.message.error === "Duplicate"
-  //           ? "มีข้อมูลอยู่แล้วในระบบ"
-  //           : JSON.stringify(error.code),
-  //       icon: "error",
-  //     });
-  //   }
-  // };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    const method = isEditMode ? "PUT" : "POST";
+    const method = "POST";
     const url = isEditMode
       ? `${API_BASE_URL}/v1/servicetype/update/${id}`
       : `${API_BASE_URL}/v1/servicetype/insert`;
@@ -167,16 +135,7 @@ export default function ServiceTypeFormPage() {
         }).then(() => router.push("/service-type"));
       }
     } catch (error: any) {
-      setIsLoading(false);
-      Swal.fire({
-        title: "เกิดข้อผิดพลาด",
-        text:
-          error.code !== "ERR_NETWORK" &&
-          error.response?.data?.message?.error === "Duplicate"
-            ? "มีข้อมูลอยู่แล้วในระบบ"
-            : JSON.stringify(error.code),
-        icon: "error",
-      });
+      showApiErrorAlert(error);
     }
   };
 

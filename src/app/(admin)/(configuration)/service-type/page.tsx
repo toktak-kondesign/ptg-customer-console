@@ -13,6 +13,7 @@ import callApi from "@/services/api";
 import Input from "@/components/form/input/InputField";
 import Image from "next/image";
 import { usePermissions } from "@/context/PermissionContext";
+import { API_BASE_URL } from "@/services/api";
 
 export interface ResponseServiceType {
   data: ServiceType[];
@@ -52,7 +53,6 @@ export default function ServiceTypePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [search, setSearch] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("");
 
@@ -64,8 +64,12 @@ export default function ServiceTypePage() {
         const url = URL.createObjectURL(value);
         setSrc(url);
         return () => URL.revokeObjectURL(url);
-      } else if (typeof value === "string" && isValidUrl(value.trim())) {
-        setSrc(value.trim());
+      } else if (
+        typeof value === "string" &&
+        value.length > 0 &&
+        isValidUrl(value.trim())
+      ) {
+        setSrc(API_BASE_URL + "/" + value.trim());
       } else {
         setSrc("/images/no-image.png");
       }
@@ -253,7 +257,7 @@ export default function ServiceTypePage() {
                 label: "รูปภาพ",
                 align: "left",
                 nowrap: true,
-                sortable: true,
+                sortable: false,
                 renderCell: (value) => (
                   <div className="w-16 h-16 relative">
                     <ImagePreview

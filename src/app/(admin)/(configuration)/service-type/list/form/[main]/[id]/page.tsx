@@ -1,21 +1,26 @@
-'use client';
-import * as React from 'react';
-import { useState, useEffect, useCallback, ChangeEvent } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Swal from 'sweetalert2';
-import Button from '@/components/ui/button/Button';
-import callApi from '@/services/api';
-import TimeDurationSelector, { Duration } from '@/components/form/TimeDurationSelector';
-import { showApiErrorAlert } from '@/utils/errorHandler';
+"use client";
+import * as React from "react";
+import { useState, useEffect, useCallback, ChangeEvent } from "react";
+import { useRouter, useParams } from "next/navigation";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Swal from "sweetalert2";
+import Button from "@/components/ui/button/Button";
+import ImageUpload from "../../../../component/ImageUpload";
+import callApi from "@/services/api";
+import TimeDurationSelector, {
+  Duration,
+} from "@/components/form/TimeDurationSelector";
+import { showApiErrorAlert } from "@/utils/errorHandler";
 
 interface InsertItem {
   repair_type_id: string;
   repair_list_name: string;
-  image_name: string;
+  image_name: File | string;
   hour: number;
   minute: number;
   status: number;
+  deleteFile?: 0 | 1;
+  [key: string]: any;
 }
 
 interface ServiceType {
@@ -38,28 +43,24 @@ interface ServiceType {
   user_lastName_th: any;
 }
 
-interface ResponsibleItem {
-  id: string;
-  text: string;
-}
-
 export default function ServiceTypeListFormPage() {
   const params = useParams();
   const router = useRouter();
-  const id = (params?.id as string) || 'new';
+  const id = (params?.id as string) || "new";
   const main = params?.main as string;
-  const isEditMode = id !== 'new';
+  const isEditMode = id !== "new";
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [serviceType, setServiceType] = useState<ServiceType>();
   const [insertData, setInsertData] = useState<InsertItem>({
-    repair_list_name: '',
-    repair_type_id: '',
-    image_name: '',
+    repair_list_name: "",
+    repair_type_id: "",
+    image_name: "",
     hour: 0,
     minute: 0,
     status: 0,
+    deleteFile: 0,
   });
 
   useEffect(() => {
@@ -67,32 +68,32 @@ export default function ServiceTypeListFormPage() {
       try {
         const responseEditData = await callApi<ServiceType>(
           `${API_BASE_URL}/v1/servicetype/view/${main}`,
-          'GET',
+          "GET"
         );
 
-        console.log('EDIT :: ', responseEditData);
+        console.log("EDIT :: ", responseEditData);
         setServiceType(responseEditData);
         setInsertData((prevDuration) => ({
           ...prevDuration, // ใช้ spread operator เพื่อเก็บข้อมูล id, name เดิมไว้
           repair_type_id: responseEditData.repair_type_id,
         }));
       } catch (error) {
-        console.error('Error loading user data:', error);
+        console.error("Error loading user data:", error);
         // router.push('/users');
       }
     };
     const fetchServiceTypeListData = async () => {
-      if (isEditMode && id !== 'new') {
+      if (isEditMode && id !== "new") {
         try {
           const responseEditData = await callApi<InsertItem>(
             `${API_BASE_URL}/v1/servicetype-list/view/${id}`,
-            'GET',
+            "GET"
           );
 
-          console.log('EDIT :: ', responseEditData);
+          console.log("EDIT :: ", responseEditData);
           setInsertData(responseEditData);
         } catch (error) {
-          console.error('Error loading user data:', error);
+          console.error("Error loading user data:", error);
           // router.push('/users');
         }
       }
@@ -103,7 +104,7 @@ export default function ServiceTypeListFormPage() {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
-    if (type === 'file' && files && files.length > 0) {
+    if (type === "file" && files && files.length > 0) {
       setInsertData((prevData) => ({
         ...prevData,
         [name]: files[0],
@@ -112,7 +113,13 @@ export default function ServiceTypeListFormPage() {
       setInsertData((prevData) => ({
         ...prevData,
         [name]:
-          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+          type === "radio"
+            ? parseInt(value)
+            : type === "checkbox"
+            ? checked
+              ? 1
+              : 0
+            : value,
       }));
     }
   };
@@ -120,20 +127,27 @@ export default function ServiceTypeListFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const method = isEditMode ? 'PUT' : 'POST';
+    const method = "POST";
     const url = isEditMode
       ? `${API_BASE_URL}/v1/servicetype-list/update/${id}`
       : `${API_BASE_URL}/v1/servicetype-list/insert`;
 
+    const formData = new FormData();
+    for (const key in insertData) {
+      const value = insertData[key];
+      if (value !== undefined && value !== null) {
+        formData.append(key, value);
+      }
+    }
+
     try {
-      const response = await callApi<any>(url, method, insertData);
-      // For demo purposes, just log and navigate back
+      const response = await callApi<any>(url, method, formData);
       if (response) {
         setIsLoading(false);
         Swal.fire({
-          title: 'สำเร็จ!',
-          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-          icon: 'success',
+          title: "สำเร็จ!",
+          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+          icon: "success",
           showConfirmButton: false,
           timer: 1500,
           timerProgressBar: true,
@@ -154,7 +168,7 @@ export default function ServiceTypeListFormPage() {
         minute: newDuration.minutes,
       }));
     },
-    [setInsertData],
+    [setInsertData]
   );
 
   return (
@@ -162,18 +176,21 @@ export default function ServiceTypeListFormPage() {
       <PageBreadCrumb
         pageTitle="รายการบำรุงรักษา"
         pageName={[
-          'ตั้งค่าข้อมูลพื้นฐาน',
-          'ประเภทงานซ่อม',
-          'รายการบำรุงรักษา',
-          isEditMode ? 'แก้ไขรายการบำรุงรักษา' : 'เพิ่มรายการบำรุงรักษา',
+          "ตั้งค่าข้อมูลพื้นฐาน",
+          "ประเภทงานซ่อม",
+          "รายการบำรุงรักษา",
+          isEditMode ? "แก้ไขรายการบำรุงรักษา" : "เพิ่มรายการบำรุงรักษา",
         ]}
-        paths={['', '/service-type', `/service-type/list/${main}`]}
+        paths={["", "/service-type", `/service-type/list/${main}`]}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ประเภทงานซ่อม :
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -189,7 +206,10 @@ export default function ServiceTypeListFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 รายการซ่อมบำรุง :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -204,24 +224,15 @@ export default function ServiceTypeListFormPage() {
                 />
               </div>
             </div>
-            <div className="flex items-start gap-4">
-              <label htmlFor="description" className="w-2/12 md:w-2/12 text-sm font-medium mt-2">
-                รูปภาพ :
-              </label>
-              <div className="w-10/12 md:w-10/12">
-                <input
-                  type="file"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="image_name"
-                  name="image_name"
-                  defaultValue={insertData.image_name}
-                  onChange={handleInputChange}
-                  //   required
-                />
-              </div>
-            </div>
+            <ImageUpload
+              insertData={insertData}
+              handleInputChange={handleInputChange}
+            />
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ระยะเวลาดำเนินการ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -230,15 +241,6 @@ export default function ServiceTypeListFormPage() {
                   initialMinutes={insertData.minute} // ส่งค่านาทีเริ่มต้น
                   onDurationChange={handleDurationChange} // เมื่อค่าเปลี่ยน จะเรียก setSelectedDuration เพื่ออัปเดต state
                 />
-                {/* <input
-                  type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="name"
-                  name="name"
-                  value={formData.period}
-                  onChange={handleChange}
-                  required
-                /> */}
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -275,7 +277,11 @@ export default function ServiceTypeListFormPage() {
                 disabled={isLoading}
                 type="submit"
               >
-                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึก'}
+                {isLoading
+                  ? "กำลังบันทึก..."
+                  : isEditMode
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึก"}
               </Button>
               <Button
                 type="button"

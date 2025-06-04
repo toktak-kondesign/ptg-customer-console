@@ -1,7 +1,8 @@
-import { ChangeEvent, useRef, useState } from "react";
+import { ChangeEvent, useRef, useState, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrashAlt } from "@fortawesome/free-solid-svg-icons";
-
+import { API_BASE_URL } from "@/services/api";
+import Image from "next/image";
 interface ImageUploadProps {
   insertData: {
     image_name?: File | string;
@@ -17,11 +18,12 @@ export default function ImageUpload({
     insertData?.image_name || null
   );
   const inputRef = useRef<HTMLInputElement>(null);
-
+  const [deleteFile, setDeleteFile] = useState(0);
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && file.type.startsWith("image/")) {
       setPreview(URL.createObjectURL(file));
+      setDeleteFile(0);
       handleInputChange(e);
     } else {
       alert("กรุณาเลือกไฟล์รูปภาพที่ถูกต้อง (เช่น JPG, PNG)");
@@ -29,8 +31,33 @@ export default function ImageUpload({
     }
   };
 
+  useEffect(() => {
+    const fakeEvent = {
+      target: {
+        name: "deletefile",
+        value: deleteFile,
+      },
+    } as unknown as ChangeEvent<HTMLInputElement>;
+
+    handleInputChange(fakeEvent);
+  }, [deleteFile]);
+
+  useEffect(() => {
+    if (insertData.image_name instanceof File) {
+      setPreview(URL.createObjectURL(insertData.image_name));
+    } else if (
+      typeof insertData.image_name === "string" &&
+      insertData.image_name !== ""
+    ) {
+      setPreview(`${API_BASE_URL}/${insertData.image_name}`);
+    } else {
+      setPreview(null);
+    }
+  }, [insertData.image_name]);
+
   const handleRemoveImage = () => {
     setPreview(null);
+    setDeleteFile(1);
     if (inputRef.current) {
       inputRef.current.value = "";
     }
@@ -48,7 +75,9 @@ export default function ImageUpload({
   const imageSrc =
     insertData.image_name instanceof File
       ? URL.createObjectURL(insertData.image_name)
-      : insertData.image_name || "";
+      : insertData.image_name
+      ? `${API_BASE_URL}/${insertData.image_name}`
+      : "";
 
   return (
     <div className="flex items-start gap-4">
@@ -65,21 +94,25 @@ export default function ImageUpload({
           name="image_name"
           onChange={handleImageChange}
         />
-
         {preview && (
-          <div className="mt-4 space-y-2 flex flex-col items-start">
-            <img
-              src={imageSrc}
-              alt="Preview"
-              className="rounded-md max-h-40 object-contain border"
-            />
-            <button
-              type="button"
-              onClick={handleRemoveImage}
-              className="text-red-600 hover:text-red-800"
-            >
-              <FontAwesomeIcon icon={faTrashAlt} className="text-lg" />
-            </button>
+          <div className="mt-4 w-full max-w-md rounded-lg border border-gray-200 p-4 bg-white">
+            <div className="relative w-full h-48 rounded overflow-hidden">
+              <Image
+                src={imageSrc}
+                alt="Preview"
+                fill
+                className="object-contain"
+                unoptimized
+              />
+              <button
+                type="button"
+                onClick={handleRemoveImage}
+                className="absolute top-2 right-2 bg-black hover:bg-white text-red-600 hover:text-red-800 rounded-full p-2 shadow-lg hover:shadow-xl transition"
+                title="ลบรูปภาพ"
+              >
+                <FontAwesomeIcon icon={faTrashAlt} className="text-lg" />
+              </button>
+            </div>
           </div>
         )}
       </div>
