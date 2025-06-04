@@ -1,18 +1,18 @@
-'use client';
+"use client";
 
-import React, { useState, useCallback, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import Swal, { SweetAlertResult } from 'sweetalert2';
+import React, { useState, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Swal, { SweetAlertResult } from "sweetalert2";
 
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
-import TableActions from '@/components/ui/table/TableActions';
-import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
-import StatusBadge from '@/components/ui/badges/StatusBadge';
-import callApi from '@/services/api';
-import Input from '@/components/form/input/InputField';
-import Image from 'next/image';
-import { usePermissions } from '@/context/PermissionContext';
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import TableActions from "@/components/ui/table/TableActions";
+import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+import StatusBadge from "@/components/ui/badges/StatusBadge";
+import callApi from "@/services/api";
+import Input from "@/components/form/input/InputField";
+import Image from "next/image";
+import { usePermissions } from "@/context/PermissionContext";
 
 export interface ResponseServiceType {
   data: ServiceType[];
@@ -26,7 +26,7 @@ export interface ServiceType {
   running_no: number;
   repair_type_id: string;
   type_name: string;
-  image_name: any;
+  image_name: string | File | undefined | null;
   status: number;
   create_date: any;
   create_by: any;
@@ -42,6 +42,8 @@ export interface ServiceType {
   action_name: string;
 }
 
+type ImageValue = string | File | undefined | null;
+
 export default function ServiceTypePage() {
   const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
@@ -51,8 +53,45 @@ export default function ServiceTypePage() {
   const [error, setError] = useState<string | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-  const [search, setSearch] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [search, setSearch] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("");
+
+  function ImagePreview({ value }: { value: ImageValue }) {
+    const [src, setSrc] = useState<string>("/images/no-image.png");
+
+    useEffect(() => {
+      if (value instanceof File) {
+        const url = URL.createObjectURL(value);
+        setSrc(url);
+        return () => URL.revokeObjectURL(url);
+      } else if (typeof value === "string" && isValidUrl(value.trim())) {
+        setSrc(value.trim());
+      } else {
+        setSrc("/images/no-image.png");
+      }
+    }, [value]);
+
+    function isValidUrl(str: string): boolean {
+      try {
+        new URL(str, window.location.origin); // provide base for relative URLs
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    console.log("src", src);
+
+    return (
+      <Image
+        src={src}
+        alt="Service Type Image"
+        width={64}
+        height={64}
+        className="object-cover rounded-md"
+      />
+    );
+  }
 
   const fetchData = useCallback(
     async ({
@@ -64,20 +103,20 @@ export default function ServiceTypePage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: 'asc' | 'desc';
+      sortDirection: "asc" | "desc";
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || '',
+        order: sortColumn || "",
         sort: sortDirection,
         search: search,
         status: statusFilter,
       });
 
       const response = await callApi<ResponseServiceType>(
-        `${API_BASE_URL}/v1/servicetype/list?${query.toString()}`,
+        `${API_BASE_URL}/v1/servicetype/list?${query.toString()}`
       );
       const enrichedData = response.data.map((servicetype, index) => ({
         ...servicetype,
@@ -87,31 +126,31 @@ export default function ServiceTypePage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger],
+    [refetchTrigger]
   );
 
   const handleDelete = (id: string | number) => {
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบประเภทซ่อมนี้ใช่หรือไม่?',
-      icon: 'warning',
+      title: "คุณแน่ใจหรือไม่?",
+      text: "คุณต้องการลบประเภทซ่อมนี้ใช่หรือไม่?",
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ลบเลย!',
-      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ใช่, ลบเลย!",
+      cancelButtonText: "ยกเลิก",
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
         setLoading(true);
         const responseDeleteData = await callApi(
           `${API_BASE_URL}/v1/servicetype/delete/${id}`,
-          'DELETE',
+          "DELETE"
         );
         if (responseDeleteData) {
           setLoading(false);
-          Swal.fire('ลบแล้ว!', 'ข้อมูลประเภทซ่อมถูกลบเรียบร้อยแล้ว', 'success');
+          Swal.fire("ลบแล้ว!", "ข้อมูลประเภทซ่อมถูกลบเรียบร้อยแล้ว", "success");
           setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
         }
       }
@@ -122,8 +161,8 @@ export default function ServiceTypePage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ประเภทงานซ่อม"
-        pageName={['ตั้งค่าข้อมูลพื้นฐาน', 'ประเภทงานซ่อม']}
-        paths={['', '']}
+        pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ประเภทงานซ่อม"]}
+        paths={["", ""]}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
@@ -182,7 +221,7 @@ export default function ServiceTypePage() {
               size="sm"
               variant="secondary"
               className="mt-6"
-              onClick={() => router.push('/service-type/form/new')}
+              onClick={() => router.push("/service-type/form/new")}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -192,7 +231,11 @@ export default function ServiceTypePage() {
                 stroke="currentColor"
                 className="size-6"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
               </svg>
               เพิ่มข้อมูล
             </Button>
@@ -204,40 +247,32 @@ export default function ServiceTypePage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              { id: "id", label: "ลำดับ", align: "center", sortable: true },
               {
-                id: 'image_name',
-                label: 'รูปภาพ',
-                align: 'left',
+                id: "image_name",
+                label: "รูปภาพ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
                   <div className="w-16 h-16 relative">
-                    <Image
-                      src={
-                        value && String(value).trim() !== ''
-                          ? String(value)
-                          : '/images/no-image.png'
-                      }
-                      alt="Service Type Image"
-                      width={64}
-                      height={64}
-                      className="object-cover rounded-md"
+                    <ImagePreview
+                      value={typeof value === "number" ? "" : value}
                     />
                   </div>
                 ),
               },
               {
-                id: 'type_name',
-                label: 'ประเภทงานซ่อม',
-                align: 'left',
+                id: "type_name",
+                label: "ประเภทงานซ่อม",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'list',
-                label: 'รายการซ่อมบำรุง',
-                align: 'center',
+                id: "list",
+                label: "รายการซ่อมบำรุง",
+                align: "center",
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
@@ -247,22 +282,24 @@ export default function ServiceTypePage() {
                 ),
               },
               {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center',
+                id: "status",
+                label: "สถานะ",
+                align: "center",
                 sortable: true,
-                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
+                renderCell: (value: string | number) => (
+                  <StatusBadge status={value.toString()} />
+                ),
               },
               {
-                id: 'actions',
-                label: 'ดำเนินการ',
-                align: 'center',
+                id: "actions",
+                label: "ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
                     id={row.repair_type_id} // Encrypt the ID for security in URLs
-                    editHref={update_p ? '/service-type/form' : undefined}
+                    editHref={update_p ? "/service-type/form" : undefined}
                     onDelete={delete_p ? (id) => handleDelete(id) : undefined}
                   />
                 ),
