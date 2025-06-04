@@ -1,20 +1,21 @@
-'use client';
-import * as React from 'react';
-import { useState, useEffect, ChangeEvent } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+"use client";
+import * as React from "react";
+import { useState, useEffect, ChangeEvent } from "react";
+import { useParams, useRouter } from "next/navigation";
 
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Input from '@/components/form/input/InputField';
-import Button from '@/components/ui/button/Button';
-import callApi from '@/services/api';
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import ImageUpload from "../../component/ImageUpload";
+import Button from "@/components/ui/button/Button";
+import callApi from "@/services/api";
 
-import Swal from 'sweetalert2';
+import Swal from "sweetalert2";
 
 interface InsertItem {
   type_name: string;
-  image_name: string;
+  image_name: File | string;
   responsible: string;
   status: number;
+  [key: string]: any;
 }
 
 interface ResponsibleItem {
@@ -25,32 +26,32 @@ interface ResponsibleItem {
 export default function ServiceTypeFormPage() {
   const params = useParams();
   const router = useRouter();
-  const id = (params?.id as string) || 'new';
-  const isEditMode = id !== 'new';
+  const id = (params?.id as string) || "new";
+  const isEditMode = id !== "new";
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [insertData, setInsertData] = useState<InsertItem>({
-    type_name: '',
-    image_name: '',
-    responsible: '',
+    type_name: "",
+    image_name: "",
+    responsible: "",
     status: 0,
   });
   const [responsibleData, setResponsibleData] = useState<ResponsibleItem[]>([]);
 
   useEffect(() => {
     const fetchServiceTypeData = async () => {
-      if (isEditMode && id !== 'new') {
+      if (isEditMode && id !== "new") {
         try {
           const responseEditData = await callApi<InsertItem>(
             `${API_BASE_URL}/v1/servicetype/view/${id}`,
-            'GET',
+            "GET"
           );
 
-          console.log('EDIT :: ', responseEditData);
+          console.log("EDIT :: ", responseEditData);
           setInsertData(responseEditData);
         } catch (error) {
-          console.error('Error loading user data:', error);
+          console.error("Error loading user data:", error);
           // router.push('/users');
         }
       }
@@ -60,18 +61,18 @@ export default function ServiceTypeFormPage() {
       try {
         const responseEditData = await callApi<ResponsibleItem[]>(
           `${API_BASE_URL}/v1/select/groupsBylogin`,
-          'POST',
+          "POST",
           {
-            search: '',
-            length: '-1', //ไม่ใส่มาก็ได้
-            is_loginonly: '1',
-          },
+            search: "",
+            length: "-1", //ไม่ใส่มาก็ได้
+            is_loginonly: "1",
+          }
         );
 
-        console.log('EDIT :: ', responseEditData);
+        console.log("EDIT :: ", responseEditData);
         setResponsibleData(responseEditData);
       } catch (error) {
-        console.error('Error loading user data:', error);
+        console.error("Error loading user data:", error);
         // router.push('/users');
       }
     };
@@ -82,7 +83,7 @@ export default function ServiceTypeFormPage() {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
-    if (type === 'file' && files && files.length > 0) {
+    if (type === "file" && files && files.length > 0) {
       setInsertData((prevData) => ({
         ...prevData,
         [name]: files[0],
@@ -91,46 +92,97 @@ export default function ServiceTypeFormPage() {
       setInsertData((prevData) => ({
         ...prevData,
         [name]:
-          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+          type === "radio"
+            ? parseInt(value)
+            : type === "checkbox"
+            ? checked
+              ? 1
+              : 0
+            : value,
       }));
     }
   };
 
+  // const handleSubmit = async (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   setIsLoading(true);
+  //   const method = isEditMode ? "PUT" : "POST";
+  //   const url = isEditMode
+  //     ? `${API_BASE_URL}/v1/servicetype/update/${id}`
+  //     : `${API_BASE_URL}/v1/servicetype/insert`;
+
+  //   try {
+  //     const response = await callApi<any>(url, method, insertData);
+  //     // For demo purposes, just log and navigate back
+  //     if (response) {
+  //       setIsLoading(false);
+  //       Swal.fire({
+  //         title: "สำเร็จ!",
+  //         text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ประเภทซ่อมเรียบร้อยแล้ว`,
+  //         icon: "success",
+  //         confirmButtonText: "ตกลง",
+  //       }).then(() => router.push("/service-type"));
+  //     }
+  //   } catch (error: any) {
+  //     Swal.fire({
+  //       title: "เกิดข้อผิดพลาด",
+  //       text:
+  //         error.code != "ERR_NETWORK" &&
+  //         error.response.data.message.error === "Duplicate"
+  //           ? "มีข้อมูลอยู่แล้วในระบบ"
+  //           : JSON.stringify(error.code),
+  //       icon: "error",
+  //     });
+  //   }
+  // };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const method = isEditMode ? 'PUT' : 'POST';
+
+    const method = isEditMode ? "PUT" : "POST";
     const url = isEditMode
       ? `${API_BASE_URL}/v1/servicetype/update/${id}`
       : `${API_BASE_URL}/v1/servicetype/insert`;
 
+    const formData = new FormData();
+    for (const key in insertData) {
+      const value = insertData[key];
+      if (value !== undefined && value !== null) {
+        formData.append(key, value);
+      }
+    }
+
     try {
-      const response = await callApi<any>(url, method, insertData);
-      // For demo purposes, just log and navigate back
+      // Don't set 'Content-Type' header manually for FormData
+      const response = await callApi<any>(url, method, formData);
+
       if (response) {
         setIsLoading(false);
         Swal.fire({
-          title: 'สำเร็จ!',
-          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทซ่อมเรียบร้อยแล้ว`,
-          icon: 'success',
-          confirmButtonText: 'ตกลง',
-        }).then(() => router.push('/service-type'));
+          title: "สำเร็จ!",
+          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ประเภทซ่อมเรียบร้อยแล้ว`,
+          icon: "success",
+          confirmButtonText: "ตกลง",
+        }).then(() => router.push("/service-type"));
       }
     } catch (error: any) {
+      setIsLoading(false);
       Swal.fire({
-        title: 'เกิดข้อผิดพลาด',
+        title: "เกิดข้อผิดพลาด",
         text:
-          error.code != 'ERR_NETWORK' && error.response.data.message.error === 'Duplicate'
-            ? 'มีข้อมูลอยู่แล้วในระบบ'
+          error.code !== "ERR_NETWORK" &&
+          error.response?.data?.message?.error === "Duplicate"
+            ? "มีข้อมูลอยู่แล้วในระบบ"
             : JSON.stringify(error.code),
-        icon: 'error',
+        icon: "error",
       });
     }
   };
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    console.log('target', e.target);
+    console.log("target", e.target);
 
     setInsertData((prevParams) => ({
       ...prevParams,
@@ -143,17 +195,20 @@ export default function ServiceTypeFormPage() {
       <PageBreadCrumb
         pageTitle="ประเภทงานซ่อม"
         pageName={[
-          'ตั้งค่าข้อมูลพื้นฐาน',
-          'ประเภทงานซ่อม',
-          isEditMode ? 'แก้ไขประเภทงานซ่อม' : 'เพิ่มประเภทงานซ่อม',
+          "ตั้งค่าข้อมูลพื้นฐาน",
+          "ประเภทงานซ่อม",
+          isEditMode ? "แก้ไขประเภทงานซ่อม" : "เพิ่มประเภทงานซ่อม",
         ]}
-        paths={['', '/service-type']}
+        paths={["", "/service-type"]}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ประเภทงานซ่อม :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -168,23 +223,15 @@ export default function ServiceTypeFormPage() {
                 />
               </div>
             </div>
+            <ImageUpload
+              insertData={insertData}
+              handleInputChange={handleInputChange}
+            />
             <div className="flex items-start gap-4">
-              <label htmlFor="description" className="w-2/12 md:w-2/12 text-sm font-medium mt-2">
-                รูปภาพ :
-              </label>
-              <div className="w-10/12 md:w-10/12">
-                <input
-                  type="file"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="image_name"
-                  name="image_name"
-                  defaultValue={insertData.image_name}
-                  onChange={handleInputChange}
-                />
-              </div>
-            </div>
-            <div className="flex items-start gap-4">
-              <label htmlFor="description" className="w-2/12 md:w-2/12 text-sm font-medium mt-2">
+              <label
+                htmlFor="description"
+                className="w-2/12 md:w-2/12 text-sm font-medium mt-2"
+              >
                 ผู้รับผิดชอบ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -239,12 +286,16 @@ export default function ServiceTypeFormPage() {
                 disabled={isLoading}
                 type="submit"
               >
-                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึก'}
+                {isLoading
+                  ? "กำลังบันทึก..."
+                  : isEditMode
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึก"}
               </Button>
               <Button
                 type="button"
                 className="bg-red-800 hover:bg-red-600 transition-colors text-white"
-                onClick={() => router.push('/service-type')}
+                onClick={() => router.push("/service-type")}
                 disabled={isLoading}
               >
                 ยกเลิก

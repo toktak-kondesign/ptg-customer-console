@@ -12,10 +12,8 @@ import Select, { MultiValue } from "react-select";
 import { useAuth } from "@/context/auth/AuthContext";
 import Select2 from "@/components/ui/select/Select2Api";
 import { faL } from "@fortawesome/free-solid-svg-icons";
-// interface Option {
-//   text: string;
-//   id: string;
-// }
+import AsyncSelect from "react-select/async";
+import { SingleValue } from "react-select";
 
 interface CarTypeApiResponseItem {
   id: string;
@@ -42,6 +40,33 @@ interface CompanyApiResponseItem {
   text: string;
 }
 
+interface EmployeeApiResponseItem {
+  id: string;
+  text: string;
+}
+
+interface OilTypeItem {
+  id: string;
+  text: string;
+}
+
+interface GasTypeItem {
+  id: string;
+  text: string;
+}
+
+interface ReactSelectOption {
+  value: string;
+  label: string;
+  option?: EmployeeOption;
+}
+
+export interface Equipment {
+  id: string;
+  text: string;
+  option: EmployeeOption;
+}
+
 interface InsertItem {
   EquipID: string;
   InActive: number;
@@ -65,7 +90,7 @@ interface InsertItem {
   xWheel_c: string;
   xWorkType_c: string;
   xHead_c: string;
-  xTrail_c: string;
+  xTrail_c: number;
   xCarTail_c: string;
   xTypeAcc_c: string;
   xGasType_c: string;
@@ -81,6 +106,43 @@ interface InsertItem {
   repair_type_id: string;
   carType_id: string;
   color_id: string;
+  XEquipTD_c: string;
+  XcarReportGroup_c: string;
+  xVehicleIDNGV_c: string;
+  fuel_type: string;
+}
+
+export interface EmployeeOption {
+  Id: number;
+  running_no: number;
+  user_id: string;
+  prefix_id: string;
+  firstName_th: string;
+  lastName_th: string;
+  firstName_en: string;
+  lastName_en: string;
+  phone: string;
+  email: string;
+  company_id: string;
+  part_id: string;
+  department_id: string;
+  subdepartment_id: any;
+  positions: string;
+  group_id: string;
+  hascode: any;
+  status: number;
+  is_delete: number;
+  last_visit_date: string;
+  electronic_signature: any;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: number;
+  delete_date: any;
+  delete_by: any;
+  password: string;
+  username: string;
+  empCode: string;
 }
 
 export default function UserGroupFormPage() {
@@ -90,7 +152,13 @@ export default function UserGroupFormPage() {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("");
-  // const [deviceType, setDeviceType] = useState<DeviceType[]>([]);
+  const [employeeOptions, setEmployeeOptions] = useState<any[]>([]);
+  const [oilTypeData, setOilTypeData] = useState<OilTypeItem[]>([]);
+  const [gasTypeData, setGasTypeData] = useState<GasTypeItem[]>([]);
+  const [selectedOptionEmployee, setSelectedOptionEmployee] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [equipmentDetail, setEquipmentDetail] =
+    useState<SingleValue<Equipment>>(null);
   const [formData, setFormData] = useState<InsertItem>({
     EquipID: "",
     InActive: 0,
@@ -114,11 +182,11 @@ export default function UserGroupFormPage() {
     xWheel_c: "",
     xWorkType_c: "",
     xHead_c: "",
-    xTrail_c: "",
+    xTrail_c: 0,
     xCarTail_c: "",
     xTypeAcc_c: "",
     xGasType_c: "",
-    xIsCrane_c: 1,
+    xIsCrane_c: 0,
     create_by: "",
     create_date: "",
     update_by: "",
@@ -130,21 +198,15 @@ export default function UserGroupFormPage() {
     repair_type_id: "",
     carType_id: "",
     color_id: "",
+    XEquipTD_c: "",
+    XcarReportGroup_c: "",
+    xVehicleIDNGV_c: "",
+    fuel_type: "",
   });
 
-  // useEffect(() => {
-  //   fetchDeviceTypeData();
-  // }, []);
-
-  // const fetchDeviceTypeData = async () => {
-  //   const responseDeviceType = await callApi<DeviceType[]>(
-  //     `${API_BASE_URL}/v1/select/equipType`,
-  //     "POST"
-  //   );
-  //   if (Array.isArray(responseDeviceType)) setDeviceType(responseDeviceType);
-  // };
-
-  const fetchDeviceTypeData = async (query: string): Promise<SelectOption[]> => {
+  const fetchDeviceTypeData = async (
+    query: string
+  ): Promise<SelectOption[]> => {
     try {
       const res = await callApi<DeviceTypeApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/equipType`,
@@ -228,6 +290,34 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchEmployeeData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<EmployeeApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Employee data not found (404).");
+      } else {
+        console.error("Failed to fetch Employee:", error);
+      }
+
+      return [];
+    }
+  };
+
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
@@ -257,6 +347,81 @@ export default function UserGroupFormPage() {
       return [];
     }
   };
+
+  const loadEmployeeOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
+      "POST",
+      {
+        search: inputValue,
+      }
+    ).then((data) => {
+      const options = data.map((item: any) => ({
+        value: item.id,
+        label: item.text,
+      }));
+      callback(options);
+    });
+  };
+
+  const loadEmployeeItemOptions = async (repairTypeId: string) => {
+    if (!repairTypeId) return [];
+    const data = await callApi<any[]>(
+      `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
+      "POST"
+    );
+    setEmployeeOptions(data);
+  };
+
+  useEffect(() => {
+    const fetchOilTypeData = async () => {
+      try {
+        const responseEditData = await callApi<OilTypeItem[]>(
+          `${API_BASE_URL}/v1/select/fuel_type`,
+          "POST",
+          {
+            search: "",
+            groupFuelType: 1, //1=น้ำมัน,2=แก๊ส,3=ไฟฟ้า
+            length: "", //ไม่ใส่มาก็ได้
+            // ********* จะแสดงตามบริษัทที่ Login
+          }
+        );
+
+        console.log("EDIT :: ", responseEditData);
+        setOilTypeData(responseEditData);
+      } catch (error) {
+        console.error("Error loading user data:", error);
+        // router.push('/users');
+      }
+    };
+
+    const fetchGasTypeData = async () => {
+      try {
+        const responseEditData = await callApi<GasTypeItem[]>(
+          `${API_BASE_URL}/v1/select/fuel_type`,
+          "POST",
+          {
+            search: "",
+            groupFuelType: 2, //1=น้ำมัน,2=แก๊ส,3=ไฟฟ้า
+            length: "", //ไม่ใส่มาก็ได้
+            // ********* จะแสดงตามบริษัทที่ Login
+          }
+        );
+
+        console.log("EDIT :: ", responseEditData);
+        setGasTypeData(responseEditData);
+      } catch (error) {
+        console.error("Error loading user data:", error);
+        // router.push('/users');
+      }
+    };
+
+    fetchOilTypeData();
+    fetchGasTypeData();
+  }, [id, isEditMode, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -306,6 +471,7 @@ export default function UserGroupFormPage() {
       }));
     }
   };
+  
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -477,21 +643,6 @@ export default function UserGroupFormPage() {
                   placeholder="เลือกประเภทอุปกรณ์"
                   required={false}
                 />
-
-                {/* <select
-                  id="equipType_code"
-                  name="equipType_code"
-                  value={formData.equipType_code}
-                  onChange={handleSelectInputChange}
-                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
-                >
-                  <option value="">ทั้งหมด</option>
-                  {deviceType.map((deviceType) => (
-                    <option key={deviceType.code} value={deviceType.code}>
-                      {deviceType.text}
-                    </option>
-                  ))}
-                </select> */}
               </div>
               <label
                 htmlFor="company_id"
@@ -543,16 +694,16 @@ export default function UserGroupFormPage() {
               >
                 เบอร์ :
               </label>
-              {/* <div className="w-3/12 md:w-3/12">
+              <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="number"
-                  name="number"
-                  value={formData.number}
-                  onChange={handleChange}
+                  id="XEquipTD_c"
+                  name="XEquipTD_c"
+                  value={formData.XEquipTD_c}
+                  onChange={handleInputChange}
                 />
-              </div> */}
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <label
@@ -714,23 +865,24 @@ export default function UserGroupFormPage() {
                 />
               </div>
               <label
-                htmlFor="xCarTail_c"
+                htmlFor="xTrail_c"
                 className="w-1/12 md:w-1/12 text-sm font-medium text-right"
               >
                 ท้าย
               </label>
-              {/* <div className="flex space-x-6">
+              <div className="flex space-x-6">
                 <div className="flex items-center space-x-2">
                   <input
                     className="form-check-input"
                     type="checkbox"
-                    name="xCarTail_c"
-                    id="xCarTail_c"
-                    checked={formData.xCarTail_c === 0}
-                     onChange={handleInputChange}
+                    name="xTrail_c"
+                    id="xTrail_c"
+                    checked={formData.xTrail_c === 1}
+                    value={1}
+                    onChange={handleInputChange}
                   />
                 </div>
-              </div> */}
+              </div>
               <div className="w-2/12 md:w-2/12">
                 <input
                   type="text"
@@ -740,13 +892,14 @@ export default function UserGroupFormPage() {
                   defaultValue={formData.xCarTail_c}
                   onChange={handleInputChange}
                   required
+                  disabled={formData.xTrail_c === 0}
                 />
               </div>
               <label
                 htmlFor="xHead_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                หัว :<span className="text-red-500"> *</span>
+                หัว :
               </label>
               <div className="w-2/12 md:w-2/12">
                 <input
@@ -756,7 +909,6 @@ export default function UserGroupFormPage() {
                   name="xHead_c"
                   defaultValue={formData.xHead_c}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
@@ -774,35 +926,34 @@ export default function UserGroupFormPage() {
                     type="checkbox"
                     name="xIsCrane_c"
                     id="xIsCrane_c"
-                    checked={formData.xIsCrane_c === 0}
+                    checked={formData.xIsCrane_c === 1}
                     onChange={handleInputChange}
                   />
                 </div>
               </div>
-              {/* <label
-                htmlFor="name"
+              <label
+                htmlFor="XcarReportGroup_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                กลุ่มรายงานรถ :<span className="text-red-500"> *</span>
+                กลุ่มรายงานรถ :
               </label>
               <div className="w-2/12 md:w-2/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="vehicalReportGroup"
-                  name="vehicalReportGroup"
-                  value={formData.vehicalReportGroup}
-                  onChange={handleChange}
-                  required
+                  id="XcarReportGroup_c"
+                  name="XcarReportGroup_c"
+                  value={formData.XcarReportGroup_c}
+                  onChange={handleInputChange}
                 />
-              </div> */}
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <label
                 htmlFor="Comments"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                หมายเหตุ :<span className="text-red-500"> *</span>
+                หมายเหตุ :
               </label>
               <div className="w-10/12 md:w-10/12">
                 <input
@@ -812,19 +963,10 @@ export default function UserGroupFormPage() {
                   name="Comments"
                   defaultValue={formData.Comments}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              {/* <div className="w-1/12 md:w-1/12">
-                <button
-                  type="button"
-                  className="flex items-center px-3 py-2 text-sm font-medium rounded-lg border bg-gray-800 border-gray-300 text-white hover:bg-gray-700 transition"
-                >
-                  Calculate
-                </button>
-              </div> */}
               <label
                 htmlFor="xgpS_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
@@ -848,40 +990,60 @@ export default function UserGroupFormPage() {
               ข้อมูลน้ำมัน
             </h1>
             <div className="flex items-center gap-4">
-              {/* <label
-                htmlFor="name"
+              <label
+                htmlFor="xFuelType_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
                 ประเภทน้ำมัน 1 :
               </label>
               <div className="w-3/12 md:w-3/12">
-                <Select
-                  placeholder="เลือก ประเภทน้ำมัน 1"
-                  options={[{ value: "0", label: "ทั้งหมด" }]}
-                  onChange={(value) => setStatusFilter(value)}
-                />
-              </div> */}
-              {/* <label
-                htmlFor="name"
+                <select
+                  id="xFuelType_c"
+                  name="xFuelType_c"
+                  value={formData.xFuelType_c}
+                  onChange={handleSelectInputChange}
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                  required
+                >
+                  <option value="">เลือกประเภทน้ำมัน 1</option>
+                  {oilTypeData.map((oilTypeData) => (
+                    <option key={oilTypeData.id} value={oilTypeData.id}>
+                      {oilTypeData.text}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label
+                htmlFor="xFuelType2_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
                 ประเภทน้ำมัน 2 :
               </label>
               <div className="w-3/12 md:w-3/12">
-                <Select
-                  placeholder="เลือก ประเภทน้ำมัน 1"
-                  options={[{ value: "0", label: "ทั้งหมด" }]}
-                  onChange={(value) => setStatusFilter(value)}
-                />
-              </div> */}
+                <select
+                  id="xFuelType2_c"
+                  name="xFuelType2_c"
+                  value={formData.xFuelType2_c}
+                  onChange={handleSelectInputChange}
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                  required
+                >
+                  <option value="">เลือกประเภทน้ำมัน 1</option>
+                  {oilTypeData.map((oilTypeData) => (
+                    <option key={oilTypeData.id} value={oilTypeData.id}>
+                      {oilTypeData.text}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="flex justify-end space-x-4 pt-2 border-t"></div>
             <h1 className="text-blue-500" style={{ fontSize: 17 }}>
               ข้อมูลแก๊ส
             </h1>
             <div className="flex items-center gap-4">
-              {/* <label
-                htmlFor="name"
+              <label
+                htmlFor="xVehicleIDNGV_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
                 เลขทะเบียน NGV :
@@ -890,100 +1052,121 @@ export default function UserGroupFormPage() {
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="NGVRegisNumber"
-                  name="NGVRegisNumber"
-                  value={formData.NGVRegisNumber}
-                  onChange={handleChange}
+                  id="xVehicleIDNGV_c"
+                  name="xVehicleIDNGV_c"
+                  value={formData.xVehicleIDNGV_c}
+                  onChange={handleInputChange}
                   required
                 />
-              </div> */}
-              {/* <label
-                htmlFor="name"
+              </div>
+              <label
+                htmlFor="fuel_type"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
                 ชนิดแก๊ส :
               </label>
               <div className="w-3/12 md:w-3/12">
-                <Select
-                  placeholder="เลือก ชนิดแก๊ส"
-                  options={[
-                    { value: "0", label: "ทั้งหมด" },
-                    { value: "1", label: "NGV" },
-                    { value: "2", label: "LPG" },
-                  ]}
-                  onChange={(value) => setStatusFilter(value)}
-                />
-              </div> */}
+                <select
+                  id="fuel_type"
+                  name="fuel_type"
+                  value={formData.fuel_type}
+                  onChange={handleSelectInputChange}
+                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                  required
+                >
+                  <option value="">เลือกชนิดแก็ส</option>
+                  {gasTypeData.map((gasTypeData) => (
+                    <option key={gasTypeData.id} value={gasTypeData.id}>
+                      {gasTypeData.text}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="flex items-center gap-4">
-              {/* <label
-                htmlFor="name"
+              <label
+                htmlFor="xGasTank_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
                 จำนวนถังแก๊ส :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
-                  type="text"
+                  type="number"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
-                  id="gasNumber"
-                  name="gasNumber"
-                  value={formData.gasNumber}
-                  onChange={handleChange}
-                  required
+                  id="xGasTank_c"
+                  name="xGasTank_c"
+                  defaultValue={formData.xGasTank_c}
+                  onChange={handleInputChange}
                 />
-              </div> */}
+              </div>
             </div>
             <div className="flex justify-end space-x-4 pt-2 border-t"></div>
             <h1 className="text-blue-500" style={{ fontSize: 17 }}>
               ข้อมูลพนักงาน
             </h1>
             <div className="flex items-center gap-4">
-              {/* <label
+              <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
                 พนักงาน :
               </label>
               <div className="w-2/12 md:w-2/12">
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="equ_ID"
-                  name="equ_ID"
+                <AsyncSelect<ReactSelectOption, false>
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadEmployeeOptions}
+                  onChange={(option) => {
+                    setSelectedOptionEmployee(option);
+                    setEquipmentDetail(null);
+                    loadEmployeeItemOptions(option?.value || "");
+                  }}
+                  value={selectedOptionEmployee}
                   placeholder="รหัสพนักงาน"
-                  value={formData.equ_ID}
-                  onChange={handleChange}
-                  required
                 />
-              </div> */}
+
+                {/* <Select2
+                  value={formData.empCode}
+                  onChange={(value) => {
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      empCode: value,
+                    }));
+                  }}
+                  fetchOptions={fetchEmployeeData}
+                  isSearchable={true}
+                  placeholder="รหัสพนักงาน"
+                  required={false}
+                /> */}
+              </div>
               <div className="w-3/12 md:w-3/12">
-                {/* <input
+                <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="equ_name"
                   name="equ_name"
                   placeholder="ชื่อ"
                   value={formData.equ_name}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   required
-                /> */}
+                />
               </div>
               <div className="w-3/12 md:w-3/12">
-                {/* <input
+                <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="equ_surname"
                   name="equ_surname"
                   placeholder="นามสกุล"
                   value={formData.equ_surname}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   required
-                /> */}
+                />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              {/* <label
+              <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -996,13 +1179,13 @@ export default function UserGroupFormPage() {
                   id="department"
                   name="department"
                   value={formData.department}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   required
                 />
-              </div> */}
+              </div>
             </div>
             <div className="flex items-center gap-4">
-              {/* <label
+              <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -1015,13 +1198,13 @@ export default function UserGroupFormPage() {
                   id="section"
                   name="section"
                   value={formData.section}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   required
                 />
-              </div> */}
+              </div>
             </div>
             <div className="flex items-center gap-4">
-              {/* <label
+              <label
                 htmlFor="name"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
@@ -1034,10 +1217,10 @@ export default function UserGroupFormPage() {
                   id="tel"
                   name="tel"
                   value={formData.tel}
-                  onChange={handleChange}
+                  onChange={handleInputChange}
                   required
                 />
-              </div> */}
+              </div>
             </div>
             <div className="flex justify-end space-x-4 pt-6 border-t">
               <Button
