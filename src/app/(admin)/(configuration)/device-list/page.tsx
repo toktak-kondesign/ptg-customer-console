@@ -377,7 +377,7 @@ export default function DeviceListPage() {
                 sortable: false,
                 renderCell: (_, row: RowData) => (
                   <TableActions
-                    id={row.EquipID} // Encrypt the ID for security in URLs
+                    id={row.Equipments_id} // Encrypt the ID for security in URLs
                     editHref={update_p ? "/device-list/form" : undefined}
                     onDelete={delete_p ? (id) => handleDelete(id) : undefined}
                   />

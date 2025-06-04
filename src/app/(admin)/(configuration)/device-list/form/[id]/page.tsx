@@ -21,7 +21,7 @@ interface CarTypeApiResponseItem {
 }
 
 interface DeviceTypeApiResponseItem {
-  id: string;
+  code: string;
   text: string;
 }
 
@@ -102,7 +102,7 @@ interface InsertItem {
   xColor_c: string;
   company_id: string;
   Equipments_id: string;
-  empCode: string;
+  empCode: string | undefined;
   repair_type_id: string;
   carType_id: string;
   color_id: string;
@@ -143,6 +143,8 @@ export interface EmployeeOption {
   password: string;
   username: string;
   empCode: string;
+  department_name: string;
+  part_name: string;
 }
 
 export default function UserGroupFormPage() {
@@ -151,7 +153,6 @@ export default function UserGroupFormPage() {
   const isEditMode = id !== "new";
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<string>("");
   const [employeeOptions, setEmployeeOptions] = useState<any[]>([]);
   const [oilTypeData, setOilTypeData] = useState<OilTypeItem[]>([]);
   const [gasTypeData, setGasTypeData] = useState<GasTypeItem[]>([]);
@@ -204,6 +205,85 @@ export default function UserGroupFormPage() {
     fuel_type: "",
   });
 
+  useEffect(() => {
+    setFormData((prevData) => ({
+      ...prevData,
+      empCode: selectedOptionEmployee?.option?.empCode,
+    }));
+  }, [selectedOptionEmployee]);
+
+  useEffect(() => {
+    const fetchOilTypeData = async () => {
+      try {
+        const responseEditData = await callApi<OilTypeItem[]>(
+          `${API_BASE_URL}/v1/select/fuel_type`,
+          "POST",
+          {
+            search: "",
+            groupFuelType: 1, //1=น้ำมัน,2=แก๊ส,3=ไฟฟ้า
+            length: "", //ไม่ใส่มาก็ได้
+            // ********* จะแสดงตามบริษัทที่ Login
+          }
+        );
+
+        console.log("EDIT :: ", responseEditData);
+        setOilTypeData(responseEditData);
+      } catch (error) {
+        console.error("Error loading user data:", error);
+        // router.push('/users');
+      }
+    };
+
+    const fetchGasTypeData = async () => {
+      try {
+        const responseEditData = await callApi<GasTypeItem[]>(
+          `${API_BASE_URL}/v1/select/fuel_type`,
+          "POST",
+          {
+            search: "",
+            groupFuelType: 2, //1=น้ำมัน,2=แก๊ส,3=ไฟฟ้า
+            length: "", //ไม่ใส่มาก็ได้
+            // ********* จะแสดงตามบริษัทที่ Login
+          }
+        );
+
+        console.log("EDIT :: ", responseEditData);
+        setGasTypeData(responseEditData);
+      } catch (error) {
+        console.error("Error loading user data:", error);
+        // router.push('/users');
+      }
+    };
+
+    fetchOilTypeData();
+    fetchGasTypeData();
+
+    const fetchDeviceListData = async () => {
+      if (isEditMode && id !== "new") {
+        try {
+          const responseEditData = await callApi<InsertItem>(
+            `${API_BASE_URL}/v1/devicelist/view/${id}`,
+            "GET"
+          );
+          const data = await callApi<Equipment[]>(
+            `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
+            "POST",
+            { search: responseEditData.empCode, length: "1" }
+          );
+          // setSelectedOptionEmployee(...data);
+          console.log("EDIT :: ", data);
+          console.log("EDIT :: ", responseEditData);
+          setFormData(responseEditData);
+        } catch (error) {
+          console.error("Error loading user data:", error);
+          // router.push('/users');
+        }
+      }
+    };
+
+    fetchDeviceListData();
+  }, [id, isEditMode, router]);
+
   const fetchDeviceTypeData = async (
     query: string
   ): Promise<SelectOption[]> => {
@@ -220,7 +300,7 @@ export default function UserGroupFormPage() {
       }
 
       return res.map((item) => ({
-        value: item.id,
+        value: item.code,
         label: item.text,
       }));
     } catch (error: any) {
@@ -290,34 +370,6 @@ export default function UserGroupFormPage() {
     }
   };
 
-  const fetchEmployeeData = async (query: string): Promise<SelectOption[]> => {
-    try {
-      const res = await callApi<EmployeeApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
-        "POST",
-        { length: "-1", search: query }
-      );
-
-      if (!Array.isArray(res)) {
-        console.warn("Unexpected API response format.");
-        return [];
-      }
-
-      return res.map((item) => ({
-        value: item.id,
-        label: item.text,
-      }));
-    } catch (error: any) {
-      if (error?.response?.status === 404) {
-        console.error("Employee data not found (404).");
-      } else {
-        console.error("Failed to fetch Employee:", error);
-      }
-
-      return [];
-    }
-  };
-
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
@@ -348,80 +400,20 @@ export default function UserGroupFormPage() {
     }
   };
 
-  const loadEmployeeOptions = (
-    inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
-  ) => {
-    callApi<ReactSelectOption[]>(
+  const loadEmployeeOptions = async (
+    inputValue: string
+  ): Promise<ReactSelectOption[]> => {
+    const data = await callApi<Equipment[]>(
       `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
       "POST",
-      {
-        search: inputValue,
-      }
-    ).then((data) => {
-      const options = data.map((item: any) => ({
-        value: item.id,
-        label: item.text,
-      }));
-      callback(options);
-    });
-  };
-
-  const loadEmployeeItemOptions = async (repairTypeId: string) => {
-    if (!repairTypeId) return [];
-    const data = await callApi<any[]>(
-      `${API_BASE_URL}/v1/select/userCompanyLoginByempCode`,
-      "POST"
+      { search: inputValue, length: "-1" }
     );
-    setEmployeeOptions(data);
+    return data.map((item: Equipment) => ({
+      ...item,
+      value: item.id,
+      label: item.text, // assuming name is a string
+    }));
   };
-
-  useEffect(() => {
-    const fetchOilTypeData = async () => {
-      try {
-        const responseEditData = await callApi<OilTypeItem[]>(
-          `${API_BASE_URL}/v1/select/fuel_type`,
-          "POST",
-          {
-            search: "",
-            groupFuelType: 1, //1=น้ำมัน,2=แก๊ส,3=ไฟฟ้า
-            length: "", //ไม่ใส่มาก็ได้
-            // ********* จะแสดงตามบริษัทที่ Login
-          }
-        );
-
-        console.log("EDIT :: ", responseEditData);
-        setOilTypeData(responseEditData);
-      } catch (error) {
-        console.error("Error loading user data:", error);
-        // router.push('/users');
-      }
-    };
-
-    const fetchGasTypeData = async () => {
-      try {
-        const responseEditData = await callApi<GasTypeItem[]>(
-          `${API_BASE_URL}/v1/select/fuel_type`,
-          "POST",
-          {
-            search: "",
-            groupFuelType: 2, //1=น้ำมัน,2=แก๊ส,3=ไฟฟ้า
-            length: "", //ไม่ใส่มาก็ได้
-            // ********* จะแสดงตามบริษัทที่ Login
-          }
-        );
-
-        console.log("EDIT :: ", responseEditData);
-        setGasTypeData(responseEditData);
-      } catch (error) {
-        console.error("Error loading user data:", error);
-        // router.push('/users');
-      }
-    };
-
-    fetchOilTypeData();
-    fetchGasTypeData();
-  }, [id, isEditMode, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -471,40 +463,9 @@ export default function UserGroupFormPage() {
       }));
     }
   };
-  
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-
-    // if (name === "province_id") {
-    //   fetchDistricts(value);
-    //   setSubDistricts([]);
-    //   setFormData((prevParams) => ({
-    //     ...prevParams,
-    //     zipcode: "",
-    //     district_id: "",
-    //     subdistrict_id: "",
-    //   }));
-    // }
-
-    // if (name === "district_id") {
-    //   fetchSubDistricts(value);
-    //   setFormData((prevParams) => ({
-    //     ...prevParams,
-    //     zipcode: "",
-    //     subdistrict_id: "",
-    //   }));
-    // }
-
-    // if (name === "subdistrict_id") {
-    //   const selectedOption = e.target.options[e.target.selectedIndex];
-    //   const zipCode = selectedOption.getAttribute("data-zipcode");
-    //   setFormData((prevParams) => ({
-    //     ...prevParams,
-    //     zipcode: zipCode,
-    //   }));
-    // }
-
     setFormData((prevParams) => ({
       ...prevParams,
       [name]: value,
@@ -545,20 +506,20 @@ export default function UserGroupFormPage() {
                 />
               </div>
               <label
-                htmlFor="name"
+                htmlFor="StatusID"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
                 Status :<span className="text-red-500 "> *</span>
               </label>
               <div className="w-2/12 md:w-2/12">
                 <select
-                  id="StatusID-text"
-                  name="StatusID-text"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  id="StatusID"
+                  name="StatusID"
+                  value={formData.StatusID}
+                  onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
-                  <option value="">ทั้งหมด</option>
+                  <option value="">เลือก</option>
                   <option value="PTG1">สถานะปกติ</option>
                   <option value="PTG2">อยู่ระหว่างซ่อมแซม</option>
                   <option value="PTG3">ยกเลิกการใช้งาน</option>
@@ -817,11 +778,11 @@ export default function UserGroupFormPage() {
               </label>
               <div className="w-3/12 md:w-3/12">
                 <Select2
-                  value={formData.color_id}
+                  value={formData.xColor_c}
                   onChange={(value) => {
                     setFormData((prevData) => ({
                       ...prevData,
-                      color_id: value,
+                      xColor_c: value,
                     }));
                   }}
                   fetchOptions={fetchCarColorData}
@@ -958,7 +919,7 @@ export default function UserGroupFormPage() {
               <div className="w-10/12 md:w-10/12">
                 <input
                   type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="Comments"
                   name="Comments"
                   defaultValue={formData.Comments}
@@ -1113,93 +1074,62 @@ export default function UserGroupFormPage() {
                 พนักงาน :
               </label>
               <div className="w-2/12 md:w-2/12">
-                <AsyncSelect<ReactSelectOption, false>
+                <AsyncSelect
                   cacheOptions
+                  loadOptions={(inputValue) => loadEmployeeOptions(inputValue)}
                   defaultOptions
-                  loadOptions={loadEmployeeOptions}
-                  onChange={(option) => {
-                    setSelectedOptionEmployee(option);
-                    setEquipmentDetail(null);
-                    loadEmployeeItemOptions(option?.value || "");
-                  }}
+                  placeholder="ค้นหา..."
                   value={selectedOptionEmployee}
-                  placeholder="รหัสพนักงาน"
+                  onChange={setSelectedOptionEmployee}
                 />
-
-                {/* <Select2
-                  value={formData.empCode}
-                  onChange={(value) => {
-                    setFormData((prevData) => ({
-                      ...prevData,
-                      empCode: value,
-                    }));
-                  }}
-                  fetchOptions={fetchEmployeeData}
-                  isSearchable={true}
-                  placeholder="รหัสพนักงาน"
-                  required={false}
-                /> */}
               </div>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="equ_name"
-                  name="equ_name"
                   placeholder="ชื่อ"
-                  value={formData.equ_name}
-                  onChange={handleInputChange}
-                  required
+                  value={`${
+                    selectedOptionEmployee?.option?.firstName_th ?? ""
+                  }`}
+                  // value={`${selectedOptionEmployee?.option?.firstName_en} ${selectedOptionEmployee?.option?.lastName_th}` }
+                  disabled
                 />
               </div>
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="equ_surname"
-                  name="equ_surname"
                   placeholder="นามสกุล"
-                  value={formData.equ_surname}
-                  onChange={handleInputChange}
-                  required
+                  value={`${selectedOptionEmployee?.option?.lastName_th ?? ""}`}
+                  disabled
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label className="w-2/12 md:w-2/12 text-sm font-medium">
                 ฝ่าย :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="department"
-                  name="department"
-                  value={formData.department}
-                  onChange={handleInputChange}
-                  required
+                  value={`${selectedOptionEmployee?.option?.part_name ?? ""}`}
+                  disabled
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label className="w-2/12 md:w-2/12 text-sm font-medium">
                 แผนก :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="section"
-                  name="section"
-                  value={formData.section}
-                  onChange={handleInputChange}
-                  required
+                  value={`${
+                    selectedOptionEmployee?.option?.department_name ?? ""
+                  }`}
+                  disabled
                 />
               </div>
             </div>
@@ -1214,11 +1144,8 @@ export default function UserGroupFormPage() {
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="tel"
-                  name="tel"
-                  value={formData.tel}
-                  onChange={handleInputChange}
-                  required
+                  value={`${selectedOptionEmployee?.option?.phone ?? ""}`}
+                  disabled
                 />
               </div>
             </div>
