@@ -274,6 +274,7 @@ export default function UserGroupFormPage() {
           console.log("EDIT :: ", data);
           console.log("EDIT :: ", responseEditData);
           setFormData(responseEditData);
+          setSelectedOptionEmployee(responseEditData);
         } catch (error) {
           console.error("Error loading user data:", error);
           // router.push('/users');
@@ -695,7 +696,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="xBrand_c"
                   name="xBrand_c"
-                  defaultValue={formData.Model}
+                  defaultValue={formData.xBrand_c}
                   onChange={handleInputChange}
                 />
               </div>
@@ -1021,16 +1022,16 @@ export default function UserGroupFormPage() {
                 />
               </div>
               <label
-                htmlFor="fuel_type"
+                htmlFor="xGasType_c"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
                 ชนิดแก๊ส :
               </label>
               <div className="w-3/12 md:w-3/12">
                 <select
-                  id="fuel_type"
-                  name="fuel_type"
-                  value={formData.fuel_type}
+                  id="xGasType_c"
+                  name="xGasType_c"
+                  value={formData.xGasType_c}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                   required
