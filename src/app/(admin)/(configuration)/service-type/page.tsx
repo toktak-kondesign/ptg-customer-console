@@ -272,6 +272,7 @@ export default function ServiceTypePage() {
                 align: "left",
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: value }} />,
               },
               {
                 id: "list",

@@ -257,21 +257,21 @@ export default function ServiceTypeListPage() {
                 align: "left",
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => (
+                  <div dangerouslySetInnerHTML={{ __html: value }} />
+                ),
               },
               {
                 id: "period",
                 label: "ระยะเวลาดำเนินการ",
-                align: "left",
+                align: "center",
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
                   <p>
-                    {row.hour ? row.hour.toString().padStart(2, "0") : "00"}
-                    {":"}
-                    {row.minute
-                      ? row.minute.toString().padStart(2, "0")
-                      : "00"}{" "}
-                    ชม.
+                    {`${row.hour?.toString().padStart(2, "0") || "00"}:${
+                      row.minute?.toString().padStart(2, "0") || "00"
+                    } ชม.`}
                   </p>
                 ),
               },

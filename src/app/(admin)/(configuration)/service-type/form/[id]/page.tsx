@@ -197,7 +197,7 @@ export default function ServiceTypeFormPage() {
                 <select
                   id="responsible"
                   name="responsible"
-                  value={insertData.responsible}
+                  value={insertData.responsible ?? ""}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                   required
