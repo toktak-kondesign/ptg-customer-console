@@ -145,6 +145,7 @@ export interface EmployeeOption {
   empCode: string;
   department_name: string;
   part_name: string;
+  // userData: any;
 }
 
 export default function UserGroupFormPage() {
@@ -203,6 +204,7 @@ export default function UserGroupFormPage() {
     XcarReportGroup_c: "",
     xVehicleIDNGV_c: "",
     fuel_type: "",
+    // userData: [],
   });
 
   useEffect(() => {
@@ -274,7 +276,7 @@ export default function UserGroupFormPage() {
           console.log("EDIT :: ", data);
           console.log("EDIT :: ", responseEditData);
           setFormData(responseEditData);
-          setSelectedOptionEmployee(responseEditData);
+          // setSelectedOptionEmployee(responseEditData.);
         } catch (error) {
           console.error("Error loading user data:", error);
           // router.push('/users');
