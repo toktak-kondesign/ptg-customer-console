@@ -1,17 +1,42 @@
 'use client';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, ChangeEvent } from 'react';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
+import Select2 from '@/components/ui/select/Select2Api';
+import callApi from '@/services/api';
+import { useAuth } from '@/context/auth/AuthContext';
+import axios, { AxiosError } from 'axios';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
-export default function SearchForm() {
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface CompanyApiResponseItem {
+  id: string;
+  text: string;
+}
+
+export interface Option {
+  text: string;
+  id: string;
+}
+
+interface InsertItem {
+  company_id: string;
+  part_id: string;
+  subdepartment_id: string;
+  department_id: string;
+}
+export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
@@ -20,6 +45,20 @@ export default function SearchForm() {
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
   const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
+  const [partOptions, setPartOptions] = useState<Option[]>([]);
+  const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
+  const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>(
+    []
+  );
+  const [insertData, setInsertData] = useState<InsertItem>({
+    company_id: '',
+    part_id: '',
+    subdepartment_id: '',
+    department_id: '',
+  });
+
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const { user } = useAuth();
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -94,6 +133,156 @@ export default function SearchForm() {
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
+
+  const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CompanyApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
+        }`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Company data not found (404).");
+      } else {
+        console.error("Failed to fetch companies:", error);
+      }
+
+      return [];
+    }
+  };
+
+  const fetchDepartmentData = async (part_id: string) => {
+    try {
+      const responseDepartment = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/departmentsBypart/${part_id}`,
+        "POST"
+      );
+
+      if (Array.isArray(responseDepartment)) {
+        setDepartmentOptions(responseDepartment); // ✅ if already Option[]
+      }
+    } catch (error: any) {
+      console.error(
+        "Error loading subdepartment data :::: ",
+        error.response.data
+      );
+      if (error.response.data.status === 404) {
+        setInsertData((prevData) => ({
+          ...prevData,
+          department_id: "",
+        }));
+      }
+    }
+  };
+
+  const fetchPartData = async (company_id: string) => {
+    try {
+      const responsePart = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
+        "POST"
+      );
+
+      if (Array.isArray(responsePart)) {
+        setPartOptions(responsePart);
+      }
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        const axiosError = error as AxiosError;
+        const message =
+          typeof axiosError.response?.data === "string"
+            ? axiosError.response.data
+            : (axiosError.response?.data as any)?.message ||
+            axiosError.message ||
+            "เกิดข้อผิดพลาด";
+        console.log("Error fetching part data:", message);
+
+        // console.error("API Error:", message);
+      } else {
+        // console.error("Unexpected Error:", error);
+        console.log("Unexpected Error:", error);
+      }
+    }
+  };
+
+  const fetchSubdepartmentData = async (department_id: string) => {
+    try {
+      const responseSubdepartment = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/subdepartmentsBydepartment/${department_id}`,
+        "POST"
+      );
+      if (Array.isArray(responseSubdepartment)) {
+        setSubdepartmentOptions(responseSubdepartment);
+      }
+    } catch (error: any) {
+      console.log(error)
+      // console.error(
+      //   "Error loading subdepartment data :::: ",
+      //   error.response.data
+      // );
+      if (error.response.data.status === 404) {
+        setInsertData((prevData) => ({
+          ...prevData,
+          subdepartment_id: "",
+        }));
+      }
+    }
+  };
+
+  const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    if (name === "company_id") {
+      fetchPartData(value);
+      setInsertData((prevParams) => ({
+        ...prevParams,
+        part_id: "",
+      }));
+    }
+
+    if (name === "part_id") {
+      fetchDepartmentData(value);
+      setInsertData((prevParams) => ({
+        ...prevParams,
+        department_id: '',
+      }));
+      setDepartmentOptions([]);
+    }
+
+    if (name === "department_id") {
+      fetchSubdepartmentData(value);
+      setInsertData((prevParams) => ({
+        ...prevParams,
+        subdepartment_id: "",
+      }));
+    }
+
+    setInsertData((prevParams) => ({
+      ...prevParams,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = () => {
+    onSearch({
+      searchTerm,
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+      ...insertData,
+    });
+  }
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
@@ -140,30 +329,74 @@ export default function SearchForm() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
             <Label>บริษัท</Label>
-            <Select
+            <Select2
+              value={insertData.company_id}
+              onChange={(value) => {
+                if (!value) {
+                  setInsertData((prevData) => ({
+                    ...prevData,
+                    company_id: '',
+                    part_id: '',
+                    department_id: '',
+                  }));
+                  setPartOptions([]);         // ล้างรายการฝ่าย
+                  setDepartmentOptions([]);   // ล้างรายการแผนก
+                } else {
+                  setInsertData((prevData) => ({
+                    ...prevData,
+                    company_id: value,
+                    part_id: '',
+                    department_id: '',
+                  }));
+                  setDepartmentOptions([]); // ล้างแผนกทุกครั้งก่อนโหลดใหม่
+                  fetchPartData(value);     // โหลดฝ่ายใหม่จากบริษัท
+                }
+              }}
               placeholder="เลือกบริษัท"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: '0', label: 'ทั้งหมด' }]}
-              onChange={(value) => setServiceTypeFilter(value)}
+              className="w-8/8 p-0"
+              fetchOptions={fetchCompaniesData}
+              isSearchable={true}
+            // required={true}
             />
           </div>
           <div>
             <Label>ฝ่าย</Label>
-            <Select
-              placeholder="ฝ่าย"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: '0', label: 'ทั้งหมด' }]}
-              onChange={(value) => setServiceTypeFilter(value)}
-            />
+            <select
+              className="w-8/8 p-2 border rounded-md"
+              name="part_id"
+              value={insertData?.part_id}
+              onChange={handleSelectInputChange}
+              required
+            >
+              <option value="" disabled>
+                เลือกฝ่าย
+              </option>
+              {partOptions &&
+                partOptions.map((part: Option, index: number) => (
+                  <option key={index} value={part.id}>
+                    {part.text}
+                  </option>
+                ))}
+            </select>
           </div>
           <div>
             <Label>แผนก</Label>
-            <Select
-              placeholder="เลือกแผนก"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: '0', label: 'ทั้งหมด' }]}
-              onChange={(value) => setServiceTypeFilter(value)}
-            />
+            <select
+              className="w-8/8 p-2 border rounded-md"
+              name="department_id"
+              value={insertData?.department_id}
+              onChange={handleSelectInputChange}
+            >
+              <option value="" disabled>
+                เลือกแผนก
+              </option>
+              {departmentOptions &&
+                departmentOptions.map((department: Option, index: number) => (
+                  <option key={index} value={department.id}>
+                    {department.text}
+                  </option>
+                ))}
+            </select>
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
@@ -250,6 +483,7 @@ export default function SearchForm() {
             <button
               type="button"
               id="search"
+              onClick={handleSubmit}
               className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
@@ -309,16 +543,14 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${
-                          isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }
+                        ${isToday
+              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+              : ''
+            }
+                        ${isSelected
+              ? 'bg-blue-500 text-white'
+              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);

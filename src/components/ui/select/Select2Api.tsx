@@ -121,19 +121,18 @@ const Select2: React.FC<Select2Props> = ({
   const filteredOptions = fetchOptions
     ? dynamicOptions
     : isSearchable
-    ? options.filter((opt) =>
+      ? options.filter((opt) =>
         opt.label.toLowerCase().includes(searchValue.toLowerCase())
       )
-    : options;
+      : options;
 
   return (
     <div className={`relative ${className}`} ref={selectRef}>
       <div
         className={`flex items-center w-full rounded-md border px-3 py-2 text-sm cursor-pointer transition-all
-          ${
-            disabled
-              ? "bg-gray-100 cursor-not-allowed text-gray-400 border-gray-300"
-              : showRequiredError
+          ${disabled
+            ? "bg-gray-100 cursor-not-allowed text-gray-400 border-gray-300"
+            : showRequiredError
               ? "border-error-500 text-error-700 bg-white"
               : "border-gray-300 text-gray-800 bg-white hover:border-brand-500"
           }`}
@@ -161,9 +160,8 @@ const Select2: React.FC<Select2Props> = ({
 
         <div>
           <svg
-            className={`h-4 w-4 transition-transform duration-200 ${
-              isOpen ? "rotate-180" : ""
-            }`}
+            className={`h-4 w-4 transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+              }`}
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -180,7 +178,7 @@ const Select2: React.FC<Select2Props> = ({
       </div>
 
       {isOpen && (
-        <div className="absolute z-10 mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg">
+        <div className="absolute z-10 mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg" style={{ zIndex: "100" }}>
           {isSearchable && (
             <div className="p-2 border-b">
               <input
@@ -199,9 +197,8 @@ const Select2: React.FC<Select2Props> = ({
               filteredOptions.map((option) => (
                 <li
                   key={option.value}
-                  className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 ${
-                    option.value === value ? "bg-blue-50 text-blue-700" : ""
-                  }`}
+                  className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 ${option.value === value ? "bg-blue-50 text-blue-700" : ""
+                    }`}
                   onClick={() => handleOptionClick(option.value)}
                 >
                   {option.label}

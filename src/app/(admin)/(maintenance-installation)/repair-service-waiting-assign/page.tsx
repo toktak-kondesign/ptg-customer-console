@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
@@ -13,13 +13,51 @@ import StatusServiceBadge from '@/components/ui/badges/StatusExternalRepairBadge
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
+import axios from 'axios';
+import callApi from '@/services/api';
 
 export default function ServiceTypePage() {
   const router = useRouter();
+  const [filters, setFilters] = useState<any>(null);
+  const [data, setData] = useState<RowData[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
   const [isOpenReturn, setIsOpenReturn] = useState<boolean>(false);
   const [comment, setComment] = useState('');
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
+  const fetchServiceList = async (params?: any) => {
+    try {
+      setLoading(true);
+      const query = new URLSearchParams({
+        ...params,
+        ...(params?.searchTerm && { search: params.searchTerm }),
+        ...(params?.statusFilter && { status: params.statusFilter }),
+        ...(params?.dateRange && {
+          startDate: params.dateRange.startDate,
+          endDate: params.dateRange.endDate,
+        })
+      });
+
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
+      );
+      // setData(response.data || []);
+    } catch (error) {
+      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchServiceList();
+  }, []);
+
+  const handleSearch = (filters: any) => {
+    setFilters(filters);
+    fetchServiceList(filters);
+  };
   // Original data from API (with numeric IDs)
   const originalData = [
     {
@@ -151,10 +189,14 @@ export default function ServiceTypePage() {
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
-        <SearchForm />
+
+        <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
         <div className="mt-3">
           <DataTable
+            // data={data}
+            data={originalData}
+            isLoading={loading}
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
@@ -224,7 +266,6 @@ export default function ServiceTypePage() {
                 ),
               },
             ]}
-            data={serviceReccords}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}

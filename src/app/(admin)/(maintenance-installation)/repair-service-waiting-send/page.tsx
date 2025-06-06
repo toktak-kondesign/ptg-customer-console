@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
@@ -11,11 +11,15 @@ import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { Modal } from '@/components/ui/modal';
 import Swal, { SweetAlertResult } from 'sweetalert2';
+import callApi from '@/services/api';
 
 export default function ExternalRepairListPage() {
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<RowData[]>([]);
+  const [filters, setFilters] = useState<any>(null);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -75,6 +79,40 @@ export default function ExternalRepairListPage() {
       status_detail: '<span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
   ];
+
+  const fetchServiceList = async (params?: any) => {
+    try {
+      setLoading(true);
+      const query = new URLSearchParams({
+        ...params,
+        ...(params?.searchTerm && { search: params.searchTerm }),
+        ...(params?.statusFilter && { status: params.statusFilter }),
+        ...(params?.dateRange && {
+          startDate: params.dateRange.startDate,
+          endDate: params.dateRange.endDate,
+        })
+      });
+
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
+      );
+      // setData(response.data || []);
+    } catch (error) {
+      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchServiceList();
+  }, []);
+
+  const handleSearch = (filters: any) => {
+    setFilters(filters);
+    fetchServiceList(filters);
+  };
+
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;
 
@@ -154,7 +192,8 @@ export default function ExternalRepairListPage() {
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
-        <SearchForm />
+        {/* <SearchForm /> */}
+        <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
         {/* <div className="flex justify-end">
           <Button
@@ -308,6 +347,8 @@ export default function ExternalRepairListPage() {
                 ),
               },
             ]}
+            isLoading={loading}
+            // data={data}
             data={externalRepairList}
             hasPagination={true}
             initialPageSize={10}
