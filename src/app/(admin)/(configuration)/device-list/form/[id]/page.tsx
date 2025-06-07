@@ -110,6 +110,10 @@ interface InsertItem {
   XcarReportGroup_c: string;
   xVehicleIDNGV_c: string;
   fuel_type: string;
+  userData?: {
+    text: string;
+    option: EmployeeOption;
+  };
 }
 
 export interface EmployeeOption {
@@ -145,7 +149,6 @@ export interface EmployeeOption {
   empCode: string;
   department_name: string;
   part_name: string;
-  // userData: any;
 }
 
 export default function UserGroupFormPage() {
@@ -204,12 +207,12 @@ export default function UserGroupFormPage() {
     XcarReportGroup_c: "",
     xVehicleIDNGV_c: "",
     fuel_type: "",
-    // userData: [],
   });
 
   useEffect(() => {
     setFormData((prevData) => ({
       ...prevData,
+      userData: undefined,
       empCode: selectedOptionEmployee?.option?.empCode,
     }));
   }, [selectedOptionEmployee]);
@@ -274,9 +277,13 @@ export default function UserGroupFormPage() {
           );
           // setSelectedOptionEmployee(...data);
           console.log("EDIT :: ", data);
-          console.log("EDIT :: ", responseEditData);
+          console.log("EDIT1 :: ", responseEditData);
           setFormData(responseEditData);
-          // setSelectedOptionEmployee(responseEditData.);
+          setSelectedOptionEmployee({
+            value: responseEditData.userData?.text ?? "", // fallback เป็น '' ถ้า undefined
+            label: responseEditData.userData?.text ?? "",
+            option: responseEditData.userData?.option,
+          });
         } catch (error) {
           console.error("Error loading user data:", error);
           // router.push('/users');
@@ -1057,7 +1064,7 @@ export default function UserGroupFormPage() {
               <div className="w-3/12 md:w-3/12">
                 <input
                   type="number"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-right"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="xGasTank_c"
                   name="xGasTank_c"
                   defaultValue={formData.xGasTank_c}
