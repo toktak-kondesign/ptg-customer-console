@@ -1,9 +1,9 @@
 'use client';
 import * as React from 'react';
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
@@ -11,11 +11,16 @@ import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { Modal } from '@/components/ui/modal';
 import Swal, { SweetAlertResult } from 'sweetalert2';
+import callApi from '@/services/api';
 
 export default function ExternalRepairListPage() {
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<RowData[]>([]);
+  const [filters, setFilters] = useState<any>(null);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [refetchTrigger, setRefetchTrigger] = useState(0);
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -75,6 +80,79 @@ export default function ExternalRepairListPage() {
       status_detail: '<span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
   ];
+
+  const fetchServiceList = useCallback(async (params: any = {}) => {
+    try {
+      setLoading(true);
+
+      const query = new URLSearchParams({
+        page: (params.page ?? 1).toString(),
+        perPage: (params.pageSize ?? 10).toString(),
+        ...(params.searchTerm && { search: params.searchTerm }),
+        ...(params.statusFilter && { status: params.statusFilter }),
+        ...(params.serviceTypeFilter && { service_type: params.serviceTypeFilter }),
+        ...(params.startDate && { start_date: params.startDate }),
+        ...(params.endDate && { end_date: params.endDate }),
+        ...(params.company_id && { company_id: params.company_id }),
+        ...(params.part_id && { part_id: params.part_id }),
+        ...(params.department_id && { department_id: params.department_id }),
+        ...(params.subdepartment_id && { subdepartment_id: params.subdepartment_id }),
+      });
+
+      const response = await callApi<{ data: any[]; total: number }>(
+        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
+      );
+
+      const enrichedData = response.data.map((item, index) => ({
+        ...item,
+        id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+        service_no: `${item.ticket_no}<br/><span style="color:#0070f3"> ${item.ticket_no}-1</span>`,
+        service_date: item.serviceReq_date,
+        service_contact: `
+          ${item.user_prefix_name ?? ''}${item.fullname ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
+        `,
+        detail: item.detail || '',
+        result: (() => {
+          const resultText = item.result ?? '';
+          const cost = item.cost_amount ?? null;
+          if (cost && !isNaN(Number(cost))) {
+            const formattedCost = Number(cost).toLocaleString();
+            return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+          }
+          return resultText;
+        })(),
+        start_date: item.start_date || '',
+        end_date: item.end_date || '',
+        order_repair: item.order_repair || '',
+        results: item.results || '',
+        service_progress: Number(item.service_progress ?? 0),
+        responsible_person: item.action_name || '',
+        status: item.status || '',
+        status_detail: item.repair_duration_text
+          ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration_text}</span>`
+          : '',
+      }));
+
+      setData(enrichedData);
+    } catch (error) {
+      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [refetchTrigger]);
+
+  useEffect(() => {
+    fetchServiceList({ page: 1, pageSize: 10 });
+  }, []);
+
+  const handleSearch = (filters: any) => {
+    setFilters(filters);
+    fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+  };
+
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;
 
@@ -154,7 +232,8 @@ export default function ExternalRepairListPage() {
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
-        <SearchForm />
+        {/* <SearchForm /> */}
+        <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
         {/* <div className="flex justify-end">
           <Button
@@ -178,6 +257,7 @@ export default function ExternalRepairListPage() {
         </div> */}
         <div className="mt-3">
           <DataTable
+            key={refetchTrigger}
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
@@ -257,7 +337,7 @@ export default function ExternalRepairListPage() {
                 sortable: true,
               },
               {
-                id: 'responsible_person',
+                id: 'action_name',
                 label: 'ผู้รับผิดชอบ',
                 align: 'left',
                 nowrap: true,
@@ -308,7 +388,9 @@ export default function ExternalRepairListPage() {
                 ),
               },
             ]}
-            data={externalRepairList}
+            isLoading={loading}
+            data={data}
+            // data={externalRepairList}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
