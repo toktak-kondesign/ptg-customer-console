@@ -1,12 +1,12 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import type { SweetAlertResult } from 'sweetalert2';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusExternalRepairBadge';
@@ -20,13 +20,16 @@ export default function ServiceTypePage() {
   const router = useRouter();
   const [filters, setFilters] = useState<any>(null);
   const [data, setData] = useState<RowData[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
   const [isOpenReturn, setIsOpenReturn] = useState<boolean>(false);
   const [comment, setComment] = useState('');
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [refetchTrigger, setRefetchTrigger] = useState(0);
 
-  const fetchServiceList = async (params?: any) => {
+
+  const fetchServiceListold = async (params?: any) => {
     try {
       setLoading(true);
       const query = new URLSearchParams({
@@ -39,9 +42,15 @@ export default function ServiceTypePage() {
         })
       });
 
-      const response = await callApi<any>(
+      const response = await callApi<{
+        data: any[];
+        total: number;
+      }>(
         `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
       );
+      console.log('response', response);
+
+
       // setData(response.data || []);
     } catch (error) {
       console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
@@ -50,14 +59,60 @@ export default function ServiceTypePage() {
     }
   };
 
-  useEffect(() => {
-    fetchServiceList();
-  }, []);
+  const fetchServiceList = useCallback(async (params: any = {}) => {
+    try {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: (params.page ?? 1).toString(),
+        perPage: (params.pageSize ?? 10).toString(),
+        ...(params.searchTerm && { search: params.searchTerm }),
+        ...(params.statusFilter && { serviceStatus_id: params.statusFilter }),
+        ...(params.serviceTypeFilter && { type: params.serviceTypeFilter }),
+        ...(params.startDate && { startDate: params.startDate }),
+        ...(params.endDate && { endDate: params.endDate }),
+        ...(params.company_id && { company_id: params.company_id }),
+        ...(params.part_id && { part_id: params.part_id }),
+        ...(params.department_id && { department_id: params.department_id }),
+        ...(params.subdepartment_id && { subdepartment_id: params.subdepartment_id }),
+      });
+  
+      const response = await callApi<{
+        data: any[];
+        total: number;
+      }>(`${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`);
+      console.log('response', response);
 
+      const enrichedData = response.data.map((devicetype, index) => ({
+        ...devicetype,
+        id: (params.page - 1) * params.pageSize + index + 1,
+      }));
+
+      setData(enrichedData);
+      setTotalCount(response.total);
+    } catch (error) {
+      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [refetchTrigger]);
+  
+
+
+
+  // useEffect(() => {
+  //   fetchServiceList(); // ใช้ default params
+  // }, []);
   const handleSearch = (filters: any) => {
-    setFilters(filters);
-    fetchServiceList(filters);
+    fetchServiceList({
+      ...filters,
+      page: 1,
+      pageSize: 10, // หรือค่าที่คุณใช้ใน pagination
+    });
   };
+  // const handleSearch = (filters: any) => {
+  //   setFilters(filters);
+  //   fetchServiceList(filters);
+  // };
   // Original data from API (with numeric IDs)
   const originalData = [
     {
@@ -194,29 +249,27 @@ export default function ServiceTypePage() {
         {/* Search and Filter */}
         <div className="mt-3">
           <DataTable
-            // data={data}
-            data={originalData}
-            isLoading={loading}
+            key={refetchTrigger}
             className="w-full text-sm"
-            id="user-groups-table"
+            id="user-groups-tables"
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'service_no',
+                id: 'ticket_no',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'service_date',
+                id: 'serviceReq_date',
                 label: 'วันที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'service_contact',
+                id: 'action_name',
                 label: 'ผู้ขอรับบริการ',
                 align: 'left',
                 nowrap: true,
@@ -235,7 +288,10 @@ export default function ServiceTypePage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <StatusServiceBadge status={value as string} />,
+                renderCell: (value) => {
+                // <StatusServiceBadge status={value as string} />
+                return value;
+                },
               },
               {
                 id: 'service_progress',
@@ -255,7 +311,7 @@ export default function ServiceTypePage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    id={row.serviceReq_id} // Encrypt the ID for security in URLs
                     viewHref="/repair-service-waiting-assign/form"
                     assignHref="/repair-service-waiting-assign/form"
                     repairOutsideHref="/repair-service-waiting-assign/repair-outside"
@@ -266,9 +322,17 @@ export default function ServiceTypePage() {
                 ),
               },
             ]}
+            // data={originalData}
+            data={data}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchServiceList}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
+            defaultSortColumn="id"
+            defaultSortDirection="desc"
+            // data={originalData}
+            // initialPageSize={10}   
           />
         </div>
       </div>

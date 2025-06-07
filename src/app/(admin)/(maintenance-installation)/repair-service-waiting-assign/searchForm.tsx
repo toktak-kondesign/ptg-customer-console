@@ -44,7 +44,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>('1');
+  const [statusFilter, setStatusFilter] = useState<string | null | undefined>('2');
   const [deptFilter, setDeptFilter] = useState<string | null | undefined>(null);
   const [divisionFilter, setDivisionFilter] = useState<string | null | undefined>(null);
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
@@ -326,7 +326,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               defaultValue={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'รอมอบหมายงานช่าง' },
+                { value: '2', label: 'รอมอบหมายงานช่าง' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />
