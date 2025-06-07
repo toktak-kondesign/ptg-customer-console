@@ -1,9 +1,9 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
@@ -20,6 +20,7 @@ export default function ExternalRepairListPage() {
   const [data, setData] = useState<RowData[]>([]);
   const [filters, setFilters] = useState<any>(null);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [refetchTrigger, setRefetchTrigger] = useState(0);
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -80,37 +81,48 @@ export default function ExternalRepairListPage() {
     },
   ];
 
-  const fetchServiceList = async (params?: any) => {
+  const fetchServiceList = useCallback(async (params: any = {}) => {
     try {
       setLoading(true);
+
       const query = new URLSearchParams({
-        ...params,
-        ...(params?.searchTerm && { search: params.searchTerm }),
-        ...(params?.statusFilter && { status: params.statusFilter }),
-        ...(params?.dateRange && {
-          startDate: params.dateRange.startDate,
-          endDate: params.dateRange.endDate,
-        })
+        page: (params.page ?? 1).toString(),
+        perPage: (params.pageSize ?? 10).toString(),
+        ...(params.searchTerm && { search: params.searchTerm }),
+        ...(params.statusFilter && { status: params.statusFilter }),
+        ...(params.serviceTypeFilter && { service_type: params.serviceTypeFilter }),
+        ...(params.startDate && { start_date: params.startDate }),
+        ...(params.endDate && { end_date: params.endDate }),
+        ...(params.company_id && { company_id: params.company_id }),
+        ...(params.part_id && { part_id: params.part_id }),
+        ...(params.department_id && { department_id: params.department_id }),
+        ...(params.subdepartment_id && { subdepartment_id: params.subdepartment_id }),
       });
 
-      const response = await callApi<any>(
+      const response = await callApi<{ data: any[]; total: number }>(
         `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
       );
-      // setData(response.data || []);
+
+      const enrichedData = response.data.map((item, index) => ({
+        ...item,
+        id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+      }));
+
+      setData(enrichedData);
     } catch (error) {
       console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [refetchTrigger]);
 
   useEffect(() => {
-    fetchServiceList();
+    fetchServiceList({ page: 1, pageSize: 10 });
   }, []);
 
   const handleSearch = (filters: any) => {
     setFilters(filters);
-    fetchServiceList(filters);
+    fetchServiceList({ ...filters, page: 1, pageSize: 10 });
   };
 
   // Use original data with numeric IDs for display
@@ -217,6 +229,7 @@ export default function ExternalRepairListPage() {
         </div> */}
         <div className="mt-3">
           <DataTable
+            key={refetchTrigger}
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
