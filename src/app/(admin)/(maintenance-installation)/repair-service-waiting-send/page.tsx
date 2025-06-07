@@ -106,6 +106,34 @@ export default function ExternalRepairListPage() {
       const enrichedData = response.data.map((item, index) => ({
         ...item,
         id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+        service_no: `${item.ticket_no}<br/><span style="color:#0070f3"> ${item.ticket_no}-1</span>`,
+        service_date: item.serviceReq_date,
+        service_contact: `
+          ${item.user_prefix_name ?? ''}${item.fullname ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
+        `,
+        detail: item.detail || '',
+        result: (() => {
+          const resultText = item.result ?? '';
+          const cost = item.cost_amount ?? null;
+          if (cost && !isNaN(Number(cost))) {
+            const formattedCost = Number(cost).toLocaleString();
+            return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+          }
+          return resultText;
+        })(),
+        start_date: item.start_date || '',
+        end_date: item.end_date || '',
+        order_repair: item.order_repair || '',
+        results: item.results || '',
+        service_progress: Number(item.service_progress ?? 0),
+        responsible_person: item.action_name || '',
+        status: item.status || '',
+        status_detail: item.repair_duration_text
+          ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration_text}</span>`
+          : '',
       }));
 
       setData(enrichedData);
@@ -309,7 +337,7 @@ export default function ExternalRepairListPage() {
                 sortable: true,
               },
               {
-                id: 'responsible_person',
+                id: 'action_name',
                 label: 'ผู้รับผิดชอบ',
                 align: 'left',
                 nowrap: true,
@@ -361,8 +389,8 @@ export default function ExternalRepairListPage() {
               },
             ]}
             isLoading={loading}
-            // data={data}
-            data={externalRepairList}
+            data={data}
+            // data={externalRepairList}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}

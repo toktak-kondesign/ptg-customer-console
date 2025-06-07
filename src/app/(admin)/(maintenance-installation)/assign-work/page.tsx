@@ -100,11 +100,59 @@ export default function ExternalRepairListPage() {
       const response = await callApi<{ data: any[]; total: number }>(
         `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
       );
+      function parseThaiDate(thaiDateStr: string): string {
+        const [date, time] = thaiDateStr.split(' ');
+        const [day, month, year] = date.split('/').map(Number);
+        const engYear = year - 543;
+        return `${engYear}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}T${time}`;
+      }
 
-      const enrichedData = response.data.map((item, index) => ({
-        ...item,
-        id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
-      }));
+      const enrichedData = response.data.map((item, index) => {
+        const start = item.start_date ? parseThaiDate(item.start_date) : null;
+        const end = item.end_date ? parseThaiDate(item.end_date) : null;
+
+        let durationText = '';
+        if (start && end) {
+          const startDate = new Date(start);
+          const endDate = new Date(end);
+          const diffMs = endDate.getTime() - startDate.getTime();
+          const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+          const hours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+          const minutes = Math.floor((diffMs / (1000 * 60)) % 60);
+          durationText = `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${days} วัน ${hours} ชม. ${minutes} นาที</span>`;
+        }
+
+        return {
+          ...item,
+          id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+          service_no: `${item.ticket_no}<br/><span style="color:#0070f3"> ${item.ticket_no}-1</span>`,
+          service_date: item.serviceReq_date,
+          service_contact: `
+            ${item.user_prefix_name ?? ''}${item.fullname ?? ''}<br/>
+            ตำแหน่ง ${item.positions ?? '-'}<br/>
+            <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+            <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
+          `,
+          detail: item.detail || '',
+          result: (() => {
+            const resultText = item.result ?? '';
+            const cost = item.cost_amount ?? null;
+            if (cost && !isNaN(Number(cost))) {
+              const formattedCost = Number(cost).toLocaleString();
+              return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+            }
+            return resultText;
+          })(),
+          start_date: item.start_date || '',
+          end_date: item.end_date || '',
+          responsible_person: item.action_name || '',
+          status: item.status || '',
+          status_detail: item.repair_duration_text
+            ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration_text}</span>`
+            : '',
+          service_progress: Number(item.service_progress ?? 0),
+        };
+      });
 
       setData(enrichedData);
     } catch (error) {
@@ -377,8 +425,8 @@ export default function ExternalRepairListPage() {
               },
             ]}
             isLoading={loading}
-            // data={data}
-            data={externalRepairList}
+            data={data}
+            // data={externalRepairList}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}

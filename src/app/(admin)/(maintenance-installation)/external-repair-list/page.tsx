@@ -15,6 +15,9 @@ import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { useRouter } from 'next/navigation';
 import callApi from '@/services/api';
+import dayjs from 'dayjs';
+import duration from 'dayjs/plugin/duration';
+dayjs.extend(duration);
 
 export default function ExternalRepairListPage() {
   const router = useRouter();
@@ -84,10 +87,36 @@ export default function ExternalRepairListPage() {
         `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
       );
 
-      const enrichedData = response.data.map((item, index) => ({
-        ...item,
-        id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
-      }));
+      const enrichedData = response.data.map((item, index) => {
+        const start = dayjs(item.start_date);
+        const end = dayjs(item.end_date);
+        const diff = end.diff(start, 'minute');
+
+        let repairDuration = '';
+        if (diff > 0) {
+          const d = Math.floor(diff / 1440);
+          const h = Math.floor((diff % 1440) / 60);
+          const m = diff % 60;
+          repairDuration = `${d > 0 ? d + ' วัน ' : ''}${h} ชม. ${m} นาที`;
+        }
+
+        return {
+          ...item,
+          id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+          service_no: `${item.ticket_no}<br/><span style="color:#0070f3"> ${item.ticket_no}-1</span>`,
+          service_contact: `
+        ${item.user_prefix_name ?? ''}${item.fullname ?? ''}<br/>
+        ตำแหน่ง ${item.positions ?? '-'}<br/>
+        <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+        <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
+      `,
+          result: item.result || '',
+          detail: item.detail || '',
+          status_detail: item.shop_name
+            ? `<span style="color:red">ร้าน ${item.shop_name}</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`
+            : `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`,
+        };
+      });
 
       setData(enrichedData);
     } catch (error) {
@@ -273,8 +302,8 @@ export default function ExternalRepairListPage() {
               },
             ]}
             isLoading={loading}
-            //  data={data}
-            data={externalRepairList}
+            data={data}
+            // data={externalRepairList}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
