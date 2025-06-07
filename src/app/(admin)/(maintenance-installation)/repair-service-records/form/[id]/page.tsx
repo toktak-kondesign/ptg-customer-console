@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Swal from "sweetalert2";
@@ -112,6 +112,7 @@ interface Problem {
   additionalDetails: string;
   repairItem: string[];
   repairType: ReactSelectOption | null;
+  attachedFiles?: File[];
 }
 interface ReactSelectOption {
   value: string;
@@ -125,11 +126,12 @@ export default function UserGroupFormPage() {
   const params = useParams();
   const id = params.id as string;
   const isEditMode = id !== "new";
-
+  const [fileError, setFileError] = useState("");
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
   const [repairItems, setRepairItems] = useState<string[]>([]);
   const [repairOptions, setRepairOptions] = useState<any[]>([]);
   const [userData, setUserData] = useState<User>();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [requestDate, setRequestDate] = useState<string>(
     dayjs().format("YYYY-MM-DD")
   );
@@ -171,10 +173,10 @@ export default function UserGroupFormPage() {
     fetchUserData();
   }, [user]);
 
-  useEffect(() => {
-    if (isEditMode) {
-    }
-  }, [isEditMode, id]);
+  // useEffect(() => {
+  //   if (isEditMode) {
+  //   }
+  // }, [isEditMode, id]);
 
   // Handle form submission
   const handleSubmit = (e: React.FormEvent) => {
@@ -206,6 +208,7 @@ export default function UserGroupFormPage() {
           equipment: equipmentDetail,
           repairItem: repairItems,
           repairType: selectedOptionRepairType,
+          attachedFiles: attachedFiles,
         },
       ]);
       setNewProblem({
@@ -216,7 +219,7 @@ export default function UserGroupFormPage() {
         repairItem: [],
         repairType: null,
       });
-
+      setAttachedFiles([]);
       setEquipmentDetail(null);
       setSelectedOptionRepairType(null);
       setRepairItems([]);
@@ -229,8 +232,39 @@ export default function UserGroupFormPage() {
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = event.target.files;
+    if (!fileList || fileList.length === 0) {
+      return; // nothing selected or input cleared
+    }
+
+    const file = fileList[0];
+
+    const allowedTypes = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // .xlsx
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document", // .docx
+      "image/png",
+      "image/jpeg",
+    ];
+
+    const maxSizeMB = 25;
+
+    if (!allowedTypes.includes(file.type)) {
+      setFileError("ไฟล์ไม่รองรับ กรุณาเลือก .PDF .XLSX .DOCX .PNG .JPG");
+      return;
+    }
+
+    if (file.size > maxSizeMB * 1024 * 1024) {
+      setFileError(`ขนาดไฟล์ต้องไม่เกิน ${maxSizeMB}MB`);
+      return;
+    }
+
+    setFileError("");
     if (event.target.files) {
       setAttachedFiles([...attachedFiles, ...Array.from(event.target.files)]);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
     }
   };
 
@@ -437,6 +471,7 @@ export default function UserGroupFormPage() {
                     ระบุประเภท: <span className="text-red-500"> *</span>
                   </label>
                   <AsyncSelect<ReactSelectOption, false>
+                    instanceId="my-repair-type-select"
                     cacheOptions
                     defaultOptions
                     loadOptions={loadRepairTypeOptions}
@@ -455,6 +490,7 @@ export default function UserGroupFormPage() {
                     <span className="text-red-500"> *</span>
                   </label>
                   <AsyncSelect
+                    instanceId="my-equipment-select"
                     cacheOptions
                     loadOptions={(inputValue) =>
                       loadEquipmentOptions(
@@ -598,20 +634,74 @@ export default function UserGroupFormPage() {
                 <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
                 <div className="mt-4">
                   {/* <label className="block text-sm font-medium">เอกสารแนบ:</label> */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-col gap-1">
                     <input
                       type="file"
+                      ref={fileInputRef}
+                      accept=".pdf,.xlsx,.docx,.png,.jpg"
                       onChange={handleFileUpload}
                       className="w-full rounded-md border p-2"
-                      placeholder="เลือกไฟล์"
                     />
+                    <p className="text-xs text-grey-200">
+                      ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG
+                      ขนาดไม่เกิน 25MB
+                    </p>
+                    {fileError && (
+                      <p className="text-xs text-red-600 font-medium">
+                        {fileError}
+                      </p>
+                    )}
                   </div>
-                  <p className="mt-1 text-xs text-red-500">
-                    ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG
-                    ขนาดไม่เกิน 25MB
-                  </p>
-                  <ul className="mt-5">
-                    <ul className="mt-2 space-y-2">
+                  <table className="mt-2 w-6/12 table-auto border-collapse">
+                    <thead>
+                      <tr className="text-left text-sm font-semibold text-gray-600">
+                        <th className="border bg-gray-200 p-2 text-center">
+                          #
+                        </th>
+                        <th className="border bg-gray-200 p-2">ชื่อไฟล์</th>
+                        <th className="border bg-gray-200 p-2 text-center"></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {attachedFiles.map((file, index) => (
+                        <tr key={index} className="hover:bg-gray-50">
+                          <td className="border p-2 text-sm text-gray-700 text-center">
+                            {index + 1}
+                          </td>
+                          <td className="border p-2 text-sm text-gray-700 truncate">
+                            {file.name}
+                          </td>
+                          <td className="border p-2 text-center">
+                            <Tooltip content="ลบ">
+                              <button
+                                type="button"
+                                onClick={() => removeFile(index)}
+                                className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="currentColor"
+                                  className="h-5 w-5"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                                  />
+                                </svg>
+                              </button>
+                            </Tooltip>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  {/* <ul className="mt-5"> */}
+                  {/* <ul className="mt-2 space-y-2">
                       {attachedFiles.map((file, index) => (
                         <li
                           key={index}
@@ -620,10 +710,11 @@ export default function UserGroupFormPage() {
                           <span className="truncate py-1 text-sm font-medium text-gray-700">
                             {++index}. {file.name} &nbsp;&nbsp;
                           </span>
-
+                          
                           <div className={`flex justify-center gap-2`}>
                             <Tooltip content="ลบ">
                               <button
+                                type="button"
                                 onClick={() => removeFile(index)}
                                 className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
                               >
@@ -646,18 +737,21 @@ export default function UserGroupFormPage() {
                           </div>
                         </li>
                       ))}
-                    </ul>
-                  </ul>
+                    </ul> */}
+                  {/* </ul> */}
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddProblem}
-                  className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"
-                >
-                  [+] เพิ่มรายการ
-                </button>
+                <div className="mt-4 flex justify-start">
+                  <button
+                    type="button"
+                    onClick={handleAddProblem}
+                    className="rounded-md bg-blue-500 px-4 py-2 text-white"
+                  >
+                    [+] เพิ่มรายการ
+                  </button>
+                </div>
               </div>
 
+              <hr className="my-4" />
               <div className="mt-4">
                 <h3 className="text-md mb-2 font-semibold">
                   รายการที่แจ้งซ่อม
