@@ -75,16 +75,36 @@ export default function ServiceTypePage() {
         ...(params.department_id && { department_id: params.department_id }),
         ...(params.subdepartment_id && { subdepartment_id: params.subdepartment_id }),
       });
-  
+
       const response = await callApi<{
         data: any[];
         total: number;
       }>(`${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`);
       console.log('response', response);
 
-      const enrichedData = response.data.map((devicetype, index) => ({
-        ...devicetype,
-        id: (params.page - 1) * params.pageSize + index + 1,
+      const enrichedData = response.data.map((item, index) => ({
+        ...item,
+        id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+        ticket_no: `${item.ticket_no}`,
+        serviceReq_date: item.serviceReq_date,
+        action_name: `
+          ${item.user_prefix_name ?? ''}${item.fullname ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
+        `,
+        service_items: item.service_items || '',
+        result: (() => {
+          const resultText = item.result ?? '';
+          const cost = item.cost_amount ?? null;
+          if (cost && !isNaN(Number(cost))) {
+            const formattedCost = Number(cost).toLocaleString();
+            return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+          }
+          return resultText;
+        })(),
+        status: item.status || '',
+        service_progress: Number(item.service_progress ?? 0),
       }));
 
       setData(enrichedData);
@@ -95,7 +115,7 @@ export default function ServiceTypePage() {
       setLoading(false);
     }
   }, [refetchTrigger]);
-  
+
 
 
 
@@ -288,10 +308,20 @@ export default function ServiceTypePage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => {
-                // <StatusServiceBadge status={value as string} />
-                return value;
-                },
+                // renderCell: (value) => {
+                //   // <StatusServiceBadge status={value as string} />
+                //   return value;
+                // },
+                renderCell: (_, row) => (
+                  <>
+                    <StatusServiceBadge status={row.status as string} />
+                    <div
+                      dangerouslySetInnerHTML={{
+                        __html: String(row.status_detail).replace(/\n/g, '<br />'),
+                      }}
+                    />
+                  </>
+                ),
               },
               {
                 id: 'service_progress',
@@ -331,8 +361,8 @@ export default function ServiceTypePage() {
             pageSizeOptions={[10, 25, 50, 100]}
             defaultSortColumn="id"
             defaultSortDirection="desc"
-            // data={originalData}
-            // initialPageSize={10}   
+          // data={serviceReccords}
+          // initialPageSize={10}   
           />
         </div>
       </div>
