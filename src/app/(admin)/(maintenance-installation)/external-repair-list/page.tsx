@@ -115,6 +115,7 @@ export default function ExternalRepairListPage() {
           status_detail: item.shop_name
             ? `<span style="color:red">ร้าน ${item.shop_name}</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`
             : `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`,
+          service_progress: Number(item.service_progress ?? 0),
         };
       });
 

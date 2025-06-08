@@ -21,6 +21,7 @@ export default function ExternalRepairListPage() {
   const [filters, setFilters] = useState<any>(null);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -170,11 +171,13 @@ export default function ExternalRepairListPage() {
     setIsOpenStartWork(true);
   };
 
-  const handleStopWork = (id: string | number) => {
-    // Show confirmation dialog with SweetAlert2
-    Swal.fire({
+  const handleStopWork = async (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    console.log(found, " found record for id:", id);
+
+    const result: SweetAlertResult = await Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการยกเลิกหยุดพักใบงานนี้ใช่หรือไม่?',
+      text: 'คุณต้องการยกเลิกการพักใบงานนี้ใช่หรือไม่?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
@@ -182,6 +185,36 @@ export default function ExternalRepairListPage() {
       confirmButtonText: 'ยืนยัน',
       cancelButtonText: 'ยกเลิก',
     });
+
+    if (result.isConfirmed) {
+      try {
+        const response = await callApi<any>(
+          `${API_BASE_URL}/v1/repair-service-records/unpause/${id}`,
+          'POST'
+        );
+
+        if (response?.result === 'success') {
+          Swal.fire({
+            icon: 'success',
+            title: 'สำเร็จ!',
+            text: 'ใบงานถูกนำกลับมาทำงานต่อเรียบร้อยแล้ว',
+            timer: 1500,
+            showConfirmButton: false,
+          });
+          setRefetchTrigger((prev) => prev + 1);
+          fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+        } else {
+          throw new Error(response?.message || 'ไม่สามารถดำเนินการได้');
+        }
+      } catch (error) {
+        console.error('Error stopping work:', error);
+        Swal.fire({
+          icon: 'error',
+          title: 'เกิดข้อผิดพลาด',
+          text: 'ไม่สามารถดำเนินการได้',
+        });
+      }
+    }
   };
 
   return (
@@ -195,9 +228,10 @@ export default function ExternalRepairListPage() {
           บันทึกพักใบงาน
         </h4>
 
-        <p>เลขที่แจ้งซ่อม : XXXXX</p>
-        <p>วันที่แจ้ง : XXXXXXXXXX</p>
-        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.serviceReq_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
+
         {/* <p>ระบุเหตุผลที่ขอพักใบงาน </p> */}
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
@@ -377,12 +411,13 @@ export default function ExternalRepairListPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    id={row.serviceReq_id} // Encrypt the ID for security in URLs
                     viewHref="/external-repair-list/form"
                     onStartWork={
                       row.status === 'พักใบงาน' ? undefined : (id) => handleStartWork(id)
                     }
-                    onStopWork={row.status === 'พักใบงาน' ? (id) => handleStopWork(id) : undefined}
+                    onStopWork={
+                      row.status === 'พักใบงาน' ? (id) => handleStopWork(id) : undefined}
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),

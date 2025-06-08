@@ -27,7 +27,7 @@ export default function ServiceTypePage() {
   const [comment, setComment] = useState('');
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
-
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
   const fetchServiceListold = async (params?: any) => {
     try {
@@ -87,8 +87,9 @@ export default function ServiceTypePage() {
         id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
         ticket_no: `${item.ticket_no}`,
         serviceReq_date: item.serviceReq_date,
+        // ${item.user_prefix_name ?? ''}
         action_name: `
-          ${item.user_prefix_name ?? ''}${item.fullname ?? ''}<br/>
+          ${item.action_name ?? ''}<br/>
           ตำแหน่ง ${item.positions ?? '-'}<br/>
           <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
           <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
@@ -171,11 +172,14 @@ export default function ServiceTypePage() {
 
   // Handler for deleting
   const handleCancel = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
     setIsOpenCancel(true);
   };
 
-  // Handler for deleting
   const handleReturn = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
     setIsOpenReturn(true);
   };
 
@@ -190,9 +194,9 @@ export default function ServiceTypePage() {
           ยกเลิกรายการแจ้งซ่อม
         </h4>
 
-        <p>เลขที่แจ้งซ่อม : XXXXX</p>
-        <p>วันที่แจ้ง : XXXXXXXXXX</p>
-        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.serviceReq_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
@@ -228,9 +232,9 @@ export default function ServiceTypePage() {
           ส่งกลับรายการแจ้งซ่อม
         </h4>
 
-        <p>เลขที่แจ้งซ่อม : XXXXX</p>
-        <p>วันที่แจ้ง : XXXXXXXXXX</p>
-        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.serviceReq_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}

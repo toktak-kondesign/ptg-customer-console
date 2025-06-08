@@ -24,6 +24,7 @@ export default function ExternalRepairListPage() {
   const [filters, setFilters] = useState<any>(null);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -192,14 +193,20 @@ export default function ExternalRepairListPage() {
 
   // Handler for deleting
   const handleReturnWork = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
     setIsOpenReturnWork(true);
   };
 
   const handleBreakWork = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
     setIsOpenBreakWork(true);
   };
 
   const handleCancel = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
     setIsOpenCancel(true);
   };
 
@@ -214,9 +221,9 @@ export default function ExternalRepairListPage() {
           คืนงานรายการแจ้งซ่อม
         </h4>
 
-        <p>เลขที่แจ้งซ่อม : XXXXX</p>
-        <p>วันที่แจ้ง : XXXXXXXXXX</p>
-        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.serviceReq_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
@@ -252,9 +259,9 @@ export default function ExternalRepairListPage() {
           ขอพักใบงานรายการแจ้งซ่อม
         </h4>
 
-        <p>เลขที่แจ้งซ่อม : XXXXX</p>
-        <p>วันที่แจ้ง : XXXXXXXXXX</p>
-        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.serviceReq_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
