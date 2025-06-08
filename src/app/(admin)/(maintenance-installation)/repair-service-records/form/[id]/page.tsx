@@ -348,7 +348,7 @@ export default function UserGroupFormPage() {
       });
 
       problem.attachedFiles?.forEach((file: File, itemIdx: number) => {
-        formData.append(`file-${problem.equipment?.id}[]`, file);
+        formData.append(`file-${problem.equipment?.id}[${itemIdx}]`, file);
       });
     });
 
