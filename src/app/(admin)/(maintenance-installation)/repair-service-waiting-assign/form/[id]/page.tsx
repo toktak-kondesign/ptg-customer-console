@@ -128,6 +128,7 @@ interface Problem {
 interface UnderTakerOption {
   value: string;
   label: string;
+  running_no: number;
 }
 
 interface Part {
@@ -381,6 +382,7 @@ export default function UserGroupFormPage() {
         .map((item) => ({
           value: item.user_id,
           label: `${item.firstName_th} ${item.lastName_th}`,
+          running_no: item.running_no,
         }));
 
       setOptions(formattedOptions);
@@ -423,7 +425,7 @@ export default function UserGroupFormPage() {
         repairOrder,
         serviceReq_id: id,
         serviceReqList: selectedProblems,
-        staff_id: selectedOptions.map(opt => opt.value).join(','),
+        staff_id: selectedOptions.map(opt => opt.running_no).join(','),
       };
 
       const response = await callApi<any>(
@@ -718,7 +720,7 @@ export default function UserGroupFormPage() {
                     required
                   />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 relative z-50">
                   <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">
                       เสร็จสิ้นภายในวันที่ <span className="text-red-500">*</span>
@@ -731,7 +733,7 @@ export default function UserGroupFormPage() {
                       isRequired
                     />
                   </div>
-                  <div className="mb-2 md:col-span-2">
+                  <div className="mb-2 md:col-span-2 relative z-50">
                     <label className="mb-1 block text-sm font-medium">
                       เสร็จสิ้นภายในเวลา <span className="text-red-500">*</span>
                     </label>
@@ -810,7 +812,7 @@ export default function UserGroupFormPage() {
                         ))
                       ) : (
                         <tr>
-                          <td colSpan={7} className="border p-4 text-center text-gray-500">
+                          <td colSpan={7} className="border p-4 text-center relative z-[-10] opacity-100">
                             ไม่พบข้อมูล
                           </td>
                         </tr>
@@ -864,7 +866,7 @@ export default function UserGroupFormPage() {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </div >
+    </div >
   );
 }
