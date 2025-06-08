@@ -14,6 +14,7 @@ import { useAuth } from "@/context/auth/AuthContext";
 import AsyncSelect from "react-select/async";
 import { SingleValue } from "react-select";
 import TextArea from "@/components/form/input/TextArea";
+import { showApiErrorAlert } from "@/utils/errorHandler";
 export interface User {
   running_no: number;
   user_id: string;
@@ -58,6 +59,11 @@ export interface Equipment {
   id: string;
   text: string;
   option: EquipmentOption;
+}
+
+export interface Option {
+  id: string;
+  text: string;
 }
 export interface EquipmentOption {
   Id: number;
@@ -110,7 +116,7 @@ interface Problem {
   equipment: Equipment | null;
   description: string;
   additionalDetails: string;
-  repairItem: string[];
+  repairItem: Option[];
   repairType: ReactSelectOption | null;
   attachedFiles?: File[];
 }
@@ -126,10 +132,11 @@ export default function UserGroupFormPage() {
   const params = useParams();
   const id = params.id as string;
   const isEditMode = id !== "new";
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [fileError, setFileError] = useState("");
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
-  const [repairItems, setRepairItems] = useState<string[]>([]);
-  const [repairOptions, setRepairOptions] = useState<any[]>([]);
+  const [repairItems, setRepairItems] = useState<Option[]>([]);
+  const [repairOptions, setRepairOptions] = useState<Option[]>([]);
   const [userData, setUserData] = useState<User>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [requestDate, setRequestDate] = useState<string>(
@@ -151,6 +158,7 @@ export default function UserGroupFormPage() {
     repairType: null,
   });
 
+  // ดึงข้อมูล USER
   useEffect(() => {
     if (!user) return;
     const fetchUserData = async () => {
@@ -159,7 +167,6 @@ export default function UserGroupFormPage() {
           `${API_BASE_URL}/v1/users/view/${user.user_id}`,
           "GET"
         );
-        console.log("EDIT :: ", responseEditData);
         setUserData({
           ...responseEditData,
           password: "",
@@ -172,26 +179,6 @@ export default function UserGroupFormPage() {
     };
     fetchUserData();
   }, [user]);
-
-  // useEffect(() => {
-  //   if (isEditMode) {
-  //   }
-  // }, [isEditMode, id]);
-
-  // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Show success message
-    Swal.fire({
-      title: "บันทึกสำเร็จ!",
-      text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: "success",
-      confirmButtonText: "ตกลง",
-    }).then(() => {
-      // Navigate back to the list page
-      router.push("/repair-service-records");
-    });
-  };
 
   // Handle cancel
   const handleCancel = () => {
@@ -329,6 +316,56 @@ export default function UserGroupFormPage() {
       "POST"
     );
     setRepairOptions(data);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    const method = "POST";
+    const url = isEditMode
+      ? `${API_BASE_URL}/v1/repair-service-records/update/${id}`
+      : `${API_BASE_URL}/v1/repair-service-records/insert`;
+
+    const formData = new FormData();
+    formData.append("serviceReq_date", requestDate.toString());
+    formData.append("isMutipleService", "0");
+    problemDetails.forEach((problem, index) => {
+      formData.append(
+        `list[${index}][problem_detail]`,
+        problem.additionalDetails
+      );
+
+      formData.append(`list[${index}][EquipID]`, problem.equipment?.id ?? "");
+
+      formData.append(
+        `list[${index}][repair_type_id]`,
+        problem.repairType?.value ?? ""
+      );
+
+      problem.repairItem.forEach((item: Option, itemIdx: number) => {
+        formData.append(`list[${index}][repair_list_id][${itemIdx}]`, item.id);
+      });
+
+      problem.attachedFiles?.forEach((file: File, itemIdx: number) => {
+        formData.append(`file-${problem.equipment?.id}[]`, file);
+      });
+    });
+
+    try {
+      const response = await callApi<any>(url, method, formData);
+      if (response) {
+        setIsLoading(false);
+        Swal.fire({
+          title: "สำเร็จ!",
+          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}รายการแจ้งซ่อมเรียบร้อยแล้ว`,
+          icon: "success",
+          confirmButtonText: "ตกลง",
+        }).then(() => router.push("/repair-service-records"));
+      }
+    } catch (error: any) {
+      showApiErrorAlert(error);
+    }
   };
 
   return (
@@ -600,25 +637,27 @@ export default function UserGroupFormPage() {
                   รายละเอียดของปัญหาที่แจ้งซ่อม{" "}
                   <span className="text-red-500"> *</span>
                 </h2>
-                {repairOptions.map((item) => (
-                  <div key={item.id}>
-                    <input
-                      type="checkbox"
-                      value={item.id}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setRepairItems([...repairItems, item.id]);
-                        } else {
-                          setRepairItems(
-                            repairItems.filter((i) => i !== item.id)
-                          );
-                        }
-                      }}
-                    />
-                    <label className="ml-2">{item.text}</label>{" "}
-                    {/* <-- use item.text here */}
-                  </div>
-                ))}
+                {repairOptions.map((item) => {
+                  const isChecked = repairItems.some((i) => i.id === item.id);
+                  return (
+                    <div key={item.id}>
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setRepairItems([...repairItems, item]);
+                          } else {
+                            setRepairItems(
+                              repairItems.filter((i) => i.id !== item.id)
+                            );
+                          }
+                        }}
+                      />
+                      <label className="ml-2">{item.text}</label>
+                    </div>
+                  );
+                })}
                 <TextArea
                   placeholder="ระบุรายละเอียดเพิ่มเติม"
                   value={newProblem.additionalDetails}
@@ -699,46 +738,6 @@ export default function UserGroupFormPage() {
                       ))}
                     </tbody>
                   </table>
-
-                  {/* <ul className="mt-5"> */}
-                  {/* <ul className="mt-2 space-y-2">
-                      {attachedFiles.map((file, index) => (
-                        <li
-                          key={index}
-                          className="justify-left flex items-center rounded-lg p-1"
-                        >
-                          <span className="truncate py-1 text-sm font-medium text-gray-700">
-                            {++index}. {file.name} &nbsp;&nbsp;
-                          </span>
-                          
-                          <div className={`flex justify-center gap-2`}>
-                            <Tooltip content="ลบ">
-                              <button
-                                type="button"
-                                onClick={() => removeFile(index)}
-                                className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
-                              >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  strokeWidth={1.5}
-                                  stroke="currentColor"
-                                  className="h-5 w-5"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-                                  />
-                                </svg>
-                              </button>
-                            </Tooltip>
-                          </div>
-                        </li>
-                      ))}
-                    </ul> */}
-                  {/* </ul> */}
                 </div>
                 <div className="mt-4 flex justify-start">
                   <button
@@ -782,10 +781,16 @@ export default function UserGroupFormPage() {
                             {problem.equipment?.option.Model} :{" "}
                             {problem.equipment?.option.equipType_name}
                             <br />
-                            {problem.equipment?.option.Brand}
+                            {/* {problem.equipment?.option.Brand}
+                            <br /> */}
+                            {problem.equipment?.option.empName}
                           </td>
                           <td className="border p-2">
-                            {problem.additionalDetails}
+                            {problem.repairItem.map((item: Option) => {
+                              return <li key={item.id}>{item.text}</li>;
+                            })}
+                            รายละเอียดเพิ่มเติม:{" "}
+                            {problem.additionalDetails ?? "-"}
                           </td>
                           <td className="border p-2">
                             <TableActions
