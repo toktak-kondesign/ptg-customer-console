@@ -348,7 +348,7 @@ export default function UserGroupFormPage() {
       });
 
       problem.attachedFiles?.forEach((file: File, itemIdx: number) => {
-        formData.append(`file-${problem.equipment?.id}[${itemIdx}]`, file);
+        formData.append(`file-${problem.equipment?.id}[]`, file);
       });
     });
 
@@ -360,7 +360,9 @@ export default function UserGroupFormPage() {
           title: "สำเร็จ!",
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}รายการแจ้งซ่อมเรียบร้อยแล้ว`,
           icon: "success",
-          confirmButtonText: "ตกลง",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
         }).then(() => router.push("/repair-service-records"));
       }
     } catch (error: any) {
