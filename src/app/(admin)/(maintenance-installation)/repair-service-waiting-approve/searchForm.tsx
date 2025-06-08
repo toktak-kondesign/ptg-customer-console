@@ -432,7 +432,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 value={startDate}
                 onClick={() => openCalendar('start')}
                 placeholder="วัน/เดือน/ปี"
-                readOnly
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -466,7 +466,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 value={endDate}
                 onClick={() => openCalendar('end')}
                 placeholder="วัน/เดือน/ปี"
-                readOnly
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
