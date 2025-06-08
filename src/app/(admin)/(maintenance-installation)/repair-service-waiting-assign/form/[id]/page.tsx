@@ -118,6 +118,7 @@ interface EquipmentData {
 }
 interface Problem {
   id: number;
+  running_no: number;
   equipment: EquipmentData | null;
   description: string;
   additionalDetails: string;
@@ -173,6 +174,10 @@ export default function UserGroupFormPage() {
     },
   ]);
   const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
+  const [selectedProblems, setSelectedProblems] = useState<number[]>([]);
+  const [diagnosis, setDiagnosis] = useState('');
+  const [repairOrder, setRepairOrder] = useState('');
+  const [assignments, setAssignments] = useState<any[]>([]);
 
   useEffect(() => {
     if (user?.company_id) {
@@ -257,10 +262,10 @@ export default function UserGroupFormPage() {
       if (response?.department_id) {
         fetchDepartmentData(response?.department_id);
       }
-      if (response?.serviceReq_id){
+      if (response?.serviceReq_id) {
         fetchServiceReqList(response?.serviceReq_id)
       }
-     
+
 
       // setData(response);
     }
@@ -327,15 +332,15 @@ export default function UserGroupFormPage() {
     }
   };
 
-  const fetchServiceReqList = async (serviceReq_id:string) => {
+  const fetchServiceReqList = async (serviceReq_id: string) => {
     try {
       const responseData = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-waiting-records/servicereq-list?perPage=10&page=1&serviceReq_id=${serviceReq_id}`,
         "GET"
       );
-     
 
-        setServiceReqList(Array.isArray(responseData?.data) ? responseData?.data : []);
+
+      setServiceReqList(Array.isArray(responseData?.data) ? responseData?.data : []);
 
     } catch (error) {
       console.error("Error loading user data:", error);
@@ -386,18 +391,85 @@ export default function UserGroupFormPage() {
   };
 
   // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push('/repair-service-waiting-assign');
-    });
+    if (
+      selectedProblems.length === 0 ||
+      selectedOptions.length === 0 ||
+      diagnosis.trim() === '' ||
+      repairOrder.trim() === '' ||
+      selectedDate.trim() === '' ||
+      selectedTime.trim() === ''
+    ) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ไม่สามารถบันทึกได้',
+        text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+      });
+      return;
+    }
+
+    const newAssignments = selectedProblems.map(problemId => {
+      const problem = serviceReqList.find(p => p.running_no === problemId);
+      if (!problem) return null;
+      return {
+        id: problemId,
+        equipment: problem.equipment,
+        additionalDetails: problem.additionalDetails,
+        diagnosis,
+        repairOrder,
+        undertakers: selectedOptions.map(opt => opt.label).join(', '),
+      };
+    }).filter(Boolean);
+
+    setAssignments(prev => [...prev, ...newAssignments]);
+
+    try {
+      const payload = {
+        serviceReq_id: id,
+        selectedProblems,
+        selectedOptions,
+        diagnosis,
+        repairOrder,
+        due_date: selectedDate,
+        due_time: selectedTime,
+      };
+
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-waiting-records/assign`,
+        'POST',
+        payload
+      );
+
+      if (response?.result === 'success') {
+        Swal.fire({
+          title: 'บันทึกสำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => {
+          if (id) {
+            fetchServiceReqList(id);
+          }
+          setSelectedProblems([]);
+          setDiagnosis('');
+          setRepairOrder('');
+          setSelectedDate('');
+          setSelectedTime('');
+          setSelectedOptions([]);
+        });
+      } else {
+        throw new Error('บันทึกไม่สำเร็จ');
+      }
+    } catch (error) {
+      console.error('Submit Error:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: 'ไม่สามารถบันทึกข้อมูลได้',
+      });
+    }
   };
 
   // Handle cancel
@@ -405,8 +477,30 @@ export default function UserGroupFormPage() {
     router.push('/repair-service-waiting-assign');
   };
 
+
   const handleDeleteAssign = (id: number | string) => {
-    console.log(id);
+    Swal.fire({
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการลบรายการนี้หรือไม่',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'ลบ',
+      cancelButtonText: 'ยกเลิก',
+    }).then((result) => {
+      if (result.isConfirmed) {
+        setAssignments(prev => prev.filter(item => item.id !== id));
+
+        Swal.fire({
+          title: 'ลบสำเร็จ!',
+          text: 'รายการถูกลบเรียบร้อยแล้ว',
+          icon: 'success',
+          timer: 1500,
+          showConfirmButton: false,
+        });
+      }
+    });
   };
 
   function UndertakerMultiSelect() {
@@ -560,7 +654,15 @@ export default function UserGroupFormPage() {
                               <input
                                 type="checkbox"
                                 value={problem.running_no}
-                                onChange={(e) => console.log(e)}
+                                checked={selectedProblems.includes(problem.running_no)}
+                                onChange={(e) => {
+                                  const value = Number(e.target.value);
+                                  if (e.target.checked) {
+                                    setSelectedProblems([...selectedProblems, value]);
+                                  } else {
+                                    setSelectedProblems(selectedProblems.filter(id => id !== value));
+                                  }
+                                }}
                               />
                             </td>
                             <td className="border p-2 text-center">{problem.running_no}</td>
@@ -605,6 +707,8 @@ export default function UserGroupFormPage() {
                   </label>
                   <textarea
                     rows={4}
+                    value={diagnosis}
+                    onChange={(e) => setDiagnosis(e.target.value)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     placeholder="กรอกรายละเอียด..."
                     required
@@ -618,6 +722,8 @@ export default function UserGroupFormPage() {
                   </label>
                   <textarea
                     rows={4}
+                    value={repairOrder}
+                    onChange={(e) => setRepairOrder(e.target.value)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     placeholder="กรอกรายละเอียด..."
                     required
@@ -630,7 +736,8 @@ export default function UserGroupFormPage() {
                     </label>
                     <DateThaiPicker
                       selectedDate={selectedDate}
-                      onDateChange={(christDate: string) => setSelectedDate(christDate)}
+                      onDateChange={setSelectedDate}
+                      // onDateChange={(christDate: string) => setSelectedDate(christDate)}
                       isRequired
                     />
                   </div>
@@ -649,14 +756,27 @@ export default function UserGroupFormPage() {
                       name="appointment_time"
                       selectedTime={selectedTime}
                       onTimeChange={setSelectedTime}
-                      isRequired={true}
+                      isRequired
+                      // isRequired={true}
                       isInvalid={false}
                       placeholderText="เลือกเวลา"
                     />
 
                   </div>
                 </div>
-                <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white">
+                {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
+                <button
+                  type="submit"
+                  className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 && selectedOptions.length > 0 && diagnosis && repairOrder && selectedDate && selectedTime ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-400 cursor-not-allowed'}`}
+                  disabled={
+                    selectedProblems.length === 0 ||
+                    selectedOptions.length === 0 ||
+                    !diagnosis ||
+                    !repairOrder ||
+                    !selectedDate ||
+                    !selectedTime
+                  }
+                >
                   [+] บันทึก
                 </button>
               </div>
@@ -676,6 +796,36 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
+                      {assignments.length > 0 ? (
+                        assignments.map((item, index) => (
+                          <tr key={item.id}>
+                            <td className="border p-2 text-center">{index + 1}</td>
+                            <td className="border p-2">
+                              {item.equipment?.registrationNumber}<br />
+                              {item.equipment?.engineNumber} : {item.equipment?.equipmentType}<br />
+                              {item.equipment?.name}
+                            </td>
+                            <td className="border p-2">{item.additionalDetails}</td>
+                            <td className="border p-2">{item.diagnosis}</td>
+                            <td className="border p-2">{item.repairOrder}</td>
+                            <td className="border p-2">{item.undertakers}</td>
+                            <td className="border p-2">
+                              <TableActions
+                                id={item.id}
+                                onDelete={(id) => handleDeleteAssign(id)}
+                              />
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={7} className="border p-4 text-center text-gray-500">
+                            ไม่พบข้อมูล
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                    {/* <tbody>
                       {serviceReqList.length > 0 &&
                         serviceReqList.map((problem: any) => (
                           <tr key={problem.running_no}>
@@ -699,7 +849,7 @@ export default function UserGroupFormPage() {
                             </td>
                           </tr>
                         ))}
-                    </tbody>
+                    </tbody> */}
                   </table>
                 </div>
               </div>
