@@ -294,7 +294,7 @@ export default function ExternalRepairListPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    id={row.serviceReq_id} // Encrypt the ID for security in URLs
                     onView={(id) => onView(id)}
                     closeHref="/external-repair-list/form"
                     onPrint={(id) => handlePrint(id)}

@@ -671,7 +671,7 @@ export default function UserGroupFormPage() {
                               <br />
                               {problem?.EquipDescription}
                               <br />
-                              {`${problem?.sys_users_firstName_th} ${problem?.sys_users_lastName_th}`}
+                              {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
                             </td>
                             <td className="border p-2">{problem.problem_detail}</td>
                             <td className="border p-2">

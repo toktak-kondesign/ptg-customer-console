@@ -7,6 +7,8 @@ import Radio from '@/components/form/input/Radio';
 import Swal from 'sweetalert2';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import { useAuth } from '@/context/auth/AuthContext';
+import callApi, { API_BASE_URL } from '@/services/api';
 
 interface EmployeeInfo {
   name: string;
@@ -18,6 +20,90 @@ interface EmployeeInfo {
   company: string;
   departmentGroup: string;
 }
+
+interface User {
+  running_no: number;
+  user_id: string;
+  prefix_id: string;
+  prefix_name: string;
+  firstName_th: string;
+  lastName_th: string;
+  firstName_en: string;
+  lastName_en: string;
+  fullName_th: string;
+  fullName_en: string;
+  company_id: string;
+  company_code: string;
+  company_name: string;
+  is_mainCompany: number;
+  part_id: string | null;
+  part_name: string | null;
+  department_id: string | null;
+  department_name: string | null;
+  subdepartment_id: string | null;
+  subdepartment_name: string | null;
+  positions: string | null;
+  phone: string | null;
+  email: string;
+  password: string;
+  username: string | null;
+  group_id: string;
+  group_name: string;
+  hascode: string | null;
+  status: number;
+  last_visit_date: string;
+  create_date: string | null;
+  create_by: string | null;
+  createByfullName: string | null;
+  update_date: string | null;
+  update_by: string | null;
+  electronic_signature: string | null;
+  action_name: string | null;
+  empCode: string;
+}
+
+interface Department {
+  id: number;
+  running_no: number;
+  department_id: string;
+  part_id: string;
+  department_code: string;
+  department_name: string;
+  status: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+}
+interface SubDepartment {
+  department_id: string;
+  subdepartment_code: string;
+  subdepartment_name: string;
+  status: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+}
+interface Company {
+  company_id: string;
+  parent_company_id: string;
+  company_code: string;
+  company_name: string;
+  tax_id: string;
+  contact_name: string;
+  email: string;
+  phone: string;
+  fax: string;
+  address: string;
+  province_id: string;
+  district_id: string;
+  subdistrict_id: string;
+  zipcode: string | null;
+  status: number;
+  is_mainCompany: number;
+}
+
 
 interface EquipmentData {
   registrationNumber: string;
@@ -32,10 +118,23 @@ interface EquipmentData {
 
 interface Problem {
   id: number;
+  running_no: number;
   equipment: EquipmentData | null;
   description: string;
   additionalDetails: string;
   attachments: string[];
+}
+
+interface UnderTakerOption {
+  value: string;
+  label: string;
+}
+interface Part {
+  company_id?: string;
+  id?: string;
+  part_code: string;
+  part_name: string;
+  status: number;
 }
 
 export default function UserGroupFormPage() {
@@ -44,6 +143,7 @@ export default function UserGroupFormPage() {
   const id = params.id as string;
   const isEditMode = id !== 'new';
   const isViewMode = id === 'view';
+  const { user } = useAuth();
 
   const [checked, setChecked] = useState<number>(0);
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
@@ -59,7 +159,18 @@ export default function UserGroupFormPage() {
   const [currentDate, setCurrentDate] = useState<string>('');
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
+  const [options, setOptions] = useState<UnderTakerOption[]>([]);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [companyData, setCompanyData] = useState<Company>();
+  const [partData, setPartData] = useState<Part>();
+  const [userData, setUserData] = useState<User>();
+  const [departmentData, setDepartmentData] = useState<Department>();
+  const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
+  const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
+  const [selectedProblems, setSelectedProblems] = useState<number[]>([]);
+  const [diagnosis, setDiagnosis] = useState('');
+  const [repairOrder, setRepairOrder] = useState('');
+  const [operationalDetails, setOperationalDetails] = useState('');
 
   useEffect(() => {
     const now = new Date();
@@ -79,44 +190,44 @@ export default function UserGroupFormPage() {
       company: 'บริษัท ผาทองทุ่งสง จำกัด',
     });
 
-    setProblemDetails([
-      {
-        id: 1,
-        equipment: {
-          registrationNumber: 'กฉ 4488 นศ',
-          engineNumber: 'C7-11',
-          equipmentType: 'เก๋ง',
-          phoneNumber: '081-123-4567',
-          brand: 'Toyota',
-          model: 'Camry',
-          employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-          name: 'พขร.วิมล ไชยศร',
-        },
-        description: '',
-        additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
-        attachments: ['เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค2.pdf'],
-      },
-    ]);
+    // setProblemDetails([
+    //   {
+    //     id: 1,
+    //     equipment: {
+    //       registrationNumber: 'กฉ 4488 นศ',
+    //       engineNumber: 'C7-11',
+    //       equipmentType: 'เก๋ง',
+    //       phoneNumber: '081-123-4567',
+    //       brand: 'Toyota',
+    //       model: 'Camry',
+    //       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
+    //       name: 'พขร.วิมล ไชยศร',
+    //     },
+    //     description: '',
+    //     additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
+    //     attachments: ['เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค2.pdf'],
+    //   },
+    // ]);
   }, []);
 
-  const [problemDetails, setProblemDetails] = useState<Problem[]>([
-    {
-      id: 1,
-      equipment: {
-        registrationNumber: 'กก-81 สุรินทร์',
-        engineNumber: 'ENG-8888',
-        equipmentType: 'รถเก๋ง',
-        phoneNumber: '081-123-4567',
-        brand: 'Toyota',
-        model: 'Camry',
-        employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-        name: 'ประกาศิต ศรีมุกดา',
-      },
-      description: '',
-      additionalDetails: 'เปลี่ยนถ่ายของเหลว',
-      attachments: ['เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค1.pdf'],
-    },
-  ]);
+  // const [problemDetails, setProblemDetails] = useState<Problem[]>([
+  //   {
+  //     id: 1,
+  //     equipment: {
+  //       registrationNumber: 'กก-81 สุรินทร์',
+  //       engineNumber: 'ENG-8888',
+  //       equipmentType: 'รถเก๋ง',
+  //       phoneNumber: '081-123-4567',
+  //       brand: 'Toyota',
+  //       model: 'Camry',
+  //       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
+  //       name: 'ประกาศิต ศรีมุกดา',
+  //     },
+  //     description: '',
+  //     additionalDetails: 'เปลี่ยนถ่ายของเหลว',
+  //     attachments: ['เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค1.pdf'],
+  //   },
+  // ]);
 
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
   const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
@@ -163,6 +274,12 @@ export default function UserGroupFormPage() {
   }, [selectedEquipment]);
 
   useEffect(() => {
+    if (user?.company_id) {
+      fetchUserDataInCompanyAndParent(user?.company_id)
+    }
+  }, [user])
+
+  useEffect(() => {
     if (isEditMode) {
       // This would be replaced with your actual API call
       // Example: fetchUserGroup(id).then(data => setFormData(data));
@@ -173,23 +290,212 @@ export default function UserGroupFormPage() {
       //     status: 'active',
       //   });
     }
+    fetchData()
   }, [isEditMode, id]);
 
+  const fetchData = async () => {
+    const response = await callApi<any>(
+      `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
+      'GET',
+    );
+    if (response) {
+      setFormattedCurrentDate(formatDateThai(response?.create_date));
+      setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
+      if (response?.create_by) {
+        fetchUserData(response?.create_by);
+      }
+      // if (response?.company_id) {
+      //   fetchCompanyData(response?.company_id);
+      // }
+      // if (response?.part_id) {
+      //   fetchPartData(response?.part_id);
+      // }
+      if (response?.department_id) {
+        fetchDepartmentData(response?.department_id);
+      }
+      if (response?.serviceReq_id) {
+        fetchServiceReqList(response?.serviceReq_id)
+      }
+
+
+      // setData(response);
+    }
+  };
+
+  const fetchCompanyData = async (company_id: string) => {
+    try {
+      const responseEditData = await callApi<Company>(
+        `${API_BASE_URL}/v1/companys/view/${company_id}`,
+        "GET"
+      );
+      setCompanyData(responseEditData);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+      // router.push('/users');
+    }
+  };
+  const fetchPartData = async (id: string) => {
+    try {
+      // setLoading(true);
+      const responsePartData = await callApi<Part>(
+        `${API_BASE_URL}/v1/parts/view/${id}`,
+        "GET"
+      );
+      setPartData(responsePartData);
+      if (responsePartData.company_id) {
+        fetchCompanyData(responsePartData.company_id);
+      }
+      // setLoading(false);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+      // router.push('/users');
+    }
+  };
+  const fetchDepartmentData = async (id: string) => {
+    try {
+      // setLoading(true);
+      const responseDepartmentData = await callApi<Department>(
+        `${API_BASE_URL}/v1/departments/view/${id}`,
+        "GET"
+      );
+      setDepartmentData(responseDepartmentData);
+      if (responseDepartmentData.part_id) {
+        fetchPartData(responseDepartmentData.part_id);
+      }
+      // setLoading(false);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+      // router.push('/users');
+    }
+  };
+  const fetchSubDepartmentData = async (id: string) => {
+    try {
+      // setLoading(true);
+      const responseDepartmentData = await callApi<SubDepartment>(
+        `${API_BASE_URL}/v1/subdepartment/view/${id}`,
+        "GET"
+      );
+      setSubDepartmentData(responseDepartmentData);
+
+      // setLoading(false);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+      // router.push('/users');
+    }
+  };
+
+  const fetchServiceReqList = async (serviceReq_id: string) => {
+    try {
+      const responseData = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-waiting-records/servicereq-list?perPage=10&page=1&serviceReq_id=${serviceReq_id}`,
+        "GET"
+      );
+
+
+      setServiceReqList(Array.isArray(responseData?.data) ? responseData?.data : []);
+
+    } catch (error) {
+      console.error("Error loading user data:", error);
+    }
+  }
+
+  const fetchUserData = async (user_id: string) => {
+    try {
+      const responseEditData = await callApi<User>(
+        `${API_BASE_URL}/v1/users/view-by-running-no/${user_id}`,
+        "GET"
+      );
+      setUserData({
+        ...responseEditData,
+        password: "",
+        department_id: responseEditData.department_id ?? "",
+        subdepartment_id: responseEditData.subdepartment_id ?? "",
+      });
+      if (responseEditData.subdepartment_id) {
+        fetchSubDepartmentData(responseEditData.subdepartment_id);
+      }
+    } catch (error) {
+      console.error("Error loading user data:", error);
+    }
+  };
+
+  const fetchUserDataInCompanyAndParent = async (company_id: string) => {
+    try {
+      const responseData = await callApi<User[]>(
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}`,
+        "GET"
+      );
+      const formattedOptions = responseData
+        .map((item) => ({
+          value: item.user_id,
+          label: `${item.firstName_th} ${item.lastName_th}`,
+        }));
+
+      setOptions(formattedOptions);
+
+    } catch (error) {
+      console.error("Error loading user data:", error);
+    }
+  };
+
   // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     console.log('Form data submitted:');
+    if (
+      diagnosis.trim() === '' ||
+      repairOrder.trim() === '' ||
+      operationalDetails.trim() === ''
+    ) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ไม่สามารถบันทึกได้',
+        text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+      });
+      return;
+    }
 
-    // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push('/external-repair-list');
-    });
+    try {
+      const payload = {
+        serviceReq_id: id,
+        diagnosis,
+        repairOrder,
+        operationalDetails,
+      };
+
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-waiting-records/assign`,
+        'POST',
+        payload
+      );
+
+      if (response?.result === 'success') {
+        Swal.fire({
+          title: 'บันทึกสำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => {
+          if (id) {
+            fetchServiceReqList(id);
+          }
+          setSelectedProblems([]);
+          setDiagnosis('');
+          setRepairOrder('');
+          setOperationalDetails('');
+          router.push('/external-repair-list');
+        });
+      } else {
+        throw new Error('บันทึกไม่สำเร็จ');
+      }
+    } catch (error) {
+      console.error('Submit Error:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: 'ไม่สามารถบันทึกข้อมูลได้',
+      });
+    }
   };
 
   // Handle cancel
@@ -244,7 +550,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ชื่อผู้แจ้งซ่อม:</label>
                   <input
                     type="text"
-                    value={employeeInfo.name}
+                    value={userData?.fullName_th || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -254,7 +560,7 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
                     <input
                       type="text"
-                      value={employeeInfo.employeeId}
+                      value={userData?.empCode || ""}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
@@ -263,7 +569,7 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
                     <input
                       type="text"
-                      value={employeeInfo.position}
+                      value={userData?.positions || ""}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
@@ -273,7 +579,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={employeeInfo.company}
+                    value={companyData?.company_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -282,7 +588,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={employeeInfo.division}
+                    value={partData?.part_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -291,7 +597,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">แผนก:</label>
                   <input
                     type="text"
-                    value={employeeInfo.section}
+                    value={departmentData?.department_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -300,7 +606,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={employeeInfo.departmentGroup}
+                    value={subDepartmentData?.subdepartment_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -323,6 +629,36 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
+                      {serviceReqList.length > 0 ? (
+                        serviceReqList.map((problem: any, index) => (
+                          <tr key={problem.running_no}>
+                            <td className="border p-2 text-center">{index + 1}</td>
+                            <td className="border p-2">
+                              {problem?.xVehicleID_c}
+                              <br />
+                              {problem?.EquipDescription}
+                              <br />
+                              {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
+                            </td>
+                            <td className="border p-2">{problem.problem_detail}</td>
+                            <td className="border p-2">
+                              {problem.FileData.length > 0 &&
+                                problem.FileData.map((attachment: any, index: any) => (
+                                  <span key={index} className="block">
+                                    {attachment.file_name}
+                                  </span>
+                                ))}
+                            </td>
+                          </tr>
+                        ))) : (
+                        <tr>
+                          <td colSpan={7} className="border p-4 text-center text-gray-500">
+                            ไม่พบข้อมูล
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                    {/* <tbody>
                       {problemDetails.length > 0 &&
                         problemDetails.map((problem) => (
                           <tr key={problem.id}>
@@ -338,7 +674,7 @@ export default function UserGroupFormPage() {
                             <td className="border p-2 text-sm">{problem.attachments}</td>
                           </tr>
                         ))}
-                    </tbody>
+                    </tbody> */}
                   </table>
                 </div>
               </div>
@@ -363,9 +699,17 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     การวินิจฉัย <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">
+                  <textarea
+                    rows={4}
+                    value={diagnosis}
+                    onChange={(e) => setDiagnosis(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder="กรอกรายละเอียด..."
+                    required
+                  />
+                  {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">
                     sample data mockup (ไม่พบข้อมูล)
-                  </div>
+                  </div> */}
                 </div>
 
                 {/* คำสั่งให้ดำเนินการซ่อม */}
@@ -373,7 +717,15 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">sample data mockup (ไม่พบข้อมูล)</div>
+                  <textarea
+                    rows={4}
+                    value={repairOrder}
+                    onChange={(e) => setRepairOrder(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder="กรอกรายละเอียด..."
+                    required
+                  />
+                  {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">sample data mockup (ไม่พบข้อมูล)</div> */}
                 </div>
 
                 {/* รายละเอียดการดำเนินงาน */}
@@ -383,6 +735,8 @@ export default function UserGroupFormPage() {
                   </label>
                   <textarea
                     rows={4}
+                    value={operationalDetails}
+                    onChange={(e) => setOperationalDetails(e.target.value)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     placeholder="กรอกรายละเอียด..."
                     required
@@ -466,9 +820,20 @@ export default function UserGroupFormPage() {
 
           {!isViewMode && (
             <div className="flex justify-end space-x-4 border-t pt-6">
-              <button
+              {/* <button
                 type="submit"
                 className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+              > */}
+              <button
+                type="submit"
+                className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
+                ${diagnosis && repairOrder && operationalDetails
+                    ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300' : 'bg-gray-400 cursor-not-allowed'}
+                `} disabled={
+                  !diagnosis ||
+                  !repairOrder ||
+                  !operationalDetails
+                }
               >
                 {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
               </button>

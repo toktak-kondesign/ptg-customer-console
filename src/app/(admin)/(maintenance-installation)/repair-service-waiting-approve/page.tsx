@@ -286,7 +286,7 @@ export default function ExternalRepairListPage() {
 
                   return (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      id={row.serviceReq_id} // Encrypt the ID for security in URLs
                       viewHref="/repair-service-waiting-approve/view"
                       approveHref={approveHref}
                       onPrint={(id) => handlePrint(id)}
