@@ -181,8 +181,8 @@ export default function UserGroupFormPage() {
 
   useEffect(() => {
     if (user?.company_id) {
-      console.log("useruser : ", user)
-      console.log("auth user : ", user?.company_id)
+      // console.log("useruser : ", user)
+      // console.log("auth user : ", user?.company_id)
       fetchUserDataInCompanyAndParent(user?.company_id)
     }
   }, [user])
@@ -247,7 +247,7 @@ export default function UserGroupFormPage() {
       'GET',
     );
     if (response) {
-      console.log('response', response);
+      // console.log('response', response);
       setFormattedCurrentDate(formatDateThai(response?.create_date));
       setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
       if (response?.create_by) {
@@ -348,13 +348,13 @@ export default function UserGroupFormPage() {
   }
 
   const fetchUserData = async (user_id: string) => {
-    console.log('fetchUserData user_id', user_id);
+    // console.log('fetchUserData user_id', user_id);
     try {
       const responseEditData = await callApi<User>(
         `${API_BASE_URL}/v1/users/view-by-running-no/${user_id}`,
         "GET"
       );
-      console.log("EDIT :: ", responseEditData);
+      // console.log("EDIT :: ", responseEditData);
       setUserData({
         ...responseEditData,
         password: "",
@@ -370,7 +370,7 @@ export default function UserGroupFormPage() {
   };
 
   const fetchUserDataInCompanyAndParent = async (company_id: string) => {
-    console.log('fetchUserData user_id', company_id);
+    // console.log('fetchUserData user_id', company_id);
     try {
       const responseData = await callApi<User[]>(
         `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}`,
@@ -393,7 +393,7 @@ export default function UserGroupFormPage() {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Show success message
+
     if (
       selectedProblems.length === 0 ||
       selectedOptions.length === 0 ||
@@ -410,30 +410,20 @@ export default function UserGroupFormPage() {
       return;
     }
 
-    const newAssignments = selectedProblems.map(problemId => {
-      const problem = serviceReqList.find(p => p.running_no === problemId);
-      if (!problem) return null;
-      return {
-        id: problemId,
-        equipment: problem.equipment,
-        additionalDetails: problem.additionalDetails,
-        diagnosis,
-        repairOrder,
-        undertakers: selectedOptions.map(opt => opt.label).join(', '),
-      };
-    }).filter(Boolean);
-
-    setAssignments(prev => [...prev, ...newAssignments]);
-
     try {
+      const convertTimeToFloat = (timeStr: string) => {
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        return parseFloat((hours + minutes / 60).toFixed(2));
+      };
+
       const payload = {
-        serviceReq_id: id,
-        selectedProblems,
-        selectedOptions,
         diagnosis,
-        repairOrder,
         due_date: selectedDate,
-        due_time: selectedTime,
+        due_time: convertTimeToFloat(selectedTime),
+        repairOrder,
+        serviceReq_id: id,
+        serviceReqList: selectedProblems,
+        staff_id: selectedOptions.map(opt => opt.value).join(','),
       };
 
       const response = await callApi<any>(
@@ -441,17 +431,16 @@ export default function UserGroupFormPage() {
         'POST',
         payload
       );
+      // console.log('API Response:', response);
 
-      if (response?.result === 'success') {
+      if (response?.status === true && response?.message === 'Success') {
         Swal.fire({
           title: 'บันทึกสำเร็จ!',
-          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+          text: 'บันทึกข้อมูลเรียบร้อยแล้ว',
           icon: 'success',
           confirmButtonText: 'ตกลง',
         }).then(() => {
-          if (id) {
-            fetchServiceReqList(id);
-          }
+          fetchServiceReqList(id);
           setSelectedProblems([]);
           setDiagnosis('');
           setRepairOrder('');
@@ -735,6 +724,7 @@ export default function UserGroupFormPage() {
                       เสร็จสิ้นภายในวันที่ <span className="text-red-500">*</span>
                     </label>
                     <DateThaiPicker
+                      key={selectedDate || 'empty-date'}
                       selectedDate={selectedDate}
                       onDateChange={setSelectedDate}
                       // onDateChange={(christDate: string) => setSelectedDate(christDate)}
@@ -753,6 +743,7 @@ export default function UserGroupFormPage() {
                       required
                     /> */}
                     <TimeOnlyPicker
+                      key={selectedTime || 'empty-time'}
                       name="appointment_time"
                       selectedTime={selectedTime}
                       onTimeChange={setSelectedTime}

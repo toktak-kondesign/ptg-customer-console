@@ -446,6 +446,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 ref={startDateRef}
                 value={startDate}
                 onClick={() => openCalendar('start')}
+                onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
                 // readOnly
                 className="w-full cursor-pointer rounded-md border p-2"
@@ -480,6 +481,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 ref={endDateRef}
                 value={endDate}
                 onClick={() => openCalendar('end')}
+                onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
                 // readOnly
                 className="w-full cursor-pointer rounded-md border p-2"
