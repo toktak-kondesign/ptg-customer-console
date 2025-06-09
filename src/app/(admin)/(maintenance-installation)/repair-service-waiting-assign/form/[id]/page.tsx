@@ -652,7 +652,7 @@ export default function UserGroupFormPage() {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="mt-4">
                   {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
-                  <table className="w-full text-sm">
+                  <table className="w-full text-sm border border-collapse border-gray-300">
                     <thead>
                       <tr >
                         {!isViewMode && (
@@ -694,7 +694,7 @@ export default function UserGroupFormPage() {
                             </td>
                             <td className="border p-2">{problem.problem_detail}</td>
 
-                            <td className="border p-2 ">
+                            <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
                                   <span key={idx} className="block">
