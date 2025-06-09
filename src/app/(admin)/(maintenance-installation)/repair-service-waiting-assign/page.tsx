@@ -1,24 +1,17 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusExternalRepairBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
-import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
-import axios from 'axios';
 import callApi from '@/services/api';
 
 export default function ServiceTypePage() {
-  const router = useRouter();
-  const [filters, setFilters] = useState<any>(null);
+  const [filters, setFilters] = useState<any>({});
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
@@ -60,20 +53,21 @@ export default function ServiceTypePage() {
   };
 
   const fetchServiceList = useCallback(async (params: any = {}) => {
+    setLoading(true);
     try {
-      setLoading(true);
+      const merged = { ...filters, ...params };
       const query = new URLSearchParams({
-        page: (params.page ?? 1).toString(),
-        perPage: (params.pageSize ?? 10).toString(),
-        ...(params.searchTerm && { search: params.searchTerm }),
-        ...(params.statusFilter && { serviceStatus_id: params.statusFilter }),
-        ...(params.serviceTypeFilter && { type: params.serviceTypeFilter }),
-        ...(params.startDate && { startDate: params.startDate }),
-        ...(params.endDate && { endDate: params.endDate }),
-        ...(params.company_id && { company_id: params.company_id }),
-        ...(params.part_id && { part_id: params.part_id }),
-        ...(params.department_id && { department_id: params.department_id }),
-        ...(params.subdepartment_id && { subdepartment_id: params.subdepartment_id }),
+        page: (merged.page ?? 1).toString(),
+        perPage: (merged.pageSize ?? 10).toString(),
+        ...(merged.searchTerm && { search: merged.searchTerm }),
+        ...(merged.statusFilter && { serviceStatus_id: merged.statusFilter }),
+        ...(merged.serviceTypeFilter && { type: merged.serviceTypeFilter }),
+        ...(merged.startDate && { startDate: merged.startDate }),
+        ...(merged.endDate && { endDate: merged.endDate }),
+        ...(merged.company_id && { company_id: merged.company_id }),
+        ...(merged.part_id && { part_id: merged.part_id }),
+        ...(merged.department_id && { department_id: merged.department_id }),
+        ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
       });
 
       const response = await callApi<{
@@ -115,20 +109,11 @@ export default function ServiceTypePage() {
     } finally {
       setLoading(false);
     }
-  }, [refetchTrigger]);
+  }, [filters, refetchTrigger]);
 
-
-
-
-  // useEffect(() => {
-  //   fetchServiceList(); // ใช้ default params
-  // }, []);
-  const handleSearch = (filters: any) => {
-    fetchServiceList({
-      ...filters,
-      page: 1,
-      pageSize: 10, // หรือค่าที่คุณใช้ใน pagination
-    });
+  const handleSearch = (newFilters: any) => {
+    setFilters(newFilters);
+    fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
   };
   // const handleSearch = (filters: any) => {
   //   setFilters(filters);

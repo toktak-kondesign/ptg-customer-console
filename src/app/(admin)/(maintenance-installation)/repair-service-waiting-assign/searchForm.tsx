@@ -53,6 +53,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>(
     []
   );
+  const [startDateDisplay, setStartDateDisplay] = useState('');
+  const [endDateDisplay, setEndDateDisplay] = useState('');
 
   const [insertData, setInsertData] = useState<InsertItem>({
     company_id: '',
@@ -71,17 +73,29 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
 
   // Format date as Buddhist Era (BE)
-  const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
-    if (!date) return '';
-    return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
-  };
+  // const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
+  //   if (!date) return '';
+  //   return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
+  // };
 
   // Handle date selection
+  // const handleDateSelect = (date: dayjs.Dayjs) => {
+  //   if (activeCalendar === 'start') {
+  //     setStartDate(formatToBuddhistDate(date));
+  //   } else if (activeCalendar === 'end') {
+  //     setEndDate(formatToBuddhistDate(date));
+  //   }
+  //   setCalendarOpen(false);
+  // };
+
   const handleDateSelect = (date: dayjs.Dayjs) => {
+    const formattedDisplay = date.locale('th').format('D MMMM BBBB'); // แสดงแบบไทย
     if (activeCalendar === 'start') {
-      setStartDate(formatToBuddhistDate(date));
+      setStartDate(date.startOf('day').format('YYYY-MM-DD HH:mm:ss')); // ค่าจริง
+      setStartDateDisplay(formattedDisplay); // ค่าที่แสดง
     } else if (activeCalendar === 'end') {
-      setEndDate(formatToBuddhistDate(date));
+      setEndDate(date.endOf('day').format('YYYY-MM-DD HH:mm:ss'));
+      setEndDateDisplay(formattedDisplay);
     }
     setCalendarOpen(false);
   };
@@ -290,6 +304,19 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       ...insertData,
     });
   };
+  useEffect(() => {
+    onSearch({
+      searchTerm,
+      serviceTypeFilter,
+      statusFilter,
+      deptFilter,
+      divisionFilter,
+      startDate,
+      endDate,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="rounded-lg border border-gray-100 bg-gray-50 px-6 py-2 text-sm shadow-sm dark:bg-gray-800">
       <form>
@@ -324,6 +351,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Select
               placeholder="สถานะ"
               defaultValue={statusFilter || undefined}
+              disabled
               options={[
                 { value: '0', label: 'ทั้งหมด' },
                 { value: '2', label: 'รอมอบหมายงานช่าง' },
@@ -444,7 +472,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 type="text"
                 id="startDate"
                 ref={startDateRef}
-                value={startDate}
+                value={startDateDisplay}
                 onClick={() => openCalendar('start')}
                 onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
@@ -479,7 +507,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 type="text"
                 id="endDate"
                 ref={endDateRef}
-                value={endDate}
+                value={endDateDisplay}
                 onClick={() => openCalendar('end')}
                 onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
