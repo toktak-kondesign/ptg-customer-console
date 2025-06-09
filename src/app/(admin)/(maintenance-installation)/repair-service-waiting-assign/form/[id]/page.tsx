@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import Select, { MultiValue } from 'react-select';
@@ -147,6 +147,8 @@ export default function UserGroupFormPage() {
   const id = params.id as string;
   const isEditMode = id !== 'new';
   const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const isViewMode = searchParams.get('mode') === 'view';
 
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
     name: 'John Doe',
@@ -652,8 +654,10 @@ export default function UserGroupFormPage() {
                   {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
                   <table className="w-full text-sm">
                     <thead>
-                      <tr>
-                        <th className="border bg-gray-200 p-2"></th>
+                      <tr >
+                        {!isViewMode && (
+                          <th className="border bg-gray-200 p-2 w-10"></th>
+                        )}
                         <th className="border bg-gray-200 p-2">ลำดับ</th>
                         <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                         <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
@@ -664,22 +668,22 @@ export default function UserGroupFormPage() {
                       {serviceReqList.length > 0 &&
                         serviceReqList.map((problem: any) => (
                           <tr key={problem.running_no}>
-                            <td className="border p-2 text-center">
-                              <input
-                                type="checkbox"
-                                value={problem.running_no}
-                                checked={selectedProblems.includes(problem.running_no)}
-                                onChange={(e) => {
-                                  const value = Number(e.target.value);
-                                  if (e.target.checked) {
-                                    setSelectedProblems([...selectedProblems, value]);
-                                  } else {
-                                    setSelectedProblems(selectedProblems.filter(id => id !== value));
-                                  }
-                                }}
-                                disabled={problem.is_assign === 1}
-                              />
-                            </td>
+                            {!isViewMode && (
+                              <td className="border p-2 text-center">
+                                <input
+                                  type="checkbox"
+                                  value={problem.running_no}
+                                  checked={selectedProblems.includes(problem.running_no)}
+                                  onChange={(e) => {
+                                    const val = Number(e.target.value);
+                                    setSelectedProblems((prev) =>
+                                      e.target.checked ? [...prev, val] : prev.filter((id) => id !== val)
+                                    );
+                                  }}
+                                  disabled={problem.is_assign === 1}
+                                />
+                              </td>
+                            )}
                             <td className="border p-2 text-center">{problem.running_no}</td>
                             <td className="border p-2">
                               {problem?.xVehicleID_c}
@@ -689,13 +693,15 @@ export default function UserGroupFormPage() {
                               {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
                             </td>
                             <td className="border p-2">{problem.problem_detail}</td>
-                            <td className="border p-2">
-                              {problem.FileData.length > 0 &&
-                                problem.FileData.map((attachment: any, index: any) => (
-                                  <span key={index} className="block">
-                                    {attachment.file_name}
+
+                            <td className="border p-2 ">
+                              {problem.FileData?.length > 0
+                                ? problem.FileData.map((att: any, idx: number) => (
+                                  <span key={idx} className="block">
+                                    {att.file_name}
                                   </span>
-                                ))}
+                                ))
+                                : ""}
                             </td>
                           </tr>
                         ))}
@@ -705,162 +711,163 @@ export default function UserGroupFormPage() {
               </div>
             </div>
 
-            <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>
-              <div className="mt-4">
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">กำหนดผู้รับผิดชอบ:</label>
-                  {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
+            {!isViewMode && (
+              <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>
+                <div className="mt-4">
+                  <div className="mb-2">
+                    <label className="mb-1 block text-sm font-medium">กำหนดผู้รับผิดชอบ:</label>
+                    {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
                     <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
                   </select> */}
-                  {options.length > 0 && <UndertakerMultiSelect />}
-                </div>
-                {/* การวินิจฉัย */}
-                <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    การวินิจฉัย <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={diagnosis}
-                    onChange={(e) => setDiagnosis(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="กรอกรายละเอียด..."
-                    required
-                  />
-                </div>
-
-                {/* คำสั่งให้ดำเนินการซ่อม */}
-                <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={repairOrder}
-                    onChange={(e) => setRepairOrder(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="กรอกรายละเอียด..."
-                    required
-                  />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 relative z-50">
+                    {options.length > 0 && <UndertakerMultiSelect />}
+                  </div>
+                  {/* การวินิจฉัย */}
                   <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">
-                      เสร็จสิ้นภายในวันที่ <span className="text-red-500">*</span>
+                      การวินิจฉัย <span className="text-red-500">*</span>
                     </label>
-                    <DateThaiPicker
-                      key={selectedDate || 'empty-date'}
-                      selectedDate={selectedDate}
-                      onDateChange={setSelectedDate}
-                      // onDateChange={(christDate: string) => setSelectedDate(christDate)}
-                      isRequired
+                    <textarea
+                      rows={4}
+                      value={diagnosis}
+                      onChange={(e) => setDiagnosis(e.target.value)}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      placeholder="กรอกรายละเอียด..."
+                      required
                     />
                   </div>
-                  <div className="mb-2 md:col-span-2 relative z-50">
+
+                  {/* คำสั่งให้ดำเนินการซ่อม */}
+                  <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">
-                      เสร็จสิ้นภายในเวลา <span className="text-red-500">*</span>
+                      คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
                     </label>
-                    {/* <input
+                    <textarea
+                      rows={4}
+                      value={repairOrder}
+                      onChange={(e) => setRepairOrder(e.target.value)}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      placeholder="กรอกรายละเอียด..."
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 relative z-50">
+                    <div className="mb-2 md:col-span-2">
+                      <label className="mb-1 block text-sm font-medium">
+                        เสร็จสิ้นภายในวันที่ <span className="text-red-500">*</span>
+                      </label>
+                      <DateThaiPicker
+                        key={selectedDate || 'empty-date'}
+                        selectedDate={selectedDate}
+                        onDateChange={setSelectedDate}
+                        // onDateChange={(christDate: string) => setSelectedDate(christDate)}
+                        isRequired
+                      />
+                    </div>
+                    <div className="mb-2 md:col-span-2 relative z-50">
+                      <label className="mb-1 block text-sm font-medium">
+                        เสร็จสิ้นภายในเวลา <span className="text-red-500">*</span>
+                      </label>
+                      {/* <input
                       type="time"
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       value={selectedTime}
                       onChange={(e) => setSelectedTime(e.target.value)}
                       required
                     /> */}
-                    <TimeOnlyPicker
-                      key={selectedTime || 'empty-time'}
-                      name="appointment_time"
-                      selectedTime={selectedTime}
-                      onTimeChange={setSelectedTime}
-                      isRequired
-                      // isRequired={true}
-                      isInvalid={false}
-                      placeholderText="เลือกเวลา"
-                    />
+                      <TimeOnlyPicker
+                        key={selectedTime || 'empty-time'}
+                        name="appointment_time"
+                        selectedTime={selectedTime}
+                        onTimeChange={setSelectedTime}
+                        isRequired
+                        // isRequired={true}
+                        isInvalid={false}
+                        placeholderText="เลือกเวลา"
+                      />
 
+                    </div>
                   </div>
+                  {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
+                  <button
+                    type="submit"
+                    className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 && selectedOptions.length > 0 && diagnosis && repairOrder && selectedDate && selectedTime ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-400 cursor-not-allowed'}`}
+                    disabled={
+                      selectedProblems.length === 0 ||
+                      selectedOptions.length === 0 ||
+                      !diagnosis ||
+                      !repairOrder ||
+                      !selectedDate ||
+                      !selectedTime
+                    }
+                  >
+                    [+] บันทึก
+                  </button>
                 </div>
-                {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
-                <button
-                  type="submit"
-                  className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 && selectedOptions.length > 0 && diagnosis && repairOrder && selectedDate && selectedTime ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-400 cursor-not-allowed'}`}
-                  disabled={
-                    selectedProblems.length === 0 ||
-                    selectedOptions.length === 0 ||
-                    !diagnosis ||
-                    !repairOrder ||
-                    !selectedDate ||
-                    !selectedTime
-                  }
-                >
-                  [+] บันทึก
-                </button>
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-                <div className="mt-4">
-                  {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr>
-                        <th className="border bg-gray-200 p-2">ลำดับ</th>
-                        <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
-                        <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
-                        <th className="border bg-gray-200 p-2">การวินิจฉัย</th>
-                        <th className="border bg-gray-200 p-2">คำสั่งให้ดำเนินการซ่อม</th>
-                        <th className="border bg-gray-200 p-2">ผู้รับผิดชอบ</th>
-                        <th className="border bg-gray-200 p-2">ลบ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {assignList.length > 0 ? (
-                        assignList.map((item, index) => (
-                          <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
-                            <td className="border p-2 text-center">{index + 1}</td>
-                            <td className="border p-2">
-                              {item?.xVehicleID_c}<br />
-                              {item?.EquipDescription}<br />
-                              {item?.EquipEmpCode}
-                            </td>
-                            <td className="border p-2">{item?.problem_detail}</td>
-                            <td className="border p-2">{item?.diagnosis}</td>
-                            <td className="border p-2">{item?.repairOrder}</td>
-                            <td className="border p-2">{item?.undertakers}</td>
-                            <td className="border p-2">
-                              <TableActions
-                                id={item?.id}
-                                onDelete={(id) => handleDeleteAssign(id)}
-                              />
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                  <div className="mt-4">
+                    {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr>
+                          <th className="border bg-gray-200 p-2">ลำดับ</th>
+                          <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
+                          <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                          <th className="border bg-gray-200 p-2">การวินิจฉัย</th>
+                          <th className="border bg-gray-200 p-2">คำสั่งให้ดำเนินการซ่อม</th>
+                          <th className="border bg-gray-200 p-2">ผู้รับผิดชอบ</th>
+                          <th className="border bg-gray-200 p-2">ลบ</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {assignList.length > 0 ? (
+                          assignList.map((item, index) => (
+                            <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
+                              <td className="border p-2 text-center">{index + 1}</td>
+                              <td className="border p-2">
+                                {item?.xVehicleID_c}<br />
+                                {item?.EquipDescription}<br />
+                                {item?.EquipEmpCode}
+                              </td>
+                              <td className="border p-2">{item?.problem_detail}</td>
+                              <td className="border p-2">{item?.diagnosis}</td>
+                              <td className="border p-2">{item?.repairOrder}</td>
+                              <td className="border p-2">{item?.undertakers}</td>
+                              <td className="border p-2">
+                                <TableActions
+                                  id={item?.id}
+                                  onDelete={(id) => handleDeleteAssign(id)}
+                                />
+                              </td>
+                            </tr>
+                            // <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
+                            //   <td className="border p-2 text-center">{index + 1}</td>                           <td className="border p-2 text-center">{index + 1}</td>
+                            //   <td className="border p-2">
+                            //     {item?.xVehicleID_c}<br />
+                            //     {item?.EquipDescription}<br />
+                            //     {item?.name}
+                            //   </td>
+                            //   <td className="border p-2">{item.problem_detail}</td>
+                            //   <td className="border p-2">{item.diagnosis}</td>
+                            //   <td className="border p-2">{item.repairOrder}</td>
+                            //   <td className="border p-2">{item.undertakers}</td>
+                            //   <td className="border p-2">
+                            //     <TableActions
+                            //       id={item.id}
+                            //       onDelete={(id) => handleDeleteAssign(id)}
+                            //     />
+                            //   </td>
+                            // </tr>
+                          ))
+                        ) : (
+                          <tr key="no-data">
+                            <td colSpan={7} className="border p-4 text-center relative z-[-10] opacity-100">
+                              ไม่พบข้อมูล
                             </td>
                           </tr>
-                          // <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
-                          //   <td className="border p-2 text-center">{index + 1}</td>                           <td className="border p-2 text-center">{index + 1}</td>
-                          //   <td className="border p-2">
-                          //     {item?.xVehicleID_c}<br />
-                          //     {item?.EquipDescription}<br />
-                          //     {item?.name}
-                          //   </td>
-                          //   <td className="border p-2">{item.problem_detail}</td>
-                          //   <td className="border p-2">{item.diagnosis}</td>
-                          //   <td className="border p-2">{item.repairOrder}</td>
-                          //   <td className="border p-2">{item.undertakers}</td>
-                          //   <td className="border p-2">
-                          //     <TableActions
-                          //       id={item.id}
-                          //       onDelete={(id) => handleDeleteAssign(id)}
-                          //     />
-                          //   </td>
-                          // </tr>
-                        ))
-                      ) : (
-                        <tr key="no-data">
-                          <td colSpan={7} className="border p-4 text-center relative z-[-10] opacity-100">
-                            ไม่พบข้อมูล
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                    {/* <tbody>
+                        )}
+                      </tbody>
+                      {/* <tbody>
                       {serviceReqList.length > 0 &&
                         serviceReqList.map((problem: any) => (
                           <tr key={problem.running_no}>
@@ -885,10 +892,10 @@ export default function UserGroupFormPage() {
                           </tr>
                         ))}
                     </tbody> */}
-                  </table>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </div>)}
           </div>
 
           <div className="flex justify-end space-x-4 border-t pt-6">
@@ -907,7 +914,7 @@ export default function UserGroupFormPage() {
               ยกเลิก
             </button>
           </div>
-        </form>
+        </form >
       </div >
     </div >
   );
