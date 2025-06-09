@@ -107,7 +107,7 @@ interface Company {
 }
 
 interface EquipmentData {
-  registrationNumber: string;
+  xVehicleID_c: string;
   engineNumber: string;
   equipmentType: string;
   phoneNumber: string;
@@ -123,6 +123,8 @@ interface Problem {
   description: string;
   additionalDetails: string;
   attachments: string[];
+  is_assign: number;
+  problem_detail: string;
 }
 
 interface UnderTakerOption {
@@ -174,6 +176,7 @@ export default function UserGroupFormPage() {
       name: 'เอกสารประกอบ',
     },
   ]);
+  const [assignList, setAssignList] = useState<any[]>([]);
   const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
   const [selectedProblems, setSelectedProblems] = useState<number[]>([]);
   const [diagnosis, setDiagnosis] = useState('');
@@ -238,8 +241,13 @@ export default function UserGroupFormPage() {
 
   useEffect(() => {
     if (isEditMode) {
+      fetchData()
+      fetchAssignList()
     }
-    fetchData()
+    if (id) {
+      fetchData()
+      fetchAssignList()
+    }
   }, [isEditMode, id]);
 
   const fetchData = async () => {
@@ -392,6 +400,20 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchAssignList = async () => {
+    try {
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-assignlist-records/list?perPage=10&page=1&serviceReq_id=${id}`,
+        'GET'
+      );
+      if (response?.data) {
+        setAssignList(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching assign list:', error);
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -443,6 +465,7 @@ export default function UserGroupFormPage() {
           confirmButtonText: 'ตกลง',
         }).then(() => {
           fetchServiceReqList(id);
+          fetchAssignList();
           setSelectedProblems([]);
           setDiagnosis('');
           setRepairOrder('');
@@ -654,6 +677,7 @@ export default function UserGroupFormPage() {
                                     setSelectedProblems(selectedProblems.filter(id => id !== value));
                                   }
                                 }}
+                                disabled={problem.is_assign === 1}
                               />
                             </td>
                             <td className="border p-2 text-center">{problem.running_no}</td>
@@ -789,29 +813,47 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {assignments.length > 0 ? (
-                        assignments.map((item, index) => (
-                          <tr key={item.id}>
+                      {assignList.length > 0 ? (
+                        assignList.map((item, index) => (
+                          <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
                             <td className="border p-2 text-center">{index + 1}</td>
                             <td className="border p-2">
-                              {item.equipment?.registrationNumber}<br />
-                              {item.equipment?.engineNumber} : {item.equipment?.equipmentType}<br />
-                              {item.equipment?.name}
+                              {item?.xVehicleID_c}<br />
+                              {item?.EquipDescription}<br />
+                              {item?.EquipEmpCode}
                             </td>
-                            <td className="border p-2">{item.additionalDetails}</td>
-                            <td className="border p-2">{item.diagnosis}</td>
-                            <td className="border p-2">{item.repairOrder}</td>
-                            <td className="border p-2">{item.undertakers}</td>
+                            <td className="border p-2">{item?.problem_detail}</td>
+                            <td className="border p-2">{item?.diagnosis}</td>
+                            <td className="border p-2">{item?.repairOrder}</td>
+                            <td className="border p-2">{item?.undertakers}</td>
                             <td className="border p-2">
                               <TableActions
-                                id={item.id}
+                                id={item?.id}
                                 onDelete={(id) => handleDeleteAssign(id)}
                               />
                             </td>
                           </tr>
+                          // <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
+                          //   <td className="border p-2 text-center">{index + 1}</td>                           <td className="border p-2 text-center">{index + 1}</td>
+                          //   <td className="border p-2">
+                          //     {item?.xVehicleID_c}<br />
+                          //     {item?.EquipDescription}<br />
+                          //     {item?.name}
+                          //   </td>
+                          //   <td className="border p-2">{item.problem_detail}</td>
+                          //   <td className="border p-2">{item.diagnosis}</td>
+                          //   <td className="border p-2">{item.repairOrder}</td>
+                          //   <td className="border p-2">{item.undertakers}</td>
+                          //   <td className="border p-2">
+                          //     <TableActions
+                          //       id={item.id}
+                          //       onDelete={(id) => handleDeleteAssign(id)}
+                          //     />
+                          //   </td>
+                          // </tr>
                         ))
                       ) : (
-                        <tr>
+                        <tr key="no-data">
                           <td colSpan={7} className="border p-4 text-center relative z-[-10] opacity-100">
                             ไม่พบข้อมูล
                           </td>
