@@ -11,6 +11,7 @@ import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from "@/context/auth/AuthContext";
 import TimeOnlyPicker from '@/components/form/input/TimeOnlyPicker';
+import dayjs from 'dayjs';
 
 interface EmployeeInfo {
   name: string;
@@ -425,7 +426,7 @@ export default function UserGroupFormPage() {
       selectedOptions.length === 0 ||
       diagnosis.trim() === '' ||
       repairOrder.trim() === '' ||
-      selectedDate.trim() === '' ||
+      // selectedDate.trim() === '' ||
       selectedTime.trim() === ''
     ) {
       Swal.fire({
@@ -437,14 +438,14 @@ export default function UserGroupFormPage() {
     }
 
     try {
-      const convertTimeToFloat = (timeStr: string) => {
+      const convertTimeToFloat = (timeStr: string): number => {
         const [hours, minutes] = timeStr.split(':').map(Number);
         return parseFloat((hours + minutes / 60).toFixed(2));
       };
 
       const payload = {
         diagnosis,
-        due_date: selectedDate,
+        due_date: dayjs().format('YYYY-MM-DD HH:mm'),
         due_time: convertTimeToFloat(selectedTime),
         repairOrder,
         serviceReq_id: id,
@@ -752,7 +753,7 @@ export default function UserGroupFormPage() {
                     />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 relative z-50">
-                    <div className="mb-2 md:col-span-2">
+                    {/* <div className="mb-2 md:col-span-2">
                       <label className="mb-1 block text-sm font-medium">
                         เสร็จสิ้นภายในวันที่ <span className="text-red-500">*</span>
                       </label>
@@ -763,19 +764,20 @@ export default function UserGroupFormPage() {
                         // onDateChange={(christDate: string) => setSelectedDate(christDate)}
                         isRequired
                       />
-                    </div>
+                    </div> */}
                     <div className="mb-2 md:col-span-2 relative z-50">
                       <label className="mb-1 block text-sm font-medium">
-                        เสร็จสิ้นภายในเวลา <span className="text-red-500">*</span>
+                        เวลาที่ใช้ <span className="text-red-500">*</span>
                       </label>
-                      {/* <input
-                      type="time"
-                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                      value={selectedTime}
-                      onChange={(e) => setSelectedTime(e.target.value)}
-                      required
-                    /> */}
-                      <TimeOnlyPicker
+                      <input
+                        type="time"
+                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                        value={selectedTime}
+                        onChange={(e) => setSelectedTime(e.target.value)}
+                        placeholder="เลือกเวลา"
+                        required
+                      />
+                      {/* <TimeOnlyPicker
                         key={selectedTime || 'empty-time'}
                         name="appointment_time"
                         selectedTime={selectedTime}
@@ -784,20 +786,19 @@ export default function UserGroupFormPage() {
                         // isRequired={true}
                         isInvalid={false}
                         placeholderText="เลือกเวลา"
-                      />
+                      /> */}
 
                     </div>
                   </div>
                   {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
                   <button
                     type="submit"
-                    className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 && selectedOptions.length > 0 && diagnosis && repairOrder && selectedDate && selectedTime ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-400 cursor-not-allowed'}`}
+                    className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 && selectedOptions.length > 0 && diagnosis && repairOrder && selectedTime ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-400 cursor-not-allowed'}`}
                     disabled={
                       selectedProblems.length === 0 ||
                       selectedOptions.length === 0 ||
                       !diagnosis ||
                       !repairOrder ||
-                      !selectedDate ||
                       !selectedTime
                     }
                   >
