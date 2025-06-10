@@ -9,6 +9,7 @@ import StatusServiceBadge from '@/components/ui/badges/StatusExternalRepairBadge
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import SearchForm from './searchForm';
 import callApi from '@/services/api';
+import dayjs from 'dayjs';
 
 export default function ServiceTypePage() {
   const [filters, setFilters] = useState<any>({});
@@ -52,6 +53,13 @@ export default function ServiceTypePage() {
     }
   };
 
+  const formatDateThaiTime = (dateString: string): string => {
+    if (!dateString) return '';
+    const date = dayjs(dateString);
+    const buddhistYear = date.year() + 543;
+    return `${date.format('DD/MM')}/${buddhistYear} ${date.format('HH:mm:ss')}`;
+  };
+
   const fetchServiceList = useCallback(async (params: any = {}) => {
     setLoading(true);
     try {
@@ -86,7 +94,7 @@ export default function ServiceTypePage() {
           ${item.action_name ?? ''}<br/>
           ตำแหน่ง ${item.positions ?? '-'}<br/>
           <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
-          <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
         `,
         service_items: item.service_items || '',
         result: (() => {
@@ -276,6 +284,7 @@ export default function ServiceTypePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => formatDateThaiTime(row.serviceReq_date),
               },
               {
                 id: 'action_name',
@@ -291,6 +300,10 @@ export default function ServiceTypePage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => {
+                  const val = Number(row.service_items);
+                  return isNaN(val) ? 0 : val;
+                }
               },
               {
                 id: 'status',
@@ -303,10 +316,10 @@ export default function ServiceTypePage() {
                 // },
                 renderCell: (_, row) => (
                   <>
-                    <StatusServiceBadge status={row.status as string} />
+                    {row.status && <StatusServiceBadge status={row.status as string} />}
                     <div
                       dangerouslySetInnerHTML={{
-                        __html: String(row.status_detail).replace(/\n/g, '<br />'),
+                        __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
                       }}
                     />
                   </>

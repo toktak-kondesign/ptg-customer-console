@@ -126,6 +126,7 @@ interface Problem {
   attachments: string[];
   is_assign: number;
   problem_detail: string;
+  repair_list?: { hour: string; minute: string }[];
 }
 
 interface UnderTakerOption {
@@ -185,12 +186,15 @@ export default function UserGroupFormPage() {
   const [diagnosis, setDiagnosis] = useState('');
   const [repairOrder, setRepairOrder] = useState('');
   const [assignments, setAssignments] = useState<any[]>([]);
+  const [isTimeManuallySet, setIsTimeManuallySet] = useState(false);
+  const [urlID, setUrlID] = useState<string | null>(null);
 
   useEffect(() => {
     if (user?.company_id) {
       // console.log("useruser : ", user)
       // console.log("auth user : ", user?.company_id)
       fetchUserDataInCompanyAndParent(user?.company_id)
+      fetchUnderTakerList();
     }
   }, [user])
   useEffect(() => {
@@ -250,6 +254,7 @@ export default function UserGroupFormPage() {
     if (id) {
       fetchData()
       fetchAssignList()
+      setUrlID(id)
     }
   }, [isEditMode, id]);
 
@@ -274,8 +279,8 @@ export default function UserGroupFormPage() {
       if (response?.department_id) {
         fetchDepartmentData(response?.department_id);
       }
-      if (response?.serviceReq_id) {
-        fetchServiceReqList(response?.serviceReq_id)
+      if (id) {
+        fetchServiceReqList(id)
       }
 
 
@@ -344,6 +349,23 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchUnderTakerList = async () => {
+    try {
+      const response = await callApi<User[]>(
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}`,
+        "GET"
+      );
+      const formattedOptions = response.map(user => ({
+        value: user.user_id,
+        label: `${user.firstName_th} ${user.lastName_th}`,
+        running_no: user.running_no,
+      }));
+      setOptions(formattedOptions);
+    } catch (error) {
+      console.error("โหลดผู้รับผิดชอบล้มเหลว:", error);
+    }
+  };
+
   const fetchServiceReqList = async (serviceReq_id: string) => {
     try {
       const responseData = await callApi<any>(
@@ -406,7 +428,7 @@ export default function UserGroupFormPage() {
   const fetchAssignList = async () => {
     try {
       const response = await callApi<any>(
-        `${API_BASE_URL}/v1/repair-service-assignlist-records/list?perPage=10&page=1&serviceReq_id=${id}`,
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReq_id=${id}`,
         'GET'
       );
       if (response?.data) {
@@ -438,21 +460,20 @@ export default function UserGroupFormPage() {
     }
 
     try {
-      const convertTimeToFloat = (timeStr: string): number => {
-        const [hours, minutes] = timeStr.split(':').map(Number);
-        return parseFloat((hours + minutes / 60).toFixed(2));
-      };
+      const [hour, minute] = selectedTime.split(':').map(Number);
+      const due_time = parseFloat(`${hour}.${minute.toString().padStart(2, '0')}`);
+      const due_date = dayjs().add(hour, 'hour').add(minute, 'minute').format('YYYY-MM-DD HH:mm');
+
 
       const payload = {
         diagnosis,
-        due_date: dayjs().format('YYYY-MM-DD HH:mm'),
-        due_time: convertTimeToFloat(selectedTime),
+        due_time,
+        due_date,
         repairOrder,
         serviceReq_id: id,
         serviceReqList: selectedProblems,
         staff_id: selectedOptions.map(opt => opt.running_no).join(','),
       };
-
       const response = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-waiting-records/assign`,
         'POST',
@@ -475,6 +496,7 @@ export default function UserGroupFormPage() {
           setSelectedDate('');
           setSelectedTime('');
           setSelectedOptions([]);
+          setIsTimeManuallySet(false);
         });
       } else {
         throw new Error('บันทึกไม่สำเร็จ');
@@ -494,6 +516,24 @@ export default function UserGroupFormPage() {
     router.push('/repair-service-waiting-assign');
   };
 
+  useEffect(() => {
+    if (!isTimeManuallySet && selectedProblems.length > 0 && serviceReqList.length > 0) {
+      let totalMinutes = 0;
+
+      selectedProblems.forEach(problemId => {
+        const problem = serviceReqList.find(p => p.running_no === problemId);
+        if (problem && Array.isArray(problem.repair_list)) {
+          problem.repair_list.forEach((item) => {
+            totalMinutes += (parseInt(item.hour) || 0) * 60 + (parseInt(item.minute) || 0);
+          });
+        }
+      });
+
+      const hours = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
+      const minutes = (totalMinutes % 60).toString().padStart(2, '0');
+      setSelectedTime(`${hours}:${minutes}`);
+    }
+  }, [selectedProblems, serviceReqList, isTimeManuallySet]);
 
   const handleDeleteAssign = (id: number | string) => {
     Swal.fire({
@@ -505,35 +545,57 @@ export default function UserGroupFormPage() {
       cancelButtonColor: '#3085d6',
       confirmButtonText: 'ลบ',
       cancelButtonText: 'ยกเลิก',
-    }).then((result) => {
+    }).then(async (result) => {
       if (result.isConfirmed) {
-        setAssignments(prev => prev.filter(item => item.id !== id));
+        try {
+          const response = await callApi<any>(
+            `${API_BASE_URL}/v1/repair-service-assign-records/delete`,
+            'POST',
+            {
+              serviceReqAssign_id: id,
+            }
+          );
 
-        Swal.fire({
-          title: 'ลบสำเร็จ!',
-          text: 'รายการถูกลบเรียบร้อยแล้ว',
-          icon: 'success',
-          timer: 1500,
-          showConfirmButton: false,
-        });
+          if (response?.status === true) {
+            // setAssignments(prev => prev.filter(item => item.id !== id));
+            await fetchAssignList();
+            await fetchServiceReqList(String(urlID));
+            Swal.fire({
+              title: 'ลบสำเร็จ!',
+              text: 'รายการถูกลบเรียบร้อยแล้ว',
+              icon: 'success',
+              timer: 1500,
+              showConfirmButton: false,
+            });
+          } else {
+            throw new Error(response?.message || 'ลบไม่สำเร็จ');
+          }
+        } catch (error) {
+          console.error('Delete error:', error);
+          Swal.fire({
+            title: 'เกิดข้อผิดพลาด',
+            text: 'ไม่สามารถลบข้อมูลได้',
+            icon: 'error',
+          });
+        }
       }
     });
   };
 
-  function UndertakerMultiSelect() {
-    return (
-      <Select
-        isMulti
-        options={options}
-        value={selectedOptions}
-        onChange={handleMultiAssignChange}
-        classNamePrefix="select"
-        placeholder="เลือกผู้รับผิดชอบ..."
-        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-        className="basic-multi-select"
-      />
-    );
-  }
+  // function UndertakerMultiSelect() {
+  //   return (
+  //     <Select
+  //       isMulti
+  //       options={options}
+  //       value={selectedOptions}
+  //       onChange={handleMultiAssignChange}
+  //       classNamePrefix="select"
+  //       placeholder="เลือกผู้รับผิดชอบ..."
+  //       noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+  //       className="basic-multi-select"
+  //     />
+  //   );
+  // }
 
   const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
     // Create a new array from the readonly MultiValue to avoid type errors
@@ -721,7 +783,19 @@ export default function UserGroupFormPage() {
                     {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
                     <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
                   </select> */}
-                    {options.length > 0 && <UndertakerMultiSelect />}
+                    {/* {options.length > 0 && <UndertakerMultiSelect />} */}
+                    {options.length > 0 && (
+                      <Select
+                        isMulti
+                        options={options}
+                        value={selectedOptions}
+                        onChange={handleMultiAssignChange}
+                        classNamePrefix="select"
+                        placeholder="เลือกผู้รับผิดชอบ..."
+                        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                        className="basic-multi-select"
+                      />
+                    )}
                   </div>
                   {/* การวินิจฉัย */}
                   <div className="mb-2 md:col-span-2">
@@ -773,7 +847,10 @@ export default function UserGroupFormPage() {
                         type="time"
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                         value={selectedTime}
-                        onChange={(e) => setSelectedTime(e.target.value)}
+                        onChange={(e) => {
+                          setSelectedTime(e.target.value);
+                          setIsTimeManuallySet(true);
+                        }}
                         placeholder="เลือกเวลา"
                         required
                       />
@@ -826,17 +903,31 @@ export default function UserGroupFormPage() {
                             <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
                               <td className="border p-2 text-center">{index + 1}</td>
                               <td className="border p-2">
-                                {item?.xVehicleID_c}<br />
-                                {item?.EquipDescription}<br />
-                                {item?.EquipEmpCode}
+                                {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
+                                  <div key={idx}>
+                                    {assign?.xVehicleID_c}<br />
+                                    {assign?.EquipDescription}<br />
+                                    {assign?.EquipEmpCode}
+                                    {idx < item.serviceReq_assignList.length - 1 && <hr className="my-2 border-t border-gray-200" />}
+                                  </div>
+                                ))}
                               </td>
-                              <td className="border p-2">{item?.problem_detail}</td>
+                              <td className="border p-2">
+                                {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
+                                  <div key={idx}>
+                                    {assign?.problem_detail}
+                                    {idx < item.serviceReq_assignList.length - 1 && <hr className="my-2 border-t border-gray-200" />}
+                                  </div>
+                                ))}
+                              </td>
                               <td className="border p-2">{item?.diagnosis}</td>
-                              <td className="border p-2">{item?.repairOrder}</td>
-                              <td className="border p-2">{item?.undertakers}</td>
+                              <td className="border p-2">{item?.carry_out_repairs}</td>
+                              <td className="border p-2">
+                                {item?.staff_list?.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`).join(', ')}
+                              </td>
                               <td className="border p-2">
                                 <TableActions
-                                  id={item?.id}
+                                  id={item?.serviceReqAssign_id}
                                   onDelete={(id) => handleDeleteAssign(id)}
                                 />
                               </td>
@@ -869,30 +960,30 @@ export default function UserGroupFormPage() {
                         )}
                       </tbody>
                       {/* <tbody>
-                      {serviceReqList.length > 0 &&
-                        serviceReqList.map((problem: any) => (
-                          <tr key={problem.running_no}>
-                            <td className="border p-2 text-center">{problem.running_no}</td>
-                            <td className="border p-2">
-                              {problem.equipment?.registrationNumber}
-                              <br />
-                              {problem.equipment?.engineNumber} : {problem.equipment?.equipmentType}
-                              <br />
-                              {problem.equipment?.name}
-                            </td>
-                            <td className="border p-2">{problem.additionalDetails}</td>
-                            <td className="border p-2">XXXXXXXXXXXXXXXXXXX</td>
-                            <td className="border p-2">XXXXXXXXXXXXXX</td>
-                            <td className="border p-2">ประกาศิต ศรีมุกดา</td>
-                            <td className="border p-2">
-                              <TableActions
-                                id={problem.id} // Encrypt the ID for security in URLs
-                                onDelete={(id) => handleDeleteAssign(id)}
-                              />
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody> */}
+                        {serviceReqList.length > 0 &&
+                          serviceReqList.map((problem: any) => (
+                            <tr key={problem.running_no}>
+                              <td className="border p-2 text-center">{problem.running_no}</td>
+                              <td className="border p-2">
+                                {problem.equipment?.registrationNumber}
+                                <br />
+                                {problem.equipment?.engineNumber} : {problem.equipment?.equipmentType}
+                                <br />
+                                {problem.equipment?.name}
+                              </td>
+                              <td className="border p-2">{problem.additionalDetails}</td>
+                              <td className="border p-2">XXXXXXXXXXXXXXXXXXX</td>
+                              <td className="border p-2">XXXXXXXXXXXXXX</td>
+                              <td className="border p-2">ประกาศิต ศรีมุกดา</td>
+                              <td className="border p-2">
+                                <TableActions
+                                  id={problem.id} // Encrypt the ID for security in URLs
+                                  onDelete={(id) => handleDeleteAssign(id)}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody> */}
                     </table>
                   </div>
                 </div>
