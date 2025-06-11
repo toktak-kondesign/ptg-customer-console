@@ -188,6 +188,8 @@ export default function UserGroupFormPage() {
   const [assignments, setAssignments] = useState<any[]>([]);
   const [isTimeManuallySet, setIsTimeManuallySet] = useState(false);
   const [urlID, setUrlID] = useState<string | null>(null);
+  const [hourInput, setHourInput] = useState<string>('00');
+  const [minuteInput, setMinuteInput] = useState<string>('00');
 
   useEffect(() => {
     if (user?.company_id) {
@@ -531,6 +533,9 @@ export default function UserGroupFormPage() {
 
       const hours = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
       const minutes = (totalMinutes % 60).toString().padStart(2, '0');
+
+      setHourInput(hours);
+      setMinuteInput(minutes);
       setSelectedTime(`${hours}:${minutes}`);
     }
   }, [selectedProblems, serviceReqList, isTimeManuallySet]);
@@ -843,7 +848,7 @@ export default function UserGroupFormPage() {
                       <label className="mb-1 block text-sm font-medium">
                         เวลาที่ใช้ <span className="text-red-500">*</span>
                       </label>
-                      <input
+                      {/* <input
                         type="time"
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                         value={selectedTime}
@@ -853,7 +858,63 @@ export default function UserGroupFormPage() {
                         }}
                         placeholder="เลือกเวลา"
                         required
-                      />
+                      /> */}
+                      <div className="flex gap-2 items-center">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={hourInput}
+                          onKeyDown={(e) => {
+                            if (
+                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                              (e.key.length === 1 && !/[0-9]/.test(e.key))
+                            ) {
+                              e.preventDefault();
+                            }
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                            setHourInput(raw);
+                            setSelectedTime(`${raw || '00'}:${minuteInput || '00'}`);
+                            setIsTimeManuallySet(true);
+                          }}
+                          onBlur={() => {
+                            const padded = hourInput.padStart(2, '0');
+                            setHourInput(padded);
+                            setSelectedTime(`${padded}:${minuteInput.padStart(2, '0')}`);
+                          }}
+                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                        />
+                        <span>ชั่วโมง</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={minuteInput}
+                          onKeyDown={(e) => {
+                            if (
+                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                              (e.key.length === 1 && !/[0-9]/.test(e.key))
+                            ) {
+                              e.preventDefault();
+                            }
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                            setMinuteInput(raw);
+                            setSelectedTime(`${hourInput || '00'}:${raw || '00'}`);
+                            setIsTimeManuallySet(true);
+                          }}
+                          onBlur={() => {
+                            const padded = minuteInput.padStart(2, '0');
+                            setMinuteInput(padded);
+                            setSelectedTime(`${hourInput.padStart(2, '0')}:${padded}`);
+                          }}
+                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                        />
+                        <span>นาที</span>
+                      </div>
                       {/* <TimeOnlyPicker
                         key={selectedTime || 'empty-time'}
                         name="appointment_time"
