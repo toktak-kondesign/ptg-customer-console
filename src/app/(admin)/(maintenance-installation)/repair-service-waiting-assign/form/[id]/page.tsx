@@ -762,12 +762,27 @@ export default function UserGroupFormPage() {
                             </td>
                             <td className="border p-2">{problem.problem_detail}</td>
 
-                            <td className="border border-gray-300 p-2 ">
+                            {/* <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
                                   <span key={idx} className="block">
                                     {att.file_name}
                                   </span>
+                                ))
+                                : ""}
+                            </td> */}
+                            <td className="border border-gray-300 p-2 ">
+                              {problem.FileData?.length > 0
+                                ? problem.FileData.map((att: any, idx: number) => (
+                                  <a
+                                    key={idx}
+                                    href={att?.file_path}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block text-blue-600 underline hover:text-blue-800"
+                                  >
+                                    {att.file_name}
+                                  </a>
                                 ))
                                 : ""}
                             </td>
