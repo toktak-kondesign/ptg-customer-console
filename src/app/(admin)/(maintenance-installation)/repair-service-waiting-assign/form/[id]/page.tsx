@@ -760,7 +760,17 @@ export default function UserGroupFormPage() {
                               <br />
                               {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
                             </td>
-                            <td className="border p-2">{problem.problem_detail}</td>
+                            <td className="border p-2">
+                              {problem.problem_detail}
+                              <br />
+                              {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
+                                <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                  {problem.repair_list.map((item: any, idx: number) => (
+                                    <li key={idx}>{item.repair_list_name}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </td>
 
                             {/* <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
@@ -779,7 +789,7 @@ export default function UserGroupFormPage() {
                                     href={att?.file_path}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="block text-blue-600 underline hover:text-blue-800"
+                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
                                   >
                                     {att.file_name}
                                   </a>
@@ -990,9 +1000,22 @@ export default function UserGroupFormPage() {
                               </td>
                               <td className="border p-2">
                                 {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
-                                  <div key={idx}>
-                                    {assign?.problem_detail}
-                                    {idx < item.serviceReq_assignList.length - 1 && <hr className="my-2 border-t border-gray-200" />}
+                                  <div key={idx} className="mb-2">
+                                    <div>{assign?.problem_detail}</div>
+
+                                    {/* แสดง bullet list ถ้ามี repair_list */}
+                                    {Array.isArray(assign.repair_list) && assign.repair_list.length > 0 && (
+                                      <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                        {assign.repair_list.map((r: any, i: number) => (
+                                          <li key={i}>{r.repair_list_name}</li>
+                                        ))}
+                                      </ul>
+                                    )}
+
+                                    {/* คั่นรายการ */}
+                                    {idx < item.serviceReq_assignList.length - 1 && (
+                                      <hr className="my-2 border-t border-gray-200" />
+                                    )}
                                   </div>
                                 ))}
                               </td>
