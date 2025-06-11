@@ -43,7 +43,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('3,4,5,6,7,8,9,11,12');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
@@ -283,6 +283,17 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       ...insertData,
     });
   }
+
+  useEffect(() => {
+    onSearch({
+      searchTerm,
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
@@ -318,9 +329,16 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               placeholder="สถานะ"
               defaultValue={statusFilter || undefined}
               options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'ส่งซ่อมภายนอก' },
-                { value: '2', label: 'ดำเนินการเสร็จแล้ว' },
+                { value: '3,4,5,6,7,8,9,11,12', label: 'ทั้งหมด' },
+                { value: '8', label: 'ส่งซ่อมภายนอก' },
+                { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
+                { value: '3', label: 'อยู่ระหว่างดำเนินการ' },
+                { value: '5', label: 'ยกเลิก' },
+                { value: '6', label: 'พักใบงาน' },
+                { value: '7', label: 'รออนุมัติพักใบงาน' },
+                { value: '9', label: 'รออนุมัติคืนงาน' },
+                { value: '11', label: 'รออนุมัติปิดงาน' },
+                { value: '12', label: 'คืนงาน' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />

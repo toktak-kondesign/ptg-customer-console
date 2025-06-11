@@ -60,6 +60,8 @@ interface User {
   electronic_signature: string | null;
   action_name: string | null;
   empCode: string;
+  supplier_name: string | null;
+  supplier_id: string | null;
 }
 
 interface Department {
@@ -123,9 +125,10 @@ interface Problem {
   attachments: string[];
 }
 
-interface UnderTakerOption {
+interface UndertakerMultiSelect {
   value: string;
   label: string;
+  running_no: number;
 }
 
 interface Part {
@@ -156,23 +159,27 @@ export default function UserGroupFormPage() {
 
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
-  const [options, setOptions] = useState<UnderTakerOption[]>([]);
+  const [options, setOptions] = useState<UndertakerMultiSelect[]>([]);
   const [companyData, setCompanyData] = useState<Company>();
   const [partData, setPartData] = useState<Part>();
   const [userData, setUserData] = useState<User>();
   const [departmentData, setDepartmentData] = useState<Department>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
-  const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
+  const [selectedOptions, setSelectedOptions] = useState<UndertakerMultiSelect[]>([]);
   const [attachedFiles, setAttachedFiles] = useState([
     {
       name: 'เอกสารประกอบ',
     },
   ]);
+  const [assignList, setAssignList] = useState<any[]>([]);
   const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
   const [selectedProblems, setSelectedProblems] = useState<number[]>([]);
   const [diagnosis, setDiagnosis] = useState('');
   const [repairOrder, setRepairOrder] = useState('');
   const [assignments, setAssignments] = useState<any[]>([]);
+  const [urlID, setUrlID] = useState<string | null>(null);
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
 
   // const [problemDetails, setProblemDetails] = useState<Problem[]>([
   //   {
@@ -261,10 +268,17 @@ export default function UserGroupFormPage() {
   //   ]);
   // }, []);
 
+
   useEffect(() => {
     if (isEditMode) {
+      fetchData()
+      fetchAssignList()
     }
-    fetchData()
+    if (id) {
+      fetchData()
+      fetchAssignList()
+      setUrlID(id)
+    }
   }, [isEditMode, id]);
 
   const fetchData = async () => {
@@ -290,7 +304,9 @@ export default function UserGroupFormPage() {
       if (response?.serviceReq_id) {
         fetchServiceReqList(response?.serviceReq_id)
       }
-
+      // if (id) {
+      //       fetchServiceReqList(id)
+      //     }
 
       // setData(response);
     }
@@ -394,24 +410,38 @@ export default function UserGroupFormPage() {
 
   const fetchUserDataInCompanyAndParent = async (company_id: string) => {
     try {
-      const responseData = await callApi<User[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}`,
+      const response = await callApi<{ data: any[] }>(
+        `${API_BASE_URL}/v1/supplier/list?page=1&perPage=10&order=running_no&sort=asc&search&provinceCode`,
         "GET"
       );
-      const formattedOptions = responseData
-        // .filter((item) => item.is_delete === 0) // กรองเฉพาะผู้ใช้งานที่ยังไม่ถูกลบ
-        .map((item) => ({
-          value: item.user_id,
-          label: `${item.firstName_th} ${item.lastName_th}`,
-        }));
+
+      const supplierList = response?.data ?? [];
+
+      const formattedOptions: UndertakerMultiSelect[] = supplierList.map((item) => ({
+        value: item?.supplier_id ?? '',
+        label: `${item?.supplier_name}`,
+        running_no: item?.running_no,
+      }));
 
       setOptions(formattedOptions);
-
     } catch (error) {
       console.error("Error loading user data:", error);
     }
   };
 
+  const fetchAssignList = async () => {
+    try {
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReq_id=${id}`,
+        'GET'
+      );
+      if (response?.data) {
+        setAssignList(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching assign list:', error);
+    }
+  };
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -429,28 +459,14 @@ export default function UserGroupFormPage() {
       });
       return;
     }
-
-    const newAssignments = selectedProblems.map(problemId => {
-      const problem = serviceReqList.find(p => p.running_no === problemId);
-      if (!problem) return null;
-      return {
-        id: problemId,
-        equipment: problem.equipment,
-        additionalDetails: problem.additionalDetails,
-        diagnosis,
-        repairOrder,
-        undertakers: selectedOptions.map(opt => opt.label).join(', '),
-      };
-    }).filter(Boolean);
-    setAssignments(prev => [...prev, ...newAssignments]);
-
     try {
       const payload = {
         serviceReq_id: id,
         selectedProblems,
-        selectedOptions,
+        // selectedOptions,
         diagnosis,
         repairOrder,
+        supplier_id: selectedOptions.map(opt => opt.value).join(','),
       };
 
       const response = await callApi<any>(
@@ -459,16 +475,14 @@ export default function UserGroupFormPage() {
         payload
       );
 
-      if (response?.result === 'success') {
+      if (response?.status === true && response?.message === 'Success') {
         Swal.fire({
           title: 'บันทึกสำเร็จ!',
           text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
           icon: 'success',
           confirmButtonText: 'ตกลง',
         }).then(() => {
-          if (id) {
-            fetchServiceReqList(id);
-          }
+          fetchServiceReqList(id);
           setSelectedProblems([]);
           setDiagnosis('');
           setRepairOrder('');
@@ -502,37 +516,59 @@ export default function UserGroupFormPage() {
       cancelButtonColor: '#3085d6',
       confirmButtonText: 'ลบ',
       cancelButtonText: 'ยกเลิก',
-    }).then((result) => {
+    }).then(async (result) => {
       if (result.isConfirmed) {
-        setAssignments(prev => prev.filter(item => item.id !== id));
+        try {
+          const response = await callApi<any>(
+            `${API_BASE_URL}/v1/repair-service-assign-records/delete`,
+            'POST',
+            {
+              serviceReqAssign_id: id,
+            }
+          );
 
-        Swal.fire({
-          title: 'ลบสำเร็จ!',
-          text: 'รายการถูกลบเรียบร้อยแล้ว',
-          icon: 'success',
-          timer: 1500,
-          showConfirmButton: false,
-        });
+          if (response?.status === true) {
+            // setAssignments(prev => prev.filter(item => item.id !== id));
+            await fetchAssignList();
+            await fetchServiceReqList(String(urlID));
+            Swal.fire({
+              title: 'ลบสำเร็จ!',
+              text: 'รายการถูกลบเรียบร้อยแล้ว',
+              icon: 'success',
+              timer: 1500,
+              showConfirmButton: false,
+            });
+          } else {
+            throw new Error(response?.message || 'ลบไม่สำเร็จ');
+          }
+        } catch (error) {
+          console.error('Delete error:', error);
+          Swal.fire({
+            title: 'เกิดข้อผิดพลาด',
+            text: 'ไม่สามารถลบข้อมูลได้',
+            icon: 'error',
+          });
+        }
       }
     });
   };
 
-  function UndertakerMultiSelect() {
-    return (
-      <Select
-        isMulti
-        options={options}
-        value={selectedOptions}
-        onChange={handleMultiAssignChange}
-        classNamePrefix="select"
-        placeholder="เลือกบริษัท/ร้านซ่อม"
-        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-        className="basic-multi-select"
-      />
-    );
-  }
+  // function UndertakerMultiSelect() {
+  //   return (
+  //     <Select
+  //       isMulti
+  //       options={options}
+  //       value={selectedOptions}
+  //       onChange={handleMultiAssignChange}
+  //       classNamePrefix="select"
+  //       placeholder="เลือกบริษัท/ร้านซ่อม"
+  //       noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+  //       className="basic-multi-select"
+  //     />
+  //   );
+  // }
 
-  const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
+  const handleMultiAssignChange = (newValue: MultiValue<UndertakerMultiSelect>) => {
     // Create a new array from the readonly MultiValue to avoid type errors
     setSelectedOptions([...newValue]);
   };
@@ -745,11 +781,25 @@ export default function UserGroupFormPage() {
               <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>
               <div className="mt-4">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
+                  <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม <span className="text-red-500">*</span></label>
                   {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
                     <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
                   </select> */}
-                  <UndertakerMultiSelect />
+
+                  {isClient && (
+                    <Select
+                      isMulti
+                      options={options}
+                      value={selectedOptions}
+                      onChange={handleMultiAssignChange}
+                      classNamePrefix="select"
+                      placeholder="เลือกบริษัท/ร้านซ่อม..."
+                      noOptionsMessage={() => 'ไม่พบข้อมูลบริษัท/ร้านซ่อม'}
+                      className="basic-multi-select"
+                    />
+                  )}
+
+                  {/* <UndertakerMultiSelect /> */}
                 </div>
                 {/* การวินิจฉัย */}
                 <div className="mb-2 md:col-span-2">

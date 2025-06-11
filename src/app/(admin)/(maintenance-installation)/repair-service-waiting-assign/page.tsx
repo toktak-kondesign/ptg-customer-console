@@ -82,7 +82,6 @@ export default function ServiceTypePage() {
         data: any[];
         total: number;
       }>(`${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`);
-      console.log('response', response);
 
       const enrichedData = response.data.map((item, index) => ({
         ...item,

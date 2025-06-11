@@ -814,18 +814,18 @@ export default function UserGroupFormPage() {
                     <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
                   </select> */}
                     {/* {options.length > 0 && <UndertakerMultiSelect />} */}
-                    {options.length > 0 && (
-                      <Select
-                        isMulti
-                        options={options}
-                        value={selectedOptions}
-                        onChange={handleMultiAssignChange}
-                        classNamePrefix="select"
-                        placeholder="เลือกผู้รับผิดชอบ..."
-                        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                        className="basic-multi-select"
-                      />
-                    )}
+                    {/* {options.length > 0 && ( */}
+                    <Select
+                      isMulti
+                      options={options}
+                      value={selectedOptions}
+                      onChange={handleMultiAssignChange}
+                      classNamePrefix="select"
+                      placeholder="เลือกผู้รับผิดชอบ..."
+                      noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                      className="basic-multi-select"
+                    />
+                    {/* )} */}
                   </div>
                   {/* การวินิจฉัย */}
                   <div className="mb-2 md:col-span-2">

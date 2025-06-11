@@ -91,21 +91,21 @@ export default function ExternalRepairListPage() {
   };
 
   const fetchServiceList = useCallback(async (params: any = {}) => {
+    setLoading(true);
     try {
-      setLoading(true);
-
+      const merged = { ...filters, ...params };
       const query = new URLSearchParams({
-        page: (params.page ?? 1).toString(),
-        perPage: (params.pageSize ?? 10).toString(),
-        ...(params.searchTerm && { search: params.searchTerm }),
-        ...(params.statusFilter && { status: params.statusFilter }),
-        ...(params.serviceTypeFilter && { service_type: params.serviceTypeFilter }),
-        ...(params.startDate && { start_date: params.startDate }),
-        ...(params.endDate && { end_date: params.endDate }),
-        ...(params.company_id && { company_id: params.company_id }),
-        ...(params.part_id && { part_id: params.part_id }),
-        ...(params.department_id && { department_id: params.department_id }),
-        ...(params.subdepartment_id && { subdepartment_id: params.subdepartment_id }),
+        page: (merged.page ?? 1).toString(),
+        perPage: (merged.pageSize ?? 10).toString(),
+        ...(merged.searchTerm && { search: merged.searchTerm }),
+        ...(merged.statusFilter && { status: merged.statusFilter }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+        ...(merged.startDate && { start_date: merged.startDate }),
+        ...(merged.endDate && { end_date: merged.endDate }),
+        ...(merged.company_id && { company_id: merged.company_id }),
+        ...(merged.part_id && { part_id: merged.part_id }),
+        ...(merged.department_id && { department_id: merged.department_id }),
+        ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
       });
 
       const response = await callApi<{ data: any[]; total: number }>(
@@ -152,17 +152,20 @@ export default function ExternalRepairListPage() {
     } finally {
       setLoading(false);
     }
-  }, [refetchTrigger]);
+  }, [filters, refetchTrigger]);
 
-  useEffect(() => {
-    fetchServiceList({ page: 1, pageSize: 10 });
-  }, []);
+  // useEffect(() => {
+  //   fetchServiceList({ page: 1, pageSize: 10 });
+  // }, []);
 
-  const handleSearch = (filters: any) => {
-    setFilters(filters);
-    fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+  // const handleSearch = (filters: any) => {
+  //   setFilters(filters);
+  //   fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+  // };
+  const handleSearch = (newFilters: any) => {
+    setFilters(newFilters);
+    fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
   };
-
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;
 
