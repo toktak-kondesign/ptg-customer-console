@@ -116,7 +116,7 @@ export default function ExternalRepairListPage() {
         ...item,
         id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
         ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign}</span>`,
-        serviceReq_date: item.serviceReq_date,
+        create_date: item.create_date,
         // ${item.user_prefix_name ?? ''}
         service_contact: `
           ${item.create_by_name ?? ''}<br/>
@@ -241,7 +241,7 @@ export default function ExternalRepairListPage() {
         </h4>
 
         <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no_assign?.replace(/<[^>]+>/g, '') ?? '-'}</p>
-        <p>วันที่แจ้ง : {formatDateThaiTime(selectedRecord?.serviceReq_date) ?? '-'}</p>
+        <p>วันที่แจ้ง : {formatDateThaiTime(selectedRecord?.create_date) ?? '-'}</p>
         <p>
           ผู้ขอรับบริการ :{' '}
           {selectedRecord?.create_by_name ?? selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}
@@ -323,12 +323,12 @@ export default function ExternalRepairListPage() {
                 ),
               },
               {
-                id: 'serviceReq_date',
+                id: 'create_date',
                 label: 'วันที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => formatDateThaiTime(row.serviceReq_date),
+                renderCell: (_, row) => formatDateThaiTime(row.create_date),
               },
               {
                 id: 'service_contact',
