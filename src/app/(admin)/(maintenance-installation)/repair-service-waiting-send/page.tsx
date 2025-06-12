@@ -438,6 +438,7 @@ export default function ExternalRepairListPage() {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
+                nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
                   <>

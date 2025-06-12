@@ -152,7 +152,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
-
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
@@ -161,7 +160,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         "POST",
         { length: "-1", search: query }
       );
-
       if (!Array.isArray(res)) {
         console.warn("Unexpected API response format.");
         return [];

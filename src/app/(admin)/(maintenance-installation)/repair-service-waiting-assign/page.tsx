@@ -308,6 +308,7 @@ export default function ServiceTypePage() {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
+                nowrap: true,
                 sortable: true,
                 // renderCell: (value) => {
                 //   // <StatusServiceBadge status={value as string} />
