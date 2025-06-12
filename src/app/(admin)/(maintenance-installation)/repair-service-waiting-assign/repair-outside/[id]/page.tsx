@@ -461,11 +461,13 @@ export default function UserGroupFormPage() {
     }
     try {
       const payload = {
-        serviceReq_id: id,
-        selectedProblems,
-        // selectedOptions,
         diagnosis,
+        // due_time: 1,
+        // due_date: "2025-06-12 01:00",
         repairOrder,
+        serviceReq_id: id,
+        serviceReqList: selectedProblems,
+        // selectedOptions,
         supplier_id: selectedOptions.map(opt => opt.value).join(','),
       };
 

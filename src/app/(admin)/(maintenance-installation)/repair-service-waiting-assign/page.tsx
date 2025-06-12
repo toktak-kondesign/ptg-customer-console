@@ -87,7 +87,7 @@ export default function ServiceTypePage() {
         ...item,
         id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
         ticket_no: `${item.ticket_no}`,
-        serviceReq_date: item.serviceReq_date,
+        create_date: item.create_date,
         // ${item.user_prefix_name ?? ''}
         action_name: `
           ${item.action_name ?? ''}<br/>
@@ -187,7 +187,7 @@ export default function ServiceTypePage() {
         </h4>
 
         <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
-        <p>วันที่แจ้ง : {selectedRecord?.serviceReq_date ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ?? '-'}</p>
         <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
@@ -225,7 +225,7 @@ export default function ServiceTypePage() {
         </h4>
 
         <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
-        <p>วันที่แจ้ง : {selectedRecord?.serviceReq_date ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ?? '-'}</p>
         <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
@@ -278,12 +278,12 @@ export default function ServiceTypePage() {
                 sortable: true,
               },
               {
-                id: 'serviceReq_date',
+                id: 'create_date',
                 label: 'วันที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => formatDateThaiTime(row.serviceReq_date),
+                renderCell: (_, row) => formatDateThaiTime(row.create_date),
               },
               {
                 id: 'action_name',
