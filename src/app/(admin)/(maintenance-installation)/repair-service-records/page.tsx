@@ -1,60 +1,117 @@
-'use client';
-import * as React from 'react';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
-import TableActions from '@/components/ui/table/TableActions';
-import { Modal } from '@/components/ui/modal';
-import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
-import ProgressBar from '@/components/ui/progressbar/ProgressBar';
-import { encryptId, decryptId } from '@/utils/idEncryption';
-import SearchForm from './searchForm';
+"use client";
+import * as React from "react";
+import { useState, useCallback, ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+import TableActions from "@/components/ui/table/TableActions";
+import { Modal } from "@/components/ui/modal";
+import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
+import ProgressBar from "@/components/ui/progressbar/ProgressBar";
+import { usePermissions } from "@/context/PermissionContext";
+import callApi, { API_BASE_URL } from "@/services/api";
+import DatepickerSearch from "@/components/form/DatepickerSearch";
+import Input from "@/components/form/input/InputField";
+import dayjs from "dayjs";
+import AsyncSelect from "react-select/async";
+import Select, { SingleValue } from "react-select";
+export interface ResponseServiceRecords {
+  data: ServiceRecords[];
+  total: number;
+  perPage: number;
+  page: string;
+}
+export interface ServiceRecords {
+  id: number;
+  serviceReq_id: string;
+  ticket_no: string;
+  serviceReq_date: string;
+  empCode: string;
+  positions: string;
+  company_id: string;
+  user_prefix_name: string;
+  action_name: string;
+}
+interface Search {
+  search: string;
+  company_id: string;
+  status: string;
+  type_id: string | null;
+  start_date: string;
+  end_date: string;
+}
+interface ReactSelectOption {
+  value: string;
+  label: string;
+}
 
-export default function ServiceTypePage() {
+export default function Page() {
   const router = useRouter();
+  const { read_p, add_p, update_p } = usePermissions();
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const [serviceReccords, setServiceReccords] = useState<ServiceRecords[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [totalCount, setTotalCount] = useState<number>(0);
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
+  const [selectedOptionRepairType, setSelectedOptionRepairType] =
+    useState<SingleValue<ReactSelectOption>>(null);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
-  const [comment, setComment] = useState('');
-  // Original data from API (with numeric IDs)
-  const originalData = [
-    {
-      id: 1,
-      service_no: '68-03-0001',
-      service_items: 1,
-      service_date: '30/03/2568 10:25:51',
-      service_contact:
-        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      service_progress: 0,
-      status: 'รอผู้จัดการฝ่ายอนุมัติ',
-    },
-    {
-      id: 2,
-      service_no: '68-03-0001',
-      service_items: 2,
-      service_date: '30/03/2568 10:25:51',
-      service_contact:
-        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      service_progress: 100,
-      status: 'ดำเนินการเสร็จแล้ว',
-    },
-  ];
-  // Use original data with numeric IDs for display
-  const serviceReccords: RowData[] = originalData;
+  const [comment, setComment] = useState("");
+  const [search, setSearch] = useState<Search>({
+    search: "",
+    company_id: "",
+    status: "0",
+    type_id: "",
+    start_date: dayjs().format("YYYY-MM-DD"),
+    end_date: dayjs().format("YYYY-MM-DD"),
+  });
 
-  // Handler for print
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: "asc" | "desc";
+    }) => {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: page.toString(),
+        perPage: pageSize.toString(),
+        order: sortColumn || "",
+        sort: sortDirection,
+        search: search.search,
+        status: search.status,
+      });
+
+      const response = await callApi<ResponseServiceRecords>(
+        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
+      );
+      const enrichedData = response.data.map((serviceRecords, index) => ({
+        ...serviceRecords,
+        id: (page - 1) * pageSize + index + 1,
+      }));
+      setServiceReccords(enrichedData);
+      setTotalCount(response.total);
+      setLoading(false);
+    },
+    [refetchTrigger]
+  );
+
   const handlePrint = (id: string | number) => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       window.print();
     } else {
-      console.error('window is undefined, cannot print.');
+      console.error("window is undefined, cannot print.");
     }
-    console.log('HANDLE PRINT CLICKED :::', id);
+    console.log("HANDLE PRINT CLICKED :::", id);
   };
 
   // Handler for rating
@@ -62,16 +119,61 @@ export default function ServiceTypePage() {
     setIsOpen(true);
   };
 
-
   // Handler for deleting
   const handleCancel = (id: string | number) => {
     setIsOpenCancel(true);
   };
 
+  const formatDateToGregorian = (date: dayjs.Dayjs) => {
+    return date.format("YYYY-MM-DD");
+  };
 
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked } = e.target;
+    setSearch((prevData) => ({
+      ...prevData,
+      [name]:
+        type === "radio"
+          ? parseInt(value)
+          : type === "checkbox"
+          ? checked
+            ? 1
+            : 0
+          : value,
+    }));
+  };
+
+  const loadRepairTypeOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/repair_type`,
+      "POST",
+      {
+        search: inputValue,
+      }
+    ).then((data) => {
+      const options = data.map((item: any) => ({
+        value: item.id,
+        label: item.text,
+      }));
+      callback(options);
+    });
+  };
+
+  const statusOptions = [
+    { value: "0", label: "ทั้งหมด" },
+    { value: "1", label: "รอผู้จัดการฝ่ายอนุมัติ" },
+    { value: "2", label: "ดำเนินการเสร็จแล้ว" },
+  ];
   return (
     <div className="p-4">
-      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} className="max-w-[584px] p-5 lg:p-8">
+      <Modal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           ประเมินความพึงพอใจ
         </h4>
@@ -87,8 +189,11 @@ export default function ServiceTypePage() {
               className="focus:outline-none"
             >
               <svg
-                className={`h-8 w-8 transition-colors ${(hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
-                  }`}
+                className={`h-8 w-8 transition-colors ${
+                  (hover || rating) >= star
+                    ? "text-yellow-400"
+                    : "text-gray-300"
+                }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >
@@ -130,7 +235,9 @@ export default function ServiceTypePage() {
         onClose={() => setIsOpenCancel(false)}
         className="max-w-[584px] p-5 lg:p-8"
       >
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ยกเลิก
+        </h4>
 
         {/* กล่องความเห็น */}
         <textarea
@@ -159,117 +266,250 @@ export default function ServiceTypePage() {
           </button>
         </div>
       </Modal>
+
       <PageBreadCrumb
         pageTitle="บันทึกรายการแจ้งซ่อม"
-        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกรายการแจ้งซ่อม']}
-        paths={['', '']}
+        pageName={["แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์", "บันทึกรายการแจ้งซ่อม"]}
+        paths={["", ""]}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
-        <SearchForm />
+        {/* <SearchForm /> */}
+
+        <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
+          <form>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label>ค้นหา</label>
+                <Input
+                  placeholder="ระบุเลขที่แจ้งซ่อม"
+                  type="text"
+                  name="search"
+                  defaultValue={search.search || undefined}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <div>
+                <label>ประเภทงานซ่อม</label>
+                <AsyncSelect<ReactSelectOption, false>
+                  instanceId="repair-type-select"
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadRepairTypeOptions}
+                  onChange={(option) => {
+                    setSearch((prevParams) => ({
+                      ...prevParams,
+                      type_id: option?.value ?? null, // ใช้ null แทน undefined
+                    }));
+                    setSelectedOptionRepairType(option);
+                  }}
+                  value={selectedOptionRepairType}
+                  placeholder="ทั้งหมด"
+                  isClearable={true}
+                />
+              </div>
+              <div>
+                <label>สถานะ</label>
+                <Select
+                  id="status"
+                  name="status"
+                  className="w-full"
+                  classNamePrefix="react-select"
+                  options={statusOptions}
+                  value={statusOptions.find(
+                    (option) => option.value === search.status
+                  )}
+                  onChange={(option) => {
+                    setSearch((prev) => ({
+                      ...prev,
+                      status: option?.value || "",
+                    }));
+                  }}
+                  isClearable={false}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+              <DatepickerSearch
+                label="วันที่เริ่มต้น"
+                defaultDate={search.start_date}
+                formatCallback={formatDateToGregorian}
+                onDateChange={(date) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    start_date: date,
+                  }));
+                }}
+              />
+              <DatepickerSearch
+                label="ถึงวันที่"
+                defaultDate={search.end_date}
+                formatCallback={formatDateToGregorian}
+                onDateChange={(date) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    end_date: date,
+                  }));
+                }}
+              />
+              <div className="flex items-center justify-end pt-4">
+                <button
+                  type="button"
+                  id="search"
+                  onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                  className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="size-6 me-2"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                    />
+                  </svg>
+                  ค้นหา
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
         {/* Search and Filter */}
         <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push('/repair-service-records/form/new')}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
+          {add_p === 1 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-6"
+              onClick={() => router.push("/repair-service-records/form/new")}
             >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            เพิ่มข้อมูล
-          </Button>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-6"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
+              </svg>
+              เพิ่มข้อมูล
+            </Button>
+          )}
         </div>
         <div className="mt-3">
           <DataTable
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'service_no',
-                label: 'เลขที่แจ้งซ่อม',
-                align: 'left',
+                id: "id",
+                label: "ลำดับ",
+                align: "center",
+                sortable: true,
+                sortField: "running_no",
+              },
+              {
+                id: "ticket_no",
+                label: "เลขที่แจ้งซ่อม",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'service_date',
-                label: 'วันที่แจ้งซ่อม',
-                align: 'left',
+                id: "serviceReq_date",
+                label: "วันที่แจ้งซ่อม",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'service_contact',
-                label: 'ผู้ขอรับบริการ',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-              },
-              {
-                id: 'service_items',
-                label: 'จำนวนรายการ',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center',
-                sortable: true,
-                renderCell: (value) => <StatusServiceBadge status={value as string} />,
-              },
-              {
-                id: 'service_progress',
-                label: '% งานแล้วเสร็จ',
-                align: 'left',
+                id: "action_name",
+                label: "ผู้ขอรับบริการ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                  <ProgressBar value={value as number} height="6" displayText={true} />
+                  <div dangerouslySetInnerHTML={{ __html: String(value) }} />
                 ),
               },
               {
-                id: 'actions',
-                label: 'ดำเนินการ',
-                align: 'center',
+                id: "service_items",
+                label: "จำนวนรายการ",
+                align: "center",
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: "status",
+                label: "สถานะ",
+                align: "center",
+                sortable: true,
+                renderCell: (value) => (
+                  <StatusServiceBadge status={value.toString()} />
+                ),
+              },
+              {
+                id: "service_progress",
+                label: "% งานแล้วเสร็จ",
+                align: "center",
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => (
+                  <ProgressBar
+                    value={(value ?? 0) as number}
+                    height="6"
+                    displayText={true}
+                  />
+                ),
+              },
+              {
+                id: "actions",
+                label: "ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
-                  row.status === 'ดำเนินการเสร็จแล้ว' ? (
+                renderCell: (_, row: RowData) =>
+                  row.status === "ดำเนินการเสร็จแล้ว" ? (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/repair-service-records/form"
+                      id={row.serviceReq_id} // Encrypt the ID for security in URLs
+                      viewHref={
+                        read_p ? "/repair-service-records/form" : undefined
+                      }
                       onPrint={(id) => handlePrint(id)}
                       onRate={(id) => handleRate(id)}
-                    />) :
-                    (
-                      <TableActions
-                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                        viewHref="/repair-service-records/form"
-                        editHref="/repair-service-records/form"
-                        onPrint={(id) => handlePrint(id)}
-                        onCancel={(id) => handleCancel(id)}
-                      />
-                    )
-                ),
+                    />
+                  ) : (
+                    <TableActions
+                      id={row.serviceReq_id} // Encrypt the ID for security in URLs\
+                      viewHref={
+                        read_p ? "/repair-service-records/form" : undefined
+                      }
+                      editHref={update_p ? "/service-type/form" : undefined}
+                      onPrint={update_p ? (id) => handlePrint(id) : undefined}
+                      onCancel={update_p ? (id) => handleCancel(id) : undefined}
+                    />
+                  ),
               },
             ]}
             data={serviceReccords}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
+            defaultSortColumn="id" // เรียงลำดับเริ่มต้นด้วยคอลัมน์ที่มี id เป็น "name"
+            defaultSortDirection="desc" // เรียงลำดับแบบ descending
           />
         </div>
       </div>
