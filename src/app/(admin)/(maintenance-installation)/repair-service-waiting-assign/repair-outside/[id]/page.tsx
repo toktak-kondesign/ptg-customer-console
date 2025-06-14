@@ -747,14 +747,21 @@ export default function UserGroupFormPage() {
                                 type="checkbox"
                                 value={problem.running_no}
                                 checked={selectedProblems.includes(problem.running_no)}
+                                // onChange={(e) => {
+                                //   const value = Number(e.target.value);
+                                //   if (e.target.checked) {
+                                //     setSelectedProblems([...selectedProblems, value]);
+                                //   } else {
+                                //     setSelectedProblems(selectedProblems.filter(id => id !== value));
+                                //   }
+                                // }}
                                 onChange={(e) => {
-                                  const value = Number(e.target.value);
-                                  if (e.target.checked) {
-                                    setSelectedProblems([...selectedProblems, value]);
-                                  } else {
-                                    setSelectedProblems(selectedProblems.filter(id => id !== value));
-                                  }
+                                  const val = Number(e.target.value);
+                                  setSelectedProblems((prev) =>
+                                    e.target.checked ? [...prev, val] : prev.filter((id) => id !== val)
+                                  );
                                 }}
+                                disabled={problem.is_assign === 1}
                               />
                             </td>
                             <td className="border p-2 text-center">{problem.running_no}</td>
@@ -765,14 +772,40 @@ export default function UserGroupFormPage() {
                               <br />
                               {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
                             </td>
-                            <td className="border p-2">{problem.problem_detail}</td>
+                            {/* <td className="border p-2">{problem.problem_detail}</td> */}
                             <td className="border p-2">
+                              {problem.problem_detail}
+                              <br />
+                              {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
+                                <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                  {problem.repair_list.map((item: any, idx: number) => (
+                                    <li key={idx}>{item.repair_list_name}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </td>
+                            {/* <td className="border p-2">
                               {problem.FileData.length > 0 &&
                                 problem.FileData.map((attachment: any, index: any) => (
                                   <span key={index} className="block">
                                     {attachment.file_name}
                                   </span>
                                 ))}
+                            </td> */}
+                            <td className="border border-gray-300 p-2 ">
+                              {problem.FileData?.length > 0
+                                ? problem.FileData.map((att: any, idx: number) => (
+                                  <a
+                                    key={idx}
+                                    href={att?.file_path}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                  >
+                                    {att.file_name}
+                                  </a>
+                                ))
+                                : ""}
                             </td>
                           </tr>
                         ))}
@@ -935,7 +968,7 @@ export default function UserGroupFormPage() {
                             <td className="border p-2">{item?.diagnosis}</td>
                             <td className="border p-2">{item?.carry_out_repairs}</td>
                             <td className="border p-2">
-                              {item?.staff_list?.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`).join(', ')}
+                              {item?.supplier_list?.map((staff: any) => `${staff.supplier_name}`).join(', ')}
                             </td>
                             <td className="border p-2">
                               <TableActions
