@@ -9,6 +9,7 @@ import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟั�
 import TableActions from '@/components/ui/table/TableActions';
 import { useAuth } from '@/context/auth/AuthContext';
 import callApi, { API_BASE_URL } from '@/services/api';
+import dayjs from 'dayjs';
 
 interface EmployeeInfo {
   name: string;
@@ -123,6 +124,9 @@ interface Problem {
   description: string;
   additionalDetails: string;
   attachments: string[];
+  is_assign: number;
+  problem_detail: string;
+  repair_list?: { hour: string; minute: string }[];
 }
 
 interface UndertakerMultiSelect {
@@ -179,6 +183,9 @@ export default function UserGroupFormPage() {
   const [assignments, setAssignments] = useState<any[]>([]);
   const [urlID, setUrlID] = useState<string | null>(null);
   const [isClient, setIsClient] = useState(false);
+  const [hourInput, setHourInput] = useState<string>('00');
+  const [minuteInput, setMinuteInput] = useState<string>('00');
+  const [selectedTime, setSelectedTime] = useState<string>('00:00');
   useEffect(() => setIsClient(true), []);
 
   // const [problemDetails, setProblemDetails] = useState<Problem[]>([
@@ -442,6 +449,29 @@ export default function UserGroupFormPage() {
       console.error('Error fetching assign list:', error);
     }
   };
+
+  useEffect(() => {
+    if (selectedProblems.length > 0 && serviceReqList.length > 0) {
+      let totalMinutes = 0;
+
+      selectedProblems.forEach(problemId => {
+        const problem = serviceReqList.find(p => p.running_no === problemId);
+        if (problem && Array.isArray(problem.repair_list)) {
+          problem.repair_list.forEach((item: any) => {
+            totalMinutes += (parseInt(item.hour) || 0) * 60 + (parseInt(item.minute) || 0);
+          });
+        }
+      });
+
+      const hours = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
+      const minutes = (totalMinutes % 60).toString().padStart(2, '0');
+
+      setHourInput(hours);
+      setMinuteInput(minutes);
+      setSelectedTime(`${hours}:${minutes}`);
+    }
+  }, [selectedProblems, serviceReqList]);
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -460,10 +490,12 @@ export default function UserGroupFormPage() {
       return;
     }
     try {
+      const due_time = parseFloat(`${hourInput}.${minuteInput.padStart(2, '0')}`);
+      const due_date = dayjs().add(parseInt(hourInput), 'hour').add(parseInt(minuteInput), 'minute').format('YYYY-MM-DD HH:mm');
       const payload = {
         diagnosis,
-        // due_time: 1,
-        // due_date: "2025-06-12 01:00",
+        due_time,
+        due_date,
         repairOrder,
         serviceReq_id: id,
         serviceReqList: selectedProblems,
@@ -485,6 +517,7 @@ export default function UserGroupFormPage() {
           confirmButtonText: 'ตกลง',
         }).then(() => {
           fetchServiceReqList(id);
+          fetchAssignList();
           setSelectedProblems([]);
           setDiagnosis('');
           setRepairOrder('');
@@ -864,26 +897,71 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {assignments.length > 0 ? (
-                        assignments.map((item, index) => (
-                          <tr key={item.id}>
+                      {assignList.length > 0 ? (
+                        assignList.map((item, index) => (
+                          <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
                             <td className="border p-2 text-center">{index + 1}</td>
                             <td className="border p-2">
-                              {item.equipment?.registrationNumber}<br />
-                              {item.equipment?.engineNumber} : {item.equipment?.equipmentType}<br />
-                              {item.equipment?.name}
+                              {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
+                                <div key={idx}>
+                                  {assign?.xVehicleID_c}<br />
+                                  {assign?.EquipDescription}<br />
+                                  {assign?.EquipEmpCode}
+                                  {idx < item.serviceReq_assignList.length - 1 && <hr className="my-2 border-t border-gray-200" />}
+                                </div>
+                              ))}
                             </td>
-                            <td className="border p-2">{item.additionalDetails}</td>
-                            <td className="border p-2">{item.diagnosis}</td>
-                            <td className="border p-2">{item.repairOrder}</td>
-                            <td className="border p-2">{item.undertakers}</td>
+                            <td className="border p-2">
+                              {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
+                                <div key={idx} className="mb-2">
+                                  <div>{assign?.problem_detail}</div>
+
+                                  {/* แสดง bullet list ถ้ามี repair_list */}
+                                  {Array.isArray(assign.repair_list) && assign.repair_list.length > 0 && (
+                                    <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                      {assign.repair_list.map((r: any, i: number) => (
+                                        <li key={i}>{r.repair_list_name}</li>
+                                      ))}
+                                    </ul>
+                                  )}
+
+                                  {/* คั่นรายการ */}
+                                  {idx < item.serviceReq_assignList.length - 1 && (
+                                    <hr className="my-2 border-t border-gray-200" />
+                                  )}
+                                </div>
+                              ))}
+                            </td>
+                            <td className="border p-2">{item?.diagnosis}</td>
+                            <td className="border p-2">{item?.carry_out_repairs}</td>
+                            <td className="border p-2">
+                              {item?.staff_list?.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`).join(', ')}
+                            </td>
                             <td className="border p-2">
                               <TableActions
-                                id={item.id}
+                                id={item?.serviceReqAssign_id}
                                 onDelete={(id) => handleDeleteAssign(id)}
                               />
                             </td>
                           </tr>
+                          // <tr key={item.id}>
+                          //   <td className="border p-2 text-center">{index + 1}</td>
+                          //   <td className="border p-2">
+                          //     {item.equipment?.registrationNumber}<br />
+                          //     {item.equipment?.engineNumber} : {item.equipment?.equipmentType}<br />
+                          //     {item.equipment?.name}
+                          //   </td>
+                          //   <td className="border p-2">{item.additionalDetails}</td>
+                          //   <td className="border p-2">{item.diagnosis}</td>
+                          //   <td className="border p-2">{item.repairOrder}</td>
+                          //   <td className="border p-2">{item.undertakers}</td>
+                          //   <td className="border p-2">
+                          //     <TableActions
+                          //       id={item.id}
+                          //       onDelete={(id) => handleDeleteAssign(id)}
+                          //     />
+                          //   </td>
+                          // </tr>
                         ))
                       ) : (
                         <tr>
