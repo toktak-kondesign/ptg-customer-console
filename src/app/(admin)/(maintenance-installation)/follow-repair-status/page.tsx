@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { useEffect, useState, useRef } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import callApi, { API_BASE_URL } from '@/services/api';
 // Define the interface for search results
 interface SearchResultItem {
   serviceReq_id: string;
@@ -17,9 +18,9 @@ export default function ServiceTypePage() {
   const [showResults, setShowResults] = useState<boolean>(false);
   const [selectedTicket, setSelectedTicket] = useState<SearchResultItem | null>(null);
   const [error, setError] = useState<string>('');
-  
+
   const searchResultsRef = useRef<HTMLDivElement>(null);
-  
+
   // Function to handle outside click for dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -27,13 +28,13 @@ export default function ServiceTypePage() {
         setShowResults(false);
       }
     };
-    
+
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
-  
+
   // Debounced search function
   useEffect(() => {
     const delayDebounce = setTimeout(() => {
@@ -45,35 +46,41 @@ export default function ServiceTypePage() {
         setShowResults(false);
       }
     }, 500);
-    
+
     return () => clearTimeout(delayDebounce);
   }, [keyword]);
-  
+
   const searchTickets = async (searchKeyword: string) => {
     if (!searchKeyword) return;
-    
+
     setLoading(true);
     try {
-      const response = await fetch(`/api/v1/track-repair-status/search-req-ticket/${searchKeyword}`);
-      const data = await response.json();
-      
-      if (response.status === 404) {
-        setError('ไม่พบข้อมูล');
-        setResults([]);
-      } else {
-        setResults(Array.isArray(data) ? data : []);
-        setError('');
-      }
-    } catch (err) {
+      // Call the API and work with the already parsed data
+      const data = await callApi<SearchResultItem[]>(
+        `${API_BASE_URL}/v1/track-repair-status/search-req-ticket/${searchKeyword}`,
+        "GET"
+      );
+
+      // The data is already parsed, so we can use it directly
+      setResults(Array.isArray(data) ? data : []);
+      setError('');
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (err: any) {
       console.error('Error searching tickets:', err);
-      setError('เกิดข้อผิดพลาดในการค้นหา');
+
+      // Check if it's a 404 error - this depends on how your callApi function throws errors
+      if (err?.status === 404 || err?.message?.includes('404')) {
+        setError('ไม่พบข้อมูล');
+      } else {
+        setError('เกิดข้อผิดพลาดในการค้นหา');
+      }
       setResults([]);
     } finally {
       setLoading(false);
       setShowResults(true);
     }
   };
-  
+
   const handleSelectResult = (result: SearchResultItem) => {
     setSelectedTicket(result);
     setKeyword(result.ticket_no);
@@ -110,9 +117,9 @@ export default function ServiceTypePage() {
                     <div className="w-4 h-4 border-2 border-b-0 border-gray-300 rounded-full animate-spin"></div>
                   </div>
                 )}
-                
+
                 {showResults && (keyword.length > 0) && (
-                  <div 
+                  <div
                     ref={searchResultsRef}
                     className="absolute z-10 bg-white w-full mt-1 border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto"
                   >
@@ -121,8 +128,8 @@ export default function ServiceTypePage() {
                     ) : results.length > 0 ? (
                       <ul className="divide-y divide-gray-200">
                         {results.map((result) => (
-                          <li 
-                            key={result.serviceReq_id} 
+                          <li
+                            key={result.serviceReq_id}
                             className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
                             onClick={() => handleSelectResult(result)}
                           >
