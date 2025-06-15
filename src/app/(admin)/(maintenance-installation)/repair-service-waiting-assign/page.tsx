@@ -255,8 +255,27 @@ export default function ServiceTypePage() {
         </h4>
 
         <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
-        <p>วันที่แจ้ง : {selectedRecord?.create_date ?? '-'}</p>
-        <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ? formatDateThaiTime(selectedRecord.create_date) : '-'}</p>
+
+        {selectedRecord?.action_name ? (() => {
+          const raw = selectedRecord.action_name.trim();
+          const cleaned = raw.replace(/\n/g, '').replace(/\s\s+/g, ' ').trim();
+
+          const nameMatch = cleaned.match(/^(.*?)<br\s*\/?>/i);
+          const positionMatch = cleaned.match(/ตำแหน่ง\s(.*?)<br\s*\/?>/i);
+          const departmentMatch = cleaned.match(/แผนก\s(.*?)<\/span>/i);
+          const phoneMatch = cleaned.match(/โทร\.\s(.*?)<\/span>/i);
+
+          return (
+            <>
+              <p>ผู้ขอรับบริการ : {nameMatch?.[1]?.trim() || '-'}</p>
+              <p>ตำแหน่ง : {positionMatch?.[1]?.trim() || '-'}</p>
+              <p>แผนก : {departmentMatch?.[1]?.trim() || '-'}</p>
+              <p>โทร : {phoneMatch?.[1]?.trim() || '-'}</p>
+            </>
+          );
+        })() : <p>ผู้ขอรับบริการ : -</p>}
+
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
@@ -300,8 +319,27 @@ export default function ServiceTypePage() {
         </h4>
 
         <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
-        <p>วันที่แจ้ง : {selectedRecord?.create_date ?? '-'}</p>
-        <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ? formatDateThaiTime(selectedRecord.create_date) : '-'}</p>
+
+        {selectedRecord?.action_name ? (() => {
+          const raw = selectedRecord.action_name.trim();
+          const cleaned = raw.replace(/\n/g, '').replace(/\s\s+/g, ' ').trim();
+
+          const nameMatch = cleaned.match(/^(.*?)<br\s*\/?>/i);
+          const positionMatch = cleaned.match(/ตำแหน่ง\s(.*?)<br\s*\/?>/i);
+          const departmentMatch = cleaned.match(/แผนก\s(.*?)<\/span>/i);
+          const phoneMatch = cleaned.match(/โทร\.\s(.*?)<\/span>/i);
+
+          return (
+            <>
+              <p>ผู้ขอรับบริการ : {nameMatch?.[1]?.trim() || '-'}</p>
+              <p>ตำแหน่ง : {positionMatch?.[1]?.trim() || '-'}</p>
+              <p>แผนก : {departmentMatch?.[1]?.trim() || '-'}</p>
+              <p>โทร : {phoneMatch?.[1]?.trim() || '-'}</p>
+            </>
+          );
+        })() : <p>ผู้ขอรับบริการ : -</p>}
+
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}

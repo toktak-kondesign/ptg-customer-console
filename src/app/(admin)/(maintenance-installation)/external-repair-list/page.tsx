@@ -130,9 +130,9 @@ export default function ExternalRepairListPage() {
       `,
           result: item.result || '',
           detail: item.detail || '',
-          status_detail: item.shop_name
-            ? `<span style="color:red">ร้าน ${item.shop_name}</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`
-            : `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`,
+          // status_detail: item.shop_name
+          //   ? `<span style="color:red">ร้าน ${item.shop_name}</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`
+          //   : `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`,
           service_progress: Number(item.service_progress ?? 0),
         };
       });
@@ -327,7 +327,6 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
-                  console.log(row.estimate_work_time),
                   <>
                     <StatusServiceBadge status={row.status as string} />
                     <div
@@ -336,12 +335,14 @@ export default function ExternalRepairListPage() {
                         __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
                       }}
                     />
-                    {row.estimate_work_time && !isNaN(Number(row.estimate_work_time)) && (
-                      <div style={{ color: '#0070f3' }}>
-                        ระยะเวลาซ่อม<br />
-                        {formatRepairDuration(Number(row.estimate_work_time))}
-                      </div>
-                    )}
+                    <div style={{ color: '#0070f3' }}>
+                      ระยะเวลาซ่อม<br />
+                      {formatRepairDuration(
+                        typeof row.estimate_work_time === 'number' && !isNaN(row.estimate_work_time)
+                          ? row.estimate_work_time
+                          : 0
+                      )}
+                    </div>
                   </>
                 ),
               },
@@ -364,7 +365,8 @@ export default function ExternalRepairListPage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={row.serviceReq_id} // Encrypt the ID for security in URLs
-                    onView={(id) => onView(id)}
+                    // onView={(id) => onView(id)}
+                    viewHref="/external-repair-list/form"
                     closeHref="/external-repair-list/form"
                     onPrint={(id) => handlePrint(id)}
                   />

@@ -734,7 +734,7 @@ export default function UserGroupFormPage() {
                     </thead>
                     <tbody>
                       {serviceReqList.length > 0 &&
-                        serviceReqList.map((problem: any) => (
+                        serviceReqList.map((problem: any, index: number) => (
                           <tr key={problem.running_no}>
                             {!isViewMode && (
                               <td className="border p-2 text-center">
@@ -752,7 +752,8 @@ export default function UserGroupFormPage() {
                                 />
                               </td>
                             )}
-                            <td className="border p-2 text-center">{problem.running_no}</td>
+                            {/* <td className="border p-2 text-center">{problem.running_no}</td> */}
+                            <td className="border p-2 text-center">{index + 1}</td>
                             <td className="border p-2">
                               {problem?.xVehicleID_c}
                               <br />
@@ -1089,22 +1090,34 @@ export default function UserGroupFormPage() {
               </div>)}
           </div>
 
-          <div className="flex justify-end space-x-4 border-t pt-6">
-            {/* <button
+          {!isViewMode ? (
+            <div className="flex justify-end space-x-4 border-t pt-6">
+              {/* <button
               type="submit"
               className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
             >
               {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
             </button> */}
 
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-            >
-              ยกเลิก
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+              >
+                ยกเลิก
+              </button>
+            </div>
+          ) : (
+            <div className="flex justify-end space-x-4 border-t pt-6">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+              >
+                ย้อนกลับ
+              </button>
+            </div>
+          )}
         </form >
       </div >
     </div >
