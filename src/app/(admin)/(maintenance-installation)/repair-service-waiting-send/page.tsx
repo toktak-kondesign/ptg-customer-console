@@ -13,6 +13,7 @@ import { Modal } from '@/components/ui/modal';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 import callApi from '@/services/api';
 import dayjs from 'dayjs';
+import { useAuth } from '@/context/auth/AuthContext';
 
 export default function ExternalRepairListPage() {
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
@@ -23,6 +24,9 @@ export default function ExternalRepairListPage() {
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
+  const [commentStartWork, setCommentStartWork] = useState('');
+  const [commentReturn, setCommentReturn] = useState('');
+  const { user } = useAuth();
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -153,10 +157,10 @@ export default function ExternalRepairListPage() {
         diagnosis: item.diagnosis || '',
         carry_out_repairs: item.carry_out_repairs || '',
         responsible_person: item.action_name || '',
-        status: item.status || '',
-        estimate_work_time: item.estimate_date
-          ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.estimate_date}</span>`
-          : '',
+        // status: item.status || '',
+        // estimate_work_time: item.estimate_work_time
+        //   ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.estimate_work_time}</span>`
+        //   : '',
       }));
 
       setData(enrichedData);
@@ -192,9 +196,9 @@ export default function ExternalRepairListPage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
-  const handleStartWork = (id: string | number) => {
-    setIsOpenStartWork(true);
-  };
+  // const handleStartWork = (id: string | number) => {
+  //   setIsOpenStartWork(true);
+  // };
 
   const handleStopWork = async (id: string | number) => {
     const found = data.find((item) => item.serviceReq_id === id);
@@ -242,11 +246,52 @@ export default function ExternalRepairListPage() {
     }
   };
 
+  const handleStartWork = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
+    setIsOpenStartWork(true); (true);
+  };
+
+  const handleSubmitStartWork = async () => {
+    if (!selectedRecord) return;
+
+    try {
+      const payload = {
+        serviceReqAssign_id: selectedRecord.serviceReq_id,
+        suspend_StartDate: dayjs().format("YYYY-MM-DD HH:mm"),
+        suspend_remark: commentStartWork
+      };
+
+      await callApi(`${API_BASE_URL}/v1/repair-service-assign-records/suspend`, "POST", payload);
+
+
+      Swal.fire('สำเร็จ', 'บันทึกพักใบงานเรียบร้อยแล้ว', 'success');
+
+      setIsOpenStartWork(false);
+      setCommentStartWork('');
+      setSelectedRecord(null);
+
+      // รีเฟรชตาราง
+      fetchServiceList();
+    } catch (error) {
+      console.error("บันทึกพักใบงานล้มเหลว", error);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกพักใบงานได้', 'error');
+    }
+  };
+
+  const closelStartWorkModal = () => {
+    setIsOpenStartWork(false);
+    setCommentStartWork('');
+    setSelectedRecord(null);
+  };
+
+
+
   return (
     <div className="p-4">
       <Modal
         isOpen={isOpenStartWork}
-        onClose={() => setIsOpenStartWork(false)}
+        onClose={closelStartWorkModal}
         className="max-w-[584px] p-5 lg:p-8"
       >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
@@ -263,23 +308,28 @@ export default function ExternalRepairListPage() {
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
-          placeholder="ระบุเหตุผลที่ขอพักใบงาน..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          placeholder="ระบุเหตุผลที่ขอพักใบงานเพื่อบันทึกรายการ..."
+          value={commentStartWork}
+          onChange={(e) => setCommentStartWork(e.target.value)}
         />
 
         {/* ปุ่ม action */}
         <div className="flex justify-end gap-2">
           <button
             type="submit"
-            onClick={() => setIsOpenStartWork(false)}
-            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+            onClick={handleSubmitStartWork}
+            disabled={!commentStartWork.trim()}
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition 
+              ${!commentStartWork.trim()
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}
+  `}
           >
             บันทึก
           </button>
           <button
             type="button"
-            onClick={() => setIsOpenStartWork(false)}
+            onClick={closelStartWorkModal}
             className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
           >
             ยกเลิก
@@ -438,23 +488,31 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => {
-                  const staffNames =
-                    Array.isArray(row.staff_list) && row.staff_list.length > 0
-                      ? row.staff_list
-                        .map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
-                        .join(', ')
-                      : '-';
-                  return <>{staffNames}</>;
+                  if (Array.isArray(row.staff_list) && row.staff_list.some((s: any) => s.staff_id)) {
+                    const staffNames = row.staff_list
+                      .map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+                      .join(', ');
+                    return <>{staffNames}</>;
+                  }
+
+                  if (Array.isArray(row.supplier_list) && row.supplier_list.some((s: any) => s.supplier_id)) {
+                    const supplierNames = row.supplier_list
+                      .map((supplier: any) => supplier.supplier_name)
+                      .join(', ');
+                    return <>{supplierNames}</>;
+                  }
+
+                  return <></>;
                 },
               },
               {
-
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
+                  console.log(row.estimate_work_time),
                   <>
                     <StatusServiceBadge status={row.status as string} />
                     <div

@@ -10,6 +10,8 @@ import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import SearchForm from './searchForm';
 import callApi from '@/services/api';
 import dayjs from 'dayjs';
+import Swal from 'sweetalert2';
+import { useAuth } from '@/context/auth/AuthContext';
 
 export default function ServiceTypePage() {
   const [filters, setFilters] = useState<any>({});
@@ -18,11 +20,13 @@ export default function ServiceTypePage() {
   const [loading, setLoading] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
   const [isOpenReturn, setIsOpenReturn] = useState<boolean>(false);
-  const [comment, setComment] = useState('');
+  // const [comment, setComment] = useState('');
+  const [commentCancel, setCommentCancel] = useState('');
+  const [commentReturn, setCommentReturn] = useState('');
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
-
+  const { user } = useAuth();
   const fetchServiceListold = async (params?: any) => {
     try {
       setLoading(true);
@@ -168,18 +172,82 @@ export default function ServiceTypePage() {
     setSelectedRecord(found || null);
     setIsOpenCancel(true);
   };
+  const handleSubmitCancel = async () => {
+    if (!selectedRecord) return;
+
+    try {
+      const payload = {
+        serviceReq_id: selectedRecord.serviceReq_id,
+        cancel_date_date: dayjs().format("YYYY-MM-DD HH:mm"),
+        cancel_reason: commentCancel,
+        cancel_date_by: user?.running_no
+      };
+
+      await callApi(`${API_BASE_URL}/v1/repair-service-waiting-records/assign-cancel`, "POST", payload);
+
+
+      Swal.fire('สำเร็จ', 'ยกเลิกรายการเรียบร้อยแล้ว', 'success');
+
+      setIsOpenCancel(false);
+      setCommentCancel('');
+      setSelectedRecord(null);
+
+      // รีเฟรชตาราง
+      fetchServiceList();
+    } catch (error) {
+      console.error("ยกเลิกรายการล้มเหลว", error);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถยกเลิกรายการได้', 'error');
+    }
+  };
+
 
   const handleReturn = (id: string | number) => {
     const found = data.find((item) => item.serviceReq_id === id);
     setSelectedRecord(found || null);
     setIsOpenReturn(true);
   };
+  const handleSubmitReturn = async () => {
+    if (!selectedRecord) return;
 
+    try {
+      const payload = {
+        serviceReq_id: selectedRecord.serviceReq_id,
+        send_back_date: dayjs().format("YYYY-MM-DD HH:mm"),
+        send_back_reason: commentReturn,
+        send_back_by: user?.running_no
+      };
+
+      await callApi(`${API_BASE_URL}/v1/repair-service-waiting-records/assign-back`, "POST", payload);
+
+      Swal.fire('สำเร็จ', 'ส่งกลับรายการเรียบร้อยแล้ว', 'success');
+
+      setIsOpenReturn(false);
+      setCommentReturn('');
+      setSelectedRecord(null);
+
+      fetchServiceList();
+    } catch (error) {
+      console.error("ส่งกลับรายการล้มเหลว", error);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถส่งกลับรายการได้', 'error');
+    }
+  };
+
+  const closeCancelModal = () => {
+    setIsOpenCancel(false);
+    setCommentCancel('');
+    setSelectedRecord(null);
+  };
+  const closeReturnModal = () => {
+    setIsOpenReturn(false);
+    setCommentReturn('');
+    setSelectedRecord(null);
+  };
   return (
     <div className="p-4">
       <Modal
         isOpen={isOpenCancel}
-        onClose={() => setIsOpenCancel(false)}
+        // onClose={() => setIsOpenCancel(false)}
+        onClose={closeCancelModal}
         className="max-w-[584px] p-5 lg:p-8"
       >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
@@ -192,23 +260,29 @@ export default function ServiceTypePage() {
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
-          placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          placeholder="ระบุเหตุผลที่ต้องการยกเลิกเพื่อบันทึกรายการ..."
+          value={commentCancel}
+          onChange={(e) => setCommentCancel(e.target.value)}
         />
 
         {/* ปุ่ม action */}
         <div className="flex justify-end gap-2">
           <button
             type="submit"
-            onClick={() => setIsOpenCancel(false)}
-            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+            onClick={handleSubmitCancel}
+            disabled={!commentCancel.trim()}
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition 
+              ${!commentCancel.trim()
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}
+  `}
           >
             บันทึก
           </button>
           <button
             type="button"
-            onClick={() => setIsOpenCancel(false)}
+            // onClick={() => setIsOpenCancel(false)}
+            onClick={closeCancelModal}
             className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
           >
             ยกเลิก
@@ -217,7 +291,8 @@ export default function ServiceTypePage() {
       </Modal>
       <Modal
         isOpen={isOpenReturn}
-        onClose={() => setIsOpenReturn(false)}
+        // onClose={() => setIsOpenReturn(false)}
+        onClose={closeReturnModal}
         className="max-w-[584px] p-5 lg:p-8"
       >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
@@ -230,23 +305,29 @@ export default function ServiceTypePage() {
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
-          placeholder="ระบุเหตุผลที่ต้องการส่งกลับ..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          placeholder="ระบุเหตุผลที่ต้องการส่งกลับเพื่อบันทึกรายการ..."
+          value={commentReturn}
+          onChange={(e) => setCommentReturn(e.target.value)}
         />
 
         {/* ปุ่ม action */}
         <div className="flex justify-end gap-2">
           <button
             type="submit"
-            onClick={() => setIsOpenCancel(false)}
-            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+            onClick={handleSubmitReturn}
+            disabled={!commentReturn.trim()}
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition 
+              ${!commentReturn.trim()
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}
+  `}
           >
             บันทึก
           </button>
           <button
             type="button"
-            onClick={() => setIsOpenCancel(false)}
+            // onClick={() => setIsOpenReturn(false)}
+            onClick={closeReturnModal}
             className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
           >
             ยกเลิก
