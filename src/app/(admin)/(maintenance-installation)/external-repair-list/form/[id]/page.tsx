@@ -9,6 +9,7 @@ import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟั�
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import { useAuth } from '@/context/auth/AuthContext';
 import callApi, { API_BASE_URL } from '@/services/api';
+import Select, { MultiValue } from 'react-select';
 
 interface EmployeeInfo {
   name: string;
@@ -146,6 +147,7 @@ export default function UserGroupFormPage() {
   const isViewMode = searchParams.get('mode') === 'view';
   const isViewModeType = searchParams.get('type') === 'external';
   const { user } = useAuth();
+  const [assignList, setAssignList] = useState<any>({});
 
 
   const [checked, setChecked] = useState<number>(0);
@@ -174,6 +176,29 @@ export default function UserGroupFormPage() {
   const [diagnosis, setDiagnosis] = useState('');
   const [repairOrder, setRepairOrder] = useState('');
   const [operationalDetails, setOperationalDetails] = useState('');
+  const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
+    value: staff.user_id,
+    label: `${staff.firstName_th} ${staff.lastName_th}`,
+  })) || [];
+
+  const supplierList = [
+    {
+      supplier_id: 'DE3F55E1-123B-F011-B84C-DC208118931A',
+      supplier_name: 'บริษัท แรพิดัส ทรานส์ จำกัด (อาร์เอทีขนส่ง)',
+    },
+  ];
+  const supplierOptions = supplierList.map((supplier) => ({
+    value: supplier.supplier_id,
+    label: supplier.supplier_name,
+  }));
+
+  // สมมุติว่าคุณมี supplier_id จาก assignList
+  const selectedSupplierId = assignList?.supplier_id;
+
+  // หา supplier ที่ตรงกับ ID เพื่อแสดงใน Select
+  const selectedSupplier = supplierOptions.find(
+    (opt) => opt.value === selectedSupplierId
+  );
 
   useEffect(() => {
     const now = new Date();
@@ -297,13 +322,15 @@ export default function UserGroupFormPage() {
   }, [isEditMode, id]);
 
   const fetchData = async () => {
-    const response = await callApi<any>(
-      `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
+    const res = await callApi<any>(
+      // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
       'GET',
     );
+    const response = res?.data[0]
     if (response) {
       setFormattedCurrentDate(formatDateThai(response?.create_date));
-      setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
+      setFormattedRequestDate(formatDateThai(response?.assigned_date));
       if (response?.create_by) {
         fetchUserData(response?.create_by);
       }
@@ -316,11 +343,13 @@ export default function UserGroupFormPage() {
       if (response?.department_id) {
         fetchDepartmentData(response?.department_id);
       }
-      if (response?.serviceReq_id) {
-        fetchServiceReqList(response?.serviceReq_id)
-      }
-
-
+      // if (response?.serviceReq_id) {
+      //   fetchServiceReqList(response?.serviceReq_id)
+      // }
+      // if (response?.serviceReqAssign_id) {
+      //   fetchAssignList(response?.serviceReqAssign_id)
+      // }
+      setAssignList(response ?? {})
       // setData(response);
     }
   };
@@ -402,6 +431,22 @@ export default function UserGroupFormPage() {
     }
   }
 
+  // const fetchAssignList = async (serviceReq_id: string) => {
+  //   console.log(serviceReq_id)
+  //   try {
+  //     const response = await callApi<any>(
+  //       `${API_BASE_URL}/v1/repair-service-assign-records/find=${serviceReq_id}`,
+  //       'GET'
+  //     );
+  //     if (response?.data) {
+  //       setAssignList(response.data);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching assign list:', error);
+  //   }
+  // };
+  // console.log(assignList)
+
   const fetchUserData = async (user_id: string) => {
     try {
       const responseEditData = await callApi<User>(
@@ -444,7 +489,7 @@ export default function UserGroupFormPage() {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Form data submitted:');
+    // console.log('Form data submitted:');
     if (
       diagnosis.trim() === '' ||
       repairOrder.trim() === '' ||
@@ -634,19 +679,27 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {serviceReqList.length > 0 ? (
-                        serviceReqList.map((problem: any, index) => (
-                          <tr key={problem.running_no}>
+                      {assignList?.serviceReq_assignList?.length > 0 ? (
+                        assignList.serviceReq_assignList.map((problem: any, index: number) => (
+                          <tr key={problem.serviceReq_assignList_id || `assign-${index}`}>
                             <td className="border p-2 text-center">{index + 1}</td>
                             <td className="border p-2">
-                              {problem?.xVehicleID_c}
-                              <br />
-                              {problem?.EquipDescription}
-                              <br />
-                              {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
+                              {problem?.xVehicleID_c}<br />
+                              {problem?.EquipDescription}<br />
+                              {problem?.EquipEmpCode}
                             </td>
-                            <td className="border p-2">{problem.problem_detail}</td>
                             <td className="border p-2">
+                              {problem.problem_detail}
+                              <br />
+                              {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
+                                <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                  {problem.repair_list.map((item: any, idx: number) => (
+                                    <li key={idx}>{item.repair_list_name}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </td>
+                            <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
                                   <a
@@ -662,7 +715,8 @@ export default function UserGroupFormPage() {
                                 : ""}
                             </td>
                           </tr>
-                        ))) : (
+                        ))
+                      ) : (
                         <tr>
                           <td colSpan={7} className="border p-4 text-center text-gray-500">
                             ไม่พบข้อมูล
@@ -838,11 +892,13 @@ export default function UserGroupFormPage() {
                     {/* บริษัท/ร้านซ่อม (แสดงรายละเอียดห้ามแก้) */}
                     <div className="mb-2 md:col-span-2">
                       <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
-                      <input
-                        type="text"
-                        value="บริษัท แสงชัยเซอร์วิส จำกัด"
-                        disabled
-                        className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700 text-sm"
+
+                      <Select
+                        options={supplierOptions}
+                        value={selectedSupplier}
+                        isDisabled
+                        classNamePrefix="select"
+                        placeholder="ไม่พบข้อมูล"
                       />
                     </div>
 
@@ -852,9 +908,9 @@ export default function UserGroupFormPage() {
                       </label>
                       <textarea
                         rows={4}
-                        value={diagnosis}
+                        value={assignList?.diagnosis}
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                        placeholder={diagnosis ? diagnosis : "ไม่พบข้อมูล"}
+                        placeholder={assignList.diagnosis ? assignList.diagnosis : "ไม่พบข้อมูล"}
                         disabled
                         required
                       />
@@ -867,9 +923,9 @@ export default function UserGroupFormPage() {
                       </label>
                       <textarea
                         rows={4}
-                        value={repairOrder}
+                        value={assignList?.carry_out_repairs}
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                        placeholder={repairOrder ? repairOrder : "ไม่พบข้อมูล"}
+                        placeholder={assignList?.carry_out_repairs ? assignList?.carry_out_repairs : "ไม่พบข้อมูล"}
                         disabled
                         required
                       />
@@ -964,16 +1020,16 @@ export default function UserGroupFormPage() {
                   <div className="mt-4">
                     <div className="mb-2">
                       <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบ:</label>
-                      {/* <Select
-                      isMulti
-                      options={options}
-                      value={selectedOptions}
-                      onChange={handleMultiAssignChange}
-                      classNamePrefix="select"
-                      placeholder="เลือกผู้รับผิดชอบ..."
-                      noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                      className="basic-multi-select"
-                    /> */}
+                      <Select
+                        isMulti
+                        options={responsibleOptions}
+                        value={responsibleOptions}
+                        isDisabled
+                        classNamePrefix="select"
+                        placeholder="ไม่มีผู้รับผิดชอบ"
+                        className="basic-multi-select"
+                        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                      />
                     </div>
                     <div className="mb-2 md:col-span-2">
                       <label className="mb-1 block text-sm font-medium">
@@ -981,9 +1037,9 @@ export default function UserGroupFormPage() {
                       </label>
                       <textarea
                         rows={4}
-                        value={diagnosis}
+                        value={assignList?.diagnosis}
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                        placeholder={diagnosis ? diagnosis : "ไม่พบข้อมูล"}
+                        placeholder={assignList?.diagnosis ? assignList?.diagnosis : "ไม่พบข้อมูล"}
                         disabled
                         required
                       />
@@ -996,10 +1052,10 @@ export default function UserGroupFormPage() {
                       </label>
                       <textarea
                         rows={4}
-                        value={repairOrder}
-                        onChange={(e) => setRepairOrder(e.target.value)}
+                        value={assignList?.carry_out_repairs}
+                        // onChange={(e) => setRepairOrder(e.target.value)}
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                        placeholder={repairOrder ? repairOrder : "ไม่พบข้อมูล"}
+                        placeholder={assignList?.carry_out_repairs ? assignList?.carry_out_repairs : "ไม่พบข้อมูล"}
                         disabled
                         required
                       />
