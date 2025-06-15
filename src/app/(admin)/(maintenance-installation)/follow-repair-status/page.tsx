@@ -174,7 +174,7 @@ export default function ServiceTypePage() {
                         ))}
                       </ul>
                     ) : (
-                      <div className="px-4 py-2 text-gray-500">กำลังค้นหา...</div>
+                      <div className="px-4 py-2 text-gray-500">ไม่พบข้อมูล</div>
                     )}
                   </div>
                 )}
@@ -226,20 +226,22 @@ export default function ServiceTypePage() {
                 <div className="flex flex-col flex-1 gap-0">
                   <h4 className="text-base font-medium text-blue-500">
                     {log.log_title}
+                    <span className="text-base text-green-500 ms-2">
+                      {new Date(log.log_date).toLocaleDateString('th-TH', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
                   </h4>
-                  {log.log_description && (
-                    <p className="text-sm text-slate-600">{log.log_description}</p>
-                  )}
                   {log.log_by_name && (
                     <p className="text-sm text-slate-500">โดย: {log.log_by_name}</p>
                   )}
-                  <p className="text-sm text-slate-500">
-                    {new Date(log.log_date).toLocaleDateString('th-TH', {
-                      year: 'numeric',
-                      month: '2-digit',
-                      day: '2-digit',
-                    })}
-                  </p>
+                  {log.log_description && (
+                    <p className="text-sm mt-1 text-slate-600">{log.log_description}</p>
+                  )}
                 </div>
               </li>
             ))}
