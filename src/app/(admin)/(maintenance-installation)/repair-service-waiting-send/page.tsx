@@ -27,6 +27,26 @@ export default function ExternalRepairListPage() {
   const [commentStartWork, setCommentStartWork] = useState('');
   const [commentReturn, setCommentReturn] = useState('');
   const { user } = useAuth();
+  const [now, setNow] = useState(dayjs());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(dayjs());
+    }, 60000); // อัปเดตทุก 1 นาที
+
+    return () => clearInterval(interval);
+  }, []);
+  const calculateElapsedTime = (assignedDate: string): string => {
+    const start = dayjs(assignedDate);
+    if (!start.isValid()) return '-';
+
+    const diffInMinutes = now.diff(start, 'minute');
+    const days = Math.floor(diffInMinutes / 1440); // 60*24
+    const hours = Math.floor((diffInMinutes % 1440) / 60);
+    const minutes = diffInMinutes % 60;
+
+    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  };
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -202,7 +222,7 @@ export default function ExternalRepairListPage() {
 
   const handleStopWork = async (id: string | number) => {
     const found = data.find((item) => item.serviceReq_id === id);
-    console.log(found, " found record for id:", id);
+    // console.log(found, " found record for id:", id);
 
     const result: SweetAlertResult = await Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
@@ -218,7 +238,7 @@ export default function ExternalRepairListPage() {
     if (result.isConfirmed) {
       try {
         const response = await callApi<any>(
-          `${API_BASE_URL}/v1/repair-service-records/unpause/${id}`,
+          `${API_BASE_URL}/v1/repair-service-records/unpause/${selectedRecord.serviceReqAssign_id}`,
           'POST'
         );
 
@@ -257,7 +277,7 @@ export default function ExternalRepairListPage() {
 
     try {
       const payload = {
-        serviceReqAssign_id: selectedRecord.serviceReq_id,
+        serviceReqAssign_id: selectedRecord.serviceReqAssign_id,
         suspend_StartDate: dayjs().format("YYYY-MM-DD HH:mm"),
         suspend_remark: commentStartWork
       };
@@ -297,13 +317,51 @@ export default function ExternalRepairListPage() {
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           บันทึกพักใบงาน
         </h4>
+        {selectedRecord?.ticket_no_assign ? (
+          <p>
+            เลขที่แจ้งซ่อม :&nbsp;
+            <span
+              dangerouslySetInnerHTML={{
+                __html: selectedRecord.ticket_no_assign.replace(
+                  /<[^>]+>/g,
+                  '' // ลบ tag ก่อน
+                ).replace(
+                  /(JR\d{10})\s(JR\d{10}-\d+)/,
+                  (_: any, normal: any, highlighted: any) => `${normal} <span style="color:#0070f3">${highlighted}</span>`
+                )
+              }}
+            />
+          </p>
+        ) : (
+          <p>เลขที่แจ้งซ่อม : -</p>
+        )}
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ? formatDateThaiTime(selectedRecord.create_date) : '-'}</p>
 
-        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no_assign?.replace(/<[^>]+>/g, '') ?? '-'}</p>
+        {selectedRecord?.action_name ? (() => {
+          const raw = selectedRecord.action_name.trim();
+          const cleaned = raw.replace(/\n/g, '').replace(/\s\s+/g, ' ').trim();
+
+          const nameMatch = cleaned.match(/^(.*?)<br\s*\/?>/i);
+          const positionMatch = cleaned.match(/ตำแหน่ง\s(.*?)<br\s*\/?>/i);
+          const departmentMatch = cleaned.match(/แผนก\s(.*?)<\/span>/i);
+          const phoneMatch = cleaned.match(/โทร\.\s(.*?)<\/span>/i);
+
+          return (
+            <>
+              <p>ผู้ขอรับบริการ : {nameMatch?.[1]?.trim() || '-'}</p>
+              <p>ตำแหน่ง : {positionMatch?.[1]?.trim() || '-'}</p>
+              <p>แผนก : {departmentMatch?.[1]?.trim() || '-'}</p>
+              <p>โทร : {phoneMatch?.[1]?.trim() || '-'}</p>
+            </>
+          );
+        })() : <p>ผู้ขอรับบริการ : -</p>}
+
+        {/* <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no_assign?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <p>วันที่แจ้ง : {formatDateThaiTime(selectedRecord?.create_date) ?? '-'}</p>
         <p>
           ผู้ขอรับบริการ :{' '}
           {selectedRecord?.create_by_name ?? selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}
-        </p>
+        </p> */}
         {/* <p>ระบุเหตุผลที่ขอพักใบงาน </p> */}
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
@@ -522,12 +580,16 @@ export default function ExternalRepairListPage() {
                     />
                     <div style={{ color: '#0070f3' }}>
                       ระยะเวลาซ่อม<br />
+                      {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
+                    </div>
+                    {/* <div style={{ color: '#0070f3' }}>
+                      ระยะเวลาซ่อม<br />
                       {formatRepairDuration(
                         typeof row.estimate_work_time === 'number' && !isNaN(row.estimate_work_time)
                           ? row.estimate_work_time
                           : 0
                       )}
-                    </div>
+                    </div> */}
                   </>
                 ),
               },
@@ -553,10 +615,10 @@ export default function ExternalRepairListPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={row.serviceReq_id} // Encrypt the ID for security in URLs
+                    id={row.serviceReq_id}
                     viewHref="/external-repair-list/form"
                     onStartWork={
-                      row.status === 'พักใบงาน'
+                      row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก'
                         ? undefined
                         : (id) => {
                           setSelectedRecord(row);
@@ -564,16 +626,18 @@ export default function ExternalRepairListPage() {
                         }
                     }
                     onStopWork={
-                      row.status === 'พักใบงาน'
-                        ? (id) => {
-                          setSelectedRecord(row);
-                          handleStopWork(id);
-                        }
-                        : undefined
+                      row.status === 'ส่งซ่อมภายนอก'
+                        ? undefined
+                        : row.status === 'พักใบงาน'
+                          ? (id) => {
+                            setSelectedRecord(row);
+                            handleStopWork(id);
+                          }
+                          : undefined
                     }
                     onPrint={(id) => handlePrint(id)}
                   />
-                ),
+                )
               },
             ]}
             isLoading={loading}
