@@ -1,7 +1,84 @@
 'use client';
 import * as React from 'react';
+import { useEffect, useState, useRef } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+// Define the interface for search results
+interface SearchResultItem {
+  serviceReq_id: string;
+  ticket_no: string;
+  type_name: string;
+  equipInfo: string;
+}
+
 export default function ServiceTypePage() {
+  const [keyword, setKeyword] = useState<string>('');
+  const [results, setResults] = useState<SearchResultItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [showResults, setShowResults] = useState<boolean>(false);
+  const [selectedTicket, setSelectedTicket] = useState<SearchResultItem | null>(null);
+  const [error, setError] = useState<string>('');
+  
+  const searchResultsRef = useRef<HTMLDivElement>(null);
+  
+  // Function to handle outside click for dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchResultsRef.current && !searchResultsRef.current.contains(event.target as Node)) {
+        setShowResults(false);
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+  
+  // Debounced search function
+  useEffect(() => {
+    const delayDebounce = setTimeout(() => {
+      if (keyword.trim().length > 0) {
+        searchTickets(keyword);
+      } else {
+        setResults([]);
+        setError('');
+        setShowResults(false);
+      }
+    }, 500);
+    
+    return () => clearTimeout(delayDebounce);
+  }, [keyword]);
+  
+  const searchTickets = async (searchKeyword: string) => {
+    if (!searchKeyword) return;
+    
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/v1/track-repair-status/search-req-ticket/${searchKeyword}`);
+      const data = await response.json();
+      
+      if (response.status === 404) {
+        setError('ไม่พบข้อมูล');
+        setResults([]);
+      } else {
+        setResults(Array.isArray(data) ? data : []);
+        setError('');
+      }
+    } catch (err) {
+      console.error('Error searching tickets:', err);
+      setError('เกิดข้อผิดพลาดในการค้นหา');
+      setResults([]);
+    } finally {
+      setLoading(false);
+      setShowResults(true);
+    }
+  };
+  
+  const handleSelectResult = (result: SearchResultItem) => {
+    setSelectedTicket(result);
+    setKeyword(result.ticket_no);
+    setShowResults(false);
+  };
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -12,30 +89,71 @@ export default function ServiceTypePage() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         <form>
           <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 relative">
               <label htmlFor="device-id" className="font-semibold">
                 เลขที่แจ้งซ่อม
               </label>
-              <input
-                type="text"
-                id="device-id"
-                name="device-id"
-                placeholder="ระบุเลขที่แจ้งซ่อม"
-                className="border border-gray-300 rounded px-3 py-2"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  id="device-id"
+                  name="device-id"
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  onFocus={() => keyword.length > 0 && setShowResults(true)}
+                  placeholder="ระบุเลขที่แจ้งซ่อม"
+                  className="border border-gray-300 rounded px-3 py-2 w-full"
+                  autoComplete="off"
+                />
+                {loading && (
+                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                    <div className="w-4 h-4 border-2 border-b-0 border-gray-300 rounded-full animate-spin"></div>
+                  </div>
+                )}
+                
+                {showResults && (keyword.length > 0) && (
+                  <div 
+                    ref={searchResultsRef}
+                    className="absolute z-10 bg-white w-full mt-1 border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto"
+                  >
+                    {error ? (
+                      <div className="px-4 py-2 text-red-500">{error}</div>
+                    ) : results.length > 0 ? (
+                      <ul className="divide-y divide-gray-200">
+                        {results.map((result) => (
+                          <li 
+                            key={result.serviceReq_id} 
+                            className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                            onClick={() => handleSelectResult(result)}
+                          >
+                            <div className="font-medium">{result.ticket_no}</div>
+                            <div className="text-sm text-gray-600">{result.type_name}</div>
+                            <div className="text-xs text-gray-500 truncate">{result.equipInfo}</div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="px-4 py-2 text-gray-500">กำลังค้นหา...</div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
             <button type="submit" className="bg-blue-500 text-white rounded px-4 py-2">
               ตรวจสอบสถานะ
             </button>
           </div>
         </form>
-        <div className="border border-slate-200 mt-6 py-5 px-4 rounded-lg">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">ข้อมูลการแจ้งซ่อม</h2>
-            <p>เลขที่แจ้งซ่อม : 68-03-0001</p> <p>ประเภทการซ่อม : ยานพาหนะ</p>{' '}
-            <p>เลขทะเบียนรถ/เลขเครื่องยนต์ : กฉ 4488 นศ | C7-11 : เก๋ง | พขร.วิมล ไชยศร</p>
+        {selectedTicket && (
+          <div className="border border-slate-200 mt-6 py-5 px-4 rounded-lg">
+            <div className="flex flex-col gap-2">
+              <h2 className="text-lg font-semibold">ข้อมูลการแจ้งซ่อม</h2>
+              <p>เลขที่แจ้งซ่อม : {selectedTicket.ticket_no}</p>
+              <p>ประเภทการซ่อม : {selectedTicket.type_name}</p>
+              <p>รายละเอียดอุปกรณ์ : {selectedTicket.equipInfo}</p>
+            </div>
           </div>
-        </div>
+        )}
         <ul
           aria-label="Activity feed"
           className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
