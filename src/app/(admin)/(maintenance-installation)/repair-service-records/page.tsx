@@ -1,21 +1,21 @@
-"use client";
-import * as React from "react";
-import { useState, useCallback, ChangeEvent } from "react";
-import { useRouter } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Button from "@/components/ui/button/Button";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import TableActions from "@/components/ui/table/TableActions";
-import { Modal } from "@/components/ui/modal";
-import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
-import ProgressBar from "@/components/ui/progressbar/ProgressBar";
-import { usePermissions } from "@/context/PermissionContext";
-import callApi, { API_BASE_URL } from "@/services/api";
-import DatepickerSearch from "@/components/form/DatepickerSearch";
-import Input from "@/components/form/input/InputField";
-import dayjs from "dayjs";
-import AsyncSelect from "react-select/async";
-import Select, { SingleValue } from "react-select";
+'use client';
+import * as React from 'react';
+import { useState, useCallback, ChangeEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Button from '@/components/ui/button/Button';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import TableActions from '@/components/ui/table/TableActions';
+import { Modal } from '@/components/ui/modal';
+import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
+import ProgressBar from '@/components/ui/progressbar/ProgressBar';
+import { usePermissions } from '@/context/PermissionContext';
+import callApi, { API_BASE_URL } from '@/services/api';
+import DatepickerSearch from '@/components/form/DatepickerSearch';
+import Input from '@/components/form/input/InputField';
+import dayjs from 'dayjs';
+import AsyncSelect from 'react-select/async';
+import Select, { SingleValue } from 'react-select';
 export interface ResponseServiceRecords {
   data: ServiceRecords[];
   total: number;
@@ -59,14 +59,14 @@ export default function Page() {
     useState<SingleValue<ReactSelectOption>>(null);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
-  const [comment, setComment] = useState("");
+  const [comment, setComment] = useState('');
   const [search, setSearch] = useState<Search>({
-    search: "",
-    company_id: "",
-    status: "0",
-    type_id: "",
-    start_date: dayjs().format("YYYY-MM-DD"),
-    end_date: dayjs().format("YYYY-MM-DD"),
+    search: '',
+    company_id: '',
+    status: '0',
+    type_id: '',
+    start_date: dayjs().format('YYYY-MM-DD'),
+    end_date: dayjs().format('YYYY-MM-DD'),
   });
 
   const fetchData = useCallback(
@@ -79,20 +79,20 @@ export default function Page() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || "",
+        order: sortColumn || '',
         sort: sortDirection,
         search: search.search,
         status: search.status,
       });
 
       const response = await callApi<ResponseServiceRecords>(
-        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
+        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((serviceRecords, index) => ({
         ...serviceRecords,
@@ -102,16 +102,16 @@ export default function Page() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger]
+    [refetchTrigger],
   );
 
   const handlePrint = (id: string | number) => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== 'undefined') {
       window.print();
     } else {
-      console.error("window is undefined, cannot print.");
+      console.error('window is undefined, cannot print.');
     }
-    console.log("HANDLE PRINT CLICKED :::", id);
+    console.log('HANDLE PRINT CLICKED :::', id);
   };
 
   // Handler for rating
@@ -125,35 +125,24 @@ export default function Page() {
   };
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
-    return date.format("YYYY-MM-DD");
+    return date.format('YYYY-MM-DD');
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setSearch((prevData) => ({
       ...prevData,
-      [name]:
-        type === "radio"
-          ? parseInt(value)
-          : type === "checkbox"
-          ? checked
-            ? 1
-            : 0
-          : value,
+      [name]: type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
     }));
   };
 
   const loadRepairTypeOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
+    callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/repair_type`,
-      "POST",
-      {
-        search: inputValue,
-      }
-    ).then((data) => {
+    callApi<ReactSelectOption[]>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
+      search: inputValue,
+    }).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
@@ -163,17 +152,13 @@ export default function Page() {
   };
 
   const statusOptions = [
-    { value: "0", label: "ทั้งหมด" },
-    { value: "1", label: "รอผู้จัดการฝ่ายอนุมัติ" },
-    { value: "2", label: "ดำเนินการเสร็จแล้ว" },
+    { value: '0', label: 'ทั้งหมด' },
+    { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
+    { value: '2', label: 'ดำเนินการเสร็จแล้ว' },
   ];
   return (
     <div className="p-4">
-      <Modal
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        className="max-w-[584px] p-5 lg:p-8"
-      >
+      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} className="max-w-[584px] p-5 lg:p-8">
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           ประเมินความพึงพอใจ
         </h4>
@@ -190,9 +175,7 @@ export default function Page() {
             >
               <svg
                 className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star
-                    ? "text-yellow-400"
-                    : "text-gray-300"
+                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
                 }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
@@ -235,9 +218,7 @@ export default function Page() {
         onClose={() => setIsOpenCancel(false)}
         className="max-w-[584px] p-5 lg:p-8"
       >
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
-          ยกเลิก
-        </h4>
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
 
         {/* กล่องความเห็น */}
         <textarea
@@ -269,8 +250,8 @@ export default function Page() {
 
       <PageBreadCrumb
         pageTitle="บันทึกรายการแจ้งซ่อม"
-        pageName={["แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์", "บันทึกรายการแจ้งซ่อม"]}
-        paths={["", ""]}
+        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกรายการแจ้งซ่อม']}
+        paths={['', '']}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
@@ -316,13 +297,11 @@ export default function Page() {
                   className="w-full"
                   classNamePrefix="react-select"
                   options={statusOptions}
-                  value={statusOptions.find(
-                    (option) => option.value === search.status
-                  )}
+                  value={statusOptions.find((option) => option.value === search.status)}
                   onChange={(option) => {
                     setSearch((prev) => ({
                       ...prev,
-                      status: option?.value || "",
+                      status: option?.value || '',
                     }));
                   }}
                   isClearable={false}
@@ -387,7 +366,7 @@ export default function Page() {
               size="sm"
               variant="secondary"
               className="mt-6"
-              onClick={() => router.push("/repair-service-records/form/new")}
+              onClick={() => router.push('/repair-service-records/form/new')}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -397,11 +376,7 @@ export default function Page() {
                 stroke="currentColor"
                 className="size-6"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4.5v15m7.5-7.5h-15"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
               เพิ่มข้อมูล
             </Button>
@@ -413,89 +388,78 @@ export default function Page() {
             id="user-groups-table"
             columns={[
               {
-                id: "id",
-                label: "ลำดับ",
-                align: "center",
+                id: 'id',
+                label: 'ลำดับ',
+                align: 'center',
                 sortable: true,
-                sortField: "running_no",
+                sortField: 'running_no',
               },
               {
-                id: "ticket_no",
-                label: "เลขที่แจ้งซ่อม",
-                align: "left",
+                id: 'ticket_no',
+                label: 'เลขที่แจ้งซ่อม',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "serviceReq_date",
-                label: "วันที่แจ้งซ่อม",
-                align: "left",
+                id: 'serviceReq_date',
+                label: 'วันที่แจ้งซ่อม',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "action_name",
-                label: "ผู้ขอรับบริการ",
-                align: "left",
+                id: 'action_name',
+                label: 'ผู้ขอรับบริการ',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div dangerouslySetInnerHTML={{ __html: String(value) }} />
-                ),
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
-                id: "service_items",
-                label: "จำนวนรายการ",
-                align: "center",
+                id: 'service_items',
+                label: 'จำนวนรายการ',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "status",
-                label: "สถานะ",
-                align: "center",
+                id: 'status',
+                label: 'สถานะ',
+                align: 'center',
                 sortable: true,
-                renderCell: (value) => (
-                  <StatusServiceBadge status={value.toString()} />
-                ),
+                renderCell: (value) =>
+                  value ? <StatusServiceBadge status={value.toString()} /> : '',
               },
               {
-                id: "service_progress",
-                label: "% งานแล้วเสร็จ",
-                align: "center",
+                id: 'service_progress',
+                label: '% งานแล้วเสร็จ',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                  <ProgressBar
-                    value={(value ?? 0) as number}
-                    height="6"
-                    displayText={true}
-                  />
+                  <ProgressBar value={(value ?? 0) as number} height="6" displayText={true} />
                 ),
               },
               {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center",
+                id: 'actions',
+                label: 'ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row: RowData) =>
-                  row.status === "ดำเนินการเสร็จแล้ว" ? (
+                  row.status === 'ดำเนินการเสร็จแล้ว' ? (
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs
-                      viewHref={
-                        read_p ? "/repair-service-records/form" : undefined
-                      }
+                      viewHref={read_p ? '/repair-service-records/form' : undefined}
                       onPrint={(id) => handlePrint(id)}
                       onRate={(id) => handleRate(id)}
                     />
                   ) : (
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs\
-                      viewHref={
-                        read_p ? "/repair-service-records/form" : undefined
-                      }
-                      editHref={update_p ? "/service-type/form" : undefined}
+                      viewHref={read_p ? '/repair-service-records/form' : undefined}
+                      editHref={update_p ? '/repair-service-records/form' : undefined}
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
                       onCancel={update_p ? (id) => handleCancel(id) : undefined}
                     />
