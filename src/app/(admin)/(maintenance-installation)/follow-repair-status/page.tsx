@@ -11,12 +11,30 @@ interface SearchResultItem {
   equipInfo: string;
 }
 
+// Define the interface for ticket details and activity log
+interface TicketLogItem {
+  running_no: number;
+  serviceReqLog_id: string;
+  serviceReq_id: string;
+  log_date: string;
+  log_by: number;
+  log_by_name: string;
+  log_title: string;
+  log_description: string;
+}
+
+interface TicketDetails extends SearchResultItem {
+  reqLog: TicketLogItem[];
+}
+
 export default function ServiceTypePage() {
   const [keyword, setKeyword] = useState<string>('');
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [loadingDetails, setLoadingDetails] = useState<boolean>(false);
   const [showResults, setShowResults] = useState<boolean>(false);
   const [selectedTicket, setSelectedTicket] = useState<SearchResultItem | null>(null);
+  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [error, setError] = useState<string>('');
 
   const searchResultsRef = useRef<HTMLDivElement>(null);
@@ -81,10 +99,26 @@ export default function ServiceTypePage() {
     }
   };
 
-  const handleSelectResult = (result: SearchResultItem) => {
+  const handleSelectResult = async (result: SearchResultItem) => {
     setSelectedTicket(result);
     setKeyword(result.ticket_no);
     setShowResults(false);
+
+    // Fetch ticket details including activity logs
+    setLoadingDetails(true);
+    try {
+      const data = await callApi<TicketDetails>(
+        `${API_BASE_URL}/v1/track-repair-status/view/${result.ticket_no}`,
+        "GET"
+      );
+
+      setTicketDetails(data);
+    } catch (err: any) {
+      console.error('Error fetching ticket details:', err);
+      setTicketDetails(null);
+    } finally {
+      setLoadingDetails(false);
+    }
   };
   return (
     <div className="p-4">
@@ -161,134 +195,58 @@ export default function ServiceTypePage() {
             </div>
           </div>
         )}
-        <ul
-          aria-label="Activity feed"
-          className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
-        >
-          <li className="relative pl-8 ">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-green-500 ring-2 ring-white ">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="1.5"
-                stroke="currentColor"
-                className="w-5 h-5"
-                role="presentation"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                />
-              </svg>
-            </span>
-            <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-green-500">
-                {' '}
-                ดำเนินการเสร็จแล้ว (ปิดการแจ้งซ่อม){' '}
-              </h4>
-              <p className="text-sm text-slate-500">04/04/2568 15:35</p>
-            </div>
-          </li>
-          <li className="relative pl-8">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-orange-500 ring-2 ring-white ">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="1.5"
-                stroke="currentColor"
-                className="w-5 h-5"
-                role="presentation"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                />
-              </svg>
-            </span>
-            <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-orange-500"> กำลังดำเนินการซ่อม </h4>
-              <p className="text-sm text-slate-500">04/04/2568 15:35</p>
-            </div>
-          </li>
-          <li className="relative pl-8 ">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white ">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="1.5"
-                stroke="currentColor"
-                className="w-5 h-5"
-                role="presentation"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                />
-              </svg>
-            </span>
-            <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-blue-500"> หัวหน้าช่างมอบหมายงาน </h4>
-              <p className="text-sm text-slate-500">โดย : นายหัวหน้าช่าง ขยันแท้</p>
-              <p className="text-sm text-slate-500">04/04/2568 14:35</p>
-            </div>
-          </li>
-          <li className="relative pl-8 ">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-green-500 ring-2 ring-white ">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="1.5"
-                stroke="currentColor"
-                className="w-5 h-5"
-                role="presentation"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                />
-              </svg>
-            </span>
-            <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-green-500">
-                {' '}
-                ผู้จัดการฝ่ายอนุมัติการซ่อม{' '}
-              </h4>
-              <p className="text-sm text-slate-500">โดย : นายผู้จัดการ ทำดี</p>
-              <p className="text-sm text-slate-500">04/04/2568 14:32</p>
-            </div>
-          </li>
-          <li className="relative pl-8 ">
-            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white ">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="1.5"
-                stroke="currentColor"
-                className="w-5 h-5"
-                role="presentation"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                />
-              </svg>
-            </span>
-            <div className="flex flex-col flex-1 gap-0">
-              <h4 className="text-base font-medium text-blue-500"> แจ้งซ่อมบำรุงรักษา </h4>
-              <p className="text-sm text-slate-500">04/04/2568 13:32</p>
-            </div>
-          </li>
-        </ul>
+        {loadingDetails ? (
+          <div className="flex justify-center py-12">
+            <div className="w-10 h-10 border-4 border-b-0 border-gray-300 rounded-full animate-spin"></div>
+          </div>
+        ) : ticketDetails?.reqLog && ticketDetails.reqLog.length > 0 ? (
+          <ul
+            aria-label="Activity feed"
+            className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
+          >
+            {ticketDetails.reqLog.map((log) => (
+              <li key={log.serviceReqLog_id} className="relative pl-8">
+                <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth="1.5"
+                    stroke="currentColor"
+                    className="w-5 h-5"
+                    role="presentation"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                    />
+                  </svg>
+                </span>
+                <div className="flex flex-col flex-1 gap-0">
+                  <h4 className="text-base font-medium text-blue-500">
+                    {log.log_title}
+                  </h4>
+                  {log.log_description && (
+                    <p className="text-sm text-slate-600">{log.log_description}</p>
+                  )}
+                  {log.log_by_name && (
+                    <p className="text-sm text-slate-500">โดย: {log.log_by_name}</p>
+                  )}
+                  <p className="text-sm text-slate-500">
+                    {new Date(log.log_date).toLocaleDateString('th-TH', {
+                      year: 'numeric',
+                      month: '2-digit',
+                      day: '2-digit',
+                    })}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : selectedTicket ? (
+          <div className="py-12 text-center text-gray-500">ไม่พบข้อมูลการดำเนินการ</div>
+        ) : null}
       </div>
     </div>
   );
