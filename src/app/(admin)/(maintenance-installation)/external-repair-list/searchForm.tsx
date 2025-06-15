@@ -143,7 +143,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               defaultValue={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'ส่งซ่อมภายนอก' },
+                { value: '8', label: 'ส่งซ่อมภายนอก' },
                 { value: '2', label: 'ดำเนินการเสร็จแล้ว' },
               ]}
               onChange={(value) => setStatusFilter(value)}

@@ -449,6 +449,19 @@ export default function UserGroupFormPage() {
       console.error('Error fetching assign list:', error);
     }
   };
+  // const fetchAssignList = async () => {
+  //   try {
+  //     const response = await callApi<any>(
+  //       `${API_BASE_URL}/v1/repair-service-waiting-records/assign-back`,
+  //       'POST'
+  //     );
+  //     if (response?.data) {
+  //       setAssignList(response.data);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching assign list:', error);
+  //   }
+  // };
 
   useEffect(() => {
     if (selectedProblems.length > 0 && serviceReqList.length > 0) {

@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Radio from '@/components/form/input/Radio';
 import Swal from 'sweetalert2';
@@ -141,9 +141,11 @@ export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
+  const searchParams = useSearchParams();
   const isEditMode = id !== 'new';
-  const isViewMode = id === 'view';
+  const isViewMode = searchParams.get('mode') === 'view';
   const { user } = useAuth();
+
 
   const [checked, setChecked] = useState<number>(0);
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
@@ -642,12 +644,19 @@ export default function UserGroupFormPage() {
                             </td>
                             <td className="border p-2">{problem.problem_detail}</td>
                             <td className="border p-2">
-                              {problem.FileData.length > 0 &&
-                                problem.FileData.map((attachment: any, index: any) => (
-                                  <span key={index} className="block">
-                                    {attachment.file_name}
-                                  </span>
-                                ))}
+                              {problem.FileData?.length > 0
+                                ? problem.FileData.map((att: any, idx: number) => (
+                                  <a
+                                    key={idx}
+                                    href={att?.file_path}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                  >
+                                    {att.file_name}
+                                  </a>
+                                ))
+                                : ""}
                             </td>
                           </tr>
                         ))) : (
@@ -680,142 +689,144 @@ export default function UserGroupFormPage() {
               </div>
             </div>
 
-            <div className="mt-6 rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">ข้อมูลการดำเนินงาน</h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {/* บริษัท/ร้านซ่อม (แสดงรายละเอียดห้ามแก้) */}
-                <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
-                  <input
-                    type="text"
-                    value="บริษัท แสงชัยเซอร์วิส จำกัด"
-                    disabled
-                    className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700 text-sm"
-                  />
-                </div>
+            {!isViewMode && <>
+              <div className="mt-6 rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">ข้อมูลการดำเนินงาน</h2>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {/* บริษัท/ร้านซ่อม (แสดงรายละเอียดห้ามแก้) */}
+                  <div className="mb-2 md:col-span-2">
+                    <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
+                    <input
+                      type="text"
+                      value="บริษัท แสงชัยเซอร์วิส จำกัด"
+                      disabled
+                      className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700 text-sm"
+                    />
+                  </div>
 
-                {/* การวินิจฉัย */}
-                <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    การวินิจฉัย <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={diagnosis}
-                    onChange={(e) => setDiagnosis(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="กรอกรายละเอียด..."
-                    required
-                  />
-                  {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">
+                  {/* การวินิจฉัย */}
+                  <div className="mb-2 md:col-span-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      การวินิจฉัย <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={diagnosis}
+                      onChange={(e) => setDiagnosis(e.target.value)}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      placeholder="กรอกรายละเอียด..."
+                      required
+                    />
+                    {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">
                     sample data mockup (ไม่พบข้อมูล)
                   </div> */}
-                </div>
+                  </div>
 
-                {/* คำสั่งให้ดำเนินการซ่อม */}
-                <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={repairOrder}
-                    onChange={(e) => setRepairOrder(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="กรอกรายละเอียด..."
-                    required
-                  />
-                  {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">sample data mockup (ไม่พบข้อมูล)</div> */}
-                </div>
+                  {/* คำสั่งให้ดำเนินการซ่อม */}
+                  <div className="mb-2 md:col-span-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={repairOrder}
+                      onChange={(e) => setRepairOrder(e.target.value)}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      placeholder="กรอกรายละเอียด..."
+                      required
+                    />
+                    {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">sample data mockup (ไม่พบข้อมูล)</div> */}
+                  </div>
 
-                {/* รายละเอียดการดำเนินงาน */}
-                <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    รายละเอียดการดำเนินงาน <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={operationalDetails}
-                    onChange={(e) => setOperationalDetails(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="กรอกรายละเอียด..."
-                    required
-                  />
-                </div>
+                  {/* รายละเอียดการดำเนินงาน */}
+                  <div className="mb-2 md:col-span-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      รายละเอียดการดำเนินงาน <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={operationalDetails}
+                      onChange={(e) => setOperationalDetails(e.target.value)}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      placeholder="กรอกรายละเอียด..."
+                      required
+                    />
+                  </div>
 
-                {/* ค่าใช้จ่าย */}
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ค่าใช้จ่าย (บาท):</label>
-                  <input
-                    type="number"
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder="0"
-                  />
-                </div>
+                  {/* ค่าใช้จ่าย */}
+                  <div className="mb-2">
+                    <label className="mb-1 block text-sm font-medium">ค่าใช้จ่าย (บาท):</label>
+                    <input
+                      type="number"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      placeholder="0"
+                    />
+                  </div>
 
-                {/* สถานะ */}
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    สถานะ <span className="text-red-500">*</span>
-                  </label>
-                  <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" required>
-                    <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
-                  </select>
+                  {/* สถานะ */}
+                  <div className="mb-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      สถานะ <span className="text-red-500">*</span>
+                    </label>
+                    <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" required>
+                      <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
+                    </select>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
-              <div className="mt-4">
-                {/* <label className="block text-sm font-medium">เอกสารแนบ:</label> */}
-                <div className="flex items-center gap-2">
-                  <input
-                    type="file"
-                    onChange={handleFileUpload}
-                    className="w-full rounded-md border p-2 text-sm"
-                    placeholder="เลือกไฟล์"
-                  />
-                </div>
-                <p className="mt-1 text-xs text-red-500">
-                  ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG ขนาดไม่เกิน 25MB
-                </p>
-                <ul className="mt-5">
-                  <ul className="mt-2 space-y-2">
-                    {attachedFiles.map((file, index) => (
-                      <li key={index} className="justify-left flex items-center rounded-lg p-1">
-                        <span className="truncate py-1 text-sm font-medium text-gray-700">
-                          {++index}. {file.name} &nbsp;&nbsp;
-                        </span>
+              <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
+                <div className="mt-4">
+                  {/* <label className="block text-sm font-medium">เอกสารแนบ:</label> */}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="file"
+                      onChange={handleFileUpload}
+                      className="w-full rounded-md border p-2 text-sm"
+                      placeholder="เลือกไฟล์"
+                    />
+                  </div>
+                  <p className="mt-1 text-xs text-red-500">
+                    ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG ขนาดไม่เกิน 25MB
+                  </p>
+                  <ul className="mt-5">
+                    <ul className="mt-2 space-y-2">
+                      {attachedFiles.map((file, index) => (
+                        <li key={index} className="justify-left flex items-center rounded-lg p-1">
+                          <span className="truncate py-1 text-sm font-medium text-gray-700">
+                            {++index}. {file.name} &nbsp;&nbsp;
+                          </span>
 
-                        <div className={`flex justify-center gap-2`}>
-                          <Tooltip content="ลบ">
-                            <button
-                              onClick={() => removeFile(index)}
-                              className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth={1.5}
-                                stroke="currentColor"
-                                className="h-5 w-5"
+                          <div className={`flex justify-center gap-2`}>
+                            <Tooltip content="ลบ">
+                              <button
+                                onClick={() => removeFile(index)}
+                                className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
                               >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-                                />
-                              </svg>
-                            </button>
-                          </Tooltip>
-                        </div>
-                      </li>
-                    ))}
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="currentColor"
+                                  className="h-5 w-5"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                                  />
+                                </svg>
+                              </button>
+                            </Tooltip>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
                   </ul>
-                </ul>
+                </div>
               </div>
-            </div>
+            </>}
           </div>
 
           {!isViewMode && (

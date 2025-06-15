@@ -13,6 +13,7 @@ import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import callApi from '@/services/api';
+import dayjs from 'dayjs';
 
 export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
@@ -57,6 +58,26 @@ export default function ExternalRepairListPage() {
       status_detail: '<span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
   ];
+
+
+  const formatDateThaiTime = (dateString: string): string => {
+    if (!dateString) return '';
+    const date = dayjs(dateString);
+    const buddhistYear = date.year() + 543;
+    return `${date.format('DD/MM')}/${buddhistYear} ${date.format('HH:mm:ss')}`;
+  };
+
+  const formatRepairDuration = (time: number): string => {
+    if (isNaN(time)) return '-';
+
+    const days = Math.floor(time / 24);
+    const hourWithDecimal = time % 24;
+
+    const hours = Math.floor(hourWithDecimal);
+    const minutes = Math.round((hourWithDecimal % 1) * 100); // เพราะ .3 คือ 30 นาที
+
+    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  };
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;
 
@@ -102,13 +123,20 @@ export default function ExternalRepairListPage() {
           }
           return resultText;
         })(),
-        start_date: item.start_date || '',
-        end_date: item.end_date || '',
+        assigned_date: item.assigned_date || '',
+        estimate_date: item.estimate_date || '',
+        order_repair: item.order_repair || '',
+        diagnosis: item.diagnosis || '',
+        carry_out_repairs: item.carry_out_repairs || '',
         responsible_person: item.action_name || '',
-        status: item.status || '',
-        status_detail: item.repair_duration_text
-          ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration_text}</span>`
-          : '',
+
+        // start_date: item.start_date || '',
+        // end_date: item.end_date || '',
+        // responsible_person: item.action_name || '',
+        // status: item.status || '',
+        // status_detail: item.repair_duration_text
+        //   ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration_text}</span>`
+        //   : '',
         service_progress: Number(item.service_progress ?? 0),
       }));
 
@@ -177,7 +205,7 @@ export default function ExternalRepairListPage() {
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'service_no',
+                id: 'ticket_no_assign',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
@@ -189,11 +217,12 @@ export default function ExternalRepairListPage() {
                 ),
               },
               {
-                id: 'service_date',
+                id: 'create_date',
                 label: 'วันที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => formatDateThaiTime(row.create_date),
               },
               {
                 id: 'service_contact',
@@ -209,6 +238,37 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => {
+                  const assignList = row.serviceReq_assignList;
+
+                  if (!Array.isArray(assignList) || assignList.length === 0) {
+                    return <span>-</span>;
+                  }
+
+                  return (
+                    <div>
+                      {assignList.map((assign: any, idx: number) => (
+                        <div key={idx} className="mb-2">
+                          <div className="font-medium text-gray-900">{assign.problem_detail}</div>
+
+                          {/* bullet repair list */}
+                          {Array.isArray(assign.repair_list) && assign.repair_list.length > 0 && (
+                            <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                              {assign.repair_list.map((r: any, i: number) => (
+                                <li key={i}>{r.repair_list_name}</li>
+                              ))}
+                            </ul>
+                          )}
+
+                          {/* คั่นระหว่างรายการ */}
+                          {idx < assignList.length - 1 && (
+                            <hr className="my-2 border-t border-gray-200" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                },
               },
               {
                 id: 'result',
@@ -223,14 +283,14 @@ export default function ExternalRepairListPage() {
                 ),
               },
               {
-                id: 'start_date',
+                id: 'assigned_date',
                 label: 'วันที่เริ่ม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'end_date',
+                id: 'estimate_date',
                 label: 'เสร็จสิ้นภายในวันที่',
                 align: 'left',
                 nowrap: true,
@@ -238,25 +298,51 @@ export default function ExternalRepairListPage() {
               },
 
               {
-                id: 'responsible_person',
+                id: 'action_name',
                 label: 'ผู้รับผิดชอบ',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => {
+                  if (Array.isArray(row.staff_list) && row.staff_list.some((s: any) => s.staff_id)) {
+                    const staffNames = row.staff_list
+                      .map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+                      .join(', ');
+                    return <>{staffNames}</>;
+                  }
+
+                  if (Array.isArray(row.supplier_list) && row.supplier_list.some((s: any) => s.supplier_id)) {
+                    const supplierNames = row.supplier_list
+                      .map((supplier: any) => supplier.supplier_name)
+                      .join(', ');
+                    return <>{supplierNames}</>;
+                  }
+
+                  return <></>;
+                },
               },
               {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
+                nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
+                  console.log(row.estimate_work_time),
                   <>
                     <StatusServiceBadge status={row.status as string} />
                     <div
+                      className="mt-1"
                       dangerouslySetInnerHTML={{
-                        __html: String(row.status_detail).replace(/\n/g, '<br />'),
+                        __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
                       }}
                     />
+                    {row.estimate_work_time && !isNaN(Number(row.estimate_work_time)) && (
+                      <div style={{ color: '#0070f3' }}>
+                        ระยะเวลาซ่อม<br />
+                        {formatRepairDuration(Number(row.estimate_work_time))}
+                      </div>
+                    )}
                   </>
                 ),
               },
@@ -267,7 +353,11 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                  <ProgressBar value={value as number} height="6" displayText={true} />
+                  <ProgressBar
+                    value={typeof value === 'number' && !isNaN(value) ? value : 0}
+                    height="6"
+                    displayText={true}
+                  />
                 ),
               },
               {

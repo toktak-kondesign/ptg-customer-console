@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useRef, useEffect, ChangeEvent } from 'react';
+import React, { useState, useRef, useEffect, ChangeEvent, useCallback } from 'react';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
@@ -159,14 +159,41 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     };
   }, [calendarOpen, activeCalendar]);
 
-  const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+  // const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+  //   try {
+  //     const res = await callApi<CompanyApiResponseItem[]>(
+  //       `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
+  //       }`,
+  //       "POST",
+  //       { length: "-1", search: query }
+  //     );
+  //     if (!Array.isArray(res)) {
+  //       console.warn("Unexpected API response format.");
+  //       return [];
+  //     }
+
+  //     return res.map((item) => ({
+  //       value: item.id,
+  //       label: item.text,
+  //     }));
+  //   } catch (error: any) {
+  //     if (error?.response?.status === 404) {
+  //       console.error("Company data not found (404).");
+  //     } else {
+  //       console.error("Failed to fetch companies:", error);
+  //     }
+
+  //     return [];
+  //   }
+  // };
+  const fetchCompaniesData = useCallback(async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
-        }`,
+        `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"}`,
         "POST",
         { length: "-1", search: query }
       );
+
       if (!Array.isArray(res)) {
         console.warn("Unexpected API response format.");
         return [];
@@ -177,15 +204,10 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         label: item.text,
       }));
     } catch (error: any) {
-      if (error?.response?.status === 404) {
-        console.error("Company data not found (404).");
-      } else {
-        console.error("Failed to fetch companies:", error);
-      }
-
+      console.error("Failed to fetch companies:", error);
       return [];
     }
-  };
+  }, [API_BASE_URL, user?.is_admin]);
 
   const fetchDepartmentData = async (part_id: string) => {
     try {

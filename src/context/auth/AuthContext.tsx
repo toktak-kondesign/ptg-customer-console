@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 
 type User = {
+  running_no?: number;
   username: string;
   name: string;
   role: string;
