@@ -90,6 +90,18 @@ export default function ExternalRepairListPage() {
     return `${date.format('DD/MM')}/${buddhistYear} ${date.format('HH:mm:ss')}`;
   };
 
+  const formatRepairDuration = (time: number): string => {
+    if (isNaN(time)) return '-';
+
+    const days = Math.floor(time / 24);
+    const hourWithDecimal = time % 24;
+
+    const hours = Math.floor(hourWithDecimal);
+    const minutes = Math.round((hourWithDecimal % 1) * 100); // เพราะ .3 คือ 30 นาที
+
+    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  };
+
   const fetchServiceList = useCallback(async (params: any = {}) => {
     setLoading(true);
     try {
@@ -111,6 +123,7 @@ export default function ExternalRepairListPage() {
       const response = await callApi<{ data: any[]; total: number }>(
         `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
       );
+
 
       const enrichedData = response.data.map((item, index) => ({
         ...item,
@@ -141,8 +154,8 @@ export default function ExternalRepairListPage() {
         carry_out_repairs: item.carry_out_repairs || '',
         responsible_person: item.action_name || '',
         status: item.status || '',
-        status_detail: item.repair_duration_text
-          ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration_text}</span>`
+        estimate_work_time: item.estimate_date
+          ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.estimate_date}</span>`
           : '',
       }));
 
@@ -435,6 +448,7 @@ export default function ExternalRepairListPage() {
                 },
               },
               {
+
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
@@ -444,10 +458,17 @@ export default function ExternalRepairListPage() {
                   <>
                     <StatusServiceBadge status={row.status as string} />
                     <div
+                      className="mt-1"
                       dangerouslySetInnerHTML={{
-                        __html: String(row.status_detail).replace(/\n/g, '<br />'),
+                        __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
                       }}
                     />
+                    {row.estimate_work_time && !isNaN(Number(row.estimate_work_time)) && (
+                      <div style={{ color: '#0070f3' }}>
+                        ระยะเวลาซ่อม<br />
+                        {formatRepairDuration(Number(row.estimate_work_time))}
+                      </div>
+                    )}
                   </>
                 ),
               },
