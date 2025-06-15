@@ -159,7 +159,7 @@ export default function ExternalRepairListPage() {
           ${item.create_by_name ?? ''}<br/>
           ตำแหน่ง ${item.positions ?? '-'}<br/>
           <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
-          <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
         `,
         detail: item.detail || '',
         result: (() => {
@@ -222,7 +222,7 @@ export default function ExternalRepairListPage() {
 
   const handleStopWork = async (id: string | number) => {
     const found = data.find((item) => item.serviceReq_id === id);
-    // console.log(found, " found record for id:", id);
+    setSelectedRecord(found || null);
 
     const result: SweetAlertResult = await Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
@@ -237,12 +237,17 @@ export default function ExternalRepairListPage() {
 
     if (result.isConfirmed) {
       try {
+        const payload = {
+          serviceReqAssign_id: found?.serviceReqAssign_id,
+        };
+
         const response = await callApi<any>(
-          `${API_BASE_URL}/v1/repair-service-records/unpause/${selectedRecord.serviceReqAssign_id}`,
-          'POST'
+          `${API_BASE_URL}/v1/repair-service-assign-records/continue`,
+          'POST',
+          payload
         );
 
-        if (response?.result === 'success') {
+        if (response?.status === true) {
           Swal.fire({
             icon: 'success',
             title: 'สำเร็จ!',
@@ -256,7 +261,6 @@ export default function ExternalRepairListPage() {
           throw new Error(response?.message || 'ไม่สามารถดำเนินการได้');
         }
       } catch (error) {
-        console.error('Error stopping work:', error);
         Swal.fire({
           icon: 'error',
           title: 'เกิดข้อผิดพลาด',
@@ -337,7 +341,18 @@ export default function ExternalRepairListPage() {
         )}
         <p>วันที่แจ้ง : {selectedRecord?.create_date ? formatDateThaiTime(selectedRecord.create_date) : '-'}</p>
 
-        {selectedRecord?.action_name ? (() => {
+        {selectedRecord?.create_by_name ? (() => {
+          return (
+            <>
+              <p>ผู้ขอรับบริการ : {selectedRecord.create_by_name || '-'}</p>
+              <p>ตำแหน่ง : {selectedRecord.positions || '-'}</p>
+              <p>แผนก : {selectedRecord.department_name || '-'}</p>
+              <p>โทร : {selectedRecord.user_phone || '-'}</p>
+            </>
+          );
+        })() : <p>ผู้ขอรับบริการ : -</p>}
+
+        {/* {selectedRecord?.action_name ? (() => {
           const raw = selectedRecord.action_name.trim();
           const cleaned = raw.replace(/\n/g, '').replace(/\s\s+/g, ' ').trim();
 
@@ -354,7 +369,7 @@ export default function ExternalRepairListPage() {
               <p>โทร : {phoneMatch?.[1]?.trim() || '-'}</p>
             </>
           );
-        })() : <p>ผู้ขอรับบริการ : -</p>}
+        })() : <p>ผู้ขอรับบริการ : -</p>} */}
 
         {/* <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no_assign?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <p>วันที่แจ้ง : {formatDateThaiTime(selectedRecord?.create_date) ?? '-'}</p>
@@ -546,7 +561,7 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => {
-                  if (Array.isArray(row.staff_list) && row.staff_list.some((s: any) => s.staff_id)) {
+                  if (Array.isArray(row.staff_list) && row.staff_list.length > 0) {
                     const staffNames = row.staff_list
                       .map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
                       .join(', ');
@@ -617,6 +632,9 @@ export default function ExternalRepairListPage() {
                   <TableActions
                     id={row.serviceReq_id}
                     viewHref="/external-repair-list/form"
+                    viewType={{
+                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                    }}
                     onStartWork={
                       row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก'
                         ? undefined
