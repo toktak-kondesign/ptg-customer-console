@@ -512,7 +512,6 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
-                  console.log(row.estimate_work_time),
                   <>
                     <StatusServiceBadge status={row.status as string} />
                     <div
@@ -521,12 +520,14 @@ export default function ExternalRepairListPage() {
                         __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
                       }}
                     />
-                    {row.estimate_work_time && !isNaN(Number(row.estimate_work_time)) && (
-                      <div style={{ color: '#0070f3' }}>
-                        ระยะเวลาซ่อม<br />
-                        {formatRepairDuration(Number(row.estimate_work_time))}
-                      </div>
-                    )}
+                    <div style={{ color: '#0070f3' }}>
+                      ระยะเวลาซ่อม<br />
+                      {formatRepairDuration(
+                        typeof row.estimate_work_time === 'number' && !isNaN(row.estimate_work_time)
+                          ? row.estimate_work_time
+                          : 0
+                      )}
+                    </div>
                   </>
                 ),
               },
