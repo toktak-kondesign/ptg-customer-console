@@ -539,6 +539,7 @@ export default function UserGroupFormPage() {
                     type="text"
                     defaultValue={formattedRequestDate}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    disabled={isViewMode}
                   />
                 </div>
               </div>
@@ -829,7 +830,7 @@ export default function UserGroupFormPage() {
             </>}
           </div>
 
-          {!isViewMode && (
+          {!isViewMode ? (
             <div className="flex justify-end space-x-4 border-t pt-6">
               {/* <button
                 type="submit"
@@ -855,6 +856,16 @@ export default function UserGroupFormPage() {
                 className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
               >
                 ยกเลิก
+              </button>
+            </div>
+          ) : (
+            <div className="flex justify-end space-x-4 border-t pt-6">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+              >
+                ย้อนกลับ
               </button>
             </div>
           )}
