@@ -26,6 +26,13 @@ function Datepicker({
   const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(
     initialDayjsDate
   );
+
+  useEffect(() => {
+    if (defaultDate) {
+      setSelectedDate(dayjs(defaultDate));
+    }
+  }, [defaultDate]);
+
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
