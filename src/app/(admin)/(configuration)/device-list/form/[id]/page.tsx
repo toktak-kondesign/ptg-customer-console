@@ -831,7 +831,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="xrfiD_c"
                   name="xrfiD_c"
-                  defaultValue={formData.xrfiD_c}
+                  value={formData.xrfiD_c || ""}
                   onChange={handleInputChange}
                 />
               </div>
@@ -913,7 +913,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="XcarReportGroup_c"
                   name="XcarReportGroup_c"
-                  value={formData.XcarReportGroup_c}
+                  value={formData.XcarReportGroup_c || ""}
                   onChange={handleInputChange}
                 />
               </div>
@@ -931,7 +931,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="Comments"
                   name="Comments"
-                  defaultValue={formData.Comments}
+                  value={formData.Comments || ""}
                   onChange={handleInputChange}
                 />
               </div>
@@ -949,7 +949,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="xgpS_c"
                   name="xgpS_c"
-                  defaultValue={formData.xgpS_c}
+                  value={formData.xgpS_c || ""}
                   onChange={handleInputChange}
                 />
               </div>
@@ -969,7 +969,7 @@ export default function UserGroupFormPage() {
                 <select
                   id="xFuelType_c"
                   name="xFuelType_c"
-                  value={formData.xFuelType_c}
+                  defaultValue={formData.xFuelType_c}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
@@ -991,7 +991,7 @@ export default function UserGroupFormPage() {
                 <select
                   id="xFuelType2_c"
                   name="xFuelType2_c"
-                  value={formData.xFuelType2_c}
+                  defaultValue={formData.xFuelType2_c}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
@@ -1021,7 +1021,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="xVehicleIDNGV_c"
                   name="xVehicleIDNGV_c"
-                  value={formData.xVehicleIDNGV_c}
+                  value={formData.xVehicleIDNGV_c || ""}
                   onChange={handleInputChange}
                 />
               </div>
@@ -1035,7 +1035,7 @@ export default function UserGroupFormPage() {
                 <select
                   id="xGasType_c"
                   name="xGasType_c"
-                  value={formData.xGasType_c}
+                  defaultValue={formData.xGasType_c}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
@@ -1061,7 +1061,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="xGasTank_c"
                   name="xGasTank_c"
-                  defaultValue={formData.xGasTank_c}
+                  value={formData.xGasTank_c || ""}
                   onChange={handleInputChange}
                 />
               </div>
