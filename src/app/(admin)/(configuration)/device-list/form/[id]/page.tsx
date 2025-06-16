@@ -862,7 +862,6 @@ export default function UserGroupFormPage() {
                   name="xCarTail_c"
                   defaultValue={formData.xCarTail_c}
                   onChange={handleInputChange}
-                  required
                   disabled={formData.xTrail_c === 0}
                 />
               </div>
@@ -1058,7 +1057,7 @@ export default function UserGroupFormPage() {
               </label>
               <div className="w-3/12 md:w-3/12">
                 <input
-                  type="number"
+                  type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="xGasTank_c"
                   name="xGasTank_c"
@@ -1080,10 +1079,12 @@ export default function UserGroupFormPage() {
               </label>
               <div className="w-2/12 md:w-2/12">
                 <AsyncSelect
+                  instanceId="device-list-select"
                   cacheOptions
                   loadOptions={(inputValue) => loadEmployeeOptions(inputValue)}
                   defaultOptions
                   placeholder="ค้นหา..."
+                  isClearable={true}
                   value={selectedOptionEmployee}
                   onChange={setSelectedOptionEmployee}
                 />
