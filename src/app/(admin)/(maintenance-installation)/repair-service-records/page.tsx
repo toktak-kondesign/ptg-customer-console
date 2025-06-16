@@ -1,21 +1,24 @@
-'use client';
-import * as React from 'react';
-import { useState, useCallback, ChangeEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
-import TableActions from '@/components/ui/table/TableActions';
-import { Modal } from '@/components/ui/modal';
-import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
-import ProgressBar from '@/components/ui/progressbar/ProgressBar';
-import { usePermissions } from '@/context/PermissionContext';
-import callApi, { API_BASE_URL } from '@/services/api';
-import DatepickerSearch from '@/components/form/DatepickerSearch';
-import Input from '@/components/form/input/InputField';
-import dayjs from 'dayjs';
-import AsyncSelect from 'react-select/async';
-import Select, { SingleValue } from 'react-select';
+"use client";
+import * as React from "react";
+import { useState, useCallback, ChangeEvent } from "react";
+import Swal, { SweetAlertResult } from "sweetalert2";
+import { useRouter } from "next/navigation";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+import TableActions from "@/components/ui/table/TableActions";
+import { Modal } from "@/components/ui/modal";
+import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
+import ProgressBar from "@/components/ui/progressbar/ProgressBar";
+import { usePermissions } from "@/context/PermissionContext";
+import callApi, { API_BASE_URL } from "@/services/api";
+import DatepickerSearch from "@/components/form/DatepickerSearch";
+import Input from "@/components/form/input/InputField";
+import dayjs from "dayjs";
+import AsyncSelect from "react-select/async";
+import Select, { SingleValue } from "react-select";
+import TextArea from "@/components/form/input/TextArea";
+import { showApiErrorAlert } from "@/utils/errorHandler";
 export interface ResponseServiceRecords {
   data: ServiceRecords[];
   total: number;
@@ -49,24 +52,26 @@ interface ReactSelectOption {
 export default function Page() {
   const router = useRouter();
   const { read_p, add_p, update_p } = usePermissions();
+  const [cancelId, setCancelId] = useState<string | number | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [serviceReccords, setServiceReccords] = useState<ServiceRecords[]>([]);
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [isOpen, setIsOpen] = useState<boolean>(false);
+
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
   const [selectedOptionRepairType, setSelectedOptionRepairType] =
     useState<SingleValue<ReactSelectOption>>(null);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState("");
   const [search, setSearch] = useState<Search>({
-    search: '',
-    company_id: '',
-    status: '0',
-    type_id: '',
-    start_date: '',
-    end_date: '',
+    search: "",
+    company_id: "",
+    status: "0",
+    type_id: "",
+    start_date: "",
+    end_date: "",
   });
 
   const fetchData = useCallback(
@@ -79,20 +84,20 @@ export default function Page() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: 'asc' | 'desc';
+      sortDirection: "asc" | "desc";
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || '',
+        order: sortColumn || "",
         sort: sortDirection,
         search: search.search,
         status: search.status,
       });
 
       const response = await callApi<ResponseServiceRecords>(
-        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`,
+        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
       );
       const enrichedData = response.data.map((serviceRecords, index) => ({
         ...serviceRecords,
@@ -102,16 +107,16 @@ export default function Page() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger],
+    [refetchTrigger]
   );
 
   const handlePrint = (id: string | number) => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       window.print();
     } else {
-      console.error('window is undefined, cannot print.');
+      console.error("window is undefined, cannot print.");
     }
-    console.log('HANDLE PRINT CLICKED :::', id);
+    console.log("HANDLE PRINT CLICKED :::", id);
   };
 
   // Handler for rating
@@ -119,30 +124,41 @@ export default function Page() {
     setIsOpen(true);
   };
 
-  // Handler for deleting
-  const handleCancel = (id: string | number) => {
-    setIsOpenCancel(true);
+  const onCancel = (id: string | number) => {
+    setCancelId(id); // เก็บ id ที่ต้องการยกเลิก
+    setIsOpenCancel(true); // เปิด Modal
   };
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
-    return date.format('YYYY-MM-DD');
+    return date.format("YYYY-MM-DD");
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setSearch((prevData) => ({
       ...prevData,
-      [name]: type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+      [name]:
+        type === "radio"
+          ? parseInt(value)
+          : type === "checkbox"
+          ? checked
+            ? 1
+            : 0
+          : value,
     }));
   };
 
   const loadRepairTypeOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void,
+    callback: (options: ReactSelectOption[]) => void
   ) => {
-    callApi<ReactSelectOption[]>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
-      search: inputValue,
-    }).then((data) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/repair_type`,
+      "POST",
+      {
+        search: inputValue,
+      }
+    ).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
@@ -151,14 +167,81 @@ export default function Page() {
     });
   };
 
+  const handleCancel = async () => {
+    if (!comment.trim()) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณาระบุเหตุผล",
+        text: "คุณต้องกรอกเหตุผลในการยกเลิกก่อนดำเนินการต่อ",
+      });
+      return;
+    }
+
+    setIsOpenCancel(false);
+
+    Swal.fire({
+      title: "ยืนยันการยกเลิก?",
+      text: "คุณต้องการยกเลิกใช่หรือไม่?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ยืนยัน",
+      cancelButtonText: "ยกเลิก",
+    }).then(async (result: SweetAlertResult) => {
+      if (result.isConfirmed && cancelId !== null) {
+        setLoading(true);
+        try {
+          const response = await callApi(
+            `${API_BASE_URL}/v1/repair-service-records/delete/${cancelId}`, // หรือส่งใน body ก็ได้
+            "POST",
+            {
+              cancel_reason: comment,
+            }
+          );
+          if (response) {
+            Swal.fire({
+              title: "ยกเลิกสำเร็จ",
+              text: "ดำเนินการยกเลิกเรียบร้อยแล้ว",
+              icon: "success",
+              showConfirmButton: false,
+              timer: 1500,
+              timerProgressBar: true,
+            });
+            setIsOpenCancel(false);
+            setComment("");
+            setCancelId(null); // clear ID หลังยกเลิก
+            setRefetchTrigger((prev) => prev + 1);
+          }
+        } catch (error) {
+          showApiErrorAlert(error);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        setIsOpenCancel(true);
+      }
+    });
+  };
+
+  const handleCloseCancelModal = () => {
+    setIsOpenCancel(false);
+    setComment("");
+    setCancelId(null);
+  };
+
   const statusOptions = [
-    { value: '0', label: 'ทั้งหมด' },
-    { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
-    { value: '2', label: 'ดำเนินการเสร็จแล้ว' },
+    { value: "0", label: "ทั้งหมด" },
+    { value: "1", label: "รอผู้จัดการฝ่ายอนุมัติ" },
+    { value: "2", label: "ดำเนินการเสร็จแล้ว" },
   ];
   return (
     <div className="p-4">
-      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} className="max-w-[584px] p-5 lg:p-8">
+      <Modal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           ประเมินความพึงพอใจ
         </h4>
@@ -175,7 +258,9 @@ export default function Page() {
             >
               <svg
                 className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
+                  (hover || rating) >= star
+                    ? "text-yellow-400"
+                    : "text-gray-300"
                 }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
@@ -215,32 +300,34 @@ export default function Page() {
 
       <Modal
         isOpen={isOpenCancel}
-        onClose={() => setIsOpenCancel(false)}
+        onClose={handleCloseCancelModal}
         className="max-w-[584px] p-5 lg:p-8"
       >
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ยกเลิก
+        </h4>
 
         {/* กล่องความเห็น */}
-        <textarea
+        <TextArea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
           placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
           value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          onChange={(value) => setComment(value)}
         />
 
         {/* ปุ่ม action */}
         <div className="flex justify-end gap-2">
           <button
             type="submit"
-            onClick={() => setIsOpenCancel(false)}
+            onClick={() => handleCancel()}
             className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
           >
             บันทึก
           </button>
           <button
             type="button"
-            onClick={() => setIsOpenCancel(false)}
+            onClick={handleCloseCancelModal}
             className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
           >
             ยกเลิก
@@ -250,8 +337,8 @@ export default function Page() {
 
       <PageBreadCrumb
         pageTitle="บันทึกรายการแจ้งซ่อม"
-        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกรายการแจ้งซ่อม']}
-        paths={['', '']}
+        pageName={["แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์", "บันทึกรายการแจ้งซ่อม"]}
+        paths={["", ""]}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
@@ -297,11 +384,13 @@ export default function Page() {
                   className="w-full"
                   classNamePrefix="react-select"
                   options={statusOptions}
-                  value={statusOptions.find((option) => option.value === search.status)}
+                  value={statusOptions.find(
+                    (option) => option.value === search.status
+                  )}
                   onChange={(option) => {
                     setSearch((prev) => ({
                       ...prev,
-                      status: option?.value || '',
+                      status: option?.value || "",
                     }));
                   }}
                   isClearable={false}
@@ -366,7 +455,7 @@ export default function Page() {
               size="sm"
               variant="secondary"
               className="mt-6"
-              onClick={() => router.push('/repair-service-records/form/new')}
+              onClick={() => router.push("/repair-service-records/form/new")}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -376,7 +465,11 @@ export default function Page() {
                 stroke="currentColor"
                 className="size-6"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
               </svg>
               เพิ่มข้อมูล
             </Button>
@@ -388,80 +481,92 @@ export default function Page() {
             id="user-groups-table"
             columns={[
               {
-                id: 'id',
-                label: 'ลำดับ',
-                align: 'center',
+                id: "id",
+                label: "ลำดับ",
+                align: "center",
                 sortable: true,
-                sortField: 'running_no',
+                sortField: "running_no",
               },
               {
-                id: 'ticket_no',
-                label: 'เลขที่แจ้งซ่อม',
-                align: 'left',
+                id: "ticket_no",
+                label: "เลขที่แจ้งซ่อม",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'serviceReq_date',
-                label: 'วันที่แจ้งซ่อม',
-                align: 'left',
+                id: "serviceReq_date",
+                label: "วันที่แจ้งซ่อม",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'action_name',
-                label: 'ผู้ขอรับบริการ',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-              },
-              {
-                id: 'service_items',
-                label: 'จำนวนรายการ',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center',
-                sortable: true,
-                renderCell: (value) =>
-                  value ? <StatusServiceBadge status={value.toString()} /> : '',
-              },
-              {
-                id: 'service_progress',
-                label: '% งานแล้วเสร็จ',
-                align: 'center',
+                id: "action_name",
+                label: "ผู้ขอรับบริการ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                  <ProgressBar value={(value ?? 0) as number} height="6" displayText={true} />
+                  <div dangerouslySetInnerHTML={{ __html: String(value) }} />
                 ),
               },
               {
-                id: 'actions',
-                label: 'ดำเนินการ',
-                align: 'center',
+                id: "service_items",
+                label: "จำนวนรายการ",
+                align: "center",
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: "status",
+                label: "สถานะ",
+                align: "center",
+                sortable: true,
+                renderCell: (value) =>
+                  value ? <StatusServiceBadge status={value.toString()} /> : "",
+              },
+              {
+                id: "service_progress",
+                label: "% งานแล้วเสร็จ",
+                align: "center",
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => (
+                  <ProgressBar
+                    value={(value ?? 0) as number}
+                    height="6"
+                    displayText={true}
+                  />
+                ),
+              },
+              {
+                id: "actions",
+                label: "ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row: RowData) =>
-                  row.status === 'ดำเนินการเสร็จแล้ว' ? (
+                  row.status === "ดำเนินการเสร็จแล้ว" ? (
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs
-                      viewHref={read_p ? '/repair-service-records/form' : undefined}
+                      viewHref={
+                        read_p ? "/repair-service-records/form" : undefined
+                      }
                       onPrint={(id) => handlePrint(id)}
                       onRate={(id) => handleRate(id)}
                     />
                   ) : (
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs\
-                      viewHref={read_p ? '/repair-service-records/form' : undefined}
-                      editHref={update_p ? '/repair-service-records/form' : undefined}
+                      viewHref={
+                        read_p ? "/repair-service-records/form" : undefined
+                      }
+                      editHref={
+                        update_p ? "/repair-service-records/form" : undefined
+                      }
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
-                      onCancel={update_p ? (id) => handleCancel(id) : undefined}
+                      onCancel={update_p ? (id) => onCancel(id) : undefined}
                     />
                   ),
               },
