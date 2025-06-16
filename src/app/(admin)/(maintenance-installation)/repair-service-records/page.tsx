@@ -379,7 +379,7 @@ export default function Page() {
               <div>
                 <label>สถานะ</label>
                 <Select
-                  id="status"
+                  instanceId="repair-type-select"
                   name="status"
                   className="w-full"
                   classNamePrefix="react-select"
@@ -495,11 +495,12 @@ export default function Page() {
                 sortable: true,
               },
               {
-                id: "serviceReq_date",
+                id: "create_date",
                 label: "วันที่แจ้งซ่อม",
                 align: "left",
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => <p>{value && `${value} น.`}</p>,
               },
               {
                 id: "action_name",
