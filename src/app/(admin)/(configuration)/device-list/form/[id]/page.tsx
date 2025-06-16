@@ -952,7 +952,6 @@ export default function UserGroupFormPage() {
                   name="xgpS_c"
                   defaultValue={formData.xgpS_c}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
             </div>
@@ -974,7 +973,6 @@ export default function UserGroupFormPage() {
                   value={formData.xFuelType_c}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
-                  required
                 >
                   <option value="">เลือกประเภทน้ำมัน 1</option>
                   {oilTypeData.map((oilTypeData) => (
@@ -997,7 +995,6 @@ export default function UserGroupFormPage() {
                   value={formData.xFuelType2_c}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
-                  required
                 >
                   <option value="">เลือกประเภทน้ำมัน 1</option>
                   {oilTypeData.map((oilTypeData) => (
@@ -1027,7 +1024,6 @@ export default function UserGroupFormPage() {
                   name="xVehicleIDNGV_c"
                   value={formData.xVehicleIDNGV_c}
                   onChange={handleInputChange}
-                  required
                 />
               </div>
               <label
@@ -1043,7 +1039,6 @@ export default function UserGroupFormPage() {
                   value={formData.xGasType_c}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
-                  required
                 >
                   <option value="">เลือกชนิดแก็ส</option>
                   {gasTypeData.map((gasTypeData) => (

@@ -21,9 +21,29 @@ export default function ExternalRepairListPage() {
   const [filters, setFilters] = useState<any>(null);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
+  const [now, setNow] = useState(dayjs());
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(dayjs());
+    }, 60000); // อัปเดตทุก 1 นาที
+
+    return () => clearInterval(interval);
+  }, []);
+  const calculateElapsedTime = (assignedDate: string): string => {
+    const start = dayjs(assignedDate);
+    if (!start.isValid()) return '-';
+
+    const diffInMinutes = now.diff(start, 'minute');
+    const days = Math.floor(diffInMinutes / 1440); // 60*24
+    const hours = Math.floor((diffInMinutes % 1440) / 60);
+    const minutes = diffInMinutes % 60;
+
+    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  };
+
   const originalData = [
     {
       id: 1,
@@ -105,13 +125,13 @@ export default function ExternalRepairListPage() {
       const enrichedData = response.data.map((item, index) => ({
         ...item,
         id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
-        service_no: `${item.ticket_no}<br/><span style="color:#0070f3"> ${item.ticket_no}-1</span>`,
-        service_date: item.serviceReq_date,
+        ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign ?? ""}</span>`,
+        create_date: item.create_date,
         service_contact: `
-          ${item.user_prefix_name ?? ''}${item.fullname ?? ''}<br/>
+          ${item.create_by_name ?? ''}<br/>
           ตำแหน่ง ${item.positions ?? '-'}<br/>
           <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
-          <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
         `,
         detail: item.detail || '',
         result: (() => {
@@ -288,6 +308,7 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => formatDateThaiTime(row.assigned_date),
               },
               {
                 id: 'estimate_date',
@@ -295,8 +316,8 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => formatDateThaiTime(row.estimate_date),
               },
-
               {
                 id: 'action_name',
                 label: 'ผู้รับผิดชอบ',
@@ -304,7 +325,7 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => {
-                  if (Array.isArray(row.staff_list) && row.staff_list.some((s: any) => s.staff_id)) {
+                  if (Array.isArray(row.staff_list) && row.staff_list.length > 0) {
                     const staffNames = row.staff_list
                       .map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
                       .join(', ');
@@ -328,7 +349,6 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
-                  console.log(row.estimate_work_time),
                   <>
                     <StatusServiceBadge status={row.status as string} />
                     <div
@@ -337,12 +357,18 @@ export default function ExternalRepairListPage() {
                         __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
                       }}
                     />
-                    {row.estimate_work_time && !isNaN(Number(row.estimate_work_time)) && (
-                      <div style={{ color: '#0070f3' }}>
-                        ระยะเวลาซ่อม<br />
-                        {formatRepairDuration(Number(row.estimate_work_time))}
-                      </div>
-                    )}
+                    <div style={{ color: '#0070f3' }}>
+                      ระยะเวลาซ่อม<br />
+                      {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
+                    </div>
+                    {/* <div style={{ color: '#0070f3' }}>
+                      ระยะเวลาซ่อม<br />
+                      {formatRepairDuration(
+                        typeof row.estimate_work_time === 'number' && !isNaN(row.estimate_work_time)
+                          ? row.estimate_work_time
+                          : 0
+                      )}
+                    </div> */}
                   </>
                 ),
               },
