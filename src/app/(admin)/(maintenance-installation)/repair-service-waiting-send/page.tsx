@@ -13,6 +13,9 @@ import { Modal } from '@/components/ui/modal';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 import callApi from '@/services/api';
 import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import 'dayjs/locale/th';
 import { useAuth } from '@/context/auth/AuthContext';
 
 export default function ExternalRepairListPage() {
@@ -28,6 +31,16 @@ export default function ExternalRepairListPage() {
   const [commentReturn, setCommentReturn] = useState('');
   const { user } = useAuth();
   const [now, setNow] = useState(dayjs());
+
+  dayjs.extend(buddhistEra);
+  dayjs.extend(customParseFormat);
+  dayjs.locale('th');
+
+  function parseThaiDate(thaiDateString: string, isEndDate = false): string {
+    const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
+    if (!date.isValid()) return '';
+    return date.format(`YYYY-MM-DD ${isEndDate ? '23:59:59' : '00:00:00'}`);
+  }
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -128,6 +141,7 @@ export default function ExternalRepairListPage() {
 
   const fetchServiceList = useCallback(async (params: any = {}) => {
     setLoading(true);
+
     try {
       const merged = { ...filters, ...params };
       const query = new URLSearchParams({
@@ -136,8 +150,12 @@ export default function ExternalRepairListPage() {
         ...(merged.searchTerm && { search: merged.searchTerm }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
         ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
-        ...(merged.startDate && { start_date: merged.startDate }),
-        ...(merged.endDate && { end_date: merged.endDate }),
+        ...(merged.startDate && {
+          create_date_start: parseThaiDate(merged.startDate),
+        }),
+        ...(merged.endDate && {
+          create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
+        }),
         ...(merged.company_id && { company_id: merged.company_id }),
         ...(merged.part_id && { part_id: merged.part_id }),
         ...(merged.department_id && { department_id: merged.department_id }),
@@ -152,7 +170,7 @@ export default function ExternalRepairListPage() {
       const enrichedData = response.data.map((item, index) => ({
         ...item,
         id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
-        ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign}</span>`,
+        ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign ?? ""}</span>`,
         create_date: item.create_date,
         // ${item.user_prefix_name ?? ''}
         service_contact: `
@@ -181,6 +199,7 @@ export default function ExternalRepairListPage() {
         // estimate_work_time: item.estimate_work_time
         //   ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.estimate_work_time}</span>`
         //   : '',
+        service_progress: Number(item.service_progress ?? 0),
       }));
 
       setData(enrichedData);
