@@ -13,7 +13,7 @@ interface StatusBadgeProps {
 const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = '' }) => {
   // Map status to styling
   const getStatusStyles = (status: string) => {
-    const statusLower = status.toLowerCase();
+    const statusLower = status?.toLowerCase();
     switch (statusLower) {
       case 'ดำเนินการเสร็จแล้ว':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ';
@@ -25,7 +25,7 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'รอผู้จัดการฝ่ายอำนายการอนุมัติ':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'รอมอบหมายงาน':
+      case 'รอมอบหมายงานช่าง':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
@@ -47,7 +47,7 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
   };
 
   const getIconStyles = (status: string) => {
-    const statusLower = status.toLowerCase();
+    const statusLower = status?.toLowerCase();
     switch (statusLower) {
       case 'ดำเนินการเสร็จแล้ว':
         return faCheck;

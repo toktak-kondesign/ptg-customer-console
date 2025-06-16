@@ -1,9 +1,9 @@
 'use client';
 import * as React from 'react';
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
@@ -11,11 +11,42 @@ import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { Modal } from '@/components/ui/modal';
 import Swal, { SweetAlertResult } from 'sweetalert2';
+import callApi from '@/services/api';
+import dayjs from 'dayjs';
+import { useAuth } from '@/context/auth/AuthContext';
 
 export default function ExternalRepairListPage() {
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<RowData[]>([]);
+  const [filters, setFilters] = useState<any>(null);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [refetchTrigger, setRefetchTrigger] = useState(0);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
+  const [commentStartWork, setCommentStartWork] = useState('');
+  const [commentReturn, setCommentReturn] = useState('');
+  const { user } = useAuth();
+  const [now, setNow] = useState(dayjs());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(dayjs());
+    }, 60000); // อัปเดตทุก 1 นาที
+
+    return () => clearInterval(interval);
+  }, []);
+  const calculateElapsedTime = (assignedDate: string): string => {
+    const start = dayjs(assignedDate);
+    if (!start.isValid()) return '-';
+
+    const diffInMinutes = now.diff(start, 'minute');
+    const days = Math.floor(diffInMinutes / 1440); // 60*24
+    const hours = Math.floor((diffInMinutes % 1440) / 60);
+    const minutes = diffInMinutes % 60;
+
+    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  };
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -75,6 +106,103 @@ export default function ExternalRepairListPage() {
       status_detail: '<span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
   ];
+
+  const formatDateThaiTime = (dateString: string): string => {
+    if (!dateString) return '';
+    const date = dayjs(dateString);
+    const buddhistYear = date.year() + 543;
+    return `${date.format('DD/MM')}/${buddhistYear} ${date.format('HH:mm:ss')}`;
+  };
+
+  const formatRepairDuration = (time: number): string => {
+    if (isNaN(time)) return '-';
+
+    const days = Math.floor(time / 24);
+    const hourWithDecimal = time % 24;
+
+    const hours = Math.floor(hourWithDecimal);
+    const minutes = Math.round((hourWithDecimal % 1) * 100); // เพราะ .3 คือ 30 นาที
+
+    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  };
+
+  const fetchServiceList = useCallback(async (params: any = {}) => {
+    setLoading(true);
+    try {
+      const merged = { ...filters, ...params };
+      const query = new URLSearchParams({
+        page: (merged.page ?? 1).toString(),
+        perPage: (merged.pageSize ?? 10).toString(),
+        ...(merged.searchTerm && { search: merged.searchTerm }),
+        ...(merged.statusFilter && { status: merged.statusFilter }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+        ...(merged.startDate && { start_date: merged.startDate }),
+        ...(merged.endDate && { end_date: merged.endDate }),
+        ...(merged.company_id && { company_id: merged.company_id }),
+        ...(merged.part_id && { part_id: merged.part_id }),
+        ...(merged.department_id && { department_id: merged.department_id }),
+        ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
+      });
+
+      const response = await callApi<{ data: any[]; total: number }>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
+      );
+
+
+      const enrichedData = response.data.map((item, index) => ({
+        ...item,
+        id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+        ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign}</span>`,
+        create_date: item.create_date,
+        // ${item.user_prefix_name ?? ''}
+        service_contact: `
+          ${item.create_by_name ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+        `,
+        detail: item.detail || '',
+        result: (() => {
+          const resultText = item.result ?? '';
+          const cost = item.cost_amount ?? null;
+          if (cost && !isNaN(Number(cost))) {
+            const formattedCost = Number(cost).toLocaleString();
+            return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+          }
+          return resultText;
+        })(),
+        assigned_date: item.assigned_date || '',
+        estimate_date: item.estimate_date || '',
+        order_repair: item.order_repair || '',
+        diagnosis: item.diagnosis || '',
+        carry_out_repairs: item.carry_out_repairs || '',
+        responsible_person: item.action_name || '',
+        // status: item.status || '',
+        // estimate_work_time: item.estimate_work_time
+        //   ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.estimate_work_time}</span>`
+        //   : '',
+      }));
+
+      setData(enrichedData);
+    } catch (error) {
+      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [filters, refetchTrigger]);
+
+  // useEffect(() => {
+  //   fetchServiceList({ page: 1, pageSize: 10 });
+  // }, []);
+
+  // const handleSearch = (filters: any) => {
+  //   setFilters(filters);
+  //   fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+  // };
+  const handleSearch = (newFilters: any) => {
+    setFilters(newFilters);
+    fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
+  };
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;
 
@@ -88,15 +216,17 @@ export default function ExternalRepairListPage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
-  const handleStartWork = (id: string | number) => {
-    setIsOpenStartWork(true);
-  };
+  // const handleStartWork = (id: string | number) => {
+  //   setIsOpenStartWork(true);
+  // };
 
-  const handleStopWork = (id: string | number) => {
-    // Show confirmation dialog with SweetAlert2
-    Swal.fire({
+  const handleStopWork = async (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
+
+    const result: SweetAlertResult = await Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการยกเลิกหยุดพักใบงานนี้ใช่หรือไม่?',
+      text: 'คุณต้องการยกเลิกการพักใบงานนี้ใช่หรือไม่?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
@@ -104,43 +234,175 @@ export default function ExternalRepairListPage() {
       confirmButtonText: 'ยืนยัน',
       cancelButtonText: 'ยกเลิก',
     });
+
+    if (result.isConfirmed) {
+      try {
+        const payload = {
+          serviceReqAssign_id: found?.serviceReqAssign_id,
+        };
+
+        const response = await callApi<any>(
+          `${API_BASE_URL}/v1/repair-service-assign-records/continue`,
+          'POST',
+          payload
+        );
+
+        if (response?.status === true) {
+          Swal.fire({
+            icon: 'success',
+            title: 'สำเร็จ!',
+            text: 'ใบงานถูกนำกลับมาทำงานต่อเรียบร้อยแล้ว',
+            timer: 1500,
+            showConfirmButton: false,
+          });
+          setRefetchTrigger((prev) => prev + 1);
+          fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+        } else {
+          throw new Error(response?.message || 'ไม่สามารถดำเนินการได้');
+        }
+      } catch (error) {
+        Swal.fire({
+          icon: 'error',
+          title: 'เกิดข้อผิดพลาด',
+          text: 'ไม่สามารถดำเนินการได้',
+        });
+      }
+    }
   };
+
+  const handleStartWork = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
+    setIsOpenStartWork(true); (true);
+  };
+
+  const handleSubmitStartWork = async () => {
+    if (!selectedRecord) return;
+
+    try {
+      const payload = {
+        serviceReqAssign_id: selectedRecord.serviceReqAssign_id,
+        suspend_StartDate: dayjs().format("YYYY-MM-DD HH:mm"),
+        suspend_remark: commentStartWork
+      };
+
+      await callApi(`${API_BASE_URL}/v1/repair-service-assign-records/suspend`, "POST", payload);
+
+
+      Swal.fire('สำเร็จ', 'บันทึกพักใบงานเรียบร้อยแล้ว', 'success');
+
+      setIsOpenStartWork(false);
+      setCommentStartWork('');
+      setSelectedRecord(null);
+
+      // รีเฟรชตาราง
+      fetchServiceList();
+    } catch (error) {
+      console.error("บันทึกพักใบงานล้มเหลว", error);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกพักใบงานได้', 'error');
+    }
+  };
+
+  const closelStartWorkModal = () => {
+    setIsOpenStartWork(false);
+    setCommentStartWork('');
+    setSelectedRecord(null);
+  };
+
+
 
   return (
     <div className="p-4">
       <Modal
         isOpen={isOpenStartWork}
-        onClose={() => setIsOpenStartWork(false)}
+        onClose={closelStartWorkModal}
         className="max-w-[584px] p-5 lg:p-8"
       >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           บันทึกพักใบงาน
         </h4>
+        {selectedRecord?.ticket_no_assign ? (
+          <p>
+            เลขที่แจ้งซ่อม :&nbsp;
+            <span
+              dangerouslySetInnerHTML={{
+                __html: selectedRecord.ticket_no_assign.replace(
+                  /<[^>]+>/g,
+                  '' // ลบ tag ก่อน
+                ).replace(
+                  /(JR\d{10})\s(JR\d{10}-\d+)/,
+                  (_: any, normal: any, highlighted: any) => `${normal} <span style="color:#0070f3">${highlighted}</span>`
+                )
+              }}
+            />
+          </p>
+        ) : (
+          <p>เลขที่แจ้งซ่อม : -</p>
+        )}
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ? formatDateThaiTime(selectedRecord.create_date) : '-'}</p>
 
-        <p>เลขที่แจ้งซ่อม : XXXXX</p>
-        <p>วันที่แจ้ง : XXXXXXXXXX</p>
-        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        {selectedRecord?.create_by_name ? (() => {
+          return (
+            <>
+              <p>ผู้ขอรับบริการ : {selectedRecord.create_by_name || '-'}</p>
+              <p>ตำแหน่ง : {selectedRecord.positions || '-'}</p>
+              <p>แผนก : {selectedRecord.department_name || '-'}</p>
+              <p>โทร : {selectedRecord.user_phone || '-'}</p>
+            </>
+          );
+        })() : <p>ผู้ขอรับบริการ : -</p>}
+
+        {/* {selectedRecord?.action_name ? (() => {
+          const raw = selectedRecord.action_name.trim();
+          const cleaned = raw.replace(/\n/g, '').replace(/\s\s+/g, ' ').trim();
+
+          const nameMatch = cleaned.match(/^(.*?)<br\s*\/?>/i);
+          const positionMatch = cleaned.match(/ตำแหน่ง\s(.*?)<br\s*\/?>/i);
+          const departmentMatch = cleaned.match(/แผนก\s(.*?)<\/span>/i);
+          const phoneMatch = cleaned.match(/โทร\.\s(.*?)<\/span>/i);
+
+          return (
+            <>
+              <p>ผู้ขอรับบริการ : {nameMatch?.[1]?.trim() || '-'}</p>
+              <p>ตำแหน่ง : {positionMatch?.[1]?.trim() || '-'}</p>
+              <p>แผนก : {departmentMatch?.[1]?.trim() || '-'}</p>
+              <p>โทร : {phoneMatch?.[1]?.trim() || '-'}</p>
+            </>
+          );
+        })() : <p>ผู้ขอรับบริการ : -</p>} */}
+
+        {/* <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no_assign?.replace(/<[^>]+>/g, '') ?? '-'}</p>
+        <p>วันที่แจ้ง : {formatDateThaiTime(selectedRecord?.create_date) ?? '-'}</p>
+        <p>
+          ผู้ขอรับบริการ :{' '}
+          {selectedRecord?.create_by_name ?? selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}
+        </p> */}
         {/* <p>ระบุเหตุผลที่ขอพักใบงาน </p> */}
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
-          placeholder="ระบุเหตุผลที่ขอพักใบงาน..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          placeholder="ระบุเหตุผลที่ขอพักใบงานเพื่อบันทึกรายการ..."
+          value={commentStartWork}
+          onChange={(e) => setCommentStartWork(e.target.value)}
         />
 
         {/* ปุ่ม action */}
         <div className="flex justify-end gap-2">
           <button
             type="submit"
-            onClick={() => setIsOpenStartWork(false)}
-            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+            onClick={handleSubmitStartWork}
+            disabled={!commentStartWork.trim()}
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition 
+              ${!commentStartWork.trim()
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}
+  `}
           >
             บันทึก
           </button>
           <button
             type="button"
-            onClick={() => setIsOpenStartWork(false)}
+            onClick={closelStartWorkModal}
             className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
           >
             ยกเลิก
@@ -154,7 +416,8 @@ export default function ExternalRepairListPage() {
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
-        <SearchForm />
+        {/* <SearchForm /> */}
+        <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
         {/* <div className="flex justify-end">
           <Button
@@ -178,12 +441,13 @@ export default function ExternalRepairListPage() {
         </div> */}
         <div className="mt-3">
           <DataTable
+            key={refetchTrigger}
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'service_no',
+                id: 'ticket_no_assign',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
@@ -195,11 +459,12 @@ export default function ExternalRepairListPage() {
                 ),
               },
               {
-                id: 'service_date',
+                id: 'create_date',
                 label: 'วันที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => formatDateThaiTime(row.create_date),
               },
               {
                 id: 'service_contact',
@@ -215,6 +480,37 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => {
+                  const assignList = row.serviceReq_assignList;
+
+                  if (!Array.isArray(assignList) || assignList.length === 0) {
+                    return <span>-</span>;
+                  }
+
+                  return (
+                    <div>
+                      {assignList.map((assign: any, idx: number) => (
+                        <div key={idx} className="mb-2">
+                          <div className="font-medium text-gray-900">{assign.problem_detail}</div>
+
+                          {/* bullet repair list */}
+                          {Array.isArray(assign.repair_list) && assign.repair_list.length > 0 && (
+                            <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                              {assign.repair_list.map((r: any, i: number) => (
+                                <li key={i}>{r.repair_list_name}</li>
+                              ))}
+                            </ul>
+                          )}
+
+                          {/* คั่นระหว่างรายการ */}
+                          {idx < assignList.length - 1 && (
+                            <hr className="my-2 border-t border-gray-200" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                },
               },
               {
                 id: 'result',
@@ -229,53 +525,86 @@ export default function ExternalRepairListPage() {
                 ),
               },
               {
-                id: 'start_date',
+                id: 'assigned_date',
                 label: 'วันที่เริ่ม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => formatDateThaiTime(row.assigned_date),
               },
               {
-                id: 'end_date',
+                id: 'estimate_date',
                 label: 'เสร็จสิ้นภายในวันที่',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => formatDateThaiTime(row.estimate_date),
               },
               {
-                id: 'results',
+                id: 'diagnosis',
                 label: 'ผลการวินิฉัย',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'order_repair',
+                id: 'carry_out_repairs',
                 label: 'คำสั่งให้ดำเนินการซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'responsible_person',
+                id: 'action_name',
                 label: 'ผู้รับผิดชอบ',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => {
+                  if (Array.isArray(row.staff_list) && row.staff_list.length > 0) {
+                    const staffNames = row.staff_list
+                      .map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+                      .join(', ');
+                    return <>{staffNames}</>;
+                  }
+
+                  if (Array.isArray(row.supplier_list) && row.supplier_list.some((s: any) => s.supplier_id)) {
+                    const supplierNames = row.supplier_list
+                      .map((supplier: any) => supplier.supplier_name)
+                      .join(', ');
+                    return <>{supplierNames}</>;
+                  }
+
+                  return <></>;
+                },
               },
               {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
+                nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
                   <>
                     <StatusServiceBadge status={row.status as string} />
                     <div
+                      className="mt-1"
                       dangerouslySetInnerHTML={{
-                        __html: String(row.status_detail).replace(/\n/g, '<br />'),
+                        __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
                       }}
                     />
+                    <div style={{ color: '#0070f3' }}>
+                      ระยะเวลาซ่อม<br />
+                      {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
+                    </div>
+                    {/* <div style={{ color: '#0070f3' }}>
+                      ระยะเวลาซ่อม<br />
+                      {formatRepairDuration(
+                        typeof row.estimate_work_time === 'number' && !isNaN(row.estimate_work_time)
+                          ? row.estimate_work_time
+                          : 0
+                      )}
+                    </div> */}
                   </>
                 ),
               },
@@ -286,7 +615,11 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                  <ProgressBar value={value as number} height="6" displayText={true} />
+                  <ProgressBar
+                    value={typeof value === 'number' && !isNaN(value) ? value : 0}
+                    height="6"
+                    displayText={true}
+                  />
                 ),
               },
               {
@@ -297,18 +630,37 @@ export default function ExternalRepairListPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    id={row.serviceReq_id}
                     viewHref="/external-repair-list/form"
+                    viewType={{
+                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                    }}
                     onStartWork={
-                      row.status === 'พักใบงาน' ? undefined : (id) => handleStartWork(id)
+                      row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก'
+                        ? undefined
+                        : (id) => {
+                          setSelectedRecord(row);
+                          handleStartWork(id);
+                        }
                     }
-                    onStopWork={row.status === 'พักใบงาน' ? (id) => handleStopWork(id) : undefined}
+                    onStopWork={
+                      row.status === 'ส่งซ่อมภายนอก'
+                        ? undefined
+                        : row.status === 'พักใบงาน'
+                          ? (id) => {
+                            setSelectedRecord(row);
+                            handleStopWork(id);
+                          }
+                          : undefined
+                    }
                     onPrint={(id) => handlePrint(id)}
                   />
-                ),
+                )
               },
             ]}
-            data={externalRepairList}
+            isLoading={loading}
+            data={data}
+            // data={externalRepairList}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}

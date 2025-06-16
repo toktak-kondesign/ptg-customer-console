@@ -7,6 +7,9 @@ import Swal from 'sweetalert2';
 import Select, { MultiValue } from 'react-select';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
 import TableActions from '@/components/ui/table/TableActions';
+import { useAuth } from '@/context/auth/AuthContext';
+import callApi, { API_BASE_URL } from '@/services/api';
+import dayjs from 'dayjs';
 
 interface EmployeeInfo {
   name: string;
@@ -17,6 +20,91 @@ interface EmployeeInfo {
   division: string;
   company: string;
   departmentGroup: string;
+}
+
+interface User {
+  running_no: number;
+  user_id: string;
+  prefix_id: string;
+  prefix_name: string;
+  firstName_th: string;
+  lastName_th: string;
+  firstName_en: string;
+  lastName_en: string;
+  fullName_th: string;
+  fullName_en: string;
+  company_id: string;
+  company_code: string;
+  company_name: string;
+  is_mainCompany: number;
+  part_id: string | null;
+  part_name: string | null;
+  department_id: string | null;
+  department_name: string | null;
+  subdepartment_id: string | null;
+  subdepartment_name: string | null;
+  positions: string | null;
+  phone: string | null;
+  email: string;
+  password: string;
+  username: string | null;
+  group_id: string;
+  group_name: string;
+  hascode: string | null;
+  status: number;
+  last_visit_date: string;
+  create_date: string | null;
+  create_by: string | null;
+  createByfullName: string | null;
+  update_date: string | null;
+  update_by: string | null;
+  electronic_signature: string | null;
+  action_name: string | null;
+  empCode: string;
+  supplier_name: string | null;
+  supplier_id: string | null;
+}
+
+interface Department {
+  id: number;
+  running_no: number;
+  department_id: string;
+  part_id: string;
+  department_code: string;
+  department_name: string;
+  status: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+}
+interface SubDepartment {
+  department_id: string;
+  subdepartment_code: string;
+  subdepartment_name: string;
+  status: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+}
+interface Company {
+  company_id: string;
+  parent_company_id: string;
+  company_code: string;
+  company_name: string;
+  tax_id: string;
+  contact_name: string;
+  email: string;
+  phone: string;
+  fax: string;
+  address: string;
+  province_id: string;
+  district_id: string;
+  subdistrict_id: string;
+  zipcode: string | null;
+  status: number;
+  is_mainCompany: number;
 }
 
 interface EquipmentData {
@@ -31,15 +119,28 @@ interface EquipmentData {
 }
 interface Problem {
   id: number;
+  running_no: number;
   equipment: EquipmentData | null;
   description: string;
   additionalDetails: string;
   attachments: string[];
+  is_assign: number;
+  problem_detail: string;
+  repair_list?: { hour: string; minute: string }[];
 }
 
-interface UnderTakerOption {
+interface UndertakerMultiSelect {
   value: string;
   label: string;
+  running_no: number;
+}
+
+interface Part {
+  company_id?: string;
+  id?: string;
+  part_code: string;
+  part_name: string;
+  status: number;
 }
 
 export default function UserGroupFormPage() {
@@ -47,6 +148,7 @@ export default function UserGroupFormPage() {
   const params = useParams();
   const id = params.id as string;
   const isEditMode = id !== 'new';
+  const { user } = useAuth();
 
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
     name: 'John Doe',
@@ -61,112 +163,390 @@ export default function UserGroupFormPage() {
 
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
-  const [options, setOptions] = useState<UnderTakerOption[]>([]);
-  const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
+  const [options, setOptions] = useState<UndertakerMultiSelect[]>([]);
+  const [companyData, setCompanyData] = useState<Company>();
+  const [partData, setPartData] = useState<Part>();
+  const [userData, setUserData] = useState<User>();
+  const [departmentData, setDepartmentData] = useState<Department>();
+  const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
+  const [selectedOptions, setSelectedOptions] = useState<UndertakerMultiSelect[]>([]);
   const [attachedFiles, setAttachedFiles] = useState([
     {
       name: 'เอกสารประกอบ',
     },
   ]);
-  const [problemDetails, setProblemDetails] = useState<Problem[]>([
-    {
-      id: 1,
-      equipment: {
-        registrationNumber: 'กก-81 สุรินทร์',
-        engineNumber: 'ENG-8888',
-        equipmentType: 'รถเก๋ง',
-        phoneNumber: '081-123-4567',
-        brand: 'Toyota',
-        model: 'Camry',
-        employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-        name: 'ประกาศิต ศรีมุกดา',
-      },
-      description: '',
-      additionalDetails: 'เปลี่ยนถ่ายของเหลว',
-      attachments: ['เอกสารประกอบ.pdf'],
-    },
-  ]);
+  const [assignList, setAssignList] = useState<any[]>([]);
+  const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
+  const [selectedProblems, setSelectedProblems] = useState<number[]>([]);
+  const [diagnosis, setDiagnosis] = useState('');
+  const [repairOrder, setRepairOrder] = useState('');
+  const [assignments, setAssignments] = useState<any[]>([]);
+  const [urlID, setUrlID] = useState<string | null>(null);
+  const [isClient, setIsClient] = useState(false);
+  const [hourInput, setHourInput] = useState<string>('00');
+  const [minuteInput, setMinuteInput] = useState<string>('00');
+  const [selectedTime, setSelectedTime] = useState<string>('00:00');
+  useEffect(() => setIsClient(true), []);
+
+  // const [problemDetails, setProblemDetails] = useState<Problem[]>([
+  //   {
+  //     id: 1,
+  //     equipment: {
+  //       registrationNumber: 'กก-81 สุรินทร์',
+  //       engineNumber: 'ENG-8888',
+  //       equipmentType: 'รถเก๋ง',
+  //       phoneNumber: '081-123-4567',
+  //       brand: 'Toyota',
+  //       model: 'Camry',
+  //       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
+  //       name: 'ประกาศิต ศรีมุกดา',
+  //     },
+  //     description: '',
+  //     additionalDetails: 'เปลี่ยนถ่ายของเหลว',
+  //     attachments: ['เอกสารประกอบ.pdf'],
+  //   },
+  // ]);
 
   useEffect(() => {
-    // Load car license plate data directly via import
-    const loadData = async () => {
-      try {
-        // Dynamic import of the JSON file
-        const licensePlateModule = await import('@/data/company-outside.json');
-        const data = licensePlateModule.default;
+    if (user?.company_id) {
+      fetchUserDataInCompanyAndParent(user?.company_id)
+    }
+  }, [user])
 
-        // Transform data to format expected by react-select
-        const formattedOptions = data.map((item: { id: string; name: string }) => ({
-          value: item.id,
-          label: `${item.name}`,
-        }));
+  // useEffect(() => {
+  //   // Load car license plate data directly via import
+  //   const loadData = async () => {
+  //     try {
+  //       // Dynamic import of the JSON file
+  //       const licensePlateModule = await import('@/data/company-outside.json');
+  //       const data = licensePlateModule.default;
 
-        setOptions(formattedOptions);
-      } catch (error) {
-        console.error('Error loading license plate data:', error);
-      }
-    };
+  //       // Transform data to format expected by react-select
+  //       const formattedOptions = data.map((item: { id: string; name: string }) => ({
+  //         value: item.id,
+  //         label: `${item.name}`,
+  //       }));
 
-    loadData();
-    const now = new Date();
-    setFormattedCurrentDate(formatDateThai(now));
-    setFormattedRequestDate(formatDateThai(now));
+  //       setOptions(formattedOptions);
+  //     } catch (error) {
+  //       console.error('Error loading license plate data:', error);
+  //     }
+  //   };
 
-    setEmployeeInfo({
-      name: 'John Doe',
-      employeeId: '12345',
-      position: 'Manager',
-      department: 'IT',
-      section: 'Development',
-      division: 'Software',
-      departmentGroup: '',
-      company: 'บริษัท ผาทองทุ่งสง จำกัด',
-    });
+  //   loadData();
+  //   const now = new Date();
+  //   setFormattedCurrentDate(formatDateThai(now));
+  //   setFormattedRequestDate(formatDateThai(now));
 
-    setAttachedFiles([
-      {
-        name: 'เอกสารประกอบ',
-      },
-    ]);
+  //   setEmployeeInfo({
+  //     name: 'John Doe',
+  //     employeeId: '12345',
+  //     position: 'Manager',
+  //     department: 'IT',
+  //     section: 'Development',
+  //     division: 'Software',
+  //     departmentGroup: '',
+  //     company: 'บริษัท ผาทองทุ่งสง จำกัด',
+  //   });
 
-    setProblemDetails([
-      {
-        id: 1,
-        equipment: {
-          registrationNumber: 'กฉ 4488 นศ',
-          engineNumber: 'C7-11',
-          equipmentType: 'เก๋ง',
-          phoneNumber: '081-123-4567',
-          brand: 'Toyota',
-          model: 'Camry',
-          employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-          name: 'พขร.วิมล ไชยศร',
-        },
-        description: '',
-        additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
-        attachments: ['เอกสารประกอบ.pdf'],
-      },
-    ]);
-  }, []);
+  //   setAttachedFiles([
+  //     {
+  //       name: 'เอกสารประกอบ',
+  //     },
+  //   ]);
+
+  //   setProblemDetails([
+  //     {
+  //       id: 1,
+  //       equipment: {
+  //         registrationNumber: 'กฉ 4488 นศ',
+  //         engineNumber: 'C7-11',
+  //         equipmentType: 'เก๋ง',
+  //         phoneNumber: '081-123-4567',
+  //         brand: 'Toyota',
+  //         model: 'Camry',
+  //         employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
+  //         name: 'พขร.วิมล ไชยศร',
+  //       },
+  //       description: '',
+  //       additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
+  //       attachments: ['เอกสารประกอบ.pdf'],
+  //     },
+  //   ]);
+  // }, []);
+
 
   useEffect(() => {
     if (isEditMode) {
+      fetchData()
+      fetchAssignList()
+    }
+    if (id) {
+      fetchData()
+      fetchAssignList()
+      setUrlID(id)
     }
   }, [isEditMode, id]);
 
+  const fetchData = async () => {
+    const response = await callApi<any>(
+      `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
+      'GET',
+    );
+    if (response) {
+      setFormattedCurrentDate(formatDateThai(response?.create_date));
+      setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
+      if (response?.create_by) {
+        fetchUserData(response?.create_by);
+      }
+      // if (response?.company_id) {
+      //   fetchCompanyData(response?.company_id);
+      // }
+      // if (response?.part_id) {
+      //   fetchPartData(response?.part_id);
+      // }
+      if (response?.department_id) {
+        fetchDepartmentData(response?.department_id);
+      }
+      if (response?.serviceReq_id) {
+        fetchServiceReqList(response?.serviceReq_id)
+      }
+      // if (id) {
+      //       fetchServiceReqList(id)
+      //     }
+
+      // setData(response);
+    }
+  };
+  const fetchCompanyData = async (company_id: string) => {
+    try {
+      const responseEditData = await callApi<Company>(
+        `${API_BASE_URL}/v1/companys/view/${company_id}`,
+        "GET"
+      );
+      setCompanyData(responseEditData);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+      // router.push('/users');
+    }
+  };
+  const fetchPartData = async (id: string) => {
+    try {
+      // setLoading(true);
+      const responsePartData = await callApi<Part>(
+        `${API_BASE_URL}/v1/parts/view/${id}`,
+        "GET"
+      );
+      setPartData(responsePartData);
+      if (responsePartData.company_id) {
+        fetchCompanyData(responsePartData.company_id);
+      }
+      // setLoading(false);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+      // router.push('/users');
+    }
+  };
+  const fetchDepartmentData = async (id: string) => {
+    try {
+      // setLoading(true);
+      const responseDepartmentData = await callApi<Department>(
+        `${API_BASE_URL}/v1/departments/view/${id}`,
+        "GET"
+      );
+      setDepartmentData(responseDepartmentData);
+      if (responseDepartmentData.part_id) {
+        fetchPartData(responseDepartmentData.part_id);
+      }
+      // setLoading(false);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+      // router.push('/users');
+    }
+  };
+  const fetchSubDepartmentData = async (id: string) => {
+    try {
+      // setLoading(true);
+      const responseDepartmentData = await callApi<SubDepartment>(
+        `${API_BASE_URL}/v1/subdepartment/view/${id}`,
+        "GET"
+      );
+      setSubDepartmentData(responseDepartmentData);
+
+      // setLoading(false);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+      // router.push('/users');
+    }
+  };
+
+  const fetchServiceReqList = async (serviceReq_id: string) => {
+    try {
+      const responseData = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-waiting-records/servicereq-list?perPage=10&page=1&serviceReq_id=${serviceReq_id}`,
+        "GET"
+      );
+
+
+      setServiceReqList(Array.isArray(responseData?.data) ? responseData?.data : []);
+
+    } catch (error) {
+      console.error("Error loading user data:", error);
+    }
+  }
+
+  const fetchUserData = async (user_id: string) => {
+    try {
+      const responseEditData = await callApi<User>(
+        `${API_BASE_URL}/v1/users/view-by-running-no/${user_id}`,
+        "GET"
+      );
+      setUserData({
+        ...responseEditData,
+        password: "",
+        department_id: responseEditData.department_id ?? "",
+        subdepartment_id: responseEditData.subdepartment_id ?? "",
+      });
+      if (responseEditData.subdepartment_id) {
+        fetchSubDepartmentData(responseEditData.subdepartment_id);
+      }
+    } catch (error) {
+      console.error("Error loading user data:", error);
+    }
+  };
+
+  const fetchUserDataInCompanyAndParent = async (company_id: string) => {
+    try {
+      const response = await callApi<{ data: any[] }>(
+        `${API_BASE_URL}/v1/supplier/list?page=1&perPage=10&order=running_no&sort=asc&search&provinceCode`,
+        "GET"
+      );
+
+      const supplierList = response?.data ?? [];
+
+      const formattedOptions: UndertakerMultiSelect[] = supplierList.map((item) => ({
+        value: item?.supplier_id ?? '',
+        label: `${item?.supplier_name}`,
+        running_no: item?.running_no,
+      }));
+
+      setOptions(formattedOptions);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+    }
+  };
+
+  const fetchAssignList = async () => {
+    try {
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReq_id=${id}`,
+        'GET'
+      );
+      if (response?.data) {
+        setAssignList(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching assign list:', error);
+    }
+  };
+  // const fetchAssignList = async () => {
+  //   try {
+  //     const response = await callApi<any>(
+  //       `${API_BASE_URL}/v1/repair-service-waiting-records/assign-back`,
+  //       'POST'
+  //     );
+  //     if (response?.data) {
+  //       setAssignList(response.data);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching assign list:', error);
+  //   }
+  // };
+
+  useEffect(() => {
+    if (selectedProblems.length > 0 && serviceReqList.length > 0) {
+      let totalMinutes = 0;
+
+      selectedProblems.forEach(problemId => {
+        const problem = serviceReqList.find(p => p.running_no === problemId);
+        if (problem && Array.isArray(problem.repair_list)) {
+          problem.repair_list.forEach((item: any) => {
+            totalMinutes += (parseInt(item.hour) || 0) * 60 + (parseInt(item.minute) || 0);
+          });
+        }
+      });
+
+      const hours = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
+      const minutes = (totalMinutes % 60).toString().padStart(2, '0');
+
+      setHourInput(hours);
+      setMinuteInput(minutes);
+      setSelectedTime(`${hours}:${minutes}`);
+    }
+  }, [selectedProblems, serviceReqList]);
+
   // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push('/repair-service-waiting-assign');
-    });
+    if (
+      selectedProblems.length === 0 ||
+      selectedOptions.length === 0 ||
+      diagnosis.trim() === '' ||
+      repairOrder.trim() === ''
+    ) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ไม่สามารถบันทึกได้',
+        text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+      });
+      return;
+    }
+    try {
+      const due_time = parseFloat(`${hourInput}.${minuteInput.padStart(2, '0')}`);
+      const due_date = dayjs().add(parseInt(hourInput), 'hour').add(parseInt(minuteInput), 'minute').format('YYYY-MM-DD HH:mm');
+      const payload = {
+        diagnosis,
+        due_time,
+        due_date,
+        repairOrder,
+        serviceReq_id: id,
+        serviceReqList: selectedProblems,
+        // selectedOptions,
+        supplier_id: selectedOptions.map(opt => opt.value).join(','),
+      };
+
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-waiting-records/assign`,
+        'POST',
+        payload
+      );
+
+      if (response?.status === true && response?.message === 'Success') {
+        Swal.fire({
+          title: 'บันทึกสำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => {
+          fetchServiceReqList(id);
+          fetchAssignList();
+          setSelectedProblems([]);
+          setDiagnosis('');
+          setRepairOrder('');
+          setSelectedOptions([]);
+        });
+      } else {
+        throw new Error('บันทึกไม่สำเร็จ');
+      }
+    } catch (error) {
+      console.error('Submit Error:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: 'ไม่สามารถบันทึกข้อมูลได้',
+      });
+    }
   };
 
   // Handle cancel
@@ -175,25 +555,68 @@ export default function UserGroupFormPage() {
   };
 
   const handleDeleteAssign = (id: number | string) => {
-    console.log(id);
+    Swal.fire({
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการลบรายการนี้หรือไม่',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'ลบ',
+      cancelButtonText: 'ยกเลิก',
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        try {
+          const response = await callApi<any>(
+            `${API_BASE_URL}/v1/repair-service-assign-records/delete`,
+            'POST',
+            {
+              serviceReqAssign_id: id,
+            }
+          );
+
+          if (response?.status === true) {
+            // setAssignments(prev => prev.filter(item => item.id !== id));
+            await fetchAssignList();
+            await fetchServiceReqList(String(urlID));
+            Swal.fire({
+              title: 'ลบสำเร็จ!',
+              text: 'รายการถูกลบเรียบร้อยแล้ว',
+              icon: 'success',
+              timer: 1500,
+              showConfirmButton: false,
+            });
+          } else {
+            throw new Error(response?.message || 'ลบไม่สำเร็จ');
+          }
+        } catch (error) {
+          console.error('Delete error:', error);
+          Swal.fire({
+            title: 'เกิดข้อผิดพลาด',
+            text: 'ไม่สามารถลบข้อมูลได้',
+            icon: 'error',
+          });
+        }
+      }
+    });
   };
 
-  function UndertakerMultiSelect() {
-    return (
-      <Select
-        isMulti
-        options={options}
-        value={selectedOptions}
-        onChange={handleMultiAssignChange}
-        classNamePrefix="select"
-        placeholder="เลือกบริษัท/ร้านซ่อม"
-        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-        className="basic-multi-select"
-      />
-    );
-  }
+  // function UndertakerMultiSelect() {
+  //   return (
+  //     <Select
+  //       isMulti
+  //       options={options}
+  //       value={selectedOptions}
+  //       onChange={handleMultiAssignChange}
+  //       classNamePrefix="select"
+  //       placeholder="เลือกบริษัท/ร้านซ่อม"
+  //       noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+  //       className="basic-multi-select"
+  //     />
+  //   );
+  // }
 
-  const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
+  const handleMultiAssignChange = (newValue: MultiValue<UndertakerMultiSelect>) => {
     // Create a new array from the readonly MultiValue to avoid type errors
     setSelectedOptions([...newValue]);
   };
@@ -242,7 +665,8 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ชื่อผู้แจ้งซ่อม:</label>
                   <input
                     type="text"
-                    value={employeeInfo.name}
+                    // value={employeeInfo.name}
+                    value={userData?.fullName_th || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -252,7 +676,8 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
                     <input
                       type="text"
-                      value={employeeInfo.employeeId}
+                      // value={employeeInfo.employeeId}
+                      value={userData?.empCode || ""}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
@@ -261,7 +686,8 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
                     <input
                       type="text"
-                      value={employeeInfo.position}
+                      value={userData?.positions || ""}
+                      // value={employeeInfo.position}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
@@ -271,7 +697,8 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={employeeInfo.company}
+                    value={companyData?.company_name || ""}
+                    // value={employeeInfo.company}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -280,7 +707,8 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={employeeInfo.division}
+                    value={partData?.part_name || ""}
+                    // value={employeeInfo.division}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -289,7 +717,8 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">แผนก:</label>
                   <input
                     type="text"
-                    value={employeeInfo.section}
+                    value={departmentData?.department_name || ""}
+                    // value={employeeInfo.section}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -298,7 +727,8 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={employeeInfo.departmentGroup}
+                    value={subDepartmentData?.subdepartment_name || ""}
+                    // value={employeeInfo.departmentGroup}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -322,6 +752,78 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
+                      {serviceReqList.length > 0 &&
+                        serviceReqList.map((problem: any) => (
+                          <tr key={problem.running_no}>
+                            <td className="border p-2 text-center">
+                              <input
+                                type="checkbox"
+                                value={problem.running_no}
+                                checked={selectedProblems.includes(problem.running_no)}
+                                // onChange={(e) => {
+                                //   const value = Number(e.target.value);
+                                //   if (e.target.checked) {
+                                //     setSelectedProblems([...selectedProblems, value]);
+                                //   } else {
+                                //     setSelectedProblems(selectedProblems.filter(id => id !== value));
+                                //   }
+                                // }}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setSelectedProblems((prev) =>
+                                    e.target.checked ? [...prev, val] : prev.filter((id) => id !== val)
+                                  );
+                                }}
+                                disabled={problem.is_assign === 1}
+                              />
+                            </td>
+                            <td className="border p-2 text-center">{problem.running_no}</td>
+                            <td className="border p-2">
+                              {problem?.xVehicleID_c}
+                              <br />
+                              {problem?.EquipDescription}
+                              <br />
+                              {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
+                            </td>
+                            {/* <td className="border p-2">{problem.problem_detail}</td> */}
+                            <td className="border p-2">
+                              {problem.problem_detail}
+                              <br />
+                              {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
+                                <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                  {problem.repair_list.map((item: any, idx: number) => (
+                                    <li key={idx}>{item.repair_list_name}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </td>
+                            {/* <td className="border p-2">
+                              {problem.FileData.length > 0 &&
+                                problem.FileData.map((attachment: any, index: any) => (
+                                  <span key={index} className="block">
+                                    {attachment.file_name}
+                                  </span>
+                                ))}
+                            </td> */}
+                            <td className="border border-gray-300 p-2 ">
+                              {problem.FileData?.length > 0
+                                ? problem.FileData.map((att: any, idx: number) => (
+                                  <a
+                                    key={idx}
+                                    href={att?.file_path}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                  >
+                                    {att.file_name}
+                                  </a>
+                                ))
+                                : ""}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                    {/* <tbody>
                       {problemDetails.length > 0 &&
                         problemDetails.map((problem) => (
                           <tr key={problem.id}>
@@ -351,7 +853,7 @@ export default function UserGroupFormPage() {
                             </td>
                           </tr>
                         ))}
-                    </tbody>
+                    </tbody> */}
                   </table>
                 </div>
               </div>
@@ -360,18 +862,40 @@ export default function UserGroupFormPage() {
               <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>
               <div className="mt-4">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
+                  <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม <span className="text-red-500">*</span></label>
                   {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
                     <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
                   </select> */}
-                  <UndertakerMultiSelect />
+
+                  {isClient && (
+                    <Select
+                      isMulti
+                      options={options}
+                      value={selectedOptions}
+                      onChange={handleMultiAssignChange}
+                      classNamePrefix="select"
+                      placeholder="เลือกบริษัท/ร้านซ่อม..."
+                      noOptionsMessage={() => 'ไม่พบข้อมูลบริษัท/ร้านซ่อม'}
+                      className="basic-multi-select"
+                    />
+                  )}
+
+                  {/* <UndertakerMultiSelect /> */}
                 </div>
                 {/* การวินิจฉัย */}
                 <div className="mb-2 md:col-span-2">
                   <label className="mb-1 block text-sm font-medium">
                     การวินิจฉัย <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
+                  <textarea
+                    rows={4}
+                    value={diagnosis}
+                    onChange={(e) => setDiagnosis(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder="กรอกรายละเอียด..."
+                    required
+                  />
+                  {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div> */}
                 </div>
 
                 {/* คำสั่งให้ดำเนินการซ่อม */}
@@ -379,9 +903,27 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
+                  {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div> */}
+                  <textarea
+                    rows={4}
+                    value={repairOrder}
+                    onChange={(e) => setRepairOrder(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder="กรอกรายละเอียด..."
+                    required
+                  />
                 </div>
-                <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white">
+                {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
+                <button
+                  type="submit"
+                  className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 && selectedOptions.length > 0 && diagnosis && repairOrder ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-400 cursor-not-allowed'}`}
+                  disabled={
+                    selectedProblems.length === 0 ||
+                    selectedOptions.length === 0 ||
+                    !diagnosis ||
+                    !repairOrder
+                  }
+                >
                   [+] บันทึก
                 </button>
               </div>
@@ -401,6 +943,81 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
+                      {assignList.length > 0 ? (
+                        assignList.map((item, index) => (
+                          <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
+                            <td className="border p-2 text-center">{index + 1}</td>
+                            <td className="border p-2">
+                              {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
+                                <div key={idx}>
+                                  {assign?.xVehicleID_c}<br />
+                                  {assign?.EquipDescription}<br />
+                                  {assign?.EquipEmpCode}
+                                  {idx < item.serviceReq_assignList.length - 1 && <hr className="my-2 border-t border-gray-200" />}
+                                </div>
+                              ))}
+                            </td>
+                            <td className="border p-2">
+                              {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
+                                <div key={idx} className="mb-2">
+                                  <div>{assign?.problem_detail}</div>
+
+                                  {/* แสดง bullet list ถ้ามี repair_list */}
+                                  {Array.isArray(assign.repair_list) && assign.repair_list.length > 0 && (
+                                    <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                      {assign.repair_list.map((r: any, i: number) => (
+                                        <li key={i}>{r.repair_list_name}</li>
+                                      ))}
+                                    </ul>
+                                  )}
+
+                                  {/* คั่นรายการ */}
+                                  {idx < item.serviceReq_assignList.length - 1 && (
+                                    <hr className="my-2 border-t border-gray-200" />
+                                  )}
+                                </div>
+                              ))}
+                            </td>
+                            <td className="border p-2">{item?.diagnosis}</td>
+                            <td className="border p-2">{item?.carry_out_repairs}</td>
+                            <td className="border p-2">
+                              {item?.supplier_list?.map((staff: any) => `${staff.supplier_name}`).join(', ')}
+                            </td>
+                            <td className="border p-2">
+                              <TableActions
+                                id={item?.serviceReqAssign_id}
+                                onDelete={(id) => handleDeleteAssign(id)}
+                              />
+                            </td>
+                          </tr>
+                          // <tr key={item.id}>
+                          //   <td className="border p-2 text-center">{index + 1}</td>
+                          //   <td className="border p-2">
+                          //     {item.equipment?.registrationNumber}<br />
+                          //     {item.equipment?.engineNumber} : {item.equipment?.equipmentType}<br />
+                          //     {item.equipment?.name}
+                          //   </td>
+                          //   <td className="border p-2">{item.additionalDetails}</td>
+                          //   <td className="border p-2">{item.diagnosis}</td>
+                          //   <td className="border p-2">{item.repairOrder}</td>
+                          //   <td className="border p-2">{item.undertakers}</td>
+                          //   <td className="border p-2">
+                          //     <TableActions
+                          //       id={item.id}
+                          //       onDelete={(id) => handleDeleteAssign(id)}
+                          //     />
+                          //   </td>
+                          // </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={7} className="border p-4 text-center text-gray-500">
+                            ไม่พบข้อมูล
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                    {/* <tbody>
                       {problemDetails.length > 0 &&
                         problemDetails.map((problem) => (
                           <tr key={problem.id}>
@@ -424,7 +1041,7 @@ export default function UserGroupFormPage() {
                             </td>
                           </tr>
                         ))}
-                    </tbody>
+                    </tbody>*/}
                   </table>
                 </div>
               </div>

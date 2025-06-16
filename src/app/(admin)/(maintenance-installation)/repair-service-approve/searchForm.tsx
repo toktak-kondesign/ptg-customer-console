@@ -154,8 +154,9 @@ export default function SearchForm() {
                 ref={startDateRef}
                 value={startDate}
                 onClick={() => openCalendar('start')}
+                onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
-                readOnly
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -188,8 +189,9 @@ export default function SearchForm() {
                 ref={endDateRef}
                 value={endDate}
                 onClick={() => openCalendar('end')}
+                onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
-                readOnly
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -282,16 +284,14 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${
-                          isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }
+                        ${isToday
+              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+              : ''
+            }
+                        ${isSelected
+              ? 'bg-blue-500 text-white'
+              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);

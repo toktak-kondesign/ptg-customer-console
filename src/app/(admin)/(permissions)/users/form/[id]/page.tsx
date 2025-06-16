@@ -1,14 +1,14 @@
-"use client";
-import * as React from "react";
-import { useState, useRef, useEffect, ChangeEvent } from "react";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import { useParams, useRouter } from "next/navigation";
-import callApi, { API_BASE_URL } from "@/services/api";
-import Input from "@/components/form/input/InputField";
-import Select2 from "@/components/ui/select/Select2Api";
-import Swal from "sweetalert2";
-import { useAuth } from "@/context/auth/AuthContext";
-
+'use client';
+import * as React from 'react';
+import { useState, useRef, useEffect, ChangeEvent } from 'react';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import { useParams, useRouter } from 'next/navigation';
+import callApi, { API_BASE_URL } from '@/services/api';
+import Input from '@/components/form/input/InputField';
+import Select2 from '@/components/ui/select/Select2Api';
+import Swal from 'sweetalert2';
+import { useAuth } from '@/context/auth/AuthContext';
+import { showApiErrorAlert } from '@/utils/errorHandler';
 export interface Option {
   text: string;
   id: string;
@@ -50,39 +50,37 @@ export default function UserFormPage() {
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
-  const id = (params?.id as string) || "new";
-  const isEditMode = id !== "new";
+  const id = (params?.id as string) || 'new';
+  const isEditMode = id !== 'new';
   // Form states
   const [insertData, setInsertData] = useState<InsertItem>({
-    prefix_id: "",
-    firstName_th: "",
-    lastName_th: "",
-    firstName_en: "",
-    lastName_en: "",
-    phone: "",
-    email: "",
-    company_id: "",
-    part_id: "",
-    department_id: "",
-    subdepartment_id: "",
-    positions: "",
-    group_id: "",
-    hascode: "",
+    prefix_id: '',
+    firstName_th: '',
+    lastName_th: '',
+    firstName_en: '',
+    lastName_en: '',
+    phone: '',
+    email: '',
+    company_id: '',
+    part_id: '',
+    department_id: '',
+    subdepartment_id: '',
+    positions: '',
+    group_id: '',
+    hascode: '',
     status: 0,
-    last_visit_date: "",
-    electronic_signature: "",
-    password: "",
-    username: "",
-    empCode: "",
+    last_visit_date: '',
+    electronic_signature: '',
+    password: '',
+    username: '',
+    empCode: '',
   });
   const [prefixOptions, setPrefixOptions] = useState<Option[]>([]);
   const [prefixEnOptions, setPrefixEnOptions] = useState<Option[]>([]);
   const [groupOptions, setGroupOptions] = useState<Option[]>([]);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
-  const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>(
-    []
-  );
+  const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>([]);
 
   // State for image upload preview
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -92,7 +90,7 @@ export default function UserFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const method = isEditMode ? "PUT" : "POST";
+    const method = isEditMode ? 'PUT' : 'POST';
     const url = isEditMode
       ? `${API_BASE_URL}/v1/users/update/${id}`
       : `${API_BASE_URL}/v1/users/insert`;
@@ -102,29 +100,18 @@ export default function UserFormPage() {
       // For demo purposes, just log and navigate back
       if (response) {
         Swal.fire({
-          title: "สำเร็จ!",
-          text: `${
-            isEditMode ? "แก้ไข" : "เพิ่ม"
-          }ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
-          icon: "success",
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
+          icon: 'success',
           showConfirmButton: false,
           timer: 1500,
           timerProgressBar: true,
         }).then(() => {
-          router.push("/users");
+          router.push('/users');
         });
       }
     } catch (error: any) {
-      console.log(error);
-      Swal.fire({
-        title: "เกิดข้อผิดพลาด",
-        text:
-          error.code != "ERR_NETWORK" &&
-          error.response.data.messages.error === "Duplicate"
-            ? "มีข้อมูลอยู่แล้วในระบบ"
-            : JSON.stringify(error.code),
-        icon: "error",
-      });
+      showApiErrorAlert(error);
     }
   };
 
@@ -132,22 +119,12 @@ export default function UserFormPage() {
     if (!user) {
       return;
     }
-    const responsePrefix = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/prefix`,
-      "POST"
-    );
-    const responsePrefixEn = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/prefix`,
-      "POST",
-      {
-        lang: "en",
-      }
-    );
+    const responsePrefix = await callApi<Option>(`${API_BASE_URL}/v1/select/prefix`, 'POST');
+    const responsePrefixEn = await callApi<Option>(`${API_BASE_URL}/v1/select/prefix`, 'POST', {
+      lang: 'en',
+    });
 
-    const responseGroup = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/groups`,
-      "POST"
-    );
+    const responseGroup = await callApi<Option>(`${API_BASE_URL}/v1/select/groups`, 'POST');
 
     if (Array.isArray(responsePrefix)) {
       setPrefixOptions(responsePrefix); // ✅ if already Option[]
@@ -166,17 +143,14 @@ export default function UserFormPage() {
     try {
       const responsePart = await callApi<Option>(
         `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
-        "POST"
+        'POST',
       );
 
       if (Array.isArray(responsePart)) {
         setPartOptions(responsePart); // ✅ if already Option[]
       }
     } catch (error: any) {
-      console.error(
-        "Error loading subdepartment data :::: ",
-        error.response.data
-      );
+      console.error('Error loading subdepartment data :::: ', error.response.data);
     }
   };
 
@@ -184,21 +158,18 @@ export default function UserFormPage() {
     try {
       const responseDepartment = await callApi<Option>(
         `${API_BASE_URL}/v1/select/departmentsBypart/${part_id}`,
-        "POST"
+        'POST',
       );
 
       if (Array.isArray(responseDepartment)) {
         setDepartmentOptions(responseDepartment); // ✅ if already Option[]
       }
     } catch (error: any) {
-      console.error(
-        "Error loading subdepartment data :::: ",
-        error.response.data
-      );
+      console.error('Error loading subdepartment data :::: ', error.response.data);
       if (error.response.data.status === 404) {
         setInsertData((prevData) => ({
           ...prevData,
-          department_id: "",
+          department_id: '',
         }));
       }
     }
@@ -208,20 +179,17 @@ export default function UserFormPage() {
     try {
       const responseSubdepartment = await callApi<Option>(
         `${API_BASE_URL}/v1/select/subdepartmentsBydepartment/${department_id}`,
-        "POST"
+        'POST',
       );
       if (Array.isArray(responseSubdepartment)) {
         setSubdepartmentOptions(responseSubdepartment);
       }
     } catch (error: any) {
-      console.error(
-        "Error loading subdepartment data :::: ",
-        error.response.data
-      );
+      console.error('Error loading subdepartment data :::: ', error.response.data);
       if (error.response.data.status === 404) {
         setInsertData((prevData) => ({
           ...prevData,
-          subdepartment_id: "",
+          subdepartment_id: '',
         }));
       }
     }
@@ -233,19 +201,19 @@ export default function UserFormPage() {
   // Load user data if in edit mode
   useEffect(() => {
     const fetchUserData = async () => {
-      if (isEditMode && id !== "new") {
+      if (isEditMode && id !== 'new') {
         try {
           const responseEditData = await callApi<InsertItem>(
             `${API_BASE_URL}/v1/users/view/${id}`,
-            "GET"
+            'GET',
           );
 
-          console.log("EDIT :: ", responseEditData);
+          console.log('EDIT :: ', responseEditData);
           setInsertData({
             ...responseEditData,
-            password: "",
-            department_id: responseEditData.department_id ?? "",
-            subdepartment_id: responseEditData.subdepartment_id ?? "",
+            password: '',
+            department_id: responseEditData.department_id ?? '',
+            subdepartment_id: responseEditData.subdepartment_id ?? '',
           });
 
           if (responseEditData.company_id) {
@@ -260,7 +228,7 @@ export default function UserFormPage() {
             fetchSubdepartmentData(responseEditData.department_id);
           }
         } catch (error) {
-          console.error("Error loading user data:", error);
+          console.error('Error loading user data:', error);
         }
       }
     };
@@ -282,7 +250,7 @@ export default function UserFormPage() {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
-    if (type === "file" && files && files.length > 0) {
+    if (type === 'file' && files && files.length > 0) {
       setInsertData((prevData) => ({
         ...prevData,
         [name]: files[0],
@@ -291,40 +259,34 @@ export default function UserFormPage() {
       setInsertData((prevData) => ({
         ...prevData,
         [name]:
-          type === "radio"
-            ? parseInt(value)
-            : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
       }));
     }
   };
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    if (name === "company_id") {
+    if (name === 'company_id') {
       fetchPartData(value);
       setInsertData((prevParams) => ({
         ...prevParams,
-        part_id: "",
+        part_id: '',
       }));
     }
 
-    if (name === "part_id") {
+    if (name === 'part_id') {
       fetchDepartmentData(value);
       setInsertData((prevParams) => ({
         ...prevParams,
-        department_id: "",
+        department_id: '',
       }));
     }
 
-    if (name === "department_id") {
+    if (name === 'department_id') {
       fetchSubdepartmentData(value);
       setInsertData((prevParams) => ({
         ...prevParams,
-        subdepartment_id: "",
+        subdepartment_id: '',
       }));
     }
 
@@ -337,15 +299,13 @@ export default function UserFormPage() {
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${
-          user?.is_admin ? "company" : "companysByLogin"
-        }`,
-        "POST",
-        { length: "-1", search: query }
+        `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
+        'POST',
+        { length: '-1', search: query },
       );
 
       if (!Array.isArray(res)) {
-        console.warn("Unexpected API response format.");
+        console.warn('Unexpected API response format.');
         return [];
       }
 
@@ -355,9 +315,9 @@ export default function UserFormPage() {
       }));
     } catch (error: any) {
       if (error?.response?.status === 404) {
-        console.error("Company data not found (404).");
+        console.error('Company data not found (404).');
       } else {
-        console.error("Failed to fetch companies:", error);
+        console.error('Failed to fetch companies:', error);
       }
 
       return [];
@@ -369,11 +329,11 @@ export default function UserFormPage() {
       <PageBreadCrumb
         pageTitle="รายชื่อผู้เข้าใช้งาน"
         pageName={[
-          "จัดการผู้ใช้งาน",
-          "รายชื่อผู้เข้าใช้งาน",
-          isEditMode ? "แก้ไขผู้เข้าใช้งาน" : "เพิ่มผู้เข้าใช้งาน",
+          'จัดการผู้ใช้งาน',
+          'รายชื่อผู้เข้าใช้งาน',
+          isEditMode ? 'แก้ไขผู้เข้าใช้งาน' : 'เพิ่มผู้เข้าใช้งาน',
         ]}
-        paths={["", "/users"]}
+        paths={['', '/users']}
       />
 
       <div className="mt-3 bg-white p-8 rounded-md shadow-md text-sm">
@@ -383,11 +343,7 @@ export default function UserFormPage() {
             <div className="flex flex-col items-center space-y-3">
               <div className="relative w-32 h-32 border-2 border-dashed border-gray-300 rounded-md flex items-center justify-center overflow-hidden bg-gray-50">
                 {imagePreview ? (
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="w-full h-full object-cover"
-                  />
+                  <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
                 ) : (
                   <div className="text-gray-400 flex flex-col items-center justify-center text-sm">
                     <svg
@@ -441,7 +397,7 @@ export default function UserFormPage() {
               type="text"
               className="w-3/12 p-2 border rounded-md"
               name="empCode"
-              value={insertData?.empCode ?? ""}
+              value={insertData?.empCode ?? ''}
               onChange={handleInputChange}
               placeholder="รหัสพนักงาน"
               required
@@ -486,9 +442,7 @@ export default function UserFormPage() {
           </div>
 
           <div className="flex items-center space-x-4">
-            <label className="w-3/12 text-gray-700">
-              ชื่อ-นามสกุล (อังกฤษ) :
-            </label>
+            <label className="w-3/12 text-gray-700">ชื่อ-นามสกุล (อังกฤษ) :</label>
             <select
               className="w-2/12 p-2 border rounded-md"
               name="prefix_id"
@@ -553,7 +507,7 @@ export default function UserFormPage() {
                 setInsertData((prevData) => ({
                   ...prevData,
                   company_id: value,
-                  part_id: "",
+                  part_id: '',
                 }));
                 fetchPartData(value);
               }}
@@ -607,13 +561,11 @@ export default function UserFormPage() {
             >
               <option value="">เลือกหน่วยงาน</option>
               {subdepartmentOptions &&
-                subdepartmentOptions.map(
-                  (subdepartment: Option, index: number) => (
-                    <option key={index} value={subdepartment.id}>
-                      {subdepartment.text}
-                    </option>
-                  )
-                )}
+                subdepartmentOptions.map((subdepartment: Option, index: number) => (
+                  <option key={index} value={subdepartment.id}>
+                    {subdepartment.text}
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -649,8 +601,7 @@ export default function UserFormPage() {
               </div>
               <div className="flex items-center space-x-4 mb-2">
                 <label className="w-1/6 text-gray-700">
-                  รหัสผ่าน :
-                  {!isEditMode ? <span className="text-red-500"> *</span> : ""}
+                  รหัสผ่าน :{!isEditMode ? <span className="text-red-500"> *</span> : ''}
                 </label>
                 <div className="w-5/6">
                   <Input
@@ -663,8 +614,8 @@ export default function UserFormPage() {
                     min="8" // Example of another custom validation rule
                     hint={
                       insertData?.password && insertData?.password.length < 8
-                        ? "รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร"
-                        : ""
+                        ? 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร'
+                        : ''
                     }
                   />
                 </div>
@@ -725,11 +676,11 @@ export default function UserFormPage() {
               type="submit"
               className="px-4 py-2 primary-root text-white rounded-md hover:bg-blue-700 transition-colors"
             >
-              {isEditMode ? "บันทึกการแก้ไข" : "บันทึกข้อมูล"}
+              {isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
             </button>
             <button
               type="button"
-              onClick={() => router.push("/users")}
+              onClick={() => router.push('/users')}
               className="px-4 py-2 rounded-md bg-red-800 hover:bg-gray-200 transition-colors text-white"
             >
               ยกเลิก

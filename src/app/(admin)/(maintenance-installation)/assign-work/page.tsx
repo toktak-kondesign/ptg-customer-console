@@ -1,7 +1,8 @@
 'use client';
 import * as React from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import Star from '@/components/ui/badges/StarDisplay';
@@ -9,8 +10,8 @@ import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 import { Modal } from '@/components/ui/modal';
+import callApi from '@/services/api';
 
 export default function ExternalRepairListPage() {
   const router = useRouter();
@@ -18,6 +19,13 @@ export default function ExternalRepairListPage() {
   const [isOpenBreakWork, setIsOpenBreakWork] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
   const [comment, setComment] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<RowData[]>([]);
+  const [filters, setFilters] = useState<any>(null);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [refetchTrigger, setRefetchTrigger] = useState(0);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
+
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
   const originalData = [
@@ -73,6 +81,97 @@ export default function ExternalRepairListPage() {
       status_detail: '<span style="color:#0070f3">ระยะเวลาซ่อม<br/>0 วัน 2 ชม. 5 นาที</span>',
     },
   ];
+
+  const fetchServiceList = useCallback(async (params: any = {}) => {
+    try {
+      setLoading(true);
+
+      const query = new URLSearchParams({
+        page: (params.page ?? 1).toString(),
+        perPage: (params.pageSize ?? 10).toString(),
+        ...(params?.repairCode && { repair_code: params.repairCode }),
+        ...(params?.companyName && { company: params.companyName }),
+        ...(params?.serviceTypeFilter && { service_type: params.serviceTypeFilter }),
+        ...(params?.statusFilter && { status: params.statusFilter }),
+        ...(params?.startDate && { start_date: params.startDate }),
+        ...(params?.endDate && { end_date: params.endDate }),
+
+      });
+
+      const response = await callApi<{ data: any[]; total: number }>(
+        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
+      );
+      function parseThaiDate(thaiDateStr: string): string {
+        const [date, time] = thaiDateStr.split(' ');
+        const [day, month, year] = date.split('/').map(Number);
+        const engYear = year - 543;
+        return `${engYear}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}T${time}`;
+      }
+
+      const enrichedData = response.data.map((item, index) => {
+        const start = item.start_date ? parseThaiDate(item.start_date) : null;
+        const end = item.end_date ? parseThaiDate(item.end_date) : null;
+
+        let durationText = '';
+        if (start && end) {
+          const startDate = new Date(start);
+          const endDate = new Date(end);
+          const diffMs = endDate.getTime() - startDate.getTime();
+          const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+          const hours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+          const minutes = Math.floor((diffMs / (1000 * 60)) % 60);
+          durationText = `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${days} วัน ${hours} ชม. ${minutes} นาที</span>`;
+        }
+
+        return {
+          ...item,
+          id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+          service_no: `${item.ticket_no}<br/><span style="color:#0070f3"> ${item.ticket_no}-1</span>`,
+          service_date: item.serviceReq_date,
+          service_contact: `
+            ${item.user_prefix_name ?? ''}${item.fullname ?? ''}<br/>
+            ตำแหน่ง ${item.positions ?? '-'}<br/>
+            <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+            <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
+          `,
+          detail: item.detail || '',
+          result: (() => {
+            const resultText = item.result ?? '';
+            const cost = item.cost_amount ?? null;
+            if (cost && !isNaN(Number(cost))) {
+              const formattedCost = Number(cost).toLocaleString();
+              return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+            }
+            return resultText;
+          })(),
+          start_date: item.start_date || '',
+          end_date: item.end_date || '',
+          responsible_person: item.action_name || '',
+          status: item.status || '',
+          status_detail: item.repair_duration_text
+            ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration_text}</span>`
+            : '',
+          service_progress: Number(item.service_progress ?? 0),
+        };
+      });
+
+      setData(enrichedData);
+    } catch (error) {
+      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [refetchTrigger]);
+
+  useEffect(() => {
+    fetchServiceList({ page: 1, pageSize: 10 });
+  }, []);
+
+  const handleSearch = (filters: any) => {
+    setFilters(filters);
+    fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+  };
+
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;
 
@@ -94,14 +193,20 @@ export default function ExternalRepairListPage() {
 
   // Handler for deleting
   const handleReturnWork = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
     setIsOpenReturnWork(true);
   };
 
   const handleBreakWork = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
     setIsOpenBreakWork(true);
   };
 
   const handleCancel = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
     setIsOpenCancel(true);
   };
 
@@ -116,9 +221,9 @@ export default function ExternalRepairListPage() {
           คืนงานรายการแจ้งซ่อม
         </h4>
 
-        <p>เลขที่แจ้งซ่อม : XXXXX</p>
-        <p>วันที่แจ้ง : XXXXXXXXXX</p>
-        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.serviceReq_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
@@ -154,9 +259,9 @@ export default function ExternalRepairListPage() {
           ขอพักใบงานรายการแจ้งซ่อม
         </h4>
 
-        <p>เลขที่แจ้งซ่อม : XXXXX</p>
-        <p>วันที่แจ้ง : XXXXXXXXXX</p>
-        <p>ผู้ขอรับบริการ : XXXXXXXXXXXXX</p>
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.serviceReq_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedRecord?.action_name?.replace(/<[^>]+>/g, '') ?? '-'}</p>
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
@@ -190,7 +295,8 @@ export default function ExternalRepairListPage() {
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
-        <SearchForm />
+        {/* <SearchForm /> */}
+        <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
         {/* <div className="flex justify-end">
           <Button
@@ -214,6 +320,7 @@ export default function ExternalRepairListPage() {
         </div> */}
         <div className="mt-3">
           <DataTable
+            key={refetchTrigger}
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
@@ -324,7 +431,9 @@ export default function ExternalRepairListPage() {
                 ),
               },
             ]}
-            data={externalRepairList}
+            isLoading={loading}
+            data={data}
+            // data={externalRepairList}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}

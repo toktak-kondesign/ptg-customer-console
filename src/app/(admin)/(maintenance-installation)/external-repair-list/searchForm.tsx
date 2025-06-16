@@ -6,12 +6,24 @@ import 'dayjs/locale/th';
 import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
+import callApi from '@/services/api';
+import { useAuth } from '@/context/auth/AuthContext';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
-export default function SearchForm() {
+export interface Option {
+  text: string;
+  id: string;
+}
+
+interface ReactSelectOption {
+  value: string;
+  label: string;
+}
+
+export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
@@ -20,11 +32,15 @@ export default function SearchForm() {
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
   const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
-
+  const [repairCode, setRepairCode] = useState<string>('');
+  const [companyName, setCompanyName] = useState<string>('');
+  const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
   const endDateRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const { user } = useAuth();
 
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
@@ -94,6 +110,56 @@ export default function SearchForm() {
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
+
+  const fetchRepairType = async () => {
+    try {
+      const response = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/repair_type`,
+        "POST",
+        { length: "-1" }
+      );
+
+      if (Array.isArray(response)) {
+        const formattedOptions = response.map(
+          (item: { id: string; text: string }) => ({
+            value: item.id,
+            label: item.text,
+          })
+        );
+        setRepairType(formattedOptions);
+      } else {
+        console.warn("Unexpected response format", response);
+      }
+    } catch (error) {
+      console.error("Failed to fetch repair types", error);
+    }
+  };
+
+  const handleSubmit = () => {
+    onSearch({
+      repairCode,
+      companyName,
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+    });
+  }
+
+  useEffect(() => {
+    onSearch({
+      searchTerm,
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    fetchRepairType();
+  }, []);
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
@@ -103,8 +169,9 @@ export default function SearchForm() {
             <Input
               placeholder="เลขที่แจ้งซ่อม"
               type="text"
-              defaultValue={searchTerm || undefined}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              defaultValue={repairCode || undefined}
+              // onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setRepairCode(e.target.value)}
             />
           </div>
           <div>
@@ -112,14 +179,15 @@ export default function SearchForm() {
             <Select
               placeholder="เลือกประเภทงานซ่อม"
               defaultValue={serviceTypeFilter || undefined}
-              options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'ยานพาหนะ' },
-                { value: '2', label: 'เครื่องจักรโรงงาน' },
-                { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
-                { value: '4', label: 'เครื่องคอมพิวเตอร์' },
-                { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
-              ]}
+              options={repairType}
+              // options={[
+              //   { value: '0', label: 'ทั้งหมด' },
+              //   { value: '1', label: 'ยานพาหนะ' },
+              //   { value: '2', label: 'เครื่องจักรโรงงาน' },
+              //   { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
+              //   { value: '4', label: 'เครื่องคอมพิวเตอร์' },
+              //   { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
+              // ]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
@@ -130,8 +198,8 @@ export default function SearchForm() {
               defaultValue={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'ส่งซ่อมภายนอก' },
-                { value: '2', label: 'ดำเนินการเสร็จแล้ว' },
+                { value: '8', label: 'ส่งซ่อมภายนอก' },
+                { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />
@@ -143,8 +211,9 @@ export default function SearchForm() {
             <Input
               placeholder="บริษัท/ร้านซ่อม"
               type="text"
-              defaultValue={searchTerm || undefined}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              defaultValue={companyName || undefined}
+              // onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setCompanyName(e.target.value)}
             />
           </div>
           <div>
@@ -161,8 +230,8 @@ export default function SearchForm() {
                 ref={startDateRef}
                 value={startDate}
                 onClick={() => openCalendar('start')}
-                placeholder="วัน/เดือน/ปี"
-                readOnly
+                onChange={(e) => setStartDate(e.target.value)} placeholder="วัน/เดือน/ปี"
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -195,8 +264,9 @@ export default function SearchForm() {
                 ref={endDateRef}
                 value={endDate}
                 onClick={() => openCalendar('end')}
+                onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
-                readOnly
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -234,6 +304,7 @@ export default function SearchForm() {
             <button
               type="button"
               id="search"
+              onClick={handleSubmit}
               className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
@@ -293,16 +364,14 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${
-                          isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }
+                        ${isToday
+              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+              : ''
+            }
+                        ${isSelected
+              ? 'bg-blue-500 text-white'
+              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);
