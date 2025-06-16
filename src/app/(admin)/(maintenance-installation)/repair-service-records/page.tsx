@@ -65,8 +65,8 @@ export default function Page() {
     company_id: '',
     status: '0',
     type_id: '',
-    start_date: dayjs().format('YYYY-MM-DD'),
-    end_date: dayjs().format('YYYY-MM-DD'),
+    start_date: '',
+    end_date: '',
   });
 
   const fetchData = useCallback(
