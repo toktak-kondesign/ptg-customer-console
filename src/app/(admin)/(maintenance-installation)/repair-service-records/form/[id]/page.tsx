@@ -192,6 +192,7 @@ export default function UserGroupFormPage() {
   const params = useParams();
   const id = params.id as string;
   const isEditMode = id !== "new";
+  const [createdDate, setCreatedDate] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [fileError, setFileError] = useState("");
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
@@ -202,6 +203,8 @@ export default function UserGroupFormPage() {
   const [requestDate, setRequestDate] = useState<string>(
     dayjs().format("YYYY-MM-DD")
   );
+
+  const [deletedProblemIds, setDeletedProblemIds] = useState<string[]>([]);
 
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [selectedOptionRepairType, setSelectedOptionRepairType] =
@@ -244,6 +247,7 @@ export default function UserGroupFormPage() {
             "GET"
           );
           console.log("EDIT :: ", responseEditData);
+          setCreatedDate(responseEditData.create_date);
           setRequestDate(responseEditData.serviceReq_date);
           setProblemDetails(responseEditData.serviceReqListData);
         } catch (error) {
@@ -257,6 +261,16 @@ export default function UserGroupFormPage() {
   // Handle cancel
   const handleCancel = () => {
     router.push("/repair-service-records");
+  };
+
+  const getNextRunningNo = () => {
+    if (problemDetails.length === 0) return 1;
+
+    const maxRunningNo = Math.max(
+      ...problemDetails.map((item) => item.running_no ?? 0)
+    );
+
+    return maxRunningNo + 1;
   };
 
   const handleAddProblem = () => {
@@ -285,8 +299,8 @@ export default function UserGroupFormPage() {
     if (equipmentDetail?.option && userData) {
       const eq = equipmentDetail.option;
       const newServiceReqList: ServiceReqListData = {
-        running_no: problemDetails.length + 1,
-        serviceReqList_id: id,
+        running_no: getNextRunningNo(),
+        serviceReqList_id: "",
         EquipID: eq.EquipID,
         EquipDescription: eq.Description,
         xVehicleID_c: eq.xVehicleID_c,
@@ -316,6 +330,15 @@ export default function UserGroupFormPage() {
   };
 
   const handleDeleteProblem = (id: number | string) => {
+    const deletedItem = problemDetails.find((item) => item.running_no === id);
+    if (
+      deletedItem?.serviceReqList_id !== "" &&
+      deletedItem?.serviceReqList_id !== undefined &&
+      deletedItem?.serviceReqList_id !== null
+    ) {
+      setDeletedProblemIds((prev) => [...prev, deletedItem.serviceReqList_id]);
+    }
+
     setProblemDetails(problemDetails.filter((item) => item.running_no !== id));
   };
 
@@ -360,15 +383,20 @@ export default function UserGroupFormPage() {
     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
   };
 
-  // ใช้ useEffect เพื่อตั้งค่า Interval สำหรับอัปเดตเวลาทุกวินาที
   useEffect(() => {
-    // ตั้งค่า Interval เพื่ออัปเดต currentTime ทุกๆ 1000 มิลลิวินาที (1 วินาที)
+    if (isEditMode && createdDate) {
+      // ถ้าอยู่ในโหมดแก้ไขให้ใช้เวลาจากข้อมูลเดิม
+      setCurrentTime(new Date(createdDate));
+      return;
+    }
+
+    // ไม่ใช่โหมดแก้ไข: ให้ทำงานแบบนับเวลาปกติทุกวินาที
     const timerId = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
-    // ฟังก์ชัน Cleanup: ล้าง Interval เมื่อคอมโพเนนต์ถูกถอดออกจาก DOM
+
     return () => clearInterval(timerId);
-  }, []);
+  }, [isEditMode, createdDate]);
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
     return date.format("YYYY-MM-DD");
@@ -437,13 +465,25 @@ export default function UserGroupFormPage() {
       : `${API_BASE_URL}/v1/repair-service-records/insert`;
 
     const formData = new FormData();
+
+    const repairTypeIds = problemDetails.map((p) => p.repair_type_id);
+    const uniqueRepairTypeIds = new Set(repairTypeIds.filter(Boolean)); // กรองค่าที่ไม่ใช่ null/undefined/"" ก่อน
+
+    if (uniqueRepairTypeIds.size <= 1) {
+      formData.append("isMutipleService", "0"); // ทุกแถวมีประเภทเดียวกัน
+    } else {
+      formData.append("isMutipleService", "1"); // มีหลายประเภท
+    }
+
+    if (isEditMode) {
+      formData.append("serviceReqList_delete_id", deletedProblemIds.join(","));
+    }
+
     formData.append("serviceReq_date", requestDate.toString());
     formData.append("isMutipleService", "0");
     problemDetails.forEach((problem, index) => {
       formData.append(`list[${index}][problem_detail]`, problem.problem_detail);
-
       formData.append(`list[${index}][EquipID]`, problem.EquipID ?? "");
-
       formData.append(
         `list[${index}][repair_type_id]`,
         problem.repair_type_id ?? ""
