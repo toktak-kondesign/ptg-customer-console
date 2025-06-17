@@ -33,11 +33,28 @@ export default function ExternalRepairListPage() {
     return () => clearInterval(interval);
   }, []);
   const calculateElapsedTime = (assignedDate: string): string => {
-    const start = dayjs(assignedDate);
-    if (!start.isValid()) return '-';
+    const now = dayjs(); // อย่าลืมกำหนด now ด้วย
 
-    const diffInMinutes = now.diff(start, 'minute');
-    const days = Math.floor(diffInMinutes / 1440); // 60*24
+    // เช็คว่ารูปแบบตรงกับ dd/MM/yyyy HH:mm และเป็น พ.ศ.
+    const buddhistDateRegex = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
+    const match = assignedDate.match(buddhistDateRegex);
+
+    let parsedDate: dayjs.Dayjs;
+
+    if (match) {
+      const [, day, month, buddhistYear, hour, minute] = match;
+      const gregorianYear = parseInt(buddhistYear, 10) - 543;
+      const formatted = `${day}/${month}/${gregorianYear} ${hour}:${minute}`;
+      parsedDate = dayjs(formatted, 'DD/MM/YYYY HH:mm');
+    } else {
+      // ใช้ dayjs ตามปกติถ้าไม่ได้อยู่ในรูปแบบพิเศษ
+      parsedDate = dayjs(assignedDate);
+    }
+
+    if (!parsedDate.isValid()) return '-';
+
+    const diffInMinutes = now.diff(parsedDate, 'minute');
+    const days = Math.floor(diffInMinutes / 1440);
     const hours = Math.floor((diffInMinutes % 1440) / 60);
     const minutes = diffInMinutes % 60;
 
@@ -242,7 +259,8 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => formatDateThaiTime(row.create_date),
+                // renderCell: (_, row) => formatDateThaiTime(row.create_date),
+                renderCell: (value) => <p>{value && `${value} น.`}</p>,
               },
               {
                 id: 'service_contact',
@@ -308,7 +326,8 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => formatDateThaiTime(row.assigned_date),
+                renderCell: (value) => <p>{value && `${value} น.`}</p>,
+                // renderCell: (_, row) => formatDateThaiTime(row.assigned_date),
               },
               {
                 id: 'estimate_date',
@@ -316,7 +335,8 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => formatDateThaiTime(row.estimate_date),
+                renderCell: (value) => <p>{value && `${value} น.`}</p>,
+                // renderCell: (_, row) => formatDateThaiTime(row.estimate_date),
               },
               {
                 id: 'action_name',

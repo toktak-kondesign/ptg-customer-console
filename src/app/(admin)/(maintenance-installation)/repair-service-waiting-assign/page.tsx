@@ -10,6 +10,9 @@ import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import SearchForm from './searchForm';
 import callApi from '@/services/api';
 import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import 'dayjs/locale/th';
 import Swal from 'sweetalert2';
 import { useAuth } from '@/context/auth/AuthContext';
 
@@ -57,6 +60,16 @@ export default function ServiceTypePage() {
     }
   };
 
+  dayjs.extend(buddhistEra);
+  dayjs.extend(customParseFormat);
+  dayjs.locale('th');
+
+  function parseThaiDate(thaiDateString: string, isEndDate = false): string {
+    const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
+    if (!date.isValid()) return '';
+    return date.format(`YYYY-MM-DD ${isEndDate ? '23:59:59' : '00:00:00'}`);
+  }
+
   const formatDateThaiTime = (dateString: string): string => {
     if (!dateString) return '';
     const date = dayjs(dateString);
@@ -72,10 +85,14 @@ export default function ServiceTypePage() {
         page: (merged.page ?? 1).toString(),
         perPage: (merged.pageSize ?? 10).toString(),
         ...(merged.searchTerm && { search: merged.searchTerm }),
-        ...(merged.statusFilter && { serviceStatus_id: merged.statusFilter }),
+        // ...(merged.statusFilter && { serviceStatus_id: merged.statusFilter }),
         ...(merged.serviceTypeFilter && { type: merged.serviceTypeFilter }),
-        ...(merged.startDate && { startDate: merged.startDate }),
-        ...(merged.endDate && { endDate: merged.endDate }),
+        ...(merged.startDate && {
+          create_date_start: parseThaiDate(merged.startDate),
+        }),
+        ...(merged.endDate && {
+          create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
+        }),
         ...(merged.company_id && { company_id: merged.company_id }),
         ...(merged.part_id && { part_id: merged.part_id }),
         ...(merged.department_id && { department_id: merged.department_id }),
@@ -85,13 +102,12 @@ export default function ServiceTypePage() {
       const response = await callApi<{
         data: any[];
         total: number;
-      }>(`${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`);
+      }>(`${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}&serviceStatus_id=2`);
 
       const enrichedData = response.data.map((item, index) => ({
         ...item,
         id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
         ticket_no: `${item.ticket_no}`,
-        create_date: item.create_date,
         // ${item.user_prefix_name ?? ''}
         action_name: `
           ${item.action_name ?? ''}<br/>
@@ -255,7 +271,7 @@ export default function ServiceTypePage() {
         </h4>
 
         <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
-        <p>วันที่แจ้ง : {selectedRecord?.create_date ? formatDateThaiTime(selectedRecord.create_date) : '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ? `${selectedRecord.create_date} น.` : '-'}</p>
 
         {selectedRecord?.action_name ? (() => {
           const raw = selectedRecord.action_name.trim();
@@ -319,7 +335,7 @@ export default function ServiceTypePage() {
         </h4>
 
         <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
-        <p>วันที่แจ้ง : {selectedRecord?.create_date ? formatDateThaiTime(selectedRecord.create_date) : '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ? `${selectedRecord.create_date} น.` : '-'}</p>
 
         {selectedRecord?.action_name ? (() => {
           const raw = selectedRecord.action_name.trim();
@@ -402,7 +418,7 @@ export default function ServiceTypePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => formatDateThaiTime(row.create_date),
+                renderCell: (value) => <p>{value && `${value} น.`}</p>,
               },
               {
                 id: 'action_name',

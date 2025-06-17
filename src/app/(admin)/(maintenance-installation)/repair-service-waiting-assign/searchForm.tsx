@@ -94,14 +94,28 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   //   setCalendarOpen(false);
   // };
 
+  // const handleDateSelect = (date: dayjs.Dayjs) => {
+  //   const formattedDisplay = date.locale('th').format('D MMMM BBBB'); // แสดงแบบไทย
+  //   if (activeCalendar === 'start') {
+  //     setStartDate(date.startOf('day').format('YYYY-MM-DD HH:mm:ss')); // ค่าจริง
+  //     setStartDateDisplay(formattedDisplay); // ค่าที่แสดง
+  //   } else if (activeCalendar === 'end') {
+  //     setEndDate(date.endOf('day').format('YYYY-MM-DD HH:mm:ss'));
+  //     setEndDateDisplay(formattedDisplay);
+  //   }
+  //   setCalendarOpen(false);
+  // };
+
+  const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
+    if (!date) return '';
+    return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
+  };
+
   const handleDateSelect = (date: dayjs.Dayjs) => {
-    const formattedDisplay = date.locale('th').format('D MMMM BBBB'); // แสดงแบบไทย
     if (activeCalendar === 'start') {
-      setStartDate(date.startOf('day').format('YYYY-MM-DD HH:mm:ss')); // ค่าจริง
-      setStartDateDisplay(formattedDisplay); // ค่าที่แสดง
+      setStartDate(formatToBuddhistDate(date));
     } else if (activeCalendar === 'end') {
-      setEndDate(date.endOf('day').format('YYYY-MM-DD HH:mm:ss'));
-      setEndDateDisplay(formattedDisplay);
+      setEndDate(formatToBuddhistDate(date));
     }
     setCalendarOpen(false);
   };
@@ -537,7 +551,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 type="text"
                 id="startDate"
                 ref={startDateRef}
-                value={startDateDisplay}
+                value={startDate}
                 onClick={() => openCalendar('start')}
                 onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
@@ -572,7 +586,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 type="text"
                 id="endDate"
                 ref={endDateRef}
-                value={endDateDisplay}
+                value={endDate}
                 onClick={() => openCalendar('end')}
                 onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"

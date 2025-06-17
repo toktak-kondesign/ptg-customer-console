@@ -267,8 +267,10 @@ export default function UserGroupFormPage() {
     );
     if (response) {
       // console.log('response', response);
-      setFormattedCurrentDate(formatDateThai(response?.create_date));
-      setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
+      // setFormattedCurrentDate(formatDateThai(response?.create_date));
+      // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
+      setFormattedCurrentDate(response?.create_date);
+      setFormattedRequestDate(response?.serviceReq_date);
       if (response?.create_by) {
         fetchUserData(response?.create_by);
       }
@@ -621,7 +623,7 @@ export default function UserGroupFormPage() {
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
+                  <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม :</label>
                   <input
                     type="text"
                     value={formattedCurrentDate}
