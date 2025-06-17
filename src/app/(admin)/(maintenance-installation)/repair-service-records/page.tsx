@@ -649,7 +649,7 @@ export default function Page() {
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs
                       viewHref={
-                        read_p ? "/repair-service-records/form" : undefined
+                        read_p ? "/repair-service-records/view" : undefined
                       }
                       onPrint={read_p ? (id) => handlePrint(id) : undefined}
                       onRate={
@@ -662,7 +662,7 @@ export default function Page() {
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs\
                       viewHref={
-                        read_p ? "/repair-service-records/form" : undefined
+                        read_p ? "/repair-service-records/view" : undefined
                       }
                       editHref={
                         update_p ? "/repair-service-records/form" : undefined

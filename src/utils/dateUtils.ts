@@ -48,3 +48,23 @@ export const formatDateTime = (dateObj: Date): string => {
   // รวมส่วนประกอบทั้งหมดเข้าด้วยกันเป็นสตริงเดียว
   return `${formattedDate} ${buddhistYear} เวลา ${formattedTime}`;
 };
+
+
+export const formatDate = (dateObj: Date): string => {
+  // 31 พฤษภาคม 2568 เวลา 14:49:25
+  // กำหนดตัวเลือกสำหรับการจัดรูปแบบวันที่ (วันและเดือน)
+  const dateOptions: Intl.DateTimeFormatOptions = {
+    day: "numeric",
+    month: "long",
+  };
+  const formattedDate: string = dateObj.toLocaleDateString(
+    "th-TH",
+    dateOptions
+  );
+
+  // คำนวณปีพุทธศักราชโดยการเพิ่ม 543 เข้าไปในปีคริสต์ศักราช
+  const buddhistYear: number = dateObj.getFullYear() + 543;
+
+  // รวมส่วนประกอบทั้งหมดเข้าด้วยกันเป็นสตริงเดียว
+  return `${formattedDate} ${buddhistYear}`;
+};
