@@ -1,84 +1,95 @@
-'use client';
-import * as React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faHourglassHalf, faTimes } from '@fortawesome/free-solid-svg-icons';
+"use client";
+import * as React from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faCheck,
+  faHourglassHalf,
+  faTimes,
+} from "@fortawesome/free-solid-svg-icons";
 
-type StatusType = 'active' | 'inactive' | 'pending' | 'banned';
+type StatusType = "active" | "inactive" | "pending" | "banned";
 
 interface StatusBadgeProps {
   status: StatusType | string;
   className?: string;
 }
 
-const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = '' }) => {
+const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
+  status,
+  className = "",
+}) => {
   // Map status to styling
   const getStatusStyles = (status: string) => {
     const statusLower = status?.toLowerCase();
     switch (statusLower) {
-      case 'ดำเนินการเสร็จแล้ว':
-        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ';
-      case 'อยู่ระหว่างดำเนินการ':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300 ';
-      case 'พักใบงาน':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 ';
-      case 'รอผู้จัดการฝ่ายอนุมัติ':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'รอผู้จัดการฝ่ายอำนายการอนุมัติ':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'รอมอบหมายงานช่าง':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'รอวิศวกรบันทึก boq':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'รอตรวจสอบ boq':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'รออนุมัติ boq':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'ส่งซ่อมภายนอก':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'รออนุมัติพักใบงาน':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
-      case 'รออนุมัติคืนงาน':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
-      case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
-        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ';
+      case "ดำเนินการเสร็จแล้ว":
+        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ";
+      case "อยู่ระหว่างดำเนินการ":
+        return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300 ";
+      case "พักใบงาน":
+        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 ";
+      case "รอผู้จัดการฝ่ายอนุมัติ":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "รอผู้จัดการฝ่ายอำนายการอนุมัติ":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "รอมอบหมายงานช่าง":
+        return "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300";
+      case "รอผู้จัดการฝ่ายอำนวยการอนุมัติ":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "รอวิศวกรบันทึก boq":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "รอตรวจสอบ boq":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "รออนุมัติ boq":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "ส่งซ่อมภายนอก":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "รออนุมัติพักใบงาน":
+        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
+      case "รออนุมัติคืนงาน":
+        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
+      case "ผู้จัดการฝ่ายอนุมัติแล้ว":
+        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ";
+      case "ยกเลิก":
+        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
     }
   };
 
   const getIconStyles = (status: string) => {
     const statusLower = status?.toLowerCase();
     switch (statusLower) {
-      case 'ดำเนินการเสร็จแล้ว':
+      case "ดำเนินการเสร็จแล้ว":
         return faCheck;
-      case 'อยู่ระหว่างดำเนินการ':
+      case "อยู่ระหว่างดำเนินการ":
         return faHourglassHalf;
-      case 'พักใบงาน':
+      case "พักใบงาน":
         return faTimes;
-      case 'ส่งซ่อมภายนอก':
+      case "ส่งซ่อมภายนอก":
         return faHourglassHalf;
-      case 'รอผู้จัดการฝ่ายอนุมัติ':
+      case "รอผู้จัดการฝ่ายอนุมัติ":
         return faHourglassHalf;
-      case 'รอผู้จัดการฝ่ายอำนายการอนุมัติ':
+      case "รอผู้จัดการฝ่ายอำนายการอนุมัติ":
         return faHourglassHalf;
-      case 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ':
+      case "รอผู้จัดการฝ่ายอำนวยการอนุมัติ":
         return faHourglassHalf;
-      case 'รอมอบหมายงาน':
+      case "รอมอบหมายงาน":
         return faHourglassHalf;
-      case 'รอวิศวกรบันทึก boq':
+      case "รอวิศวกรบันทึก boq":
         return faHourglassHalf;
-      case 'รอตรวจสอบ boq':
+      case "รอตรวจสอบ boq":
         return faHourglassHalf;
-      case 'รออนุมัติ boq':
+      case "รออนุมัติ boq":
         return faHourglassHalf;
-      case 'ส่งซ่อมภายนอก':
+      case "ส่งซ่อมภายนอก":
         return faHourglassHalf;
-      case 'รออนุมัติพักใบงาน':
+      case "รออนุมัติพักใบงาน":
         return faHourglassHalf;
-      case 'รออนุมัติคืนงาน':
+      case "รออนุมัติคืนงาน":
         return faHourglassHalf;
-      case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
+      case "ผู้จัดการฝ่ายอนุมัติแล้ว":
         return faCheck;
+      case "ยกเลิก":
+        return faTimes;
       default:
         return faCheck;
     }
@@ -90,7 +101,10 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
     <span
       className={`mb-1 inline-block rounded-full px-5 py-1 text-xs font-medium whitespace-nowrap ${statusStyles} ${className}`}
     >
-      <FontAwesomeIcon icon={getIconStyles(status)} className={`pr-2.5 w-5 h-5`} />
+      <FontAwesomeIcon
+        icon={getIconStyles(status)}
+        className={`pr-2.5 w-5 h-5`}
+      />
       {status}
     </span>
   );
