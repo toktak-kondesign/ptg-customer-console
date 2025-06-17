@@ -180,6 +180,8 @@ export default function UserGroupFormPage() {
     value: staff.user_id,
     label: `${staff.firstName_th} ${staff.lastName_th}`,
   })) || [];
+  const [expense, setExpense] = useState<string>('');
+  const [status, setStatus] = useState<string>('ส่งซ่อมภายนอก');
 
   const supplierList = [
     {
@@ -329,8 +331,10 @@ export default function UserGroupFormPage() {
     );
     const response = res?.data[0]
     if (response) {
-      setFormattedCurrentDate(formatDateThai(response?.create_date));
-      setFormattedRequestDate(formatDateThai(response?.assigned_date));
+      // setFormattedCurrentDate(formatDateThai(response?.create_date));
+      // setFormattedRequestDate(formatDateThai(response?.assigned_date));
+      setFormattedCurrentDate(response?.create_date);
+      setFormattedRequestDate(response?.assigned_date);
       if (response?.create_by) {
         fetchUserData(response?.create_by);
       }
@@ -486,6 +490,25 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const handleExpenseChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let value = e.target.value;
+
+    // ตรวจสอบว่าเป็นตัวเลขทศนิยมเท่านั้น
+    if (/^\d*\.?\d{0,2}$/.test(value)) {
+      // ลบ 0 ตัวหน้า ถ้าไม่ได้ตามด้วยจุด
+      if (/^0\d+/.test(value)) {
+        value = value.replace(/^0+/, ''); // ลบ 0 ตัวหน้า
+      }
+
+      // แต่ถ้าเป็น 0 ตามด้วย ., ให้คงไว้
+      if (value.startsWith('.')) {
+        value = '0' + value; // ป้องกัน .5 กลายเป็น invalid
+      }
+
+      setExpense(value);
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -509,6 +532,8 @@ export default function UserGroupFormPage() {
         diagnosis,
         repairOrder,
         operationalDetails,
+        expense: parseFloat(expense || '0'),
+        status,
       };
 
       const response = await callApi<any>(
@@ -753,11 +778,18 @@ export default function UserGroupFormPage() {
                   {/* บริษัท/ร้านซ่อม (แสดงรายละเอียดห้ามแก้) */}
                   <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
-                    <input
+                    {/* <input
                       type="text"
                       value="บริษัท แสงชัยเซอร์วิส จำกัด"
                       disabled
                       className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700 text-sm"
+                    /> */}
+                    <Select
+                      options={supplierOptions}
+                      value={selectedSupplier}
+                      isDisabled
+                      classNamePrefix="select"
+                      placeholder="ไม่พบข้อมูล"
                     />
                   </div>
 
@@ -766,12 +798,20 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">
                       การวินิจฉัย <span className="text-red-500">*</span>
                     </label>
-                    <textarea
+                    {/* <textarea
                       rows={4}
                       value={diagnosis}
                       onChange={(e) => setDiagnosis(e.target.value)}
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       placeholder="กรอกรายละเอียด..."
+                      required
+                    /> */}
+                    <textarea
+                      rows={4}
+                      value={assignList?.diagnosis}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      placeholder={assignList.diagnosis ? assignList.diagnosis : "ไม่พบข้อมูล"}
+                      disabled
                       required
                     />
                     {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">
@@ -786,12 +826,20 @@ export default function UserGroupFormPage() {
                     </label>
                     <textarea
                       rows={4}
+                      value={assignList?.carry_out_repairs}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      placeholder={assignList?.carry_out_repairs ? assignList?.carry_out_repairs : "ไม่พบข้อมูล"}
+                      disabled
+                      required
+                    />
+                    {/* <textarea
+                      rows={4}
                       value={repairOrder}
                       onChange={(e) => setRepairOrder(e.target.value)}
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       placeholder="กรอกรายละเอียด..."
                       required
-                    />
+                    /> */}
                     {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">sample data mockup (ไม่พบข้อมูล)</div> */}
                   </div>
 
@@ -814,9 +862,12 @@ export default function UserGroupFormPage() {
                   <div className="mb-2">
                     <label className="mb-1 block text-sm font-medium">ค่าใช้จ่าย (บาท):</label>
                     <input
-                      type="number"
+                      type="text"
+                      value={expense}
+                      onChange={handleExpenseChange}
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       placeholder="0"
+                      inputMode="decimal"
                     />
                   </div>
 
@@ -825,7 +876,12 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">
                       สถานะ <span className="text-red-500">*</span>
                     </label>
-                    <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" required>
+                    <select
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value)}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      required
+                    >
                       <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
                     </select>
                   </div>

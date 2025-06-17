@@ -294,8 +294,10 @@ export default function UserGroupFormPage() {
       'GET',
     );
     if (response) {
-      setFormattedCurrentDate(formatDateThai(response?.create_date));
-      setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
+      setFormattedCurrentDate(response?.create_date);
+      setFormattedRequestDate(response?.serviceReq_date);
+      // setFormattedCurrentDate(formatDateThai(response?.create_date));
+      // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
       if (response?.create_by) {
         fetchUserData(response?.create_by);
       }
