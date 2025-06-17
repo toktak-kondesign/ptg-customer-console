@@ -482,6 +482,8 @@ export default function UserGroupFormPage() {
     formData.append("serviceReq_date", requestDate.toString());
     formData.append("isMutipleService", "0");
     problemDetails.forEach((problem, index) => {
+      if (problem.serviceReqList_id && problem.serviceReqList_id.length > 0)
+        return;
       formData.append(`list[${index}][problem_detail]`, problem.problem_detail);
       formData.append(`list[${index}][EquipID]`, problem.EquipID ?? "");
       formData.append(

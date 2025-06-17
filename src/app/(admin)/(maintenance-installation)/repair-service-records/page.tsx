@@ -15,6 +15,7 @@ import callApi, { API_BASE_URL } from "@/services/api";
 import DatepickerSearch from "@/components/form/DatepickerSearch";
 import Input from "@/components/form/input/InputField";
 import dayjs from "dayjs";
+import Star from "@/components/ui/badges/StarDisplay";
 import AsyncSelect from "react-select/async";
 import Select, { SingleValue } from "react-select";
 import TextArea from "@/components/form/input/TextArea";
@@ -53,6 +54,10 @@ export default function Page() {
   const router = useRouter();
   const { read_p, add_p, update_p } = usePermissions();
   const [cancelId, setCancelId] = useState<string | number | null>(null);
+  const [assessmentId, setAssessmentId] = useState<string | number | null>(
+    null
+  );
+
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [serviceReccords, setServiceReccords] = useState<ServiceRecords[]>([]);
   const [loading, setLoading] = useState(false);
@@ -122,6 +127,7 @@ export default function Page() {
   // Handler for rating
   const handleRate = (id: string | number) => {
     setIsOpen(true);
+    setAssessmentId(id); // เก็บ id ที่ต้องการยกเลิก
   };
 
   const onCancel = (id: string | number) => {
@@ -167,6 +173,59 @@ export default function Page() {
     });
   };
 
+  const handleAssessment = async () => {
+    setIsOpen(false);
+
+    Swal.fire({
+      title: "ยืนยันการประเมินความพึงพอใจ?",
+      text: "คุณต้องการบันทึกประเมินความพึงพอใจใช่หรือไม่?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ยืนยัน",
+      cancelButtonText: "ยกเลิก",
+    }).then(async (result: SweetAlertResult) => {
+      if (result.isConfirmed && assessmentId !== null) {
+        setLoading(true);
+        try {
+          const formData = new FormData();
+          formData.append("is_assessment", "1");
+          formData.append("assessment_remark", comment);
+          formData.append("assessment_star", rating.toString());
+          const response = await callApi(
+            `${API_BASE_URL}/v1/repair-service-records/assessment/${assessmentId}`, // หรือส่งใน body ก็ได้
+            "POST",
+            formData
+          );
+          if (response) {
+            Swal.fire({
+              title: "ประเมินความพึงพอใจสำเร็จ",
+              text: "ดำเนินการบันทึกประเมินความพึงพอใจเรียบร้อยแล้ว",
+              icon: "success",
+              showConfirmButton: false,
+              timer: 1500,
+              timerProgressBar: true,
+            }).then(() => {
+              setIsOpen(false);
+              setRating(0);
+              setHover(0);
+              setComment("");
+              setAssessmentId(null);
+              setRefetchTrigger((prev) => prev + 1);
+            });
+          }
+        } catch (error) {
+          showApiErrorAlert(error);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        setIsOpen(true);
+      }
+    });
+  };
+
   const handleCancel = async () => {
     if (!comment.trim()) {
       Swal.fire({
@@ -192,12 +251,12 @@ export default function Page() {
       if (result.isConfirmed && cancelId !== null) {
         setLoading(true);
         try {
+          const formData = new FormData();
+          formData.append("cancel_reason", comment);
           const response = await callApi(
             `${API_BASE_URL}/v1/repair-service-records/delete/${cancelId}`, // หรือส่งใน body ก็ได้
             "POST",
-            {
-              cancel_reason: comment,
-            }
+            formData
           );
           if (response) {
             Swal.fire({
@@ -229,6 +288,14 @@ export default function Page() {
     setIsOpenCancel(false);
     setComment("");
     setCancelId(null);
+  };
+
+  const handleCloseAssessmentModal = () => {
+    setIsOpen(false);
+    setRating(0);
+    setHover(0);
+    setAssessmentId(null);
+    setComment("");
   };
 
   const statusOptions = [
@@ -272,26 +339,25 @@ export default function Page() {
           ))}
         </div>
         {/* กล่องความเห็น */}
-        <textarea
-          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+        <TextArea
           rows={4}
           placeholder="ความเห็นของผู้รับบริการ..."
           value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          onChange={(value) => setComment(value)}
         />
 
         {/* ปุ่ม action */}
         <div className="flex justify-end gap-2">
           <button
             type="submit"
-            onClick={() => setIsOpen(false)}
+            onClick={handleAssessment}
             className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
           >
             บันทึก
           </button>
           <button
             type="button"
-            onClick={() => setIsOpen(false)}
+            onClick={handleCloseAssessmentModal}
             className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
           >
             ยกเลิก
@@ -310,7 +376,6 @@ export default function Page() {
 
         {/* กล่องความเห็น */}
         <TextArea
-          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
           rows={4}
           placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
           value={comment}
@@ -543,8 +608,21 @@ export default function Page() {
                 label: "สถานะ",
                 align: "center",
                 sortable: true,
-                renderCell: (value) =>
-                  value ? <StatusServiceBadge status={value.toString()} /> : "",
+                renderCell: (value, row: RowData) => (
+                  <>
+                    {value ? (
+                      <StatusServiceBadge status={value.toString()} />
+                    ) : (
+                      ""
+                    )}
+                    <br />
+                    {row.is_assessment ? (
+                      <Star rating={row.assessment_star} />
+                    ) : (
+                      ""
+                    )}
+                  </>
+                ),
               },
               {
                 id: "service_progress",
@@ -573,8 +651,12 @@ export default function Page() {
                       viewHref={
                         read_p ? "/repair-service-records/form" : undefined
                       }
-                      onPrint={(id) => handlePrint(id)}
-                      onRate={(id) => handleRate(id)}
+                      onPrint={read_p ? (id) => handlePrint(id) : undefined}
+                      onRate={
+                        update_p && !row.is_assessment
+                          ? (id) => handleRate(id)
+                          : undefined
+                      }
                     />
                   ) : (
                     <TableActions
