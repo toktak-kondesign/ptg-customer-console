@@ -5,7 +5,7 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import { Modal } from '@/components/ui/modal';
-import StatusServiceBadge from '@/components/ui/badges/StatusExternalRepairBadge';
+import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import SearchForm from './searchForm';
 import callApi from '@/services/api';
@@ -15,6 +15,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import Swal from 'sweetalert2';
 import { useAuth } from '@/context/auth/AuthContext';
+import Star from "@/components/ui/badges/StarDisplay";
 
 export default function ServiceTypePage() {
   const [filters, setFilters] = useState<any>({});
@@ -411,6 +412,16 @@ export default function ServiceTypePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => (
+                  <a
+                    href={`/repair-service-records/tracking/${value}`} // Adjust URL as needed
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#0d6efd", textDecoration: "underline" }}
+                  >
+                    {value}
+                  </a>
+                ),
               },
               {
                 id: 'create_date',
@@ -449,14 +460,29 @@ export default function ServiceTypePage() {
                 //   // <StatusServiceBadge status={value as string} />
                 //   return value;
                 // },
-                renderCell: (_, row) => (
+                // renderCell: (_, row) => (
+                //   <>
+                //     {row.status && <StatusServiceBadge status={row.status as string} />}
+                //     <div
+                //       dangerouslySetInnerHTML={{
+                //         __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
+                //       }}
+                //     />
+                //   </>
+                // ),
+                renderCell: (value, row: RowData) => (
                   <>
-                    {row.status && <StatusServiceBadge status={row.status as string} />}
-                    <div
-                      dangerouslySetInnerHTML={{
-                        __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
-                      }}
-                    />
+                    {value ? (
+                      <StatusServiceBadge status={value.toString()} />
+                    ) : (
+                      ""
+                    )}
+                    <br />
+                    {row.is_assessment ? (
+                      <Star rating={row.assessment_star} />
+                    ) : (
+                      ""
+                    )}
                   </>
                 ),
               },
