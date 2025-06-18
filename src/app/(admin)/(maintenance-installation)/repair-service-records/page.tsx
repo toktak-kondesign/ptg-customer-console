@@ -499,12 +499,11 @@ export default function Page() {
                   }));
                 }}
               />
-              <div className="flex items-center justify-end pt-4">
-                <button
-                  type="button"
-                  id="search"
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  className="mt-5 primary-root"
                   onClick={() => setRefetchTrigger((prev) => prev + 1)}
-                  className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -512,7 +511,7 @@ export default function Page() {
                     viewBox="0 0 24 24"
                     strokeWidth={1.5}
                     stroke="currentColor"
-                    className="size-6 me-2"
+                    className="size-5"
                   >
                     <path
                       strokeLinecap="round"
@@ -521,7 +520,7 @@ export default function Page() {
                     />
                   </svg>
                   ค้นหา
-                </button>
+                </Button>
               </div>
             </div>
           </form>
