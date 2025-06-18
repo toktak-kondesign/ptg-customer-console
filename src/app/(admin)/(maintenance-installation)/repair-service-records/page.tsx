@@ -229,16 +229,17 @@ export default function Page() {
   };
 
   const handleCancel = async () => {
+    setIsOpenCancel(false);
     if (!comment.trim()) {
       Swal.fire({
         icon: "warning",
         title: "กรุณาระบุเหตุผล",
         text: "คุณต้องกรอกเหตุผลในการยกเลิกก่อนดำเนินการต่อ",
+      }).then(() => {
+        setIsOpenCancel(true);
       });
       return;
     }
-
-    setIsOpenCancel(false);
 
     Swal.fire({
       title: "ยืนยันการยกเลิก?",
