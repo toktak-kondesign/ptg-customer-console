@@ -665,10 +665,24 @@ export default function Page() {
                         read_p ? "/repair-service-records/view" : undefined
                       }
                       editHref={
-                        update_p ? "/repair-service-records/form" : undefined
+                        update_p &&
+                        row.serviceStatus_id != 5 &&
+                        row.serviceStatus_id === 1
+                          ? "/repair-service-records/form"
+                          : undefined
                       }
-                      onPrint={update_p ? (id) => handlePrint(id) : undefined}
-                      onCancel={update_p ? (id) => onCancel(id) : undefined}
+                      onPrint={
+                        update_p && row.serviceStatus_id !== 5
+                          ? (id) => handlePrint(id)
+                          : undefined
+                      }
+                      onCancel={
+                        update_p &&
+                        row.serviceStatus_id !== 5 &&
+                        row.serviceStatus_id === 1
+                          ? (id) => onCancel(id)
+                          : undefined
+                      }
                     />
                   ),
               },
