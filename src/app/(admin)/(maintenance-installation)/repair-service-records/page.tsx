@@ -54,6 +54,7 @@ export default function Page() {
   const router = useRouter();
   const { read_p, add_p, update_p } = usePermissions();
   const [cancelId, setCancelId] = useState<string | number | null>(null);
+  const [activeRow, setActiveRow] = useState<RowData | null>(null);
   const [assessmentId, setAssessmentId] = useState<string | number | null>(
     null
   );
@@ -130,9 +131,10 @@ export default function Page() {
     setAssessmentId(id); // เก็บ id ที่ต้องการยกเลิก
   };
 
-  const onCancel = (id: string | number) => {
-    setCancelId(id); // เก็บ id ที่ต้องการยกเลิก
+  const onCancel = (rowData: RowData) => {
+    setCancelId(rowData.serviceReq_id); // เก็บ id ที่ต้องการยกเลิก
     setIsOpenCancel(true); // เปิด Modal
+    setActiveRow(rowData);
   };
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
@@ -267,6 +269,7 @@ export default function Page() {
               timer: 1500,
               timerProgressBar: true,
             }).then(() => {
+              setActiveRow(null);
               setIsOpenCancel(false);
               setComment("");
               setCancelId(null); // clear ID หลังยกเลิก
@@ -287,6 +290,7 @@ export default function Page() {
   const handleCloseCancelModal = () => {
     setIsOpenCancel(false);
     setComment("");
+    setActiveRow(null);
     setCancelId(null);
   };
 
@@ -374,6 +378,13 @@ export default function Page() {
           ยกเลิก
         </h4>
 
+        <p>เลขที่แจ้งซ่อม : {activeRow?.ticket_no}</p>
+        <p>วันที่แจ้ง : {activeRow?.create_date}</p>
+        <p>ผู้ขอรับบริการ : {activeRow?.action_name}</p>
+        <p>ตำแหน่ง : {activeRow?.positions}</p>
+        <p>แผนก : {activeRow?.department_name}</p>
+        <p>โทร : {activeRow?.user_phone}</p>
+        <br />
         {/* กล่องความเห็น */}
         <TextArea
           rows={4}
@@ -680,7 +691,7 @@ export default function Page() {
                         update_p &&
                         row.serviceStatus_id !== 5 &&
                         row.serviceStatus_id === 1
-                          ? (id) => onCancel(id)
+                          ? () => onCancel(row)
                           : undefined
                       }
                     />
