@@ -5,7 +5,7 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
-import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
+import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
@@ -17,6 +17,7 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import { useAuth } from '@/context/auth/AuthContext';
+import Star from "@/components/ui/badges/StarDisplay";
 
 export default function ExternalRepairListPage() {
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
@@ -31,6 +32,9 @@ export default function ExternalRepairListPage() {
   const [commentReturn, setCommentReturn] = useState('');
   const { user } = useAuth();
   const [now, setNow] = useState(dayjs());
+  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
 
   dayjs.extend(buddhistEra);
   dayjs.extend(customParseFormat);
@@ -187,7 +191,9 @@ export default function ExternalRepairListPage() {
       const enrichedData = response.data.map((item, index) => ({
         ...item,
         id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
-        ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign ?? ""}</span>`,
+        ticket_no: item.ticket_no,
+        ticket_no_assign: item.ticket_no_assign,
+        // ticket_no_assign: `<a href="/repair-service-records/tracking/${item.ticket_no}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; color: #0070f3;">${item.ticket_no ?? "-"}</a><br/><span style="color:#0070f3">${item.ticket_no_assign ?? ""}</span>`,
         create_date: item.create_date,
         // ${item.user_prefix_name ?? ''}
         service_contact: `
@@ -250,6 +256,12 @@ export default function ExternalRepairListPage() {
       console.error('window is undefined, cannot print.');
     }
     console.log('HANDLE PRINT CLICKED :::', id);
+  };
+
+  const handleRate = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
+    setIsOpen(true);
   };
 
   // const handleStartWork = (id: string | number) => {
@@ -345,10 +357,111 @@ export default function ExternalRepairListPage() {
     setSelectedRecord(null);
   };
 
+  const handleAssessmentRating = async () => {
+    if (!selectedRecord) return;
 
+    try {
+      const payload = {
+        is_assessment: 1,
+        assessment_star: rating,
+        assessment_remark: comment,
+      };
+
+      const response = await callApi(
+        `${API_BASE_URL}/v1/repair-service-records/assessment/${selectedRecord.serviceReq_id}`,
+        "POST",
+        payload
+      );
+
+      if (response) {
+        Swal.fire('สำเร็จ', 'ส่งการประเมินเรียบร้อยแล้ว', 'success');
+      };
+      setIsOpen(false);
+      setComment('');
+      setRating(0);
+      setSelectedRecord(null);
+
+      // รีเฟรชตาราง
+      fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+    } catch (error) {
+      console.error("บันทึกการประเมินล้มเหลว", error);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถส่งการประเมินได้', 'error');
+    }
+  };
+
+  const closeAssessmentModal = () => {
+    setIsOpen(false);
+    setComment('');
+    setRating(0);
+    setSelectedRecord(null);
+  };
 
   return (
     <div className="p-4">
+      <Modal
+        isOpen={isOpen}
+        onClose={closeAssessmentModal}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ประเมินความพึงพอใจ
+        </h4>
+        {/* ดาวให้คะแนน */}
+        <div className="mb-4 flex items-center justify-center gap-1">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              onClick={() => setRating(star)}
+              onMouseEnter={() => setHover(star)}
+              onMouseLeave={() => setHover(0)}
+              className="focus:outline-none"
+            >
+              <svg
+                className={`h-8 w-8 transition-colors ${(hover || rating) >= star
+                  ? "text-yellow-400"
+                  : "text-gray-300"
+                  }`}
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.176 3.617a1 1 0 00.95.69h3.8c.969 0 1.371 1.24.588 1.81l-3.073 2.234a1 1 0 00-.364 1.118l1.176 3.617c.3.921-.755 1.688-1.54 1.118l-3.073-2.234a1 1 0 00-1.176 0l-3.073 2.234c-.784.57-1.838-.197-1.539-1.118l1.175-3.617a1 1 0 00-.364-1.118L2.535 9.044c-.783-.57-.38-1.81.588-1.81h3.8a1 1 0 00.95-.69l1.176-3.617z" />
+              </svg>
+            </button>
+          ))}
+        </div>
+        {/* กล่องความเห็น */}
+        <textarea
+          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+          rows={4}
+          placeholder="ความเห็นของผู้รับบริการ..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            onClick={handleAssessmentRating}
+            disabled={rating === 0 || !comment.trim()}
+            className={`primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition ${rating === 0 || !comment.trim()
+              ? 'bg-gray-400 cursor-not-allowed'
+              : 'hover:bg-blue-700 focus:ring-4 focus:ring-blue-300'
+              }`}
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={closeAssessmentModal}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
+
       <Modal
         isOpen={isOpenStartWork}
         onClose={closelStartWorkModal}
@@ -487,11 +600,29 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                  />
-                ),
+                renderCell: (_, row) => (
+                  <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
+                    <a
+                      href={`/repair-service-records/tracking/${row.ticket_no}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        textDecoration: 'underline',
+                        color: '#0070f3',
+                        display: 'inline-block',
+                        lineHeight: '1.2',
+                        margin: 0,
+                        padding: 0,
+                      }}
+                    >
+                      {row.ticket_no ?? '-'}
+                    </a>
+                    <br />
+                    <span style={{ color: '#0070f3', lineHeight: '1.2', display: 'inline-block', margin: 0, padding: 0 }}>
+                      {row.ticket_no_assign ?? ''}
+                    </span>
+                  </div>
+                )
               },
               {
                 id: 'create_date',
@@ -619,29 +750,39 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => (
+                renderCell: (value, row: RowData) => (
                   <>
-                    <StatusServiceBadge status={row.status as string} />
-                    <div
-                      className="mt-1"
-                      dangerouslySetInnerHTML={{
-                        __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
-                      }}
-                    />
+                    {value ? (
+                      <StatusServiceBadge status={value.toString()} />
+                    ) : (
+                      ""
+                    )}
                     <div style={{ color: '#0070f3' }}>
                       ระยะเวลาซ่อม<br />
                       {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
                     </div>
-                    {/* <div style={{ color: '#0070f3' }}>
-                      ระยะเวลาซ่อม<br />
-                      {formatRepairDuration(
-                        typeof row.estimate_work_time === 'number' && !isNaN(row.estimate_work_time)
-                          ? row.estimate_work_time
-                          : 0
-                      )}
-                    </div> */}
+                    {row.is_assessment ? (
+                      <Star rating={row.assessment_star} />
+                    ) : (
+                      ""
+                    )}
                   </>
                 ),
+                // renderCell: (_, row) => (
+                //   <>
+                //     <StatusServiceBadge status={row.status as string} />
+                //     <div
+                //       className="mt-1"
+                //       dangerouslySetInnerHTML={{
+                //         __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
+                //       }}
+                //     />
+                //     <div style={{ color: '#0070f3' }}>
+                //       ระยะเวลาซ่อม<br />
+                //       {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
+                //     </div>
+                //   </>
+                // ),
               },
               {
                 id: 'service_progress',
@@ -671,7 +812,8 @@ export default function ExternalRepairListPage() {
                       type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
                     }}
                     onStartWork={
-                      row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก'
+                      row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก' ||
+                        row.status === 'ดำเนินการเสร็จแล้ว'
                         ? undefined
                         : (id) => {
                           setSelectedRecord(row);
@@ -679,7 +821,7 @@ export default function ExternalRepairListPage() {
                         }
                     }
                     onStopWork={
-                      row.status === 'ส่งซ่อมภายนอก'
+                      row.status === 'ส่งซ่อมภายนอก' || row.status === 'ดำเนินการเสร็จแล้ว'
                         ? undefined
                         : row.status === 'พักใบงาน'
                           ? (id) => {
@@ -688,6 +830,7 @@ export default function ExternalRepairListPage() {
                           }
                           : undefined
                     }
+                    onRate={row.status === 'ดำเนินการเสร็จแล้ว' ? (id) => { handleRate(id) } : undefined}
                     onPrint={(id) => handlePrint(id)}
                   />
                 )

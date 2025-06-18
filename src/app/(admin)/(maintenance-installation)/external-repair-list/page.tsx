@@ -175,7 +175,7 @@ export default function ExternalRepairListPage() {
         return {
           ...item,
           id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
-          ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign ?? ""}</span>`,
+          // ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign ?? ""}</span>`,
           create_date: item.create_date,
 
           service_contact: `
@@ -283,11 +283,29 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                  />
-                ),
+                renderCell: (_, row) => (
+                  <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
+                    <a
+                      href={`/repair-service-records/tracking/${row.ticket_no}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        textDecoration: 'underline',
+                        color: '#0070f3',
+                        display: 'inline-block',
+                        lineHeight: '1.2',
+                        margin: 0,
+                        padding: 0,
+                      }}
+                    >
+                      {row.ticket_no ?? '-'}
+                    </a>
+                    <br />
+                    <span style={{ color: '#0070f3', lineHeight: '1.2', display: 'inline-block', margin: 0, padding: 0 }}>
+                      {row.ticket_no_assign ?? ''}
+                    </span>
+                  </div>
+                )
               },
               {
                 id: 'create_date',
@@ -397,20 +415,22 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => (
+                renderCell: (value, row: RowData) => (
                   <>
-                    <StatusServiceBadge status={row.status as string} />
-                    <div
-                      className="mt-1"
-                      dangerouslySetInnerHTML={{
-                        __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
-                      }}
-                    />
+                    {value ? (
+                      <StatusServiceBadge status={value.toString()} />
+                    ) : (
+                      ""
+                    )}
                     <div style={{ color: '#0070f3' }}>
                       ระยะเวลาซ่อม<br />
-                      {/* {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'} */}
                       {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
                     </div>
+                    {row.is_assessment ? (
+                      <Star rating={row.assessment_star} />
+                    ) : (
+                      ""
+                    )}
                   </>
                 ),
               },

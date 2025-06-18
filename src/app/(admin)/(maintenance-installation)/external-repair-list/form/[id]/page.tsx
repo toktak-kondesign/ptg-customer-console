@@ -10,6 +10,9 @@ import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import { useAuth } from '@/context/auth/AuthContext';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Select, { MultiValue } from 'react-select';
+import Star from "@/components/ui/badges/StarDisplay";
+import { showApiErrorAlert } from '@/utils/errorHandler';
+
 
 interface EmployeeInfo {
   name: string;
@@ -138,6 +141,99 @@ interface Part {
   status: number;
 }
 
+
+interface ServiceReqData {
+  running_no: number;
+  serviceReq_id: string;
+  ticket_no: string;
+  serviceReq_date: string;
+  create_date: string;
+  create_by: number;
+  create_by_name: string;
+  empCode: string;
+  positions: string;
+  company_id: string;
+  part_id: string;
+  department_id: string;
+  update_date: string;
+  update_by: any;
+  cancel_date_date: any;
+  cancel_date_by: any;
+  cancel_reason: string;
+  is_assessment: any;
+  serviceStatus_id: number;
+  repair_type_id: string;
+  approve_date: any;
+  approve_by: any;
+  approve_remark: any;
+  send_back_date: string;
+  send_back_by: number;
+  send_back_reason: string;
+  assessment_remark: string;
+  assessment_star: string | number | null;
+  serviceReqListData: ServiceReqListData[];
+}
+
+interface ServiceReqListData {
+  running_no: number;
+  serviceReqList_id: string;
+  EquipID: string;
+  EquipDescription: string;
+  xVehicleID_c: string;
+  EquipEmpCode: string;
+  empName: string;
+  repair_list_id: string;
+  problem_detail: string;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: any;
+  repair_type_id: string;
+  serviceReq_id: string;
+  is_assign: number;
+  FileData: any[];
+  repair_list: RepairList[];
+}
+interface RepairList {
+  running_no?: number;
+  repair_list_id: string;
+  repair_type_id?: string;
+  repair_list_name: string;
+  image_name?: string;
+  hour?: number;
+  minute?: number;
+  status?: number;
+  create_date?: any;
+  create_by?: any;
+  update_date?: string;
+  update_by?: number;
+  is_delete?: number;
+  delete_date?: any;
+  delete_by?: any;
+}
+
+interface TicketLogItem {
+  running_no: number;
+  serviceReqLog_id: string;
+  serviceReq_id: string;
+  log_date: string;
+  log_by: number;
+  log_by_name: string;
+  log_title: string;
+  log_description: string;
+}
+
+interface TicketDetails extends SearchResultItem {
+  reqLog: TicketLogItem[];
+}
+
+interface SearchResultItem {
+  serviceReq_id: string;
+  ticket_no: string;
+  type_name: string;
+  equipInfo: string;
+}
+
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
@@ -148,6 +244,12 @@ export default function UserGroupFormPage() {
   const isViewModeType = searchParams.get('type') === 'external';
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
+
+  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
+    null
+  );
+  const [mainData, setMainData] = useState<ServiceReqData>();
+
 
 
   const [checked, setChecked] = useState<number>(0);
@@ -335,6 +437,9 @@ export default function UserGroupFormPage() {
       // setFormattedRequestDate(formatDateThai(response?.assigned_date));
       setFormattedCurrentDate(response?.create_date);
       setFormattedRequestDate(response?.assigned_date);
+      handleSelectResult(response?.ticket_no);
+      setMainData(response);
+
       if (response?.create_by) {
         fetchUserData(response?.create_by);
       }
@@ -575,6 +680,20 @@ export default function UserGroupFormPage() {
   const handleCancel = () => {
     router.push('/external-repair-list');
   };
+
+  const handleSelectResult = async (ticket_no: string) => {
+    try {
+      const data = await callApi<TicketDetails>(
+        `${API_BASE_URL}/v1/track-repair-status/view/${ticket_no}`,
+        "GET"
+      );
+      setTicketDetails(data);
+    } catch (err: any) {
+      showApiErrorAlert(err);
+      setTicketDetails(null);
+    }
+  };
+
 
   return (
     <div className="p-6">
@@ -1122,6 +1241,92 @@ export default function UserGroupFormPage() {
             </>
             }
           </div>
+
+          {isViewMode && (
+            <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="rounded-md border p-4">
+                <div className="mt-4">
+                  <h3 className="text-md mb-2 font-semibold">
+                    ติดตามสถานะแจ้งซ่อม
+                  </h3>
+                  {ticketDetails?.reqLog && ticketDetails.reqLog.length > 0 ? (
+                    <ul
+                      aria-label="Activity feed"
+                      className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
+                    >
+                      {ticketDetails.reqLog.map((log) => (
+                        <li
+                          key={log.serviceReqLog_id}
+                          className="relative pl-8"
+                        >
+                          <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth="1.5"
+                              stroke="currentColor"
+                              className="w-5 h-5"
+                              role="presentation"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                              />
+                            </svg>
+                          </span>
+                          <div className="flex flex-col flex-1 gap-0">
+                            <h4 className="text-base font-medium text-blue-500">
+                              {log.log_title}
+                              <span className="text-base text-green-500 ms-2">
+                                {new Date(log.log_date).toLocaleDateString(
+                                  "th-TH",
+                                  {
+                                    year: "numeric",
+                                    month: "2-digit",
+                                    day: "2-digit",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  }
+                                )}
+                              </span>
+                            </h4>
+                            {log.log_by_name && (
+                              <p className="text-sm text-slate-500">
+                                โดย: {log.log_by_name}
+                              </p>
+                            )}
+                            {log.log_description && (
+                              <p className="text-sm mt-1 text-slate-600">
+                                {log.log_description}
+                              </p>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="py-12 text-center text-gray-500">
+                      ไม่พบข้อมูลการดำเนินการ
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="rounded-md border p-4">
+                <div className="mt-4">
+                  <h3 className="text-md mb-2 font-semibold">
+                    การประเมินความพึงพอใจ
+                  </h3>
+                  <Star rating={mainData?.assessment_star ?? 0} />
+                  <p>
+                    ความเห็นของผู้รับบริการ :{" "}
+                    {mainData?.assessment_remark ?? "-"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {!isViewMode ? (
             <div className="flex justify-end space-x-4 border-t pt-6">
