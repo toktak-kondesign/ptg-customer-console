@@ -286,25 +286,39 @@ export default function UserGroupFormPage() {
     { value: '4', label: 'ตรวจสอบ' },
     { value: '5', label: 'บำรุงรักษา' },
   ];
-  const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
-    value: staff.user_id,
-    label: `${staff.firstName_th} ${staff.lastName_th}`,
-  })) || [];
+  // const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
+  //   value: staff.user_id,
+  //   label: `${staff.firstName_th} ${staff.lastName_th}`,
+  //   running_no: staff.running_no
+  // })) || [];
+  // const supplierOptions = assignList?.supplier_list?.map((supplier: any) => ({
+  //   value: supplier.user_id,
+  //   label: `${supplier.supplier_name}`,
+  // })) || [];
 
-  // const supplierOptions = supplierList.map((supplier) => ({
-  //   value: supplier.supplier_id,
-  //   label: supplier.supplier_name,
-  // }));
-  // const selectedSupplierId = assignList?.supplier_id;
+  const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
 
-  // const selectedSupplier = supplierOptions.find(
-  //   (opt) => opt.value === selectedSupplierId
-  // );
+  useEffect(() => {
+    if (assignList?.staff_list) {
+      const options = assignList.staff_list.map((staff: any) => ({
+        value: staff.user_id,
+        label: `${staff.firstName_th} ${staff.lastName_th}`,
+        running_no: staff.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options); // ตั้งค่าที่เลือกเริ่มต้น
+    } else if (assignList?.supplier_list) {
+      const options = assignList.supplier_list.map((supplier: any) => ({
+        value: supplier.supplier_id,
+        label: `${supplier.supplier_name}`,
+        running_no: supplier.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options);
+    }
+  }, [assignList]);
 
-  const supplierOptions = assignList?.supplier_list?.map((supplier: any) => ({
-    value: supplier.user_id,
-    label: `${supplier.supplier_name}`,
-  })) || [];
+
   // useEffect(() => {
   //   const now = new Date();
   //   const isoDate = now.toISOString().slice(0, 16);
@@ -821,7 +835,7 @@ export default function UserGroupFormPage() {
                     <Select
                       isMulti
                       options={responsibleOptions}
-                      value={responsibleOptions}
+                      value={selectedOptions}
                       isDisabled
                       classNamePrefix="select"
                       placeholder="ไม่มีผู้รับผิดชอบ"
@@ -829,8 +843,8 @@ export default function UserGroupFormPage() {
                       noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
                     /> :
                     <Select
-                      options={supplierOptions}
-                      value={supplierOptions}
+                      options={responsibleOptions}
+                      value={selectedOptions}
                       isDisabled
                       classNamePrefix="select"
                       placeholder="ไม่พบข้อมูล"
@@ -945,16 +959,24 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     ผู้รับผิดชอบ : <span className="text-red-500">*</span>
                   </label>
-                  <Select
-                    isMulti
-                    options={responsibleOptions}
-                    value={responsibleOptions}
-                    isDisabled
-                    classNamePrefix="select"
-                    placeholder="ไม่มีผู้รับผิดชอบ"
-                    className="basic-multi-select"
-                    noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                  />
+                  {isViewModeType ?
+                    <Select
+                      isMulti
+                      options={responsibleOptions}
+                      value={selectedOptions}
+                      isDisabled
+                      classNamePrefix="select"
+                      placeholder="ไม่มีผู้รับผิดชอบ"
+                      className="basic-multi-select"
+                      noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                    /> :
+                    <Select
+                      options={responsibleOptions}
+                      value={selectedOptions}
+                      isDisabled
+                      classNamePrefix="select"
+                      placeholder="ไม่พบข้อมูล"
+                    />}
                 </div>
                 {/* การวินิจฉัย */}
                 <div className="mb-2 md:col-span-2">

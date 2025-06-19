@@ -620,7 +620,7 @@ export default function UserGroupFormPage() {
   const handleCancel = () => {
     router.push('/repair-service-waiting-assign');
   };
-
+  console.log(options)
   useEffect(() => {
     if (!isTimeManuallySet && selectedProblems.length > 0 && serviceReqList.length > 0) {
       let totalMinutes = 0;
