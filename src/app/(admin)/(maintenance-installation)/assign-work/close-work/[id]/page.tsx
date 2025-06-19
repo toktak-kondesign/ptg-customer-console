@@ -289,53 +289,36 @@ export default function UserGroupFormPage() {
     { value: '4', label: 'ตรวจสอบ' },
     { value: '5', label: 'บำรุงรักษา' },
   ];
-  const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
-    value: staff.user_id,
-    label: `${staff.firstName_th} ${staff.lastName_th}`,
-  })) || [];
-  const supplierOptions = assignList?.supplier_list?.map((supplier: any) => ({
-    value: supplier.supplier_id,
-    label: `${supplier.supplier_name}`,
-  })) || [];
+  // const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
+  //   value: staff.user_id,
+  //   label: `${staff.firstName_th} ${staff.lastName_th}`,
+  // })) || [];
+  // const supplierOptions = assignList?.supplier_list?.map((supplier: any) => ({
+  //   value: supplier.supplier_id,
+  //   label: `${supplier.supplier_name}`,
+  // })) || [];
 
-  // useEffect(() => {
-  //   const now = new Date();
-  //   const isoDate = now.toISOString().slice(0, 16);
-  //   setCurrentDate(isoDate);
-  //   setFormattedCurrentDate(formatDateThai(now));
-  //   setFormattedRequestDate(formatDateThai(now));
+  const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
 
-  //   setEmployeeInfo({
-  //     name: 'John Doe',
-  //     employeeId: '12345',
-  //     position: 'Manager',
-  //     department: 'IT',
-  //     section: 'Development',
-  //     division: 'Software',
-  //     departmentGroup: '',
-  //     company: 'บริษัท ผาทองทุ่งสง จำกัด',
-  //   });
-
-  //   setProblemDetails([
-  //     {
-  //       id: 1,
-  //       equipment: {
-  //         registrationNumber: 'กฉ 4488 นศ',
-  //         engineNumber: 'C7-11',
-  //         equipmentType: 'เก๋ง',
-  //         phoneNumber: '081-123-4567',
-  //         brand: 'Toyota',
-  //         model: 'Camry',
-  //         employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-  //         name: 'พขร.วิมล ไชยศร',
-  //       },
-  //       description: '',
-  //       additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
-  //       attachments: ['เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค2.pdf'],
-  //     },
-  //   ]);
-  // }, []);
-
+  useEffect(() => {
+    if (assignList?.staff_list) {
+      const options = assignList.staff_list.map((staff: any) => ({
+        value: staff.user_id,
+        label: `${staff.firstName_th} ${staff.lastName_th}`,
+        running_no: staff.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options); // ตั้งค่าที่เลือกเริ่มต้น
+    } else if (assignList?.supplier_list) {
+      const options = assignList.supplier_list.map((supplier: any) => ({
+        value: supplier.supplier_id,
+        label: `${supplier.supplier_name}`,
+        running_no: supplier.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options);
+    }
+  }, [assignList]);
   const [problemDetails, setProblemDetails] = useState<Problem[]>([
     {
       id: 1,
@@ -860,8 +843,8 @@ export default function UserGroupFormPage() {
                       ผู้รับผิดชอบ : <span className="text-red-500">*</span>
                     </label>
                     <Select
-                      options={supplierOptions}
-                      value={supplierOptions}
+                      options={responsibleOptions}
+                      value={selectedOptions}
                       isDisabled
                       classNamePrefix="select"
                       placeholder="ไม่พบข้อมูล"

@@ -12,7 +12,10 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import Star from "@/components/ui/badges/StarDisplay";
 import { showApiErrorAlert } from '@/utils/errorHandler';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import dayjs from 'dayjs';
 
+dayjs.extend(customParseFormat);
 interface EmployeeInfo {
   name: string;
   employeeId: string;
@@ -273,88 +276,32 @@ export default function UserGroupFormPage() {
     },
   ]);
   const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
-  const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
-    value: staff.user_id,
-    label: `${staff.firstName_th} ${staff.lastName_th}`,
-  })) || [];
-  // const [problemDetails, setProblemDetails] = useState<Problem[]>([
-  //   {
-  //     id: 1,
-  //     equipment: {
-  //       registrationNumber: 'กก-81 สุรินทร์',
-  //       engineNumber: 'ENG-8888',
-  //       equipmentType: 'รถเก๋ง',
-  //       phoneNumber: '081-123-4567',
-  //       brand: 'Toyota',
-  //       model: 'Camry',
-  //       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-  //       name: 'ประกาศิต ศรีมุกดา',
-  //     },
-  //     description: '',
-  //     additionalDetails: 'เปลี่ยนถ่ายของเหลว',
-  //   },
-  // ]);
+  // const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
+  //   value: staff.user_id,
+  //   label: `${staff.firstName_th} ${staff.lastName_th}`,
+  // })) || [];
+  const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
+  useEffect(() => {
+    if (assignList?.staff_list) {
+      const options = assignList.staff_list.map((staff: any) => ({
+        value: staff.user_id,
+        label: `${staff.firstName_th} ${staff.lastName_th}`,
+        running_no: staff.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options); // ตั้งค่าที่เลือกเริ่มต้น
+    } else if (assignList?.supplier_list) {
+      const options = assignList.supplier_list.map((supplier: any) => ({
+        value: supplier.supplier_id,
+        label: `${supplier.supplier_name}`,
+        running_no: supplier.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options);
+    }
+  }, [assignList]);
 
-  // useEffect(() => {
-  //   // Load car license plate data directly via import
-  //   const loadData = async () => {
-  //     try {
-  //       // Dynamic import of the JSON file
-  //       const licensePlateModule = await import('@/data/employee.json');
-  //       const data = licensePlateModule.default;
-
-  //       // Transform data to format expected by react-select
-  //       const formattedOptions = data.map((item: { id: string; name: string }) => ({
-  //         value: item.id,
-  //         label: `${item.name}`,
-  //       }));
-
-  //       setOptions(formattedOptions);
-  //     } catch (error) {
-  //       console.error('Error loading license plate data:', error);
-  //     }
-  //   };
-
-  //   loadData();
-  //   const now = new Date();
-  //   setFormattedCurrentDate(formatDateThai(now));
-  //   setFormattedRequestDate(formatDateThai(now));
-
-  //   setEmployeeInfo({
-  //     name: 'John Doe',
-  //     employeeId: '12345',
-  //     position: 'Manager',
-  //     department: 'IT',
-  //     section: 'Development',
-  //     division: 'Software',
-  //     departmentGroup: '',
-  //     company: 'บริษัท ผาทองทุ่งสง จำกัด',
-  //   });
-
-  //   setAttachedFiles([
-  //     {
-  //       name: 'เอกสารประกอบ',
-  //     },
-  //   ]);
-
-  //   // setProblemDetails([
-  //   //   {
-  //   //     id: 1,
-  //   //     equipment: {
-  //   //       registrationNumber: 'กฉ 4488 นศ',
-  //   //       engineNumber: 'C7-11',
-  //   //       equipmentType: 'เก๋ง',
-  //   //       phoneNumber: '081-123-4567',
-  //   //       brand: 'Toyota',
-  //   //       model: 'Camry',
-  //   //       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-  //   //       name: 'พขร.วิมล ไชยศร',
-  //   //     },
-  //   //     description: '',
-  //   //     additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
-  //   //   },
-  //   // ]);
-  // }, []);
+  const [now, setNow] = useState(dayjs());
 
   useEffect(() => {
     if (user?.company_id) {
@@ -369,10 +316,12 @@ export default function UserGroupFormPage() {
   }, [isEditMode, id]);
 
   const fetchData = async () => {
-    const response = await callApi<any>(
-      `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
+    const res = await callApi<any>(
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
+      // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
       'GET',
     );
+    const response = res?.data[0]
     if (response) {
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
@@ -578,6 +527,42 @@ export default function UserGroupFormPage() {
     setSelectedOptions([...newValue]);
   };
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(dayjs());
+    }, 60000); // อัปเดตทุก 1 นาที
+
+    return () => clearInterval(interval);
+  }, []);
+  const calculateElapsedTime = (assignedDate: string): string => {
+    const now = dayjs(); // อย่าลืมกำหนด now ด้วย
+
+    // เช็คว่ารูปแบบตรงกับ dd/MM/yyyy HH:mm และเป็น พ.ศ.
+    const buddhistDateRegex = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
+    const match = assignedDate.match(buddhistDateRegex);
+
+    let parsedDate: dayjs.Dayjs;
+
+    if (match) {
+      const [, day, month, buddhistYear, hour, minute] = match;
+      const gregorianYear = parseInt(buddhistYear, 10) - 543;
+      const formatted = `${day}/${month}/${gregorianYear} ${hour}:${minute}`;
+      parsedDate = dayjs(formatted, 'DD/MM/YYYY HH:mm');
+    } else {
+      // ใช้ dayjs ตามปกติถ้าไม่ได้อยู่ในรูปแบบพิเศษ
+      parsedDate = dayjs(assignedDate);
+    }
+
+    if (!parsedDate.isValid()) return '-';
+
+    const diffInMinutes = now.diff(parsedDate, 'minute');
+    const days = Math.floor(diffInMinutes / 1440);
+    const hours = Math.floor((diffInMinutes % 1440) / 60);
+    const minutes = diffInMinutes % 60;
+
+    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  };
+
 
   const handleSelectResult = async (ticket_no: string) => {
     try {
@@ -715,7 +700,7 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">ลำดับ</th>
                         <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                         <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
-                        {/* <th className="border bg-gray-200 p-2">เอกสาร</th> */}
+                        <th className="border bg-gray-200 p-2">เอกสารแนบ</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -739,7 +724,7 @@ export default function UserGroupFormPage() {
                                 </ul>
                               )}
                             </td>
-                            {/* <td className="border border-gray-300 p-2 ">
+                            <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
                                   <a
@@ -753,7 +738,7 @@ export default function UserGroupFormPage() {
                                   </a>
                                 ))
                                 : ""}
-                            </td> */}
+                            </td>
                           </tr>
                         ))
                       ) : (
@@ -808,7 +793,7 @@ export default function UserGroupFormPage() {
               </div>
             </div>
 
-            <div className="rounded-md border p-4">
+            {/* <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
               <div className="mt-4">
                 <ul className="mt-2 space-y-2">
@@ -821,7 +806,7 @@ export default function UserGroupFormPage() {
                   ))}
                 </ul>
               </div>
-            </div>
+            </div> */}
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">ผู้รับผิดชอบ</h2>
               <div className="mt-4">
@@ -834,7 +819,7 @@ export default function UserGroupFormPage() {
                   <Select
                     isMulti
                     options={responsibleOptions}
-                    value={responsibleOptions}
+                    value={selectedOptions}
                     isDisabled
                     classNamePrefix="select"
                     placeholder="ไม่มีผู้รับผิดชอบ"
@@ -865,13 +850,16 @@ export default function UserGroupFormPage() {
                   />
                 </div>
 
-                <p>วันที่เริ่มงาน : 30/03/2568 13:25:51</p>
+                {/* <p>วันที่เริ่มงาน : 30/03/2568 13:25:51</p>
                 <p>ระยะเวลาซ่อม : 0 วัน 2 ชม. 5 นาที</p>
-                <p>เหตุผลที่ขอพักใบงาน : xxxxxxxx</p>
+                <p>เหตุผลที่ขอพักใบงาน : xxxxxxxx</p> */}
+                <p>วันที่เริ่มงาน : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
+                <p>ระยะเวลาซ่อม : {assignList?.assigned_date ? <span style={{ color: '#0070f3' }}>{calculateElapsedTime(assignList.assigned_date)}</span> : '-'}</p>
+                <p>เหตุผลที่ขอพักใบงาน : {"-"}</p>
               </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+              {/* <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="mt-4">
-                  {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
+                  <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3>
                   <table className="w-full text-sm">
                     <thead>
                       <tr>
@@ -883,7 +871,7 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {/* {assignments.length > 0 ? (
+                      {assignments.length > 0 ? (
                         assignments.map((item, index) => (
                           <tr key={item.id}>
                             <td className="border p-2 text-center">{index + 1}</td>
@@ -904,36 +892,16 @@ export default function UserGroupFormPage() {
                             </td>
                           </tr>
                         ))
-                      ) : ( */}
+                      ) : (
                       <tr>
                         <td colSpan={7} className="border p-4 text-center text-gray-500">
                           ไม่พบข้อมูล
                         </td>
                       </tr>
-                      {/* )} */}
                     </tbody>
-
-                    {/* <tbody>
-                      {problemDetails.length > 0 &&
-                        problemDetails.map((problem) => (
-                          <tr key={problem.id}>
-                            <td className="border p-2 text-center">{problem.id}</td>
-                            <td className="border p-2">
-                              {problem.equipment?.registrationNumber}
-                              <br />
-                              {problem.equipment?.engineNumber} : {problem.equipment?.equipmentType}
-                              <br />
-                              {problem.equipment?.name}
-                            </td>
-                            <td className="border p-2">XXXXXXXXXXXXXXXXXXX</td>
-                            <td className="border p-2">XXXXXXXXXXXXXX</td>
-                            <td className="border p-2">ประกาศิต ศรีมุกดา</td>
-                          </tr>
-                        ))}
-                    </tbody> */}
                   </table>
                 </div>
-              </div>
+              </div> */}
 
               <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="rounded-md border p-4">
