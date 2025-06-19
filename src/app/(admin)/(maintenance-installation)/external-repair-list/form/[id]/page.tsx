@@ -250,6 +250,9 @@ export default function UserGroupFormPage() {
   );
   const [mainData, setMainData] = useState<ServiceReqData>();
 
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [fileError, setFileError] = useState<string>('');
 
 
   const [checked, setChecked] = useState<number>(0);
@@ -267,7 +270,6 @@ export default function UserGroupFormPage() {
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
-  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [companyData, setCompanyData] = useState<Company>();
   const [partData, setPartData] = useState<Part>();
   const [userData, setUserData] = useState<User>();
@@ -282,27 +284,35 @@ export default function UserGroupFormPage() {
     value: staff.user_id,
     label: `${staff.firstName_th} ${staff.lastName_th}`,
   })) || [];
-  const [expense, setExpense] = useState<string>('');
-  const [status, setStatus] = useState<string>('ส่งซ่อมภายนอก');
-
-  const supplierList = [
-    {
-      supplier_id: 'DE3F55E1-123B-F011-B84C-DC208118931A',
-      supplier_name: 'บริษัท แรพิดัส ทรานส์ จำกัด (อาร์เอทีขนส่ง)',
-    },
-  ];
-  const supplierOptions = supplierList.map((supplier) => ({
+  const supplierOptions = assignList?.supplier_list?.map((supplier: any) => ({
     value: supplier.supplier_id,
-    label: supplier.supplier_name,
-  }));
+    label: `${supplier.supplier_name}`,
+  })) || [];
+  const [expense, setExpense] = useState<string>('');
+  const [status, setStatus] = useState<string>('8');
+  const statusOptions = [
+    { value: '8', label: 'ส่งซ่อมภายนอก' },
+    { value: '4', label: 'ดำเนินการเสร็จแล้ว' }
+  ];
 
-  // สมมุติว่าคุณมี supplier_id จาก assignList
-  const selectedSupplierId = assignList?.supplier_id;
+  // const supplierList = [
+  //   {
+  //     supplier_id: 'DE3F55E1-123B-F011-B84C-DC208118931A',
+  //     supplier_name: 'บริษัท แรพิดัส ทรานส์ จำกัด (อาร์เอทีขนส่ง)',
+  //   },
+  // ];
+  // const supplierOptions = supplierList.map((supplier) => ({
+  //   value: supplier.supplier_id,
+  //   label: supplier.supplier_name,
+  // }));
 
-  // หา supplier ที่ตรงกับ ID เพื่อแสดงใน Select
-  const selectedSupplier = supplierOptions.find(
-    (opt) => opt.value === selectedSupplierId
-  );
+  // // สมมุติว่าคุณมี supplier_id จาก assignList
+  // const selectedSupplierId = assignList?.supplier_id;
+
+  // // หา supplier ที่ตรงกับ ID เพื่อแสดงใน Select
+  // const selectedSupplier = supplierOptions.find(
+  //   (opt) => opt.value === selectedSupplierId
+  // );
 
   useEffect(() => {
     const now = new Date();
@@ -363,13 +373,43 @@ export default function UserGroupFormPage() {
 
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
   const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
+  // const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  //   if (event.target.files) {
+  //     setAttachedFiles([...attachedFiles, ...Array.from(event.target.files)]);
+  //   }
+  // };
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files) {
-      setAttachedFiles([...attachedFiles, ...Array.from(event.target.files)]);
+    const fileList = event.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    const file = fileList[0];
+
+    const allowedTypes = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "image/png",
+      "image/jpeg",
+    ];
+
+    const maxSizeMB = 25;
+
+    if (!allowedTypes.includes(file.type)) {
+      setFileError("ไฟล์ไม่รองรับ กรุณาเลือก .PDF .XLSX .DOCX .PNG .JPG");
+      return;
     }
+
+    if (file.size > maxSizeMB * 1024 * 1024) {
+      setFileError(`ขนาดไฟล์ต้องไม่เกิน ${maxSizeMB}MB`);
+      return;
+    }
+
+    setFileError("");
+    setAttachedFiles((prev) => [...prev, file]);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const removeFile = (index: number | string) => {
+  const removeFile = (index: number) => {
     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
   };
 
@@ -615,39 +655,115 @@ export default function UserGroupFormPage() {
   };
 
   // Handle form submission
+  // const handleSubmit = async (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   // console.log('Form data submitted:');
+  //   if (
+  //     diagnosis.trim() === '' ||
+  //     repairOrder.trim() === '' ||
+  //     operationalDetails.trim() === ''
+  //   ) {
+  //     Swal.fire({
+  //       icon: 'warning',
+  //       title: 'ไม่สามารถบันทึกได้',
+  //       text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+  //     });
+  //     return;
+  //   }
+
+  //   try {
+  //     const payload = {
+  //       serviceReq_id: id,
+  //       diagnosis,
+  //       repairOrder,
+  //       operationalDetails,
+  //       expense: parseFloat(expense || '0'),
+  //       status,
+  //     };
+
+  //     const response = await callApi<any>(
+  //       `${API_BASE_URL}/v1/repair-service-assign-records/supplier-approve`,
+  //       'POST',
+  //       payload
+  //     );
+
+  //     if (response?.result === 'success') {
+  //       Swal.fire({
+  //         title: 'บันทึกสำเร็จ!',
+  //         text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+  //         icon: 'success',
+  //         confirmButtonText: 'ตกลง',
+  //       }).then(() => {
+  //         if (id) {
+  //           fetchServiceReqList(id);
+  //         }
+  //         setSelectedProblems([]);
+  //         setDiagnosis('');
+  //         setRepairOrder('');
+  //         setOperationalDetails('');
+  //         router.push('/external-repair-list');
+  //       });
+  //     } else {
+  //       throw new Error('บันทึกไม่สำเร็จ');
+  //     }
+  //   } catch (error) {
+  //     console.error('Submit Error:', error);
+  //     Swal.fire({
+  //       icon: 'error',
+  //       title: 'เกิดข้อผิดพลาด',
+  //       text: 'ไม่สามารถบันทึกข้อมูลได้',
+  //     });
+  //   }
+  // };
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // console.log('Form data submitted:');
-    if (
-      diagnosis.trim() === '' ||
-      repairOrder.trim() === '' ||
-      operationalDetails.trim() === ''
-    ) {
+
+    const hasRequired =
+      isEditMode
+        ? operationalDetails.trim() !== "" && status                // *edit*  ต้องมีแค่ 2 ช่องนี้
+        : diagnosis.trim() !== "" &&
+        repairOrder.trim() !== "" &&
+        operationalDetails.trim() !== "" &&
+        status;
+
+    if (!hasRequired) {
       Swal.fire({
-        icon: 'warning',
-        title: 'ไม่สามารถบันทึกได้',
-        text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+        icon: "warning",
+        title: "ไม่สามารถบันทึกได้",
+        text: "กรุณากรอกข้อมูลให้ครบถ้วน",
       });
       return;
     }
 
     try {
-      const payload = {
-        serviceReq_id: id,
-        diagnosis,
-        repairOrder,
-        operationalDetails,
-        expense: parseFloat(expense || '0'),
-        status,
-      };
+      const formData = new FormData();
+
+      if (isEditMode) {
+        // Edit: ส่งเฉพาะฟิลด์ที่แก้จริง ๆ
+        formData.append("serviceReqAssign_id", assignList?.serviceReqAssign_id);
+        if (operationalDetails.trim() !== "") {
+          formData.append("solution_detail", operationalDetails);
+        }
+        formData.append("status_id", status);           // 8 หรือ 4
+        formData.append("expenses", expense || "0");
+      } else {
+        // Create: ส่งครบ
+        formData.append("diagnosis", diagnosis);
+        formData.append("repairOrder", repairOrder);
+        formData.append("solution_detail", operationalDetails);
+        formData.append("status_id", status);
+        formData.append("expenses", expense || "0");
+      }
+
+      attachedFiles.forEach((file) => formData.append("Image", file));
 
       const response = await callApi<any>(
-        `${API_BASE_URL}/v1/repair-service-waiting-records/assign`,
+        `${API_BASE_URL}/v1/repair-service-assign-records/supplier-approve`,
         'POST',
-        payload
+        formData,
       );
 
-      if (response?.result === 'success') {
+      if (response?.status === true) {
         Swal.fire({
           title: 'บันทึกสำเร็จ!',
           text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
@@ -675,7 +791,6 @@ export default function UserGroupFormPage() {
       });
     }
   };
-
   // Handle cancel
   const handleCancel = () => {
     router.push('/external-repair-list');
@@ -694,6 +809,12 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const canSave = isEditMode
+    ? operationalDetails.trim() !== '' && status                    // status เป็น '8' หรือ '4'
+    : diagnosis.trim() !== '' &&
+    repairOrder.trim() !== '' &&
+    operationalDetails.trim() !== '' &&
+    status;
 
   return (
     <div className="p-6">
@@ -714,7 +835,7 @@ export default function UserGroupFormPage() {
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
+                  <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม :</label>
                   <input
                     type="text"
                     value={formattedCurrentDate}
@@ -905,7 +1026,7 @@ export default function UserGroupFormPage() {
                     /> */}
                     <Select
                       options={supplierOptions}
-                      value={selectedSupplier}
+                      value={supplierOptions}
                       isDisabled
                       classNamePrefix="select"
                       placeholder="ไม่พบข้อมูล"
@@ -995,14 +1116,21 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">
                       สถานะ <span className="text-red-500">*</span>
                     </label>
-                    <select
+                    <Select
+                      value={statusOptions.find(o => o.value === status)}
+                      options={statusOptions}
+                      placeholder="สถานะ"
+                      onChange={(option) => option && setStatus(option.value)}   // เก็บ value (8 หรือ 4)
+                      classNamePrefix="select"
+                    />
+                    {/* <select
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       required
                     >
                       <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
-                    </select>
+                    </select> */}
                   </div>
                 </div>
               </div>
@@ -1011,12 +1139,22 @@ export default function UserGroupFormPage() {
                 <div className="mt-4">
                   {/* <label className="block text-sm font-medium">เอกสารแนบ:</label> */}
                   <div className="flex items-center gap-2">
-                    <input
+                    {/* <input
                       type="file"
                       onChange={handleFileUpload}
                       className="w-full rounded-md border p-2 text-sm"
                       placeholder="เลือกไฟล์"
+                    /> */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      onChange={handleFileUpload}
+                      accept=".pdf,.xlsx,.docx,.png,.jpg"
+                      className="w-full rounded-md border p-2 text-sm"
                     />
+                    {fileError && (
+                      <p className="mt-1 text-xs text-red-500">{fileError}</p>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-red-500">
                     ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG ขนาดไม่เกิน 25MB
@@ -1070,7 +1208,7 @@ export default function UserGroupFormPage() {
 
                       <Select
                         options={supplierOptions}
-                        value={selectedSupplier}
+                        value={supplierOptions}
                         isDisabled
                         classNamePrefix="select"
                         placeholder="ไม่พบข้อมูล"
@@ -1336,14 +1474,12 @@ export default function UserGroupFormPage() {
               > */}
               <button
                 type="submit"
+                disabled={!canSave}
                 className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                ${diagnosis && repairOrder && operationalDetails
-                    ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300' : 'bg-gray-400 cursor-not-allowed'}
-                `} disabled={
-                  !diagnosis ||
-                  !repairOrder ||
-                  !operationalDetails
-                }
+    ${canSave
+                    ? "bg-blue-600 hover:bg-blue-700 focus:ring-blue-300"
+                    : "bg-gray-400 cursor-not-allowed"}
+  `}
               >
                 {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
               </button>

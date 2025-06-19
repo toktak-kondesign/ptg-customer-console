@@ -185,9 +185,9 @@ export default function ExternalRepairListPage() {
           <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
         `,
           detail: item.detail || '',
-          result: (() => {
-            const resultText = item.result ?? '';
-            const cost = item.cost_amount ?? null;
+          solution_detail: (() => {
+            const resultText = item.solution_detail ?? '';
+            const cost = item.expenses ?? "";
             if (cost && !isNaN(Number(cost))) {
               const formattedCost = Number(cost).toLocaleString();
               return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
@@ -363,7 +363,7 @@ export default function ExternalRepairListPage() {
                 },
               },
               {
-                id: 'result',
+                id: 'solution_detail',
                 label: 'ผลการดำเนินงาน',
                 align: 'left',
                 nowrap: true,
