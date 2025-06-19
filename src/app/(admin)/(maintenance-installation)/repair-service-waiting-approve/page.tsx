@@ -14,6 +14,8 @@ import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import callApi from '@/services/api';
 import dayjs from 'dayjs';
+import Star from '@/components/ui/badges/StarDisplay';
+
 
 export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
@@ -136,13 +138,13 @@ export default function ExternalRepairListPage() {
       });
 
       const response = await callApi<{ data: any[]; total: number }>(
-        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
       );
 
       const enrichedData = response.data.map((item, index) => ({
         ...item,
         id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
-        ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign ?? ""}</span>`,
+
         create_date: item.create_date,
         service_contact: `
           ${item.create_by_name ?? ''}<br/>
@@ -151,9 +153,9 @@ export default function ExternalRepairListPage() {
           <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
         `,
         detail: item.detail || '',
-        result: (() => {
-          const resultText = item.result ?? '';
-          const cost = item.cost_amount ?? null;
+        solution_detail: (() => {
+          const resultText = item.solution_detail ?? '';
+          const cost = item.expenses ?? "";
           if (cost && !isNaN(Number(cost))) {
             const formattedCost = Number(cost).toLocaleString();
             return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
@@ -247,11 +249,29 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                  />
-                ),
+                renderCell: (_, row) => (
+                  <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
+                    <a
+                      href={`/repair-service-records/tracking/${row.ticket_no}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        textDecoration: 'underline',
+                        color: '#0070f3',
+                        display: 'inline-block',
+                        lineHeight: '1.2',
+                        margin: 0,
+                        padding: 0,
+                      }}
+                    >
+                      {row.ticket_no ?? '-'}
+                    </a>
+                    <br />
+                    <span style={{ color: '#0070f3', lineHeight: '1.2', display: 'inline-block', margin: 0, padding: 0 }}>
+                      {row.ticket_no_assign ?? ''}
+                    </span>
+                  </div>
+                )
               },
               {
                 id: 'create_date',
@@ -309,7 +329,7 @@ export default function ExternalRepairListPage() {
                 },
               },
               {
-                id: 'result',
+                id: 'solution_detail',
                 label: 'ผลการดำเนินงาน',
                 align: 'left',
                 nowrap: true,
@@ -368,27 +388,22 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => (
+                renderCell: (value, row: RowData) => (
                   <>
-                    <StatusServiceBadge status={row.status as string} />
-                    <div
-                      className="mt-1"
-                      dangerouslySetInnerHTML={{
-                        __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
-                      }}
-                    />
+                    {value ? (
+                      <StatusServiceBadge status={value.toString()} />
+                    ) : (
+                      ""
+                    )}
                     <div style={{ color: '#0070f3' }}>
                       ระยะเวลาซ่อม<br />
                       {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
                     </div>
-                    {/* <div style={{ color: '#0070f3' }}>
-                      ระยะเวลาซ่อม<br />
-                      {formatRepairDuration(
-                        typeof row.estimate_work_time === 'number' && !isNaN(row.estimate_work_time)
-                          ? row.estimate_work_time
-                          : 0
-                      )}
-                    </div> */}
+                    {row.is_assessment ? (
+                      <Star rating={row.assessment_star} />
+                    ) : (
+                      ""
+                    )}
                   </>
                 ),
               },
