@@ -459,7 +459,13 @@ export default function ExternalRepairListPage() {
                     id={row.serviceReq_id} // Encrypt the ID for security in URLs
                     // onView={(id) => onView(id)}
                     viewHref="/external-repair-list/form"
+                    viewType={{
+                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                    }}
                     closeHref="/external-repair-list/form"
+                    closeType={{
+                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                    }}
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),

@@ -830,7 +830,7 @@ export default function ExternalRepairListPage() {
                           }
                           : undefined
                     }
-                    onRate={row.status === 'ดำเนินการเสร็จแล้ว' ? (id) => { handleRate(id) } : undefined}
+                    // onRate={row.status === 'ดำเนินการเสร็จแล้ว' ? (id) => { handleRate(id) } : undefined}
                     onPrint={(id) => handlePrint(id)}
                   />
                 )
