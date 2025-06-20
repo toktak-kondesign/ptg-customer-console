@@ -704,15 +704,27 @@ export default function ExternalRepairListPage() {
                     viewType={{
                       type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
                     }}
-                    closeHref="/assign-work/close-work"
+                    closeHref={
+                      row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                        row.status === 'รออนุมัติคืนงาน'
+                        ? undefined :
+                        "/assign-work/close-work"}
                     closeType={{
                       type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
                     }}
-                    onReturnWork={(id) => handleReturnWork(id)}
+                    onReturnWork={
+                      row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                        row.status === 'รออนุมัติคืนงาน'
+                        ? undefined
+                        : (id) => {
+                          handleReturnWork(id);
+                        }
+                      // (id) => handleReturnWork(id)
+                    }
                     // onBreakWork={(id) => handleBreakWork(id)}
                     onStartWork={
-                      row.status === 'รออนุมัติพักใบงาน' || row.status === 'ส่งซ่อมภายนอก' ||
-                        row.status === 'ดำเนินการเสร็จแล้ว'
+                      row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                        row.status === 'รออนุมัติคืนงาน'
                         ? undefined
                         : (id) => {
                           setSelectedRecord(row);
@@ -720,7 +732,8 @@ export default function ExternalRepairListPage() {
                         }
                     }
                     onStopWork={
-                      row.status === 'ส่งซ่อมภายนอก' || row.status === 'ดำเนินการเสร็จแล้ว'
+                      row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                        row.status === 'รออนุมัติคืนงาน'
                         ? undefined
                         : row.status === 'พักใบงาน'
                           ? (id) => {
