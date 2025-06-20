@@ -36,6 +36,9 @@ export interface ServiceRecords {
   company_id: string;
   user_prefix_name: string;
   action_name: string;
+  cancel_reason: string | null;
+  cancel_date: string | null;
+  cancel_user: string | null;
 }
 interface Search {
   search: string;
@@ -621,6 +624,7 @@ export default function Page() {
                     {value ? <StatusServiceBadge status={value.toString()} /> : ''}
                     <br />
                     {row.is_assessment ? <Star rating={row.assessment_star} /> : ''}
+                    {row.serviceStatus_id === 5 ? row.cancel_reason ?? '' : ''}
                   </>
                 ),
               },
