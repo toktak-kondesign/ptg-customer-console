@@ -625,12 +625,12 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
-          <div className="flex items-center justify-end pt-4">
+          <div style={{ gridColumnEnd: "end" }}>
             <button
               type="button"
               id="search"
               onClick={handleSubmit}
-              className="flex flex-wrap items-center justify-center w-full sm:w-4/12 primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex items-center justify-center gap-2 w-full sm:w-40 primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -638,7 +638,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="w-5 h-5 md:w-6 md:h-6 me-2"
+                className="w-5 h-5"
               >
                 <path
                   strokeLinecap="round"
