@@ -624,7 +624,17 @@ export default function Page() {
                     {value ? <StatusServiceBadge status={value.toString()} /> : ''}
                     <br />
                     {row.is_assessment ? <Star rating={row.assessment_star} /> : ''}
-                    {row.serviceStatus_id === 5 ? row.cancel_reason ?? '' : ''}
+                    <div className="relative group max-w-[200px]">
+                      <div className="truncate text-center">
+                        {row.serviceStatus_id === 5 ? row.cancel_reason ?? '' : ''}
+                      </div>
+
+                      {row.serviceStatus_id === 5 && row.cancel_reason && (
+                        <div className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2">
+                          {row.cancel_reason}
+                        </div>
+                      )}
+                    </div>
                   </>
                 ),
               },
