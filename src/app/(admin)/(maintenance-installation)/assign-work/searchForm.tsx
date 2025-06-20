@@ -516,7 +516,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               onChange={(value) => setServiceTypeFilter(value)}
             /> */}
           </div>
-          <div className="flex items-center justify-end pt-4">
+          {/* <div className="flex items-center justify-end pt-4">
             <button
               type="button"
               id="search"
@@ -538,6 +538,30 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 />
               </svg>
               ค้นหา
+            </button>
+          </div> */}
+          <div className="flex items-center justify-end pt-4">
+            <button
+              type="button"
+              id="search"
+              onClick={handleSubmit}
+              className="flex flex-wrap items-center justify-center w-full sm:w-4/12 primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="w-5 h-5 md:w-6 md:h-6 me-2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                />
+              </svg>
+              <span className="text-sm md:text-base">ค้นหา</span>
             </button>
           </div>
         </div>
