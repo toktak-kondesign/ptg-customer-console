@@ -990,13 +990,24 @@ export default function UserGroupFormPage() {
             </div>
           </div>
 
-          <div className="flex justify-end space-x-4 border-t pt-6">
+          {/* <div className="flex justify-end space-x-4 border-t pt-6">
             <button
               type="button"
               onClick={handleCancel}
               className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
             >
               ยกเลิก
+            </button>
+          </div> */}
+
+          <div className="flex justify-end space-x-4 border-t pt-6">
+            <button
+              type="button"
+              // onClick={() => router.back()}
+              onClick={handleCancel}
+              className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+            >
+              ย้อนกลับ
             </button>
           </div>
         </form>
