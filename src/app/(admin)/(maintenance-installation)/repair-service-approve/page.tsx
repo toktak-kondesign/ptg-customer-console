@@ -490,7 +490,7 @@ export default function Page() {
                 renderCell: (_, row: RowData) => (
                   <TableActions
                     id={row.serviceReq_id}
-                    viewHref={read_p ? '/repair-service-approve/form' : undefined}
+                    viewHref={read_p ? '/repair-service-approve/view' : undefined}
                     onPrint={update_p ? (id) => handlePrint(id) : undefined}
                     approveHref={update_p ? '/repair-service-approve/form' : undefined}
                     onCancel={

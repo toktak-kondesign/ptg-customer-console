@@ -311,7 +311,7 @@ export default function repairServiceApproveForm() {
           'อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)',
           'อนุมัติใบแจ้งซ่อม',
         ]}
-        paths={['', '', '/repair-service-approve']}
+        paths={['', '/repair-service-approve','']}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <div className="space-y-6">
