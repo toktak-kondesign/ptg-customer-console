@@ -369,12 +369,12 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div></div>
           <div></div>
-          <div className="flex items-center justify-end pt-4">
+          <div className="flex items-center justify-end pt-4" style={{ gridColumnEnd: "end", width: "fit-content" }}>
             <button
               type="button"
               id="search"
               onClick={handleSubmit}
-              className="flex flex-wrap items-center justify-center w-full sm:w-4/12 primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex flex-wrap items-center justify-center w-full primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
