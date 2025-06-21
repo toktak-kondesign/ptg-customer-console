@@ -625,7 +625,7 @@ export default function Page() {
                     <br />
                     {row.is_assessment ? <Star rating={row.assessment_star} /> : ''}
                     <div className="relative group max-w-[200px]">
-                      <div className="truncate text-center">
+                      <div className="truncate text-center text-xs text-red-600">
                         {row.serviceStatus_id === 5 ? row.cancel_reason ?? '' : ''}
                       </div>
 
