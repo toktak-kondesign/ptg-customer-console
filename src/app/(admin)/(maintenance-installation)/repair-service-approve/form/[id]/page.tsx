@@ -311,7 +311,7 @@ export default function repairServiceApproveForm() {
           'อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)',
           'อนุมัติใบแจ้งซ่อม',
         ]}
-        paths={['', '/repair-service-approve','']}
+        paths={['', '/repair-service-approve', '']}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <div className="space-y-6">
@@ -460,16 +460,16 @@ export default function repairServiceApproveForm() {
                           <td className="border border-gray-300 p-2 ">
                             {problem.FileData?.length > 0
                               ? problem.FileData.map((att: any, idx: number) => (
-                                  <a
-                                    key={idx}
-                                    href={att?.linkFile}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                  >
-                                    {att.file_name}
-                                  </a>
-                                ))
+                                <a
+                                  key={idx}
+                                  href={att?.linkFile}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                >
+                                  {att.file_name}
+                                </a>
+                              ))
                               : ''}
                           </td>
                         </tr>
@@ -550,10 +550,17 @@ export default function repairServiceApproveForm() {
               <button
                 type="button"
                 onClick={handleCancel}
-                className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
               >
-                ยกเลิก
+                ย้อนกลับ
               </button>
+              // <button
+              //   type="button"
+              //   onClick={handleCancel}
+              //   className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+              // >
+              //   ยกเลิก
+              // </button>
             )}
           </div>
         </form>
