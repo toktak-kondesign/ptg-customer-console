@@ -310,12 +310,12 @@ export default function UserGroupFormPage() {
       if (response?.department_id) {
         fetchDepartmentData(response?.department_id);
       }
-      if (response?.serviceReq_id) {
-        fetchServiceReqList(response?.serviceReq_id)
+      // if (response?.serviceReq_id) {
+      //   fetchServiceReqList(response?.serviceReq_id)
+      // }
+      if (id) {
+        fetchServiceReqList(id)
       }
-      // if (id) {
-      //       fetchServiceReqList(id)
-      //     }
 
       // setData(response);
     }
@@ -755,7 +755,7 @@ export default function UserGroupFormPage() {
                     </thead>
                     <tbody>
                       {serviceReqList.length > 0 &&
-                        serviceReqList.map((problem: any) => (
+                        serviceReqList.map((problem: any, index) => (
                           <tr key={problem.running_no}>
                             <td className="border p-2 text-center">
                               <input
@@ -779,7 +779,8 @@ export default function UserGroupFormPage() {
                                 disabled={problem.is_assign === 1}
                               />
                             </td>
-                            <td className="border p-2 text-center">{problem.running_no}</td>
+                            {/* <td className="border p-2 text-center">{problem.running_no}</td> */}
+                            <td className="border p-2 text-center">{index + 1}</td>
                             <td className="border p-2">
                               {problem?.xVehicleID_c}
                               <br />
@@ -812,7 +813,7 @@ export default function UserGroupFormPage() {
                                 ? problem.FileData.map((att: any, idx: number) => (
                                   <a
                                     key={idx}
-                                    href={att?.file_path}
+                                    href={att?.linkFile}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
