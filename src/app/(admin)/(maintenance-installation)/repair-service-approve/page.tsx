@@ -160,12 +160,10 @@ export default function Page() {
     callApi<any[]>(`${API_BASE_URL}/v1/select/serviceStatus`, 'POST', {
       search: inputValue,
     }).then((data) => {
-      const options = data
-        // .filter((item) => [1, 2, 10].includes(item.id)) // ⬅️ filter by status
-        .map((item) => ({
-          value: item.id,
-          label: item.text,
-        }));
+      const options = data.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
       callback(options);
 
       if (!selectedOptionRepairStatus) {
