@@ -12,7 +12,9 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import Select, { MultiValue } from 'react-select';
 import Star from "@/components/ui/badges/StarDisplay";
 import { showApiErrorAlert } from '@/utils/errorHandler';
-
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import dayjs from 'dayjs';
+dayjs.extend(customParseFormat);
 
 interface EmployeeInfo {
   name: string;
@@ -281,6 +283,7 @@ export default function UserGroupFormPage() {
   const [diagnosis, setDiagnosis] = useState('');
   const [repairOrder, setRepairOrder] = useState('');
   const [operationalDetails, setOperationalDetails] = useState('');
+  const [now, setNow] = useState(dayjs());
   // const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
   //   value: staff.user_id,
   //   label: `${staff.firstName_th} ${staff.lastName_th}`,
@@ -317,24 +320,41 @@ export default function UserGroupFormPage() {
     }
   }, [assignList]);
 
-  // const supplierList = [
-  //   {
-  //     supplier_id: 'DE3F55E1-123B-F011-B84C-DC208118931A',
-  //     supplier_name: 'บริษัท แรพิดัส ทรานส์ จำกัด (อาร์เอทีขนส่ง)',
-  //   },
-  // ];
-  // const supplierOptions = supplierList.map((supplier) => ({
-  //   value: supplier.supplier_id,
-  //   label: supplier.supplier_name,
-  // }));
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(dayjs());
+    }, 60000); // อัปเดตทุก 1 นาที
 
-  // // สมมุติว่าคุณมี supplier_id จาก assignList
-  // const selectedSupplierId = assignList?.supplier_id;
+    return () => clearInterval(interval);
+  }, []);
+  const calculateElapsedTime = (assignedDate: string): string => {
+    const now = dayjs(); // อย่าลืมกำหนด now ด้วย
 
-  // // หา supplier ที่ตรงกับ ID เพื่อแสดงใน Select
-  // const selectedSupplier = supplierOptions.find(
-  //   (opt) => opt.value === selectedSupplierId
-  // );
+    // เช็คว่ารูปแบบตรงกับ dd/MM/yyyy HH:mm และเป็น พ.ศ.
+    const buddhistDateRegex = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
+    const match = assignedDate.match(buddhistDateRegex);
+
+    let parsedDate: dayjs.Dayjs;
+
+    if (match) {
+      const [, day, month, buddhistYear, hour, minute] = match;
+      const gregorianYear = parseInt(buddhistYear, 10) - 543;
+      const formatted = `${day}/${month}/${gregorianYear} ${hour}:${minute}`;
+      parsedDate = dayjs(formatted, 'DD/MM/YYYY HH:mm');
+    } else {
+      // ใช้ dayjs ตามปกติถ้าไม่ได้อยู่ในรูปแบบพิเศษ
+      parsedDate = dayjs(assignedDate);
+    }
+
+    if (!parsedDate.isValid()) return '-';
+
+    const diffInMinutes = now.diff(parsedDate, 'minute');
+    const days = Math.floor(diffInMinutes / 1440);
+    const hours = Math.floor((diffInMinutes % 1440) / 60);
+    const minutes = diffInMinutes % 60;
+
+    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  };
 
   useEffect(() => {
     const now = new Date();
@@ -1415,28 +1435,26 @@ export default function UserGroupFormPage() {
 
           {isViewMode && (
             <>
-              <div className="mt-4 flex flex-col md:flex-row gap-4">
-                {/* ฝั่งซ้าย */}
-                <div className="w-full md:w-1/2">
-                  <p>ปิดงานซ่อม : {assignList?.finish_date ? `${assignList.finish_date} น.` : '-'}</p>
-                  <p>โดย : {assignList?.create_by_name ? `${assignList.create_by_name}` : '-'}</p>
-                  {assignList?.serviceReq_assignList?.length > 0 && (
-                    <p className="mt-2">
-                      <span className="font-medium">ดำเนินการเสร็จแล้ว :</span>{' '}
-                      {assignList.serviceReq_assignList
-                        .map((item: any) => `${item.xVehicleID_c} | ${item.EquipDescription}`)
-                        .join(', ')}
-                    </p>
-                  )}
-                  <p>รายละเอียดการดำเนินงาน : {assignList?.solution_detail ? `${assignList.solution_detail} น.` : '-'}</p>
-                </div>
-
-                {/* ฝั่งขวา */}
-                <div className="w-full md:w-1/2">
-                  <p>ค่าใช้จ่าย (บาท)</p>
-                  <p>{assignList?.expenses ? `${assignList.expenses}` : '-'}</p>
-                </div>
-              </div>
+              {
+                isViewModeType ?
+                  <div className="mt-4">
+                    <div className="w-full">
+                      <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
+                      <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
+                      <p>ระยะเวลาซ่อม : {assignList?.assigned_date ? <span style={{ color: '#0070f3' }}>{calculateElapsedTime(assignList.assigned_date)}</span> : '-'}</p>
+                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                      <p>ค่าใช้จ่าย (บาท) : {assignList?.expenses ? `${assignList.expenses}` : '-'}</p>
+                    </div>
+                  </div> :
+                  <div className="mt-4">
+                    <div className="w-full">
+                      <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
+                      <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
+                      <p>ระยะเวลาซ่อม : {assignList?.assigned_date ? <span style={{ color: '#0070f3' }}>{calculateElapsedTime(assignList.assigned_date)}</span> : '-'}</p>
+                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                    </div>
+                  </div>
+              }
               <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="rounded-md border p-4">
                   <div className="mt-4">
@@ -1533,20 +1551,27 @@ export default function UserGroupFormPage() {
                 type="submit"
                 disabled={!canSave}
                 className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-    ${canSave
+                  ${canSave
                     ? "bg-blue-600 hover:bg-blue-700 focus:ring-blue-300"
                     : "bg-gray-400 cursor-not-allowed"}
-  `}
+                `}
               >
                 {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
               </button>
 
-              <button
+              {/* <button
                 type="button"
                 onClick={handleCancel}
                 className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
               >
                 ยกเลิก
+              </button> */}
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+              >
+                ย้อนกลับ
               </button>
             </div>
           ) : (

@@ -103,7 +103,7 @@ export default function ServiceTypePage() {
       const response = await callApi<{
         data: any[];
         total: number;
-      }>(`${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}&serviceStatus_id=2`);
+      }>(`${API_BASE_URL}/v1/repair-service-records/listData?${query.toString()}&serviceStatus_id=2`);
 
       const enrichedData = response.data.map((item, index) => ({
         ...item,

@@ -161,7 +161,7 @@ export default function Page() {
       search: inputValue,
     }).then((data) => {
       const options = data
-        .filter((item) => [1, 2, 10].includes(item.id)) // ⬅️ filter by status
+        // .filter((item) => [1, 2, 10].includes(item.id)) // ⬅️ filter by status
         .map((item) => ({
           value: item.id,
           label: item.text,
