@@ -176,6 +176,7 @@ export default function UserGroupFormPage() {
     },
   ]);
   const [assignList, setAssignList] = useState<any[]>([]);
+  // const [assignList, setAssignList] = useState<any>({});
   const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
   const [selectedProblems, setSelectedProblems] = useState<number[]>([]);
   const [diagnosis, setDiagnosis] = useState('');
@@ -290,16 +291,20 @@ export default function UserGroupFormPage() {
 
   const fetchData = async () => {
     const response = await callApi<any>(
-      `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
+      `${API_BASE_URL}/v1/repair-service-waiting-records/view-by-serviceReq_id/${id}`,
+      // `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
+      // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
       'GET',
     );
     if (response) {
-      setFormattedCurrentDate(response?.create_date);
-      setFormattedRequestDate(response?.serviceReq_date);
+      const res_main = response
+      const res_sub = response?.serviceReq_assignList[0]
+      setFormattedCurrentDate(res_sub?.create_date);
+      setFormattedRequestDate(res_sub?.serviceReq_date);
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
-      if (response?.create_by) {
-        fetchUserData(response?.create_by);
+      if (res_sub?.create_by) {
+        fetchUserData(res_sub?.create_by);
       }
       // if (response?.company_id) {
       //   fetchCompanyData(response?.company_id);
@@ -307,8 +312,8 @@ export default function UserGroupFormPage() {
       // if (response?.part_id) {
       //   fetchPartData(response?.part_id);
       // }
-      if (response?.department_id) {
-        fetchDepartmentData(response?.department_id);
+      if (res_sub?.department_id) {
+        fetchDepartmentData(res_sub?.department_id);
       }
       // if (response?.serviceReq_id) {
       //   fetchServiceReqList(response?.serviceReq_id)
@@ -316,6 +321,7 @@ export default function UserGroupFormPage() {
       if (id) {
         fetchServiceReqList(id)
       }
+      // setAssignList(response ?? {})
 
       // setData(response);
     }
@@ -465,26 +471,52 @@ export default function UserGroupFormPage() {
   //   }
   // };
 
+  // useEffect(() => {
+  //   if (selectedProblems.length > 0 && serviceReqList.length > 0) {
+  //     let totalMinutes = 0;
+
+  //     selectedProblems.forEach(problemId => {
+  //       const problem = serviceReqList.find(p => p.running_no === problemId);
+  //       if (problem && Array.isArray(problem.repair_list)) {
+  //         problem.repair_list.forEach((item: any) => {
+  //           totalMinutes += (parseInt(item.hour) || 0) * 60 + (parseInt(item.minute) || 0);
+  //         });
+  //       }
+  //     });
+
+  //     const hours = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
+  //     const minutes = (totalMinutes % 60).toString().padStart(2, '0');
+
+  //     setHourInput(hours);
+  //     setMinuteInput(minutes);
+  //     setSelectedTime(`${hours}:${minutes}`);
+  //   }
+  // }, [selectedProblems, serviceReqList]);
   useEffect(() => {
-    if (selectedProblems.length > 0 && serviceReqList.length > 0) {
-      let totalMinutes = 0;
-
-      selectedProblems.forEach(problemId => {
-        const problem = serviceReqList.find(p => p.running_no === problemId);
-        if (problem && Array.isArray(problem.repair_list)) {
-          problem.repair_list.forEach((item: any) => {
-            totalMinutes += (parseInt(item.hour) || 0) * 60 + (parseInt(item.minute) || 0);
-          });
-        }
-      });
-
-      const hours = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
-      const minutes = (totalMinutes % 60).toString().padStart(2, '0');
-
-      setHourInput(hours);
-      setMinuteInput(minutes);
-      setSelectedTime(`${hours}:${minutes}`);
+    if (selectedProblems.length === 0) {
+      setHourInput('00');
+      setMinuteInput('00');
+      setSelectedTime('00:00');
+      return;
     }
+
+    let totalMinutes = 0;
+
+    selectedProblems.forEach(problemId => {
+      const problem = serviceReqList.find(p => +p.running_no === +problemId);
+      if (problem && Array.isArray(problem.repair_list)) {
+        problem.repair_list.forEach((item: any) => {
+          totalMinutes += (parseInt(item.hour) || 0) * 60 + (parseInt(item.minute) || 0);
+        });
+      }
+    });
+
+    const hours = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
+    const minutes = (totalMinutes % 60).toString().padStart(2, '0');
+
+    setHourInput(hours);
+    setMinuteInput(minutes);
+    setSelectedTime(`${hours}:${minutes}`);
   }, [selectedProblems, serviceReqList]);
 
   // Handle form submission
@@ -753,7 +785,7 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">เอกสารแนบ</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    {/* <tbody>
                       {serviceReqList.length > 0 &&
                         serviceReqList.map((problem: any, index) => (
                           <tr key={problem.running_no}>
@@ -762,14 +794,6 @@ export default function UserGroupFormPage() {
                                 type="checkbox"
                                 value={problem.running_no}
                                 checked={selectedProblems.includes(problem.running_no)}
-                                // onChange={(e) => {
-                                //   const value = Number(e.target.value);
-                                //   if (e.target.checked) {
-                                //     setSelectedProblems([...selectedProblems, value]);
-                                //   } else {
-                                //     setSelectedProblems(selectedProblems.filter(id => id !== value));
-                                //   }
-                                // }}
                                 onChange={(e) => {
                                   const val = Number(e.target.value);
                                   setSelectedProblems((prev) =>
@@ -779,7 +803,6 @@ export default function UserGroupFormPage() {
                                 disabled={problem.is_assign === 1}
                               />
                             </td>
-                            {/* <td className="border p-2 text-center">{problem.running_no}</td> */}
                             <td className="border p-2 text-center">{index + 1}</td>
                             <td className="border p-2">
                               {problem?.xVehicleID_c}
@@ -788,7 +811,6 @@ export default function UserGroupFormPage() {
                               <br />
                               {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
                             </td>
-                            {/* <td className="border p-2">{problem.problem_detail}</td> */}
                             <td className="border p-2">
                               {problem.problem_detail}
                               <br />
@@ -800,14 +822,6 @@ export default function UserGroupFormPage() {
                                 </ul>
                               )}
                             </td>
-                            {/* <td className="border p-2">
-                              {problem.FileData.length > 0 &&
-                                problem.FileData.map((attachment: any, index: any) => (
-                                  <span key={index} className="block">
-                                    {attachment.file_name}
-                                  </span>
-                                ))}
-                            </td> */}
                             <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
@@ -825,6 +839,81 @@ export default function UserGroupFormPage() {
                             </td>
                           </tr>
                         ))}
+                    </tbody> */}
+                    <tbody>
+                      {serviceReqList?.length > 0 ? (
+                        serviceReqList.map((problem: any, index: number) => (
+                          <tr key={problem.running_no}>
+                            {/* {!isViewMode && ( */}
+                            <td className="border p-2 text-center">
+                              <input
+                                type="checkbox"
+                                value={problem.running_no}
+                                checked={selectedProblems.includes(problem.running_no)}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setSelectedProblems((prev) =>
+                                    e.target.checked ? [...prev, val] : prev.filter((id) => id !== val)
+                                  );
+                                }}
+                                disabled={problem.is_assign === 1}
+                              />
+                            </td>
+                            {/* )} */}
+                            {/* <td className="border p-2 text-center">{problem.running_no}</td> */}
+                            <td className="border p-2 text-center">{index + 1}</td>
+                            <td className="border p-2">
+                              {problem?.xVehicleID_c}
+                              <br />
+                              {problem?.EquipDescription}
+                              <br />
+                              {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
+                            </td>
+                            <td className="border p-2">
+                              {problem.problem_detail}
+                              <br />
+                              {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
+                                <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                  {problem.repair_list.map((item: any, idx: number) => (
+                                    <li key={idx}>{item.repair_list_name}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </td>
+
+                            {/* <td className="border border-gray-300 p-2 ">
+                              {problem.FileData?.length > 0
+                                ? problem.FileData.map((att: any, idx: number) => (
+                                  <span key={idx} className="block">
+                                    {att.file_name}
+                                  </span>
+                                ))
+                                : ""}
+                            </td> */}
+                            <td className="border border-gray-300 p-2 ">
+                              {problem.FileData?.length > 0
+                                ? problem.FileData.map((att: any, idx: number) => (
+                                  <a
+                                    key={idx}
+                                    href={att?.linkFile}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                  >
+                                    {att.file_name}
+                                  </a>
+                                ))
+                                : ""}
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={7} className="border p-4 text-center text-gray-500">
+                            ไม่พบข้อมูล
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                     {/* <tbody>
                       {problemDetails.length > 0 &&
@@ -946,8 +1035,8 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {assignList.length > 0 ? (
-                        assignList.map((item, index) => (
+                      {assignList?.length > 0 ? (
+                        assignList.map((item: any, index: any) => (
                           <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
                             <td className="border p-2 text-center">{index + 1}</td>
                             <td className="border p-2">

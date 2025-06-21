@@ -44,7 +44,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('7,9,11');
+  const [statusFilter, setStatusFilter] = useState<string>('3,7,9,11');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
@@ -333,7 +333,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               placeholder="สถานะ"
               defaultValue={statusFilter || undefined}
               options={[
-                { value: '9,11,7', label: 'ทั้งหมด' },
+                { value: '3,9,11,7', label: 'ทั้งหมด' },
+                { value: '3', label: 'อยู่ระหว่างดำเนินการ' },
                 { value: '9', label: 'รออนุมัติคืนงาน' },
                 { value: '11', label: 'รออนุมัติปิดงาน' },
                 { value: '7', label: 'ดรออนุมัติพักใบงาน' },
