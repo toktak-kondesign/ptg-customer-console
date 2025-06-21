@@ -798,7 +798,7 @@ export default function UserGroupFormPage() {
                                 ? problem.FileData.map((att: any, idx: number) => (
                                   <a
                                     key={idx}
-                                    href={att?.file_path}
+                                    href={att?.linkFile}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
@@ -1167,19 +1167,12 @@ export default function UserGroupFormPage() {
                 {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
               </button>
 
-              {/* <button
+              <button
                 type="button"
                 onClick={handleCancel}
                 className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
               >
                 ยกเลิก
-              </button> */}
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
-              >
-                ย้อนกลับ
               </button>
             </div>
           ) : (

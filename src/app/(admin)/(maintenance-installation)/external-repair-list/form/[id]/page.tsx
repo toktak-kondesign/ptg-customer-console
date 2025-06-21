@@ -14,6 +14,7 @@ import Star from "@/components/ui/badges/StarDisplay";
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import dayjs from 'dayjs';
+import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 dayjs.extend(customParseFormat);
 
 interface EmployeeInfo {
@@ -1441,8 +1442,21 @@ export default function UserGroupFormPage() {
                     <div className="w-full">
                       <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
                       <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
-                      <p>ระยะเวลาซ่อม : {assignList?.assigned_date ? <span style={{ color: '#0070f3' }}>{calculateElapsedTime(assignList.assigned_date)}</span> : '-'}</p>
-                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                      <p>
+                        ระยะเวลาซ่อม : {
+                          assignList?.assigned_date ? (
+                            (() => {
+                              const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
+                              return (
+                                <span style={{ color: '#0070f3' }}>
+                                  {label}
+                                  {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
+                                </span>
+                              );
+                            })()
+                          ) : '-'
+                        }
+                      </p>                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
                       <p>ค่าใช้จ่าย (บาท) : {assignList?.expenses ? `${assignList.expenses}` : '-'}</p>
                     </div>
                   </div> :
@@ -1450,8 +1464,21 @@ export default function UserGroupFormPage() {
                     <div className="w-full">
                       <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
                       <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
-                      <p>ระยะเวลาซ่อม : {assignList?.assigned_date ? <span style={{ color: '#0070f3' }}>{calculateElapsedTime(assignList.assigned_date)}</span> : '-'}</p>
-                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                      <p>
+                        ระยะเวลาซ่อม : {
+                          assignList?.assigned_date ? (
+                            (() => {
+                              const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
+                              return (
+                                <span style={{ color: '#0070f3' }}>
+                                  {label}
+                                  {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
+                                </span>
+                              );
+                            })()
+                          ) : '-'
+                        }
+                      </p>                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
                     </div>
                   </div>
               }

@@ -275,7 +275,7 @@ export default function UserGroupFormPage() {
   const [partData, setPartData] = useState<Part>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
   const [companyData, setCompanyData] = useState<Company>();
-  const [status, setStatus] = useState<string>('8');
+  const [status, setStatus] = useState<string>('4');
   const [operationalDetails, setOperationalDetails] = useState('');
   const statusOptions = [
     { value: '8', label: 'ส่งซ่อมภายนอก' },

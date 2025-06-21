@@ -280,7 +280,7 @@ export default function UserGroupFormPage() {
   const [selectedProblems, setSelectedProblems] = useState<number[]>([]);
   const [diagnosis, setDiagnosis] = useState('');
   const [repairOrder, setRepairOrder] = useState('');
-  const [assignments, setAssignments] = useState<any[]>([]);
+  const [assignments, setAssignments] = useState<any>({});
   const [isTimeManuallySet, setIsTimeManuallySet] = useState(false);
   const [urlID, setUrlID] = useState<string | null>(null);
   const [hourInput, setHourInput] = useState<string>('00');
@@ -361,19 +361,21 @@ export default function UserGroupFormPage() {
 
   const fetchData = async () => {
     const response = await callApi<any>(
-      `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
+      `${API_BASE_URL}/v1/repair-service-waiting-records/view-by-serviceReq_id/${id}`,
       'GET',
     );
     if (response) {
+      const res_main = response
+      const res_sub = response?.serviceReq_assignList[0]
       // console.log('response', response);
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
-      setFormattedCurrentDate(response?.create_date);
-      setFormattedRequestDate(response?.serviceReq_date);
-      handleSelectResult(response?.ticket_no);
-      setMainData(response);
-      if (response?.create_by) {
-        fetchUserData(response?.create_by);
+      setFormattedCurrentDate(res_sub?.create_date);
+      setFormattedRequestDate(res_sub?.serviceReq_date);
+      handleSelectResult(res_main?.ticket_no);
+      setMainData(res_main);
+      if (res_sub?.create_by) {
+        fetchUserData(res_sub?.create_by);
       }
       // if (response?.company_id) {
       //   fetchCompanyData(response?.company_id);
@@ -381,14 +383,13 @@ export default function UserGroupFormPage() {
       // if (response?.part_id) {
       //   fetchPartData(response?.part_id);
       // }
-      if (response?.department_id) {
-        fetchDepartmentData(response?.department_id);
+      if (res_sub?.department_id) {
+        fetchDepartmentData(res_sub?.department_id);
       }
       if (id) {
         fetchServiceReqList(id)
       }
-
-
+      // setAssignments(response ?? {})
       // setData(response);
     }
   };
@@ -620,13 +621,44 @@ export default function UserGroupFormPage() {
   const handleCancel = () => {
     router.push('/repair-service-waiting-assign');
   };
-  console.log(options)
+
+  // useEffect(() => {
+  //   if (!isTimeManuallySet && selectedProblems.length > 0 && serviceReqList.length > 0) {
+  //     let totalMinutes = 0;
+
+  //     selectedProblems.forEach(problemId => {
+  //       const problem = serviceReqList.find(p => p.running_no === problemId);
+  //       if (problem && Array.isArray(problem.repair_list)) {
+  //         problem.repair_list.forEach((item) => {
+  //           totalMinutes += (parseInt(item.hour) || 0) * 60 + (parseInt(item.minute) || 0);
+  //         });
+  //       }
+  //     });
+
+  //     const hours = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
+  //     const minutes = (totalMinutes % 60).toString().padStart(2, '0');
+
+  //     setHourInput(hours);
+  //     setMinuteInput(minutes);
+  //     setSelectedTime(`${hours}:${minutes}`);
+  //   }
+  // }, [selectedProblems, serviceReqList, isTimeManuallySet]);
   useEffect(() => {
-    if (!isTimeManuallySet && selectedProblems.length > 0 && serviceReqList.length > 0) {
+    if (isTimeManuallySet) return;
+
+    // ถ้าไม่เลือกปัญหาเลย ให้ reset เป็น 00:00
+    if (selectedProblems.length === 0) {
+      setHourInput('00');
+      setMinuteInput('00');
+      setSelectedTime('00:00');
+      return;
+    }
+
+    if (serviceReqList.length > 0) {
       let totalMinutes = 0;
 
       selectedProblems.forEach(problemId => {
-        const problem = serviceReqList.find(p => p.running_no === problemId);
+        const problem = serviceReqList.find(p => +p.running_no === +problemId);
         if (problem && Array.isArray(problem.repair_list)) {
           problem.repair_list.forEach((item) => {
             totalMinutes += (parseInt(item.hour) || 0) * 60 + (parseInt(item.minute) || 0);
