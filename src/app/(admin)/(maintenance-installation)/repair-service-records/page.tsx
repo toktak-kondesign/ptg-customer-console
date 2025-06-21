@@ -109,7 +109,7 @@ export default function Page() {
       });
 
       const response = await callApi<ResponseServiceRecords>(
-        `${API_BASE_URL}/v1/repair-service-records/listData?${query.toString()}`,
+        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((serviceRecords, index) => ({
         ...serviceRecords,
