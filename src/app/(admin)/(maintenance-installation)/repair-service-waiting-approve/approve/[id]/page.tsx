@@ -217,7 +217,6 @@ export default function UserGroupFormPage() {
           <div className="space-y-6">
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">วันที่</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
