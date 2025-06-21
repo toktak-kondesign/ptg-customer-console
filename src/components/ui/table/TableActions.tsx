@@ -4,6 +4,7 @@ import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFloppyDisk } from '@fortawesome/free-regular-svg-icons';
+import { encryptId } from '@/utils/idEncryption';
 
 interface TableActionProps {
   id: string | number; // Support both string (encrypted) or number IDs
@@ -49,6 +50,8 @@ interface TableActionProps {
   stopWorkHref?: string;
   assignHref?: string;
   checkHref?: string;
+  viewType?: Record<string, string | undefined>;
+  closeType?: Record<string, string | undefined>;
 }
 
 const TableActions: React.FC<TableActionProps> = ({
@@ -95,6 +98,8 @@ const TableActions: React.FC<TableActionProps> = ({
   assignHref,
   checkHref,
   className = '',
+  viewType = {},
+  closeType = {},
 }) => {
   // Handle edit click if no href provided
   const handleEditClick = (e: React.MouseEvent) => {
@@ -103,7 +108,6 @@ const TableActions: React.FC<TableActionProps> = ({
       onEdit(id);
     }
   };
-
   // Handle permissions click if no href provided
   const handlePermissionsClick = (e: React.MouseEvent) => {
     if (!permissionsHref && onPermissions) {
@@ -251,6 +255,7 @@ const TableActions: React.FC<TableActionProps> = ({
     }
   };
 
+
   return (
     <div className={`flex justify-center gap-1 ${className}`}>
       {/* Permissions Button */}
@@ -348,7 +353,7 @@ const TableActions: React.FC<TableActionProps> = ({
         (viewHref ? (
           <Tooltip content="ดู">
             <Link
-              href={`${viewHref}/${id}?mode=view`}
+              href={viewType ? `${viewHref}/${id}?mode=view&type=${viewType?.type}` : `${viewHref}/${id}?mode=view`}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleViewClick}
             >
@@ -596,7 +601,8 @@ const TableActions: React.FC<TableActionProps> = ({
         (closeHref ? (
           <Tooltip content="ปิดงาน">
             <Link
-              href={`${closeHref}/${id}`}
+              // href={`${closeHref}/${id}`}
+              href={closeType ? `${closeHref}/${id}?mode=close&type=${closeType?.type}` : `${closeHref}/${id}?mode=close`}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleCloseClick}
             >

@@ -185,7 +185,7 @@
         {
           "title": "รายงานสรุปงานซ่อมบำรุง",
           "icon": "faNewspaper",
-          "link": "/"
+          "link": "/summary-report-maintenance"
         },
         {
           "title": "รายงานการใช้และสต็อกอะไหล่",

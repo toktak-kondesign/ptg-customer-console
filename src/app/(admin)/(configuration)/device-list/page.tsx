@@ -22,6 +22,7 @@ export interface DeviceList {
   Description: string;
   SerialNum: string;
   xVehicleID_c: string;
+  xBrand_c: string;
   Model: string;
   Brand: string;
   StatusID: string;
@@ -317,7 +318,7 @@ export default function DeviceListPage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: "id", label: "ลำดับ", align: "center", sortable: true },
+              { id: "id", label: "ลำดับ", align: "center", sortable: true ,sortField:"Id" },
               {
                 id: "EquipID",
                 label: "EquioID",
@@ -341,7 +342,7 @@ export default function DeviceListPage() {
                 renderCell: (_, row) => (
                   <p>
                     เลขตัวถัง : {row.SerialNum} <br /> ยี่ห้อ : {row.Brand}
-                    <br /> รุ่น : {row.Model}
+                    <br /> รุ่น : {row.xBrand_c}
                   </p>
                 ),
               },
@@ -353,7 +354,7 @@ export default function DeviceListPage() {
                 sortable: true,
               },
               {
-                id: "action_name",
+                id: "emp_action_name",
                 label: "ผู้รับผิดชอบ",
                 align: "left",
                 nowrap: true,

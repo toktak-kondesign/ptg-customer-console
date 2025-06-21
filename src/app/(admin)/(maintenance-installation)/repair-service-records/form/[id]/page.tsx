@@ -15,6 +15,76 @@ import AsyncSelect from "react-select/async";
 import { SingleValue } from "react-select";
 import TextArea from "@/components/form/input/TextArea";
 import { showApiErrorAlert } from "@/utils/errorHandler";
+
+interface ServiceReqData {
+  running_no: number;
+  serviceReq_id: string;
+  ticket_no: string;
+  serviceReq_date: string;
+  create_date: string;
+  create_by: number;
+  create_by_name: string;
+  empCode: string;
+  positions: string;
+  company_id: string;
+  part_id: string;
+  department_id: string;
+  update_date: string;
+  update_by: any;
+  cancel_date_date: any;
+  cancel_date_by: any;
+  cancel_reason: string;
+  is_assessment: any;
+  serviceStatus_id: number;
+  repair_type_id: string;
+  approve_date: any;
+  approve_by: any;
+  approve_remark: any;
+  send_back_date: string;
+  send_back_by: number;
+  send_back_reason: string;
+  serviceReqListData: ServiceReqListData[];
+}
+
+interface ServiceReqListData {
+  running_no: number;
+  serviceReqList_id: string;
+  EquipID: string;
+  EquipDescription: string;
+  xVehicleID_c: string;
+  EquipEmpCode: string;
+  empName: string;
+  repair_list_id: string;
+  problem_detail: string;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: any;
+  repair_type_id: string;
+  serviceReq_id: string;
+  is_assign: number;
+  FileData: any[];
+  repair_list: RepairList[];
+}
+
+interface RepairList {
+  running_no?: number;
+  repair_list_id: string;
+  repair_type_id?: string;
+  repair_list_name: string;
+  image_name?: string;
+  hour?: number;
+  minute?: number;
+  status?: number;
+  create_date?: any;
+  create_by?: any;
+  update_date?: string;
+  update_by?: number;
+  is_delete?: number;
+  delete_date?: any;
+  delete_by?: any;
+}
+
 export interface User {
   running_no: number;
   user_id: string;
@@ -110,16 +180,6 @@ export interface EquipmentOption {
   empPhone: string;
   empName: string;
 }
-
-interface Problem {
-  id: number;
-  equipment: Equipment | null;
-  description: string;
-  additionalDetails: string;
-  repairItem: Option[];
-  repairType: ReactSelectOption | null;
-  attachedFiles?: File[];
-}
 interface ReactSelectOption {
   value: string;
   label: string;
@@ -132,6 +192,7 @@ export default function UserGroupFormPage() {
   const params = useParams();
   const id = params.id as string;
   const isEditMode = id !== "new";
+  const [createdDate, setCreatedDate] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [fileError, setFileError] = useState("");
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
@@ -143,20 +204,17 @@ export default function UserGroupFormPage() {
     dayjs().format("YYYY-MM-DD")
   );
 
+  const [deletedProblemIds, setDeletedProblemIds] = useState<string[]>([]);
+
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [selectedOptionRepairType, setSelectedOptionRepairType] =
     useState<SingleValue<ReactSelectOption>>(null);
   const [equipmentDetail, setEquipmentDetail] =
     useState<SingleValue<Equipment>>(null);
-  const [problemDetails, setProblemDetails] = useState<Problem[]>([]);
-  const [newProblem, setNewProblem] = useState<Problem>({
-    id: 0,
-    equipment: null,
-    description: "",
-    additionalDetails: "",
-    repairItem: [],
-    repairType: null,
-  });
+  const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>(
+    []
+  );
+  const [description, setDescription] = useState<string>();
 
   // ดึงข้อมูล USER
   useEffect(() => {
@@ -180,32 +238,89 @@ export default function UserGroupFormPage() {
     fetchUserData();
   }, [user]);
 
+  useEffect(() => {
+    const fetchEditData = async () => {
+      if (isEditMode && id !== "new") {
+        try {
+          const responseEditData = await callApi<ServiceReqData>(
+            `${API_BASE_URL}/v1/repair-service-records/view/${id}`,
+            "GET"
+          );
+          console.log("EDIT :: ", responseEditData);
+          setCreatedDate(responseEditData.create_date);
+          setRequestDate(responseEditData.serviceReq_date);
+          setProblemDetails(responseEditData.serviceReqListData);
+        } catch (error) {
+          console.error("Error loading user data:", error);
+        }
+      }
+    };
+    fetchEditData();
+  }, [id, isEditMode, router]);
+
   // Handle cancel
   const handleCancel = () => {
     router.push("/repair-service-records");
   };
 
+  const getNextRunningNo = () => {
+    if (problemDetails.length === 0) return 1;
+
+    const maxRunningNo = Math.max(
+      ...problemDetails.map((item) => item.running_no ?? 0)
+    );
+
+    return maxRunningNo + 1;
+  };
+
   const handleAddProblem = () => {
-    if (equipmentDetail) {
-      setProblemDetails([
-        ...problemDetails,
-        {
-          ...newProblem,
-          id: problemDetails.length + 1,
-          equipment: equipmentDetail,
-          repairItem: repairItems,
-          repairType: selectedOptionRepairType,
-          attachedFiles: attachedFiles,
-        },
-      ]);
-      setNewProblem({
-        id: 0,
-        equipment: null,
-        description: "",
-        additionalDetails: "",
-        repairItem: [],
-        repairType: null,
+    if (!selectedOptionRepairType) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณาเลือกประเภท",
+        text: "โปรดเลือกประเภทก่อนเพิ่มรายการ",
       });
+      return;
+    }
+
+    if (!equipmentDetail) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณาเลือกเลขทะเบียน/เลขเครื่องยนต์",
+        text: "โปรดเลือกอุปกรณ์ก่อนเพิ่มรายการ",
+      });
+      return;
+    }
+    const repairList: RepairList[] = repairItems.map((item, index) => ({
+      repair_list_id: item.id,
+      repair_list_name: item.text,
+    }));
+
+    if (equipmentDetail?.option && userData) {
+      const eq = equipmentDetail.option;
+      const newServiceReqList: ServiceReqListData = {
+        running_no: getNextRunningNo(),
+        serviceReqList_id: "",
+        EquipID: eq.EquipID,
+        EquipDescription: eq.Description,
+        xVehicleID_c: eq.xVehicleID_c,
+        EquipEmpCode: eq.empCode ?? "",
+        empName: eq.empName ?? "",
+        problem_detail: description ?? "",
+        repair_type_id: selectedOptionRepairType?.value || "",
+        serviceReq_id: "", // to be set later
+        is_assign: 0,
+        FileData: attachedFiles,
+        repair_list: repairList,
+        repair_list_id: "",
+        create_date: "",
+        create_by: 0,
+        update_date: "",
+        update_by: undefined,
+      };
+
+      setProblemDetails([...problemDetails, newServiceReqList]);
+      setDescription("");
       setAttachedFiles([]);
       setEquipmentDetail(null);
       setSelectedOptionRepairType(null);
@@ -215,7 +330,16 @@ export default function UserGroupFormPage() {
   };
 
   const handleDeleteProblem = (id: number | string) => {
-    setProblemDetails(problemDetails.filter((item) => item.id !== id));
+    const deletedItem = problemDetails.find((item) => item.running_no === id);
+    if (
+      deletedItem?.serviceReqList_id !== "" &&
+      deletedItem?.serviceReqList_id !== undefined &&
+      deletedItem?.serviceReqList_id !== null
+    ) {
+      setDeletedProblemIds((prev) => [...prev, deletedItem.serviceReqList_id]);
+    }
+
+    setProblemDetails(problemDetails.filter((item) => item.running_no !== id));
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -259,15 +383,20 @@ export default function UserGroupFormPage() {
     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
   };
 
-  // ใช้ useEffect เพื่อตั้งค่า Interval สำหรับอัปเดตเวลาทุกวินาที
   useEffect(() => {
-    // ตั้งค่า Interval เพื่ออัปเดต currentTime ทุกๆ 1000 มิลลิวินาที (1 วินาที)
+    if (isEditMode && createdDate) {
+      // ถ้าอยู่ในโหมดแก้ไขให้ใช้เวลาจากข้อมูลเดิม
+      setCurrentTime(new Date(createdDate));
+      return;
+    }
+
+    // ไม่ใช่โหมดแก้ไข: ให้ทำงานแบบนับเวลาปกติทุกวินาที
     const timerId = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
-    // ฟังก์ชัน Cleanup: ล้าง Interval เมื่อคอมโพเนนต์ถูกถอดออกจาก DOM
+
     return () => clearInterval(timerId);
-  }, []);
+  }, [isEditMode, createdDate]);
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
     return date.format("YYYY-MM-DD");
@@ -320,6 +449,14 @@ export default function UserGroupFormPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (problemDetails.length === 0) {
+      Swal.fire({
+        icon: "warning",
+        title: "ยังไม่มีรายการที่แจ้งซ่อม",
+        text: "กรุณาเพิ่มรายการแจ้งซ่อมก่อนส่งคำขอซ่อม",
+      });
+      return;
+    }
     setIsLoading(true);
 
     const method = "POST";
@@ -328,27 +465,40 @@ export default function UserGroupFormPage() {
       : `${API_BASE_URL}/v1/repair-service-records/insert`;
 
     const formData = new FormData();
+
+    const repairTypeIds = problemDetails.map((p) => p.repair_type_id);
+    const uniqueRepairTypeIds = new Set(repairTypeIds.filter(Boolean)); // กรองค่าที่ไม่ใช่ null/undefined/"" ก่อน
+
+    if (uniqueRepairTypeIds.size <= 1) {
+      formData.append("isMutipleService", "0"); // ทุกแถวมีประเภทเดียวกัน
+    } else {
+      formData.append("isMutipleService", "1"); // มีหลายประเภท
+    }
+
+    if (isEditMode) {
+      formData.append("serviceReqList_delete_id", deletedProblemIds.join(","));
+    }
+
     formData.append("serviceReq_date", requestDate.toString());
     formData.append("isMutipleService", "0");
     problemDetails.forEach((problem, index) => {
-      formData.append(
-        `list[${index}][problem_detail]`,
-        problem.additionalDetails
-      );
-
-      formData.append(`list[${index}][EquipID]`, problem.equipment?.id ?? "");
-
+      if (problem.serviceReqList_id && problem.serviceReqList_id.length > 0)
+        return;
+      formData.append(`list[${index}][problem_detail]`, problem.problem_detail);
+      formData.append(`list[${index}][EquipID]`, problem.EquipID ?? "");
       formData.append(
         `list[${index}][repair_type_id]`,
-        problem.repairType?.value ?? ""
+        problem.repair_type_id ?? ""
       );
 
-      problem.repairItem.forEach((item: Option, itemIdx: number) => {
-        formData.append(`list[${index}][repair_list_id][${itemIdx}]`, item.id);
+      problem.repair_list.forEach((item: RepairList, itemIdx: number) => {
+        formData.append(
+          `list[${index}][repair_list_id][${itemIdx}]`,
+          item.repair_list_id
+        );
       });
-
-      problem.attachedFiles?.forEach((file: File, itemIdx: number) => {
-        formData.append(`file-${problem.equipment?.id}[]`, file);
+      problem.FileData?.forEach((file: File) => {
+        formData.append(`file-${problem.EquipID}[]`, file);
       });
     });
 
@@ -509,7 +659,7 @@ export default function UserGroupFormPage() {
                     ระบุประเภท: <span className="text-red-500"> *</span>
                   </label>
                   <AsyncSelect<ReactSelectOption, false>
-                    instanceId="my-repair-type-select"
+                    instanceId="repair-type-select"
                     cacheOptions
                     defaultOptions
                     loadOptions={loadRepairTypeOptions}
@@ -528,18 +678,19 @@ export default function UserGroupFormPage() {
                     <span className="text-red-500"> *</span>
                   </label>
                   <AsyncSelect
-                    instanceId="my-equipment-select"
+                    instanceId="repair-item-select"
+                    key={selectedOptionRepairType?.value || "no-type"}
                     cacheOptions
+                    defaultOptions={!!selectedOptionRepairType}
                     loadOptions={(inputValue) =>
                       loadEquipmentOptions(
                         inputValue,
                         selectedOptionRepairType?.value || ""
                       )
                     }
-                    defaultOptions
-                    placeholder="ค้นหา..."
-                    value={equipmentDetail}
                     onChange={setEquipmentDetail}
+                    value={equipmentDetail}
+                    placeholder="ค้นหา..."
                     isDisabled={!selectedOptionRepairType}
                   />
                 </div>
@@ -661,13 +812,8 @@ export default function UserGroupFormPage() {
                 })}
                 <TextArea
                   placeholder="ระบุรายละเอียดเพิ่มเติม"
-                  value={newProblem.additionalDetails}
-                  onChange={(value) =>
-                    setNewProblem({
-                      ...newProblem,
-                      additionalDetails: value,
-                    })
-                  }
+                  value={description}
+                  onChange={(value) => setDescription(value)}
                   className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
                 ></TextArea>
                 {/* <div className="rounded-md border p-4"> */}
@@ -756,51 +902,78 @@ export default function UserGroupFormPage() {
                 <h3 className="text-md mb-2 font-semibold">
                   รายการที่แจ้งซ่อม
                 </h3>
-                <table className="w-full text-sm">
+                <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr>
-                      <th className="border bg-gray-200 p-2">ลำดับ</th>
-                      <th className="border bg-gray-200 p-2">
-                        เลขทะเบียนรถ/เลขเครื่องยนต์
+                      <th className="border bg-gray-200 p-2 text-center">
+                        ลำดับ
                       </th>
-                      <th className="border bg-gray-200 p-2">
+                      <th className="border bg-gray-200 p-2 text-center">
+                        เลขทะเบียนรถ / รายละเอียดอุปกรณ์
+                      </th>
+                      <th className="border bg-gray-200 p-2 text-center">
                         รายละเอียดของปัญหาที่แจ้งซ่อม
                       </th>
-                      <th className="border bg-gray-200 p-2">ดำเนินการ</th>
+                      <th className="border bg-gray-200 p-2 text-center">
+                        ดำเนินการ
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {problemDetails.length > 0 &&
-                      problemDetails.map((problem) => (
-                        <tr key={problem.id}>
-                          <td className="border p-2 text-center">
-                            {problem.id}
-                          </td>
-                          <td className="border p-2">
-                            {problem.equipment?.option.xVehicleID_c}
-                            <br />
-                            {problem.equipment?.option.Model} :{" "}
-                            {problem.equipment?.option.equipType_name}
-                            <br />
-                            {/* {problem.equipment?.option.Brand}
-                            <br /> */}
-                            {problem.equipment?.option.empName}
-                          </td>
-                          <td className="border p-2">
-                            {problem.repairItem.map((item: Option) => {
-                              return <li key={item.id}>{item.text}</li>;
-                            })}
-                            รายละเอียดเพิ่มเติม:{" "}
-                            {problem.additionalDetails ?? "-"}
-                          </td>
-                          <td className="border p-2">
-                            <TableActions
-                              id={problem.id} // Encrypt the ID for security in URLs
-                              onDelete={(id) => handleDeleteProblem(id)}
-                            />
-                          </td>
-                        </tr>
-                      ))}
+                    {problemDetails.length > 0 ? (
+                      problemDetails.map((problem, index) => {
+                        const item = problem.repair_list; // เพราะเป็น array
+                        return (
+                          <tr key={problem.running_no}>
+                            <td className="border p-2 text-center">
+                              {index + 1}
+                            </td>
+                            <td className="border p-2">
+                              <strong>ทะเบียน:</strong>{" "}
+                              {problem?.xVehicleID_c ?? "-"}
+                              <br />
+                              <strong>อุปกรณ์:</strong>{" "}
+                              {problem?.EquipDescription ?? "-"}
+                              <br />
+                              <strong>ผู้รับผิดชอบ:</strong>{" "}
+                              {problem?.empName || "-"}
+                            </td>
+                            <td className="border p-2">
+                              {item?.length > 0 ? (
+                                <ul className="list-disc pl-4">
+                                  {item.map((repair) => (
+                                    <li key={repair.repair_list_id}>
+                                      {repair.repair_list_name}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span>-</span>
+                              )}
+                              <div>
+                                <strong>รายละเอียดเพิ่มเติม:</strong>{" "}
+                                {problem?.problem_detail || "-"}
+                              </div>
+                            </td>
+                            <td className="border p-2 text-center">
+                              <TableActions
+                                id={problem.running_no}
+                                onDelete={(id) => handleDeleteProblem(id)}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="border p-4 text-center text-gray-500"
+                        >
+                          ไม่พบรายการ
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>

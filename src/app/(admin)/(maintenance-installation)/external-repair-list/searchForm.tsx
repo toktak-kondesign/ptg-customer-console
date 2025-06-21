@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
@@ -8,6 +8,7 @@ import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import callApi from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
+import Select2 from '@/components/ui/select/Select2Api';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -18,6 +19,25 @@ export interface Option {
   id: string;
 }
 
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface CompanyApiResponseItem {
+  supplier_id: string;
+  supplier_name: string;
+}
+
+interface CompanyApiResponse {
+  total: number;
+  perPage: string;
+  page: string;
+  data: CompanyApiResponseItem[];
+}
+interface InsertItem {
+  supplier_id: string;
+}
 interface ReactSelectOption {
   value: string;
   label: string;
@@ -41,6 +61,9 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const calendarRef = useRef<HTMLDivElement>(null);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const { user } = useAuth();
+  const [insertData, setInsertData] = useState<InsertItem>({
+    supplier_id: ''
+  });
 
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
@@ -135,14 +158,38 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }
   };
 
+  const fetchCompaniesData = useCallback(async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CompanyApiResponse>(
+        `${API_BASE_URL}/v1/supplier/list?&order=running_no&sort=asc&search=${encodeURIComponent(query)}&provinceCode`,
+        "GET"
+      );
+
+      if (!res || !Array.isArray(res.data)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.data.map((item: any) => ({
+        value: item.supplier_id ?? '',
+        label: item.supplier_name ?? '-',
+      }));
+    } catch (error: any) {
+      console.error("Failed to fetch companies:", error);
+      return [];
+    }
+  }, [API_BASE_URL, user?.is_admin]);
+
   const handleSubmit = () => {
     onSearch({
       repairCode,
       companyName,
       serviceTypeFilter,
       statusFilter,
+      searchTerm,
       startDate,
       endDate,
+      ...insertData,
     });
   }
 
@@ -169,9 +216,10 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Input
               placeholder="เลขที่แจ้งซ่อม"
               type="text"
-              defaultValue={repairCode || undefined}
-              // onChange={(e) => setSearchTerm(e.target.value)}
-              onChange={(e) => setRepairCode(e.target.value)}
+              defaultValue={searchTerm || undefined}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            // defaultValue={repairCode || undefined}
+            // onChange={(e) => setRepairCode(e.target.value)}
             />
           </div>
           <div>
@@ -197,7 +245,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               placeholder="สถานะ"
               defaultValue={statusFilter || undefined}
               options={[
-                { value: '0', label: 'ทั้งหมด' },
+                { value: '4,8', label: 'ทั้งหมด' },
                 { value: '8', label: 'ส่งซ่อมภายนอก' },
                 { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
               ]}
@@ -208,13 +256,34 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
             <Label>บริษัท/ร้านซ่อม</Label>
-            <Input
+            <Select2
+              value={insertData.supplier_id}
+              onChange={(value) => {
+                if (!value) {
+                  setInsertData((prevData) => ({
+                    ...prevData,
+                    supplier_id: '',
+                  }));
+                } else {
+                  setInsertData((prevData) => ({
+                    ...prevData,
+                    supplier_id: value,
+                  }));
+                }
+              }}
+              placeholder="เลือกบริษัท"
+              className="w-8/8 p-0"
+              fetchOptions={fetchCompaniesData}
+              isSearchable={true}
+            // required={true}
+            />
+            {/* <Input
               placeholder="บริษัท/ร้านซ่อม"
               type="text"
               defaultValue={companyName || undefined}
               // onChange={(e) => setSearchTerm(e.target.value)}
               onChange={(e) => setCompanyName(e.target.value)}
-            />
+            /> */}
           </div>
           <div>
             <label
@@ -300,12 +369,12 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div></div>
           <div></div>
-          <div className="flex items-center justify-end pt-4">
+          <div className="flex items-center justify-end pt-4" style={{ gridColumnEnd: "end", width: "fit-content" }}>
             <button
               type="button"
               id="search"
               onClick={handleSubmit}
-              className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex flex-wrap items-center justify-center w-full primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -313,7 +382,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="size-6 me-2"
+                className="w-5 h-5 md:w-6 md:h-6 me-2"
               >
                 <path
                   strokeLinecap="round"
@@ -321,7 +390,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                   d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
                 />
               </svg>
-              ค้นหา
+              <span className="text-sm md:text-base">ค้นหา</span>
             </button>
           </div>
         </div>

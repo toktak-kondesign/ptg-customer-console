@@ -16,6 +16,9 @@ import SearchForm from './searchForm';
 import { useRouter } from 'next/navigation';
 import callApi from '@/services/api';
 import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import 'dayjs/locale/th';
 import duration from 'dayjs/plugin/duration';
 dayjs.extend(duration);
 
@@ -26,6 +29,64 @@ export default function ExternalRepairListPage() {
   const [filters, setFilters] = useState<any>(null);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
+  const [now, setNow] = useState(dayjs());
+
+  dayjs.extend(buddhistEra);
+  dayjs.extend(customParseFormat);
+  dayjs.locale('th');
+
+  function parseThaiDate(thaiDateString: string, isEndDate = false): string {
+    const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
+    if (!date.isValid()) return '';
+    return date.format(`YYYY-MM-DD ${isEndDate ? '23:59:59' : '00:00:00'}`);
+  }
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(dayjs());
+    }, 60000); // อัปเดตทุก 1 นาที
+
+    return () => clearInterval(interval);
+  }, []);
+  // const calculateElapsedTime = (assignedDate: string): string => {
+  //   const start = dayjs(assignedDate);
+  //   if (!start.isValid()) return '-';
+
+  //   const diffInMinutes = now.diff(start, 'minute');
+  //   const days = Math.floor(diffInMinutes / 1440); // 60*24
+  //   const hours = Math.floor((diffInMinutes % 1440) / 60);
+  //   const minutes = diffInMinutes % 60;
+
+  //   return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  // };
+  const calculateElapsedTime = (assignedDate: string): string => {
+    const now = dayjs(); // อย่าลืมกำหนด now ด้วย
+
+    // เช็คว่ารูปแบบตรงกับ dd/MM/yyyy HH:mm และเป็น พ.ศ.
+    const buddhistDateRegex = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
+    const match = assignedDate.match(buddhistDateRegex);
+
+    let parsedDate: dayjs.Dayjs;
+
+    if (match) {
+      const [, day, month, buddhistYear, hour, minute] = match;
+      const gregorianYear = parseInt(buddhistYear, 10) - 543;
+      const formatted = `${day}/${month}/${gregorianYear} ${hour}:${minute}`;
+      parsedDate = dayjs(formatted, 'DD/MM/YYYY HH:mm');
+    } else {
+      // ใช้ dayjs ตามปกติถ้าไม่ได้อยู่ในรูปแบบพิเศษ
+      parsedDate = dayjs(assignedDate);
+    }
+
+    if (!parsedDate.isValid()) return '-';
+
+    const diffInMinutes = now.diff(parsedDate, 'minute');
+    const days = Math.floor(diffInMinutes / 1440);
+    const hours = Math.floor((diffInMinutes % 1440) / 60);
+    const minutes = diffInMinutes % 60;
+
+    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  };
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -75,34 +136,27 @@ export default function ExternalRepairListPage() {
     return `${date.format('DD/MM')}/${buddhistYear} ${date.format('HH:mm:ss')}`;
   };
 
-  const formatRepairDuration = (time: number): string => {
-    if (isNaN(time)) return '-';
-
-    const days = Math.floor(time / 24);
-    const hourWithDecimal = time % 24;
-
-    const hours = Math.floor(hourWithDecimal);
-    const minutes = Math.round((hourWithDecimal % 1) * 100); // เพราะ .3 คือ 30 นาที
-
-    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
-  };
-
   const fetchServiceList = useCallback(async (params: any = {}) => {
+    setLoading(true);
     try {
-      setLoading(true);
+      const merged = { ...filters, ...params };
       const query = new URLSearchParams({
-        page: (params.page ?? 1).toString(),
-        perPage: (params.pageSize ?? 10).toString(),
-        ...(params?.repairCode && { service_no: params.repairCode }),
-        ...(params?.companyName && { company: params.companyName }),
-        ...(params?.serviceTypeFilter && params.serviceTypeFilter !== '0' && { type: params.serviceTypeFilter }),
-        ...(params?.statusFilter && params.statusFilter !== '0' && { status: params.statusFilter }),
-        ...(params.startDate && { start_date: params.startDate }),
-        ...(params.endDate && { end_date: params.endDate }),
+        page: (merged.page ?? 1).toString(),
+        perPage: (merged.pageSize ?? 10).toString(),
+        ...(merged?.searchTerm && { search: merged.searchTerm }),
+        ...(merged?.supplier_id && { supplier_id: merged.supplier_id }),
+        ...(merged.statusFilter && { status: merged.statusFilter }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+        ...(merged.startDate && {
+          create_date_start: parseThaiDate(merged.startDate),
+        }),
+        ...(merged.endDate && {
+          create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
+        }),
       });
 
       const response = await callApi<{ data: any[]; total: number }>(
-        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?is_supplier=1&${query.toString()}`
       );
 
       const enrichedData = response.data.map((item, index) => {
@@ -121,18 +175,31 @@ export default function ExternalRepairListPage() {
         return {
           ...item,
           id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
-          service_no: `${item.ticket_no}<br/><span style="color:#0070f3"> ${item.ticket_no}-1</span>`,
+          // ticket_no_assign: `${item.ticket_no ?? "-"}<br/><span style="color:#0070f3"> ${item.ticket_no_assign ?? ""}</span>`,
+          create_date: item.create_date,
+
           service_contact: `
-        ${item.user_prefix_name ?? ''}${item.fullname ?? ''}<br/>
-        ตำแหน่ง ${item.positions ?? '-'}<br/>
-        <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
-        <span style="color:#858585">โทร. ${item.phone ?? '-'}</span>
-      `,
-          result: item.result || '',
+          ${item.create_by_name ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+        `,
           detail: item.detail || '',
+          solution_detail: (() => {
+            const resultText = item.solution_detail ?? '';
+            const cost = item.expenses ?? "";
+            if (cost && !isNaN(Number(cost))) {
+              const formattedCost = Number(cost).toLocaleString();
+              return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+            }
+            return resultText;
+          })(),
           // status_detail: item.shop_name
           //   ? `<span style="color:red">ร้าน ${item.shop_name}</span><br/><span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`
           //   : `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.repair_duration}</span>`,
+          assigned_date: item.assigned_date || '',
+          estimate_date: item.estimate_date || '',
+
           service_progress: Number(item.service_progress ?? 0),
         };
       });
@@ -216,11 +283,29 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                  />
-                ),
+                renderCell: (_, row) => (
+                  <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
+                    <a
+                      href={`/repair-service-records/tracking/${row.ticket_no}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        textDecoration: 'underline',
+                        color: '#0070f3',
+                        display: 'inline-block',
+                        lineHeight: '1.2',
+                        margin: 0,
+                        padding: 0,
+                      }}
+                    >
+                      {row.ticket_no ?? '-'}
+                    </a>
+                    <br />
+                    <span style={{ color: '#0070f3', lineHeight: '1.2', display: 'inline-block', margin: 0, padding: 0 }}>
+                      {row.ticket_no_assign ?? ''}
+                    </span>
+                  </div>
+                )
               },
               {
                 id: 'create_date',
@@ -228,6 +313,8 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => <p>{value && `${value} น.`}</p>,
+                // renderCell: (_, row) => formatDateThaiTime(row.create_date),
               },
               {
                 id: 'service_contact',
@@ -276,7 +363,7 @@ export default function ExternalRepairListPage() {
                 },
               },
               {
-                id: 'result',
+                id: 'solution_detail',
                 label: 'ผลการดำเนินงาน',
                 align: 'left',
                 nowrap: true,
@@ -293,7 +380,8 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => formatDateThaiTime(row.assigned_date),
+                renderCell: (value) => <p>{value && `${value} น.`}</p>,
+                // renderCell: (_, row) => formatDateThaiTime(row.assigned_date),
               },
               {
                 id: 'estimate_date',
@@ -301,10 +389,11 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => formatDateThaiTime(row.estimate_date),
+                renderCell: (value) => <p>{value && `${value} น.`}</p>,
+                // renderCell: (_, row) => formatDateThaiTime(row.estimate_date),
               },
               {
-                id: 'company',
+                id: 'action_name',
                 label: 'บริษัท/ร้านซ่อม',
                 align: 'left',
                 nowrap: true,
@@ -326,23 +415,22 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => (
+                renderCell: (value, row: RowData) => (
                   <>
-                    <StatusServiceBadge status={row.status as string} />
-                    <div
-                      className="mt-1"
-                      dangerouslySetInnerHTML={{
-                        __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
-                      }}
-                    />
+                    {value ? (
+                      <StatusServiceBadge status={value.toString()} />
+                    ) : (
+                      ""
+                    )}
                     <div style={{ color: '#0070f3' }}>
                       ระยะเวลาซ่อม<br />
-                      {formatRepairDuration(
-                        typeof row.estimate_work_time === 'number' && !isNaN(row.estimate_work_time)
-                          ? row.estimate_work_time
-                          : 0
-                      )}
+                      {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
                     </div>
+                    {row.is_assessment ? (
+                      <Star rating={row.assessment_star} />
+                    ) : (
+                      ""
+                    )}
                   </>
                 ),
               },
@@ -353,7 +441,11 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                  <ProgressBar value={value as number} height="6" displayText={true} />
+                  <ProgressBar
+                    value={typeof value === 'number' && !isNaN(value) ? value : 0}
+                    height="6"
+                    displayText={true}
+                  />
                 ),
               },
               {
@@ -367,7 +459,13 @@ export default function ExternalRepairListPage() {
                     id={row.serviceReq_id} // Encrypt the ID for security in URLs
                     // onView={(id) => onView(id)}
                     viewHref="/external-repair-list/form"
+                    viewType={{
+                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                    }}
                     closeHref="/external-repair-list/form"
+                    closeType={{
+                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                    }}
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),

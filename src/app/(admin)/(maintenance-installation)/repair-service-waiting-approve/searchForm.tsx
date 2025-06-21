@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useRef, useEffect, ChangeEvent } from 'react';
+import React, { useState, useRef, useEffect, ChangeEvent, useCallback } from 'react';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
@@ -50,7 +50,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('9,11,7');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
@@ -140,7 +140,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
-  const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+
+  const fetchCompaniesData = useCallback(async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
@@ -167,7 +168,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
       return [];
     }
-  };
+  }, [API_BASE_URL, user?.is_admin]);
 
   const fetchDepartmentData = async (part_id: string) => {
     try {
@@ -362,9 +363,10 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               placeholder="สถานะ"
               defaultValue={statusFilter || undefined}
               options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'ส่งซ่อมภายนอก' },
-                { value: '2', label: 'ดำเนินการเสร็จแล้ว' },
+                { value: '7,9,11', label: 'ทั้งหมด' },
+                { value: '9', label: 'รออนุมัติคืนงาน' },
+                { value: '11', label: 'รออนุมัติปิดงาน' },
+                { value: '7', label: 'รออนุมัติพักใบงาน' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />
@@ -548,7 +550,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               type="button"
               id="search"
               onClick={handleSubmit}
-              className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex flex-wrap items-center justify-center w-full sm:w-4/12 primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -556,7 +558,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="size-6 me-2"
+                className="w-5 h-5 md:w-6 md:h-6 me-2"
               >
                 <path
                   strokeLinecap="round"
@@ -564,7 +566,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                   d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
                 />
               </svg>
-              ค้นหา
+              <span className="text-sm md:text-base">ค้นหา</span>
             </button>
           </div>
         </div>

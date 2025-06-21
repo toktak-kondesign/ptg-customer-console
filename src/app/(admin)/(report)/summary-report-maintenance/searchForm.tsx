@@ -97,54 +97,47 @@ export default function SearchForm() {
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div>
-            <Label>ค้นหา</Label>
-            <Input
-              placeholder="ระบุเลขที่แจ้งซ่อม"
-              type="text"
-              defaultValue={searchTerm || undefined}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div>
-            <Label>ประเภทงานซ่อม</Label>
-            <Select
-              placeholder="เลือกประเภทงานซ่อม"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'ยานพาหนะ' },
-                { value: '2', label: 'เครื่องจักรโรงงาน' },
-                { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
-                { value: '4', label: 'เครื่องคอมพิวเตอร์' },
-                { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
-              ]}
-              onChange={(value) => setServiceTypeFilter(value)}
-            />
-          </div>
-          <div>
-            <Label>สถานะ</Label>
-            <Select
-              placeholder="สถานะ"
-              defaultValue={statusFilter || undefined}
-              options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
-                { value: '2', label: 'ดำเนินการเสร็จแล้ว' },
-              ]}
-              onChange={(value) => setStatusFilter(value)}
-            />
-          </div>
-        </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
               htmlFor="startDate"
             >
-              วันที่แจ้งซ่อม
+              วันที่
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                id="startDate"
+                ref={startDateRef}
+                value={startDate}
+                readOnly
+                onClick={() => openCalendar('start')}
+                placeholder="วัน/เดือน/ปี"
+                className="w-full p-2 border rounded-md cursor-pointer"
+              />
+              <div
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                onClick={() => openCalendar('start')}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  fill="currentColor"
+                  viewBox="0 0 16 16"
+                >
+                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              htmlFor="startDate"
+            >
+              ถึงวันที่
             </label>
             <div className="relative">
               <input
@@ -153,9 +146,8 @@ export default function SearchForm() {
                 ref={startDateRef}
                 value={startDate}
                 onClick={() => openCalendar('start')}
-                onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
-                // readOnly
+                readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -174,53 +166,7 @@ export default function SearchForm() {
               </div>
             </div>
           </div>
-          <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="endDate"
-            >
-              ถึงวันที่
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="endDate"
-                ref={endDateRef}
-                value={endDate}
-                onClick={() => openCalendar('end')}
-                placeholder="วัน/เดือน/ปี"
-                onChange={(e) => setEndDate(e.target.value)}
-                // readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('end')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
-                >
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          {/* Calendar Popup */}
-          {calendarOpen && (
-            <div
-              ref={calendarRef}
-              className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
-              style={{ position: 'fixed' }}
-            >
-              <DatePickerCalendar onSelect={handleDateSelect} />
-            </div>
-          )}
-          <div className="flex items-center justify-end pt-4">
+          <div className="pt-6">
             <button
               type="button"
               id="search"
@@ -243,6 +189,17 @@ export default function SearchForm() {
               ค้นหา
             </button>
           </div>
+
+          {/* Calendar Popup */}
+          {calendarOpen && (
+            <div
+              ref={calendarRef}
+              className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
+              style={{ position: 'fixed' }}
+            >
+              <DatePickerCalendar onSelect={handleDateSelect} />
+            </div>
+          )}
         </div>
       </form>
     </div>
@@ -283,14 +240,16 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${isToday
-              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-              : ''
-            }
-                        ${isSelected
-              ? 'bg-blue-500 text-white'
-              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-            }
+                        ${
+                          isToday
+                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+                            : ''
+                        }
+                        ${
+                          isSelected
+                            ? 'bg-blue-500 text-white'
+                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                        }
                     `}
           onClick={() => {
             setSelectedDate(date);
