@@ -316,7 +316,6 @@ export default function repairServiceApproveForm() {
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <div className="space-y-6">
           <div className="rounded-md border p-4">
-            <h2 className="mb-4 text-lg font-semibold">วันที่</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="mb-2">
                 <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
