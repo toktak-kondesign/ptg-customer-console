@@ -109,7 +109,7 @@ export default function Page() {
       });
 
       const response = await callApi<ResponseServiceRecords>(
-        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`,
+        `${API_BASE_URL}/v1/repair-service-records/listData?${query.toString()}`,
       );
       const enrichedData = response.data.map((serviceRecords, index) => ({
         ...serviceRecords,
@@ -331,9 +331,8 @@ export default function Page() {
               className="focus:outline-none"
             >
               <svg
-                className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
-                }`}
+                className={`h-8 w-8 transition-colors ${(hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
+                  }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >
@@ -600,9 +599,8 @@ export default function Page() {
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
                           ตำแหน่ง ${row.positions || '-'}<br />
-                          <span style="color:#858585">แผนก ${
-                            row.department_name || '-'
-                          }</span><br />
+                          <span style="color:#858585">แผนก ${row.department_name || '-'
+                    }</span><br />
                           <span style="color:#858585">โทร. ${row.user_phone || '-'}</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
