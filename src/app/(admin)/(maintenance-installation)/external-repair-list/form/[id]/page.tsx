@@ -241,6 +241,7 @@ export default function UserGroupFormPage() {
   const searchParams = useSearchParams();
   const isEditMode = id !== 'new';
   const isViewMode = searchParams.get('mode') === 'view';
+  const isCloseMode = searchParams.get('mode') === 'close';
   const isViewModeType = searchParams.get('type') === 'external';
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
@@ -851,8 +852,8 @@ export default function UserGroupFormPage() {
   return (
     <div className="p-6">
       <PageBreadCrumb
-        pageTitle={!isViewMode ? "ปิดงานส่งซ่อมภายนอก" : "รายการซ่อมส่งงานช่าง"}
-        pageName={!isViewMode ? [
+        pageTitle={((isViewMode || isCloseMode) && isViewModeType) ? "ปิดงานส่งซ่อมภายนอก" : "รายการซ่อมส่งงานช่าง"}
+        pageName={((isViewMode || isCloseMode) && isViewModeType) ? [
           'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
           'รายการส่งซ่อมภายนอก',
           'ปิดงานส่งซ่อมภายนอก',
