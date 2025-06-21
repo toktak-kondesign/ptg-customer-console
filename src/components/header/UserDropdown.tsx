@@ -24,15 +24,14 @@ export default function UserDropdown() {
         className="flex items-center text-gray-700 dark:text-gray-400 dropdown-toggle"
       >
         <span className="mr-3 overflow-hidden rounded-full h-11 w-11">
-          <Image width={44} height={44} src="/images/user/admin.png" alt="User" />
+          <Image width={44} height={44} src="/images/user/no_person.png" alt="User" />
         </span>
 
         <span className="block mr-1 font-medium text-theme-sm">{user ? user.group_name : ''}</span>
 
         <svg
-          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
+          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+            }`}
           width="18"
           height="20"
           viewBox="0 0 18 20"
