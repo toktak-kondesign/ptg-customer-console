@@ -729,7 +729,7 @@ export default function UserGroupFormPage() {
                                 ? problem.FileData.map((att: any, idx: number) => (
                                   <a
                                     key={idx}
-                                    href={att?.file_path}
+                                    href={att?.linkFile}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
