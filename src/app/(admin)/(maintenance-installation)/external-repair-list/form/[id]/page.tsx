@@ -241,6 +241,7 @@ export default function UserGroupFormPage() {
   const searchParams = useSearchParams();
   const isEditMode = id !== 'new';
   const isViewMode = searchParams.get('mode') === 'view';
+  const isCloseMode = searchParams.get('mode') === 'close';
   const isViewModeType = searchParams.get('type') === 'external';
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
@@ -280,20 +281,41 @@ export default function UserGroupFormPage() {
   const [diagnosis, setDiagnosis] = useState('');
   const [repairOrder, setRepairOrder] = useState('');
   const [operationalDetails, setOperationalDetails] = useState('');
-  const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
-    value: staff.user_id,
-    label: `${staff.firstName_th} ${staff.lastName_th}`,
-  })) || [];
-  const supplierOptions = assignList?.supplier_list?.map((supplier: any) => ({
-    value: supplier.supplier_id,
-    label: `${supplier.supplier_name}`,
-  })) || [];
+  // const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
+  //   value: staff.user_id,
+  //   label: `${staff.firstName_th} ${staff.lastName_th}`,
+  // })) || [];
+  // const supplierOptions = assignList?.supplier_list?.map((supplier: any) => ({
+  //   value: supplier.supplier_id,
+  //   label: `${supplier.supplier_name}`,
+  // })) || [];
   const [expense, setExpense] = useState<string>('');
   const [status, setStatus] = useState<string>('8');
   const statusOptions = [
     { value: '8', label: 'ส่งซ่อมภายนอก' },
     { value: '4', label: 'ดำเนินการเสร็จแล้ว' }
   ];
+  const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
+  const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
+  useEffect(() => {
+    if (assignList?.staff_list) {
+      const options = assignList.staff_list.map((staff: any) => ({
+        value: staff.user_id,
+        label: `${staff.firstName_th} ${staff.lastName_th}`,
+        running_no: staff.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options); // ตั้งค่าที่เลือกเริ่มต้น
+    } else if (assignList?.supplier_list) {
+      const options = assignList.supplier_list.map((supplier: any) => ({
+        value: supplier.supplier_id,
+        label: `${supplier.supplier_name}`,
+        running_no: supplier.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options);
+    }
+  }, [assignList]);
 
   // const supplierList = [
   //   {
@@ -502,6 +524,17 @@ export default function UserGroupFormPage() {
       // setData(response);
     }
   };
+
+  useEffect(() => {
+    if (isEditMode && assignList) {
+      const matchedStatus = statusOptions.find(
+        (opt) => opt.label === assignList.status
+      );
+      setStatus(matchedStatus?.value || '8');
+      setOperationalDetails(assignList.solution_detail || '');
+      setExpense(assignList.expenses?.toString() || '');
+    }
+  }, [assignList, isEditMode]);
 
   const fetchCompanyData = async (company_id: string) => {
     try {
@@ -819,8 +852,8 @@ export default function UserGroupFormPage() {
   return (
     <div className="p-6">
       <PageBreadCrumb
-        pageTitle={!isViewMode ? "ปิดงานส่งซ่อมภายนอก" : "รายการซ่อมส่งงานช่าง"}
-        pageName={!isViewMode ? [
+        pageTitle={((isViewMode || isCloseMode) && isViewModeType) ? "ปิดงานส่งซ่อมภายนอก" : "รายการซ่อมส่งงานช่าง"}
+        pageName={((isViewMode || isCloseMode) && isViewModeType) ? [
           'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
           'รายการส่งซ่อมภายนอก',
           'ปิดงานส่งซ่อมภายนอก',
@@ -1025,8 +1058,8 @@ export default function UserGroupFormPage() {
                       className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700 text-sm"
                     /> */}
                     <Select
-                      options={supplierOptions}
-                      value={supplierOptions}
+                      options={responsibleOptions}
+                      value={selectedOptions}
                       isDisabled
                       classNamePrefix="select"
                       placeholder="ไม่พบข้อมูล"
@@ -1207,8 +1240,8 @@ export default function UserGroupFormPage() {
                       <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
 
                       <Select
-                        options={supplierOptions}
-                        value={supplierOptions}
+                        options={responsibleOptions}
+                        value={selectedOptions}
                         isDisabled
                         classNamePrefix="select"
                         placeholder="ไม่พบข้อมูล"
@@ -1336,7 +1369,7 @@ export default function UserGroupFormPage() {
                       <Select
                         isMulti
                         options={responsibleOptions}
-                        value={responsibleOptions}
+                        value={selectedOptions}
                         isDisabled
                         classNamePrefix="select"
                         placeholder="ไม่มีผู้รับผิดชอบ"
@@ -1381,89 +1414,113 @@ export default function UserGroupFormPage() {
           </div>
 
           {isViewMode && (
-            <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-md border p-4">
-                <div className="mt-4">
-                  <h3 className="text-md mb-2 font-semibold">
-                    ติดตามสถานะแจ้งซ่อม
-                  </h3>
-                  {ticketDetails?.reqLog && ticketDetails.reqLog.length > 0 ? (
-                    <ul
-                      aria-label="Activity feed"
-                      className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
-                    >
-                      {ticketDetails.reqLog.map((log) => (
-                        <li
-                          key={log.serviceReqLog_id}
-                          className="relative pl-8"
-                        >
-                          <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              strokeWidth="1.5"
-                              stroke="currentColor"
-                              className="w-5 h-5"
-                              role="presentation"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                              />
-                            </svg>
-                          </span>
-                          <div className="flex flex-col flex-1 gap-0">
-                            <h4 className="text-base font-medium text-blue-500">
-                              {log.log_title}
-                              <span className="text-base text-green-500 ms-2">
-                                {new Date(log.log_date).toLocaleDateString(
-                                  "th-TH",
-                                  {
-                                    year: "numeric",
-                                    month: "2-digit",
-                                    day: "2-digit",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  }
-                                )}
-                              </span>
-                            </h4>
-                            {log.log_by_name && (
-                              <p className="text-sm text-slate-500">
-                                โดย: {log.log_by_name}
-                              </p>
-                            )}
-                            {log.log_description && (
-                              <p className="text-sm mt-1 text-slate-600">
-                                {log.log_description}
-                              </p>
-                            )}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="py-12 text-center text-gray-500">
-                      ไม่พบข้อมูลการดำเนินการ
-                    </div>
+            <>
+              <div className="mt-4 flex flex-col md:flex-row gap-4">
+                {/* ฝั่งซ้าย */}
+                <div className="w-full md:w-1/2">
+                  <p>ปิดงานซ่อม : {assignList?.finish_date ? `${assignList.finish_date} น.` : '-'}</p>
+                  <p>โดย : {assignList?.create_by_name ? `${assignList.create_by_name}` : '-'}</p>
+                  {assignList?.serviceReq_assignList?.length > 0 && (
+                    <p className="mt-2">
+                      <span className="font-medium">ดำเนินการเสร็จแล้ว :</span>{' '}
+                      {assignList.serviceReq_assignList
+                        .map((item: any) => `${item.xVehicleID_c} | ${item.EquipDescription}`)
+                        .join(', ')}
+                    </p>
                   )}
+                  <p>รายละเอียดการดำเนินงาน : {assignList?.solution_detail ? `${assignList.solution_detail} น.` : '-'}</p>
+                </div>
+
+                {/* ฝั่งขวา */}
+                <div className="w-full md:w-1/2">
+                  <p>ค่าใช้จ่าย (บาท)</p>
+                  <p>{assignList?.expenses ? `${assignList.expenses}` : '-'}</p>
                 </div>
               </div>
-              <div className="rounded-md border p-4">
-                <div className="mt-4">
-                  <h3 className="text-md mb-2 font-semibold">
-                    การประเมินความพึงพอใจ
-                  </h3>
-                  <Star rating={mainData?.assessment_star ?? 0} />
-                  <p>
-                    ความเห็นของผู้รับบริการ :{" "}
-                    {mainData?.assessment_remark ?? "-"}
-                  </p>
+              <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="rounded-md border p-4">
+                  <div className="mt-4">
+                    <h3 className="text-md mb-2 font-semibold">
+                      ติดตามสถานะแจ้งซ่อม
+                    </h3>
+                    {ticketDetails?.reqLog && ticketDetails.reqLog.length > 0 ? (
+                      <ul
+                        aria-label="Activity feed"
+                        className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
+                      >
+                        {ticketDetails.reqLog.map((log) => (
+                          <li
+                            key={log.serviceReqLog_id}
+                            className="relative pl-8"
+                          >
+                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                strokeWidth="1.5"
+                                stroke="currentColor"
+                                className="w-5 h-5"
+                                role="presentation"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                                />
+                              </svg>
+                            </span>
+                            <div className="flex flex-col flex-1 gap-0">
+                              <h4 className="text-base font-medium text-blue-500">
+                                {log.log_title}
+                                <span className="text-base text-green-500 ms-2">
+                                  {new Date(log.log_date).toLocaleDateString(
+                                    "th-TH",
+                                    {
+                                      year: "numeric",
+                                      month: "2-digit",
+                                      day: "2-digit",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    }
+                                  )}
+                                </span>
+                              </h4>
+                              {log.log_by_name && (
+                                <p className="text-sm text-slate-500">
+                                  โดย: {log.log_by_name}
+                                </p>
+                              )}
+                              {log.log_description && (
+                                <p className="text-sm mt-1 text-slate-600">
+                                  {log.log_description}
+                                </p>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="py-12 text-center text-gray-500">
+                        ไม่พบข้อมูลการดำเนินการ
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="rounded-md border p-4">
+                  <div className="mt-4">
+                    <h3 className="text-md mb-2 font-semibold">
+                      การประเมินความพึงพอใจ
+                    </h3>
+                    <Star rating={mainData?.assessment_star ?? 0} />
+                    <p>
+                      ความเห็นของผู้รับบริการ :{" "}
+                      {mainData?.assessment_remark ?? "-"}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
+            </>
           )}
 
           {!isViewMode ? (
