@@ -962,19 +962,26 @@ export default function UserGroupFormPage() {
                 type="submit"
                 disabled={!canSave}
                 className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-    ${canSave
+                  ${canSave
                     ? "bg-blue-600 hover:bg-blue-700 focus:ring-blue-300"
                     : "bg-gray-400 cursor-not-allowed"}
-  `}              >
+                `}              >
                 {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
               </button>
 
-              <button
+              {/* <button
                 type="button"
                 onClick={handleCancel}
                 className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
               >
                 ยกเลิก
+              </button> */}
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+              >
+                ย้อนกลับ
               </button>
             </div>
           )}
