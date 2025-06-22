@@ -65,7 +65,7 @@ export default function DeviceListPage() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [deviceType, setDeviceType] = useState<DeviceType[]>([]);
 
- const fetchDeviceTypeData = async (query: string): Promise<SelectOption[]> => {
+  const fetchDeviceTypeData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<DeviceTypeApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/equipType`,
@@ -284,7 +284,7 @@ export default function DeviceListPage() {
               </Button>
             )}
           </div>
-          <div>
+          {/* <div>
             {add_p === 1 && (
               <Button
                 size="sm"
@@ -309,7 +309,7 @@ export default function DeviceListPage() {
                 Equipment
               </Button>
             )}
-          </div>
+          </div> */}
         </div>
 
         <div className="mt-3">
@@ -318,7 +318,7 @@ export default function DeviceListPage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: "id", label: "ลำดับ", align: "center", sortable: true ,sortField:"Id" },
+              { id: "id", label: "ลำดับ", align: "center", sortable: true, sortField: "Id" },
               {
                 id: "EquipID",
                 label: "EquioID",

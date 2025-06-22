@@ -20,6 +20,7 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import duration from 'dayjs/plugin/duration';
+import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 dayjs.extend(duration);
 
 export default function ExternalRepairListPage() {
@@ -41,13 +42,13 @@ export default function ExternalRepairListPage() {
     return date.format(`YYYY-MM-DD ${isEndDate ? '23:59:59' : '00:00:00'}`);
   }
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(dayjs());
-    }, 60000); // อัปเดตทุก 1 นาที
+  // useEffect(() => {
+  //   const interval = setInterval(() => {
+  //     setNow(dayjs());
+  //   }, 60000); // อัปเดตทุก 1 นาที
 
-    return () => clearInterval(interval);
-  }, []);
+  //   return () => clearInterval(interval);
+  // }, []);
   // const calculateElapsedTime = (assignedDate: string): string => {
   //   const start = dayjs(assignedDate);
   //   if (!start.isValid()) return '-';
@@ -59,34 +60,34 @@ export default function ExternalRepairListPage() {
 
   //   return `${days} วัน ${hours} ชม. ${minutes} นาที`;
   // };
-  const calculateElapsedTime = (assignedDate: string): string => {
-    const now = dayjs(); // อย่าลืมกำหนด now ด้วย
+  // const calculateElapsedTime = (assignedDate: string): string => {
+  //   const now = dayjs(); // อย่าลืมกำหนด now ด้วย
 
-    // เช็คว่ารูปแบบตรงกับ dd/MM/yyyy HH:mm และเป็น พ.ศ.
-    const buddhistDateRegex = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
-    const match = assignedDate.match(buddhistDateRegex);
+  //   // เช็คว่ารูปแบบตรงกับ dd/MM/yyyy HH:mm และเป็น พ.ศ.
+  //   const buddhistDateRegex = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
+  //   const match = assignedDate.match(buddhistDateRegex);
 
-    let parsedDate: dayjs.Dayjs;
+  //   let parsedDate: dayjs.Dayjs;
 
-    if (match) {
-      const [, day, month, buddhistYear, hour, minute] = match;
-      const gregorianYear = parseInt(buddhistYear, 10) - 543;
-      const formatted = `${day}/${month}/${gregorianYear} ${hour}:${minute}`;
-      parsedDate = dayjs(formatted, 'DD/MM/YYYY HH:mm');
-    } else {
-      // ใช้ dayjs ตามปกติถ้าไม่ได้อยู่ในรูปแบบพิเศษ
-      parsedDate = dayjs(assignedDate);
-    }
+  //   if (match) {
+  //     const [, day, month, buddhistYear, hour, minute] = match;
+  //     const gregorianYear = parseInt(buddhistYear, 10) - 543;
+  //     const formatted = `${day}/${month}/${gregorianYear} ${hour}:${minute}`;
+  //     parsedDate = dayjs(formatted, 'DD/MM/YYYY HH:mm');
+  //   } else {
+  //     // ใช้ dayjs ตามปกติถ้าไม่ได้อยู่ในรูปแบบพิเศษ
+  //     parsedDate = dayjs(assignedDate);
+  //   }
 
-    if (!parsedDate.isValid()) return '-';
+  //   if (!parsedDate.isValid()) return '-';
 
-    const diffInMinutes = now.diff(parsedDate, 'minute');
-    const days = Math.floor(diffInMinutes / 1440);
-    const hours = Math.floor((diffInMinutes % 1440) / 60);
-    const minutes = diffInMinutes % 60;
+  //   const diffInMinutes = now.diff(parsedDate, 'minute');
+  //   const days = Math.floor(diffInMinutes / 1440);
+  //   const hours = Math.floor((diffInMinutes % 1440) / 60);
+  //   const minutes = diffInMinutes % 60;
 
-    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
-  };
+  //   return `${days} วัน ${hours} ชม. ${minutes} นาที`;
+  // };
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -415,24 +416,33 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value, row: RowData) => (
-                  <>
-                    {value ? (
-                      <StatusServiceBadge status={value.toString()} />
-                    ) : (
-                      ""
-                    )}
-                    <div style={{ color: '#0070f3' }}>
-                      ระยะเวลาซ่อม<br />
-                      {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
-                    </div>
-                    {row.is_assessment ? (
-                      <Star rating={row.assessment_star} />
-                    ) : (
-                      ""
-                    )}
-                  </>
-                ),
+                renderCell: (value, row: RowData) => {
+                  const { label, isOverdue } = calculateElapsedTimeWithOverdue(row as any);
+                  console.log(row)
+                  return (
+                    <>
+                      {value ? (
+                        <StatusServiceBadge status={value.toString()} />
+                      ) : (
+                        ""
+                      )}
+                      <div style={{ color: '#0070f3' }}>
+                        ระยะเวลาซ่อม<br />
+                        {label}
+                        {isOverdue && (
+                          <span style={{ color: 'red', marginLeft: 4 }} title="เกินเวลาที่ประเมินไว้">
+                            ⏰
+                          </span>
+                        )}
+                      </div>
+                      {row.is_assessment ? (
+                        <Star rating={row.assessment_star} />
+                      ) : (
+                        ""
+                      )}
+                    </>
+                  );
+                },
               },
               {
                 id: 'service_progress',

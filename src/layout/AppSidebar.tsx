@@ -78,8 +78,21 @@ const AppSidebar: React.FC = () => {
     }
   }, [sidebar, sidebarLoading]);
 
-  // Replace with actual loading state
-  const isActive = useCallback((path: string) => path === pathname, [pathname]);
+  // Check if path is active (exact match or child routes)
+  const isActive = useCallback(
+    (path: string) => {
+      if (path === pathname) return true; // Exact match
+      
+      // For parent routes with child pages, check if current path starts with menu path
+      // Only match if path is a parent path (not just any prefix)
+      if (path !== '/' && pathname.startsWith(path + '/')) {
+        return true;
+      }
+      
+      return false;
+    },
+    [pathname]
+  );
   useEffect(() => {
     // Check if the current path matches any submenu item
     let submenuMatched = false;

@@ -18,6 +18,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import { useAuth } from '@/context/auth/AuthContext';
 import Star from "@/components/ui/badges/StarDisplay";
+import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 
 export default function ExternalRepairListPage() {
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
@@ -750,39 +751,33 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value, row: RowData) => (
-                  <>
-                    {value ? (
-                      <StatusServiceBadge status={value.toString()} />
-                    ) : (
-                      ""
-                    )}
-                    <div style={{ color: '#0070f3' }}>
-                      ระยะเวลาซ่อม<br />
-                      {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
-                    </div>
-                    {row.is_assessment ? (
-                      <Star rating={row.assessment_star} />
-                    ) : (
-                      ""
-                    )}
-                  </>
-                ),
-                // renderCell: (_, row) => (
-                //   <>
-                //     <StatusServiceBadge status={row.status as string} />
-                //     <div
-                //       className="mt-1"
-                //       dangerouslySetInnerHTML={{
-                //         __html: String(row.status_detail || '').replace(/\n/g, '<br />'),
-                //       }}
-                //     />
-                //     <div style={{ color: '#0070f3' }}>
-                //       ระยะเวลาซ่อม<br />
-                //       {row.assigned_date ? calculateElapsedTime(row.assigned_date) : '-'}
-                //     </div>
-                //   </>
-                // ),
+                renderCell: (value, row: RowData) => {
+                  const { label, isOverdue } = calculateElapsedTimeWithOverdue(row as any);
+                  console.log(row)
+                  return (
+                    <>
+                      {value ? (
+                        <StatusServiceBadge status={value.toString()} />
+                      ) : (
+                        ""
+                      )}
+                      <div style={{ color: '#0070f3' }}>
+                        ระยะเวลาซ่อม<br />
+                        {label}
+                        {isOverdue && (
+                          <span style={{ color: 'red', marginLeft: 4 }} title="เกินเวลาที่ประเมินไว้">
+                            ⏰
+                          </span>
+                        )}
+                      </div>
+                      {row.is_assessment ? (
+                        <Star rating={row.assessment_star} />
+                      ) : (
+                        ""
+                      )}
+                    </>
+                  );
+                },
               },
               {
                 id: 'service_progress',

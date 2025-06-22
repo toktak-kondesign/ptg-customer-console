@@ -14,6 +14,7 @@ import Star from "@/components/ui/badges/StarDisplay";
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import dayjs from 'dayjs';
+import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 
 dayjs.extend(customParseFormat);
 interface EmployeeInfo {
@@ -728,7 +729,7 @@ export default function UserGroupFormPage() {
                                 ? problem.FileData.map((att: any, idx: number) => (
                                   <a
                                     key={idx}
-                                    href={att?.file_path}
+                                    href={att?.linkFile}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
@@ -853,7 +854,22 @@ export default function UserGroupFormPage() {
                 <p>ระยะเวลาซ่อม : 0 วัน 2 ชม. 5 นาที</p>
                 <p>เหตุผลที่ขอพักใบงาน : xxxxxxxx</p> */}
                 <p>วันที่เริ่มงาน : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
-                <p>ระยะเวลาซ่อม : {assignList?.assigned_date ? <span style={{ color: '#0070f3' }}>{calculateElapsedTime(assignList.assigned_date)}</span> : '-'}</p>
+                {/* <p>ระยะเวลาซ่อม : {assignList?.assigned_date ? <span style={{ color: '#0070f3' }}>{calculateElapsedTime(assignList.assigned_date)}</span> : '-'}</p> */}
+                <p>
+                  ระยะเวลาซ่อม : {
+                    assignList?.assigned_date ? (
+                      (() => {
+                        const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
+                        return (
+                          <span style={{ color: '#0070f3' }}>
+                            {label}
+                            {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
+                          </span>
+                        );
+                      })()
+                    ) : '-'
+                  }
+                </p>
                 <p>เหตุผลที่ขอพักใบงาน : {"-"}</p>
               </div>
               {/* <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
