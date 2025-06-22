@@ -440,10 +440,12 @@ export default function ExternalRepairListPage() {
                 renderCell: (_, row) => {
                   const approveHref =
                     (row.status === 'รออนุมัติพักใบงาน')
-                      ? '/repair-service-waiting-approve/approve'
+                      ? '/repair-service-waiting-approve/suspension-work'
                       : row.status === 'รออนุมัติคืนงาน'
                         ? '/repair-service-waiting-approve/return-work'
-                        : '';
+                        : row.status === 'รออนุมัติปิดงาน'
+                          ? '/repair-service-waiting-approve/close-work'
+                          : '';
 
                   return (
                     <TableActions

@@ -659,7 +659,6 @@ export default function ExternalRepairListPage() {
                 sortable: true,
                 renderCell: (value, row: RowData) => {
                   const { label, isOverdue } = calculateElapsedTimeWithOverdue(row as any);
-                  console.log(row)
                   return (
                     <>
                       {value ? (

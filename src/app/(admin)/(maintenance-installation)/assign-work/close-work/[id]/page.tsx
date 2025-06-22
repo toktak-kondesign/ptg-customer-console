@@ -256,6 +256,8 @@ export default function UserGroupFormPage() {
   const [currentDate, setCurrentDate] = useState<string>('');
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
+  const [assignedDate, setAssignedDate] = useState<string>('');
+  const [estimateDate, setEstimateDate] = useState<string>('');
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
@@ -404,6 +406,8 @@ export default function UserGroupFormPage() {
     if (response) {
       setFormattedCurrentDate(response?.create_date);
       setFormattedRequestDate(response?.serviceReq_date);
+      setAssignedDate(response?.assigned_date);
+      setEstimateDate(response?.estimate_date);
       handleSelectResult(response?.ticket_no);
       setMainData(response);
 
@@ -887,7 +891,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <input
                     type="text"
-                    defaultValue={formattedCurrentDate}
+                    defaultValue={assignedDate}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -898,7 +902,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <input
                     type="text"
-                    defaultValue={formattedRequestDate}
+                    defaultValue={estimateDate}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
