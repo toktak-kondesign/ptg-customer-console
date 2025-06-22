@@ -442,9 +442,8 @@ export default function Page() {
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
                           ตำแหน่ง ${row.positions || '-'}<br />
-                          <span style="color:#858585">แผนก ${
-                            row.department_name || '-'
-                          }</span><br />
+                          <span style="color:#858585">แผนก ${row.department_name || '-'
+                    }</span><br />
                           <span style="color:#858585">โทร. ${row.user_phone || '-'}</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
@@ -466,19 +465,17 @@ export default function Page() {
                     {value ? <StatusServiceBadge status={value.toString()} /> : ''}
                     <br />
                     <div className="relative group max-w-[200px]">
-                      <div className="truncate text-center">{row.approve_remark ?? ''}</div>
+                      <div className="truncate text-center" dangerouslySetInnerHTML={{ __html: row.approve_remark ?? '' }} />
 
                       {row.approve_remark && (
-                        <div className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2">
-                          {row.approve_remark}
-                        </div>
+                        <div className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2" dangerouslySetInnerHTML={{ __html: row.approve_remark }} />
                       )}
                     </div>
                   </>
                 ),
               },
               {
-                id: 'service_progress',
+                id: 'percen',
                 label: '% งานแล้วเสร็จ',
                 align: 'center',
                 nowrap: true,
