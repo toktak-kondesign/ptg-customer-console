@@ -357,43 +357,43 @@ export default function UserGroupFormPage() {
     return `${days} วัน ${hours} ชม. ${minutes} นาที`;
   };
 
-  useEffect(() => {
-    const now = new Date();
-    const isoDate = now.toISOString().slice(0, 16);
-    setCurrentDate(isoDate);
-    setFormattedCurrentDate(formatDateThai(now));
-    setFormattedRequestDate(formatDateThai(now));
+  // useEffect(() => {
+  //   const now = new Date();
+  //   const isoDate = now.toISOString().slice(0, 16);
+  //   setCurrentDate(isoDate);
+  //   setFormattedCurrentDate(formatDateThai(now));
+  //   setFormattedRequestDate(formatDateThai(now));
 
-    setEmployeeInfo({
-      name: 'John Doe',
-      employeeId: '12345',
-      position: 'Manager',
-      department: 'IT',
-      section: 'Development',
-      division: 'Software',
-      departmentGroup: '',
-      company: 'บริษัท ผาทองทุ่งสง จำกัด',
-    });
+  //   setEmployeeInfo({
+  //     name: 'John Doe',
+  //     employeeId: '12345',
+  //     position: 'Manager',
+  //     department: 'IT',
+  //     section: 'Development',
+  //     division: 'Software',
+  //     departmentGroup: '',
+  //     company: 'บริษัท ผาทองทุ่งสง จำกัด',
+  //   });
 
-    // setProblemDetails([
-    //   {
-    //     id: 1,
-    //     equipment: {
-    //       registrationNumber: 'กฉ 4488 นศ',
-    //       engineNumber: 'C7-11',
-    //       equipmentType: 'เก๋ง',
-    //       phoneNumber: '081-123-4567',
-    //       brand: 'Toyota',
-    //       model: 'Camry',
-    //       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-    //       name: 'พขร.วิมล ไชยศร',
-    //     },
-    //     description: '',
-    //     additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
-    //     attachments: ['เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค2.pdf'],
-    //   },
-    // ]);
-  }, []);
+  //   // setProblemDetails([
+  //   //   {
+  //   //     id: 1,
+  //   //     equipment: {
+  //   //       registrationNumber: 'กฉ 4488 นศ',
+  //   //       engineNumber: 'C7-11',
+  //   //       equipmentType: 'เก๋ง',
+  //   //       phoneNumber: '081-123-4567',
+  //   //       brand: 'Toyota',
+  //   //       model: 'Camry',
+  //   //       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
+  //   //       name: 'พขร.วิมล ไชยศร',
+  //   //     },
+  //   //     description: '',
+  //   //     additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
+  //   //     attachments: ['เปลี่ยนถ่ายน้ำมันเกียร์-เปลี่ยนถ่ายน้ำมันเบรค2.pdf'],
+  //   //   },
+  //   // ]);
+  // }, []);
 
   // const [problemDetails, setProblemDetails] = useState<Problem[]>([
   //   {
@@ -519,7 +519,10 @@ export default function UserGroupFormPage() {
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.assigned_date));
       setFormattedCurrentDate(response?.create_date);
-      setFormattedRequestDate(response?.assigned_date);
+      // setFormattedRequestDate(response?.serviceReq_date);
+      const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
+      setFormattedRequestDate(reqDateOnly);
+
       handleSelectResult(response?.ticket_no);
       setMainData(response);
 
@@ -1458,6 +1461,7 @@ export default function UserGroupFormPage() {
                         }
                       </p>                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
                       <p>ค่าใช้จ่าย (บาท) : {assignList?.expenses ? `${assignList.expenses}` : '-'}</p>
+                      <p>เอกสารแนบ : {assignList?.file_name ? `${assignList.file_name}` : '-'}</p>
                     </div>
                   </div> :
                   <div className="mt-4">
@@ -1478,7 +1482,8 @@ export default function UserGroupFormPage() {
                             })()
                           ) : '-'
                         }
-                      </p>                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                      </p>
+                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
                     </div>
                   </div>
               }

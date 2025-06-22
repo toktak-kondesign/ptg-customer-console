@@ -705,7 +705,16 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <p>{value && `${value} น.`}</p>,
+                // renderCell: (value) => <p>{value && `${value} น.`}</p>,
+                renderCell: (_, row) => {
+                  const estimateDate = row.estimate_date;
+                  const finishDate = row.finish_date;
+                  if (finishDate) {
+                    return <p>{finishDate && `${finishDate} น.`}</p>;
+                  } else {
+                    return <p>{estimateDate && `${estimateDate} น.`}</p>;
+                  }
+                }
               },
               {
                 id: 'diagnosis',

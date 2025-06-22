@@ -370,8 +370,11 @@ export default function UserGroupFormPage() {
       // console.log('response', response);
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
-      setFormattedCurrentDate(res_sub?.create_date);
-      setFormattedRequestDate(res_sub?.serviceReq_date);
+      setFormattedCurrentDate(res_main?.create_date);
+      const reqDateOnly = res_main?.serviceReq_date?.split(' ')[0] ?? '';
+      setFormattedRequestDate(reqDateOnly);
+
+      // setFormattedRequestDate(res_main?.serviceReq_date);
       handleSelectResult(res_main?.ticket_no);
       setMainData(res_main);
       if (res_sub?.create_by) {
@@ -829,7 +832,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={companyData?.company_name || ""}
+                    value={userData?.company_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -838,7 +841,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={partData?.part_name || ""}
+                    value={userData?.part_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -847,7 +850,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">แผนก:</label>
                   <input
                     type="text"
-                    value={departmentData?.department_name || ""}
+                    value={userData?.department_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -856,7 +859,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={subDepartmentData?.subdepartment_name || ""}
+                    value={userData?.subdepartment_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />

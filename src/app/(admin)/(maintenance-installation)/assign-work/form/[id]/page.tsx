@@ -276,7 +276,8 @@ export default function UserGroupFormPage() {
   const [status, setStatus] = useState<string>('8');
   const statusOptions = [
     { value: '8', label: 'ส่งซ่อมภายนอก' },
-    { value: '4', label: 'ดำเนินการเสร็จแล้ว' }
+    { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
+    { value: '11', label: 'รออนุมัติปิดงาน' },
   ];
   const [typeOption, setTypeOption] = useState<string>('1');
   const typeOptions = [
@@ -299,6 +300,7 @@ export default function UserGroupFormPage() {
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
 
   useEffect(() => {
+    if (!assignList) return;
     if (assignList?.staff_list) {
       const options = assignList.staff_list.map((staff: any) => ({
         value: staff.user_id,
@@ -316,6 +318,20 @@ export default function UserGroupFormPage() {
       setResponsibleOptions(options);
       setSelectedOptions(options);
     }
+
+    if (assignList.serviceStatus_id !== undefined && assignList.serviceStatus_id !== null) {
+      setStatus(String(assignList.serviceStatus_id));   // '4'
+    } else if (assignList.status) {
+      /* หรือ map จากข้อความไทย → value */
+      const matched = statusOptions.find(o => o.label === assignList.status);
+      if (matched) setStatus(matched.value);            // '4'
+    }
+
+    /* ประเภทบริการ (ถ้ามี) */
+    if (assignList.serviceType_id !== undefined && assignList.serviceType_id !== null) {
+      setTypeOption(String(assignList.serviceType_id)); // '2' ฯลฯ
+    }
+
   }, [assignList]);
 
 
@@ -434,14 +450,16 @@ export default function UserGroupFormPage() {
 
   const fetchData = async () => {
     const res = await callApi<any>(
-      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReqAssign_id=${id}`,
       // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
       'GET',
     );
     const response = res?.data[0]
     if (response) {
       setFormattedCurrentDate(response?.create_date);
-      setFormattedRequestDate(response?.serviceReq_date);
+      const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
+      setFormattedRequestDate(reqDateOnly);
+      // setFormattedRequestDate(response?.serviceReq_date);
       handleSelectResult(response?.ticket_no);
       setMainData(response);
       if (response?.create_by) {
@@ -907,9 +925,10 @@ export default function UserGroupFormPage() {
                     ประเภทบริการ <span className="text-red-500">*</span>
                   </label>
                   <Select
-                    value={assignList?.serviceType_id}
+                    value={typeOptions.find(o => o.value === typeOption)}
+                    options={typeOptions}
                     placeholder="ประเภทบริการ"
-                    onChange={(option) => option && setTypeOption(option.value)}
+                    onChange={(opt) => opt && setTypeOption(opt.value)}
                     classNamePrefix="select"
                     isDisabled
                   />
@@ -941,7 +960,7 @@ export default function UserGroupFormPage() {
                     value={statusOptions.find(o => o.value === status)}
                     options={statusOptions}
                     placeholder="สถานะ"
-                    onChange={(option) => option && setStatus(option.value)}
+                    onChange={opt => opt && setStatus(opt.value)}
                     isDisabled
                     classNamePrefix="select"
                   />
