@@ -317,7 +317,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     if (!user) return;
     setInsertData(prev => ({
       ...prev,
-      staff_id: user.is_admin ? undefined : user.running_no   // admin = undefined
+      staff_id: user.running_no   // admin = undefined
     }));
   }, [user]);
 
@@ -333,11 +333,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       ...insertData,
     };
 
-    if (user?.is_admin) {
-      delete base.staff_id;
-    } else {
-      base.staff_id = user?.running_no ?? insertData.staff_id;
-    }
+    base.staff_id = user?.running_no ?? insertData.staff_id;
+
     return base;
   };
 
