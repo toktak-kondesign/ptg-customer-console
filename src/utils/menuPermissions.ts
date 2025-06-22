@@ -1,5 +1,5 @@
 // utils/menuPermissions.ts
-import { ApiResponse, Permissions, PermissionItem } from "@/types/permissions"; // Adjust path as needed
+import { ApiResponse, Permissions, PermissionItem } from '@/types/permissions'; // Adjust path as needed
 
 export function getFlattenedPermissions(menuData: ApiResponse): {
   [key: string]: Permissions;
@@ -10,9 +10,7 @@ export function getFlattenedPermissions(menuData: ApiResponse): {
     const processItem = (item: PermissionItem) => {
       if (item.link) {
         const normalizedLink =
-          item.link.endsWith("/") && item.link !== "/"
-            ? item.link.slice(0, -1)
-            : item.link;
+          item.link.endsWith('/') && item.link !== '/' ? item.link.slice(0, -1) : item.link;
         permissionsMap[normalizedLink] = {
           read_p: item.read_p,
           add_p: item.add_p,
@@ -32,16 +30,23 @@ export function getFlattenedPermissions(menuData: ApiResponse): {
 
 export function checkPermissions(
   pathname: string,
-  permissionsMap: { [key: string]: Permissions }
+  permissionsMap: { [key: string]: Permissions },
 ): Permissions {
   const normalizedPathname =
-    pathname.endsWith("/") && pathname !== "/"
-      ? pathname.slice(0, -1)
-      : pathname;
+    pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
 
-  console.log("is permission", normalizedPathname);
-  if (normalizedPathname.startsWith("/dashboard")) {
-    console.log("is dashboard");
+  console.log('is permission', normalizedPathname);
+  if (normalizedPathname.startsWith('/dashboard')) {
+    console.log('is dashboard');
+    return {
+      read_p: 1,
+      add_p: 1,
+      update_p: 1,
+      delete_p: 1,
+    };
+  }
+
+  if (normalizedPathname.startsWith('/profile')) {
     return {
       read_p: 1,
       add_p: 1,
@@ -58,7 +63,7 @@ export function checkPermissions(
   // If no exact match, try to find a base path match for dynamic routes
   // For example, if '/pm-plan/list-check' is the link and the path is '/pm-plan/list-check/some-id'
   for (const link in permissionsMap) {
-    if (normalizedPathname.startsWith(link) && link !== "/") {
+    if (normalizedPathname.startsWith(link) && link !== '/') {
       return permissionsMap[link];
     }
   }
