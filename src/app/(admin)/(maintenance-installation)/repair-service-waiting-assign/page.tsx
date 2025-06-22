@@ -78,13 +78,25 @@ export default function ServiceTypePage() {
     return `${date.format('DD/MM')}/${buddhistYear} ${date.format('HH:mm:ss')}`;
   };
 
-  const fetchServiceList = useCallback(async (params: any = {}) => {
+  const fetchServiceList = useCallback(async ({
+    page = 1,
+    pageSize = 10,
+    sortColumn = null,
+    sortDirection = 'asc',
+    ...extraFilters
+  }: {
+    page?: number;
+    pageSize?: number;
+    sortColumn?: string | null;
+    sortDirection?: 'asc' | 'desc';
+    [key: string]: any;
+  } = {}) => {
     setLoading(true);
     try {
-      const merged = { ...filters, ...params };
+      const merged = { ...filters, ...extraFilters };
       const query = new URLSearchParams({
-        page: (merged.page ?? 1).toString(),
-        perPage: (merged.pageSize ?? 10).toString(),
+        page: page.toString(),
+        perPage: pageSize.toString(),
         ...(merged.searchTerm && { search: merged.searchTerm }),
         // ...(merged.statusFilter && { serviceStatus_id: merged.statusFilter }),
         ...(merged.serviceTypeFilter && { type: merged.serviceTypeFilter }),
@@ -105,9 +117,9 @@ export default function ServiceTypePage() {
         total: number;
       }>(`${API_BASE_URL}/v1/repair-service-records/listData?${query.toString()}&serviceStatus_id=2`);
 
-      const enrichedData = response.data.map((item, index) => ({
+      const enrichedData = response.data.map((item, idx) => ({
         ...item,
-        id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+        id: (page - 1) * pageSize + idx + 1,
         ticket_no: `${item.ticket_no}`,
         // ${item.user_prefix_name ?? ''}
         action_name: `
@@ -141,6 +153,7 @@ export default function ServiceTypePage() {
 
   const handleSearch = (newFilters: any) => {
     setFilters(newFilters);
+    setRefetchTrigger((prev) => prev + 1);
     fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
   };
   // const handleSearch = (filters: any) => {

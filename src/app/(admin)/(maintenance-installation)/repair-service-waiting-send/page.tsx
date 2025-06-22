@@ -25,6 +25,7 @@ export default function ExternalRepairListPage() {
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [filters, setFilters] = useState<any>(null);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
@@ -161,78 +162,92 @@ export default function ExternalRepairListPage() {
     return `${days} วัน ${hours} ชม. ${minutes} นาที`;
   };
 
-  const fetchServiceList = useCallback(async (params: any = {}) => {
-    setLoading(true);
+  const fetchServiceList = useCallback
+    (
+      async ({
+        page = 1,
+        pageSize = 10,
+        sortColumn = null,
+        sortDirection = 'asc',
+        ...extraFilters
+      }: {
+        page?: number;
+        pageSize?: number;
+        sortColumn?: string | null;
+        sortDirection?: 'asc' | 'desc';
+        [key: string]: any;
+      } = {}) => {
+        setLoading(true);
+        try {
+          const merged = { ...filters, ...extraFilters };
+          const query = new URLSearchParams({
+            page: page.toString(),
+            perPage: pageSize.toString(),
+            ...(merged.searchTerm && { search: merged.searchTerm }),
+            ...(merged.statusFilter && { status: merged.statusFilter }),
+            ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+            ...(merged.startDate && {
+              create_date_start: parseThaiDate(merged.startDate),
+            }),
+            ...(merged.endDate && {
+              create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
+            }),
+            ...(merged.company_id && { company_id: merged.company_id }),
+            ...(merged.part_id && { part_id: merged.part_id }),
+            ...(merged.department_id && { department_id: merged.department_id }),
+            ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
+          });
 
-    try {
-      const merged = { ...filters, ...params };
-      const query = new URLSearchParams({
-        page: (merged.page ?? 1).toString(),
-        perPage: (merged.pageSize ?? 10).toString(),
-        ...(merged.searchTerm && { search: merged.searchTerm }),
-        ...(merged.statusFilter && { status: merged.statusFilter }),
-        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
-        ...(merged.startDate && {
-          create_date_start: parseThaiDate(merged.startDate),
-        }),
-        ...(merged.endDate && {
-          create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
-        }),
-        ...(merged.company_id && { company_id: merged.company_id }),
-        ...(merged.part_id && { part_id: merged.part_id }),
-        ...(merged.department_id && { department_id: merged.department_id }),
-        ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
-      });
-
-      const response = await callApi<{ data: any[]; total: number }>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
-      );
+          const response = await callApi<{ data: any[]; total: number }>(
+            `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
+          );
 
 
-      const enrichedData = response.data.map((item, index) => ({
-        ...item,
-        id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
-        ticket_no: item.ticket_no,
-        ticket_no_assign: item.ticket_no_assign,
-        // ticket_no_assign: `<a href="/repair-service-records/tracking/${item.ticket_no}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; color: #0070f3;">${item.ticket_no ?? "-"}</a><br/><span style="color:#0070f3">${item.ticket_no_assign ?? ""}</span>`,
-        create_date: item.create_date,
-        // ${item.user_prefix_name ?? ''}
-        service_contact: `
+          const enrichedData = response.data.map((item, idx) => ({
+            ...item,
+            id: (page - 1) * pageSize + idx + 1,
+            ticket_no: item.ticket_no,
+            ticket_no_assign: item.ticket_no_assign,
+            // ticket_no_assign: `<a href="/repair-service-records/tracking/${item.ticket_no}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; color: #0070f3;">${item.ticket_no ?? "-"}</a><br/><span style="color:#0070f3">${item.ticket_no_assign ?? ""}</span>`,
+            create_date: item.create_date,
+            // ${item.user_prefix_name ?? ''}
+            service_contact: `
           ${item.create_by_name ?? ''}<br/>
           ตำแหน่ง ${item.positions ?? '-'}<br/>
           <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
           <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
         `,
-        detail: item.detail || '',
-        solution_detail: (() => {
-          const resultText = item.solution_detail ?? '';
-          const cost = item.expenses ?? "";
-          if (cost && !isNaN(Number(cost))) {
-            const formattedCost = Number(cost).toLocaleString();
-            return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
-          }
-          return resultText;
-        })(),
-        assigned_date: item.assigned_date || '',
-        estimate_date: item.estimate_date || '',
-        order_repair: item.order_repair || '',
-        diagnosis: item.diagnosis || '',
-        carry_out_repairs: item.carry_out_repairs || '',
-        responsible_person: item.action_name || '',
-        // status: item.status || '',
-        // estimate_work_time: item.estimate_work_time
-        //   ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.estimate_work_time}</span>`
-        //   : '',
-        service_progress: Number(item.service_progress ?? 0),
-      }));
+            detail: item.detail || '',
+            solution_detail: (() => {
+              const resultText = item.solution_detail ?? '';
+              const cost = item.expenses ?? "";
+              if (cost && !isNaN(Number(cost))) {
+                const formattedCost = Number(cost).toLocaleString();
+                return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+              }
+              return resultText;
+            })(),
+            assigned_date: item.assigned_date || '',
+            estimate_date: item.estimate_date || '',
+            order_repair: item.order_repair || '',
+            diagnosis: item.diagnosis || '',
+            carry_out_repairs: item.carry_out_repairs || '',
+            responsible_person: item.action_name || '',
+            // status: item.status || '',
+            // estimate_work_time: item.estimate_work_time
+            //   ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.estimate_work_time}</span>`
+            //   : '',
+            service_progress: Number(item.service_progress ?? 0),
+          }));
 
-      setData(enrichedData);
-    } catch (error) {
-      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [filters, refetchTrigger]);
+          setData(enrichedData);
+          setTotalCount(response.total);
+        } catch (error) {
+          console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+        } finally {
+          setLoading(false);
+        }
+      }, [filters]);
 
   // useEffect(() => {
   //   fetchServiceList({ page: 1, pageSize: 10 });
@@ -244,6 +259,7 @@ export default function ExternalRepairListPage() {
   // };
   const handleSearch = (newFilters: any) => {
     setFilters(newFilters);
+    setRefetchTrigger((prev) => prev + 1);
     fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
   };
   // Use original data with numeric IDs for display
@@ -843,9 +859,11 @@ export default function ExternalRepairListPage() {
             isLoading={loading}
             data={data}
             // data={externalRepairList}
+            totalCount={totalCount}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
+            onFetchData={fetchServiceList}
           />
         </div>
       </div>

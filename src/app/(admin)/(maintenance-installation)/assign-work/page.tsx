@@ -40,6 +40,7 @@ export default function ExternalRepairListPage() {
   const [isOpenBreakWork, setIsOpenBreakWork] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
   const [comment, setComment] = useState('');
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
   const [filters, setFilters] = useState<any>(null);
@@ -120,18 +121,31 @@ export default function ExternalRepairListPage() {
   useEffect(() => {
     if (user?.running_no) {
       setFilters({}); // กำหนด filters เริ่มต้นว่าง
+      setRefetchTrigger((prev) => prev + 1);
       fetchServiceList({ page: 1, pageSize: 10 });
     }
   }, [user?.running_no]);
 
-  const fetchServiceList = useCallback(async (params: any = {}) => {
+  const fetchServiceList = useCallback(async ({
+    page = 1,
+    pageSize = 10,
+    sortColumn = null,
+    sortDirection = 'asc',
+    ...extraFilters
+  }: {
+    page?: number;
+    pageSize?: number;
+    sortColumn?: string | null;
+    sortDirection?: 'asc' | 'desc';
+    [key: string]: any;
+  } = {}) => {
     if (!user?.running_no) return;
     setLoading(true);
     try {
-      const merged = { ...filters, ...params };
+      const merged = { ...filters, ...extraFilters };
       const query = new URLSearchParams({
-        page: (merged.page ?? 1).toString(),
-        perPage: (merged.pageSize ?? 10).toString(),
+        page: page.toString(),
+        perPage: pageSize.toString(),
         ...(merged.searchTerm && { search: merged.searchTerm }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
         ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
@@ -152,9 +166,9 @@ export default function ExternalRepairListPage() {
         `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
       );
 
-      const enrichedData = response.data.map((item, index) => ({
+      const enrichedData = response.data.map((item, idx) => ({
         ...item,
-        id: (params.page - 1) * (params.pageSize ?? 10) + index + 1,
+        id: (page - 1) * pageSize + idx + 1,
         ticket_no: item.ticket_no,
         ticket_no_assign: item.ticket_no_assign,
         create_date: item.create_date,
@@ -184,6 +198,7 @@ export default function ExternalRepairListPage() {
       }));
 
       setData(enrichedData);
+      setTotalCount(response.total);
     } catch (error) {
       console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
     } finally {
@@ -197,6 +212,7 @@ export default function ExternalRepairListPage() {
 
   const handleSearch = (newFilters: any) => {
     setFilters(newFilters);
+    setRefetchTrigger((prev) => prev + 1);
     fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
   };
 
@@ -753,9 +769,11 @@ export default function ExternalRepairListPage() {
             isLoading={loading}
             data={data}
             // data={externalRepairList}
+            totalCount={totalCount}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
+            onFetchData={fetchServiceList}
           />
         </div>
       </div>
