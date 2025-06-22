@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import { useAuth } from "@/context/auth/AuthContext";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faChartBar } from "@fortawesome/free-regular-svg-icons";
-import Highcharts from "highcharts";
-import HighchartsReact from "highcharts-react-official";
-import { useEffect, useState } from "react";
-import callApi, { API_BASE_URL } from "@/services/api";
+import { useAuth } from '@/context/auth/AuthContext';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faChartBar } from '@fortawesome/free-regular-svg-icons';
+import Highcharts from 'highcharts';
+import HighchartsReact from 'highcharts-react-official';
+import { useEffect, useState } from 'react';
+import callApi, { API_BASE_URL } from '@/services/api';
 
 type MetricCardProps = {
   title: string;
@@ -43,64 +43,64 @@ const DataTable = ({ title }: { title: string }) => {
   // Sample data for the table
   const data = [
     {
-      id: "YYG001",
-      col1: "",
-      col2: "",
-      col3: "",
-      col4: "",
-      col5: "",
-      col6: "",
-      col7: "38",
+      id: 'YYG001',
+      col1: '',
+      col2: '',
+      col3: '',
+      col4: '',
+      col5: '',
+      col6: '',
+      col7: '38',
     },
     {
-      id: "สาขา",
-      col1: "",
-      col2: "",
-      col3: "",
-      col4: "",
-      col5: "",
-      col6: "",
-      col7: "",
+      id: 'สาขา',
+      col1: '',
+      col2: '',
+      col3: '',
+      col4: '',
+      col5: '',
+      col6: '',
+      col7: '',
     },
     {
-      id: "PG007",
-      col1: "",
-      col2: "",
-      col3: "",
-      col4: "",
-      col5: "",
-      col6: "",
-      col7: "",
+      id: 'PG007',
+      col1: '',
+      col2: '',
+      col3: '',
+      col4: '',
+      col5: '',
+      col6: '',
+      col7: '',
     },
     {
-      id: "MF001",
-      col1: "9",
-      col2: "",
-      col3: "",
-      col4: "",
-      col5: "",
-      col6: "",
-      col7: "186",
+      id: 'MF001',
+      col1: '9',
+      col2: '',
+      col3: '',
+      col4: '',
+      col5: '',
+      col6: '',
+      col7: '186',
     },
     {
-      id: "MT153",
-      col1: "7",
-      col2: "",
-      col3: "",
-      col4: "",
-      col5: "",
-      col6: "",
-      col7: "360",
+      id: 'MT153',
+      col1: '7',
+      col2: '',
+      col3: '',
+      col4: '',
+      col5: '',
+      col6: '',
+      col7: '360',
     },
     {
-      id: "MT192",
-      col1: "7",
-      col2: "2",
-      col3: "",
-      col4: "",
-      col5: "",
-      col6: "",
-      col7: "476",
+      id: 'MT192',
+      col1: '7',
+      col2: '2',
+      col3: '',
+      col4: '',
+      col5: '',
+      col6: '',
+      col7: '476',
     },
   ];
 
@@ -149,63 +149,63 @@ const DataTable = ({ title }: { title: string }) => {
 };
 
 const serviceTypeBuilding = [
-  { name: "อยู่ระหว่างดำเนินการ (20)", y: 20, color: "#F9C730" }, // Matches "กำลังดำเนินการ"
-  { name: "รอผู้จัดการฝ่ายอนุมัติ (15)", y: 15, color: "#00C6FF" }, // Matches "รอตรวจสอบ"
-  { name: "กำลังจัด (80)", y: 80, color: "#008000" }, // Retained, no direct match
-  { name: "สิ้นสุด / ยกเลิก (80)", y: 80, color: "#8E44AD" }, // Partial match with "ยกเลิก"
-  { name: "รอมอบหมายงานช่าง (3)", y: 3, color: "#FF69B4" }, // Matches "รอผู้รับรู้จำนวน"
-  { name: "ยกเลิกแล้ว (0)", y: 0, color: "#3498DB" }, // Retained, similar to "ยกเลิก"
-  { name: "ดำเนินการเสร็จแล้ว (100)", y: 100, color: "#2ECC71" }, // Matches "สำเร็จ"
-  { name: "ยกเลิก (1)", y: 1, color: "#E74C3C" }, // Direct match
-  { name: "พักใบงาน (10)", y: 10, color: "#6366F1" }, // New status, indigo-500
-  { name: "รออนุมัติพักใบงาน (25)", y: 25, color: "#F59E0B" }, // New status, amber-500
-  { name: "ส่งซ่อมภายนอก (5)", y: 5, color: "#10B981" }, // New status, emerald-500
-  { name: "รออนุมัติคืนงาน (3)", y: 3, color: "#EC4899" }, // New status, pink-500
-  { name: "ผู้จัดการฝ่ายไม่อนุมัติ (42)", y: 42, color: "#6B7280" }, // New status, gray-500
+  { name: 'อยู่ระหว่างดำเนินการ (20)', y: 20, color: '#F9C730' }, // Matches "กำลังดำเนินการ"
+  { name: 'รอผู้จัดการฝ่ายอนุมัติ (15)', y: 15, color: '#00C6FF' }, // Matches "รอตรวจสอบ"
+  { name: 'กำลังจัด (80)', y: 80, color: '#008000' }, // Retained, no direct match
+  { name: 'สิ้นสุด / ยกเลิก (80)', y: 80, color: '#8E44AD' }, // Partial match with "ยกเลิก"
+  { name: 'รอมอบหมายงานช่าง (3)', y: 3, color: '#FF69B4' }, // Matches "รอผู้รับรู้จำนวน"
+  { name: 'ยกเลิกแล้ว (0)', y: 0, color: '#3498DB' }, // Retained, similar to "ยกเลิก"
+  { name: 'ดำเนินการเสร็จแล้ว (100)', y: 100, color: '#2ECC71' }, // Matches "สำเร็จ"
+  { name: 'ยกเลิก (1)', y: 1, color: '#E74C3C' }, // Direct match
+  { name: 'พักใบงาน (10)', y: 10, color: '#6366F1' }, // New status, indigo-500
+  { name: 'รออนุมัติพักใบงาน (25)', y: 25, color: '#F59E0B' }, // New status, amber-500
+  { name: 'ส่งซ่อมภายนอก (5)', y: 5, color: '#10B981' }, // New status, emerald-500
+  { name: 'รออนุมัติคืนงาน (3)', y: 3, color: '#EC4899' }, // New status, pink-500
+  { name: 'ผู้จัดการฝ่ายไม่อนุมัติ (42)', y: 42, color: '#6B7280' }, // New status, gray-500
 ];
 
 const serviceType = [
-  { name: "อยู่ระหว่างดำเนินการ (30)", y: 30, color: "#F9C730" }, // Matches "กำลังดำเนินการ"
-  { name: "รอผู้จัดการฝ่ายอนุมัติ (25)", y: 25, color: "#00C6FF" }, // Matches "รอตรวจสอบ"
-  { name: "กำลังจัด (99)", y: 99, color: "#008000" }, // Retained, no direct match
-  { name: "สิ้นสุด / ยกเลิก (80)", y: 80, color: "#8E44AD" }, // Partial match with "ยกเลิก"
-  { name: "รอมอบหมายงานช่าง (3)", y: 3, color: "#FF69B4" }, // Matches "รอผู้รับรู้จำนวน"
-  { name: "ยกเลิกแล้ว (0)", y: 0, color: "#3498DB" }, // Retained, similar to "ยกเลิก"
-  { name: "ดำเนินการเสร็จแล้ว (358)", y: 358, color: "#2ECC71" }, // Matches "สำเร็จ"
-  { name: "ยกเลิก (1)", y: 1, color: "#E74C3C" }, // Direct match
-  { name: "พักใบงาน (10)", y: 10, color: "#6366F1" }, // New status, indigo-500
-  { name: "รออนุมัติพักใบงาน (25)", y: 25, color: "#F59E0B" }, // New status, amber-500
-  { name: "ส่งซ่อมภายนอก (5)", y: 5, color: "#10B981" }, // New status, emerald-500
-  { name: "รออนุมัติคืนงาน (3)", y: 3, color: "#EC4899" }, // New status, pink-500
-  { name: "ผู้จัดการฝ่ายไม่อนุมัติ (44)", y: 44, color: "#6B7280" }, // New status, gray-500
+  { name: 'อยู่ระหว่างดำเนินการ (30)', y: 30, color: '#F9C730' }, // Matches "กำลังดำเนินการ"
+  { name: 'รอผู้จัดการฝ่ายอนุมัติ (25)', y: 25, color: '#00C6FF' }, // Matches "รอตรวจสอบ"
+  { name: 'กำลังจัด (99)', y: 99, color: '#008000' }, // Retained, no direct match
+  { name: 'สิ้นสุด / ยกเลิก (80)', y: 80, color: '#8E44AD' }, // Partial match with "ยกเลิก"
+  { name: 'รอมอบหมายงานช่าง (3)', y: 3, color: '#FF69B4' }, // Matches "รอผู้รับรู้จำนวน"
+  { name: 'ยกเลิกแล้ว (0)', y: 0, color: '#3498DB' }, // Retained, similar to "ยกเลิก"
+  { name: 'ดำเนินการเสร็จแล้ว (358)', y: 358, color: '#2ECC71' }, // Matches "สำเร็จ"
+  { name: 'ยกเลิก (1)', y: 1, color: '#E74C3C' }, // Direct match
+  { name: 'พักใบงาน (10)', y: 10, color: '#6366F1' }, // New status, indigo-500
+  { name: 'รออนุมัติพักใบงาน (25)', y: 25, color: '#F59E0B' }, // New status, amber-500
+  { name: 'ส่งซ่อมภายนอก (5)', y: 5, color: '#10B981' }, // New status, emerald-500
+  { name: 'รออนุมัติคืนงาน (3)', y: 3, color: '#EC4899' }, // New status, pink-500
+  { name: 'ผู้จัดการฝ่ายไม่อนุมัติ (44)', y: 44, color: '#6B7280' }, // New status, gray-500
 ];
 
 // Pie Chart component
 const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
   const options = {
     chart: {
-      type: "pie",
+      type: 'pie',
       height: 300,
     },
     title: {
-      text: "",
+      text: '',
     },
     tooltip: {
-      pointFormat: "{series.name}: <b>{point.percentage:.1f}%</b>",
+      pointFormat: '{series.name}: <b>{point.percentage:.1f}%</b>',
     },
     plotOptions: {
       pie: {
         allowPointSelect: true,
-        cursor: "pointer",
+        cursor: 'pointer',
         dataLabels: {
           enabled: true,
-          format: "{point.name}: {point.percentage:.1f} %",
+          format: '{point.name}: {point.percentage:.1f} %',
         },
       },
     },
     series: [
       {
-        name: "สัดส่วน",
+        name: 'สัดส่วน',
         colorByPoint: true,
         data: data,
       },
@@ -228,20 +228,20 @@ const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
 };
 
 const categoriesType = [
-  "ยานพาหนะ (189)",
-  "เครื่องจักรโรงงาน (40)",
-  "ระบบไฟฟ้า & แอร์สำนักงาน (21)",
-  "เครื่องคอมพิวเตอร์ (349)",
-  "งานซ่อมอาคาร & ก่อสร้าง (248)",
+  'ยานพาหนะ (189)',
+  'เครื่องจักรโรงงาน (40)',
+  'ระบบไฟฟ้า & แอร์สำนักงาน (21)',
+  'เครื่องคอมพิวเตอร์ (349)',
+  'งานซ่อมอาคาร & ก่อสร้าง (248)',
 ];
 
 const categoriesTypeData = [189, 40, 21, 349, 248];
 
 const categoriesDevice = [
-  "ยานพาหนะ (150)",
-  "เครื่องจักรโรงงาน (100)",
-  "ระบบไฟฟ้า & แอร์สำนักงาน (88)",
-  "เครื่องคอมพิวเตอร์ (98)",
+  'ยานพาหนะ (150)',
+  'เครื่องจักรโรงงาน (100)',
+  'ระบบไฟฟ้า & แอร์สำนักงาน (88)',
+  'เครื่องคอมพิวเตอร์ (98)',
 ];
 
 const categoriesDeviceData = [150, 100, 88, 98];
@@ -258,31 +258,31 @@ const BarChart = ({
 }) => {
   const options = {
     chart: {
-      type: "column",
+      type: 'column',
       height: 300,
     },
     title: {
-      text: "",
+      text: '',
     },
     xAxis: {
       categories: categories,
       labels: {
         rotation: -45,
         style: {
-          fontSize: "8px",
+          fontSize: '8px',
         },
       },
     },
     yAxis: {
       title: {
-        text: "จำนวน",
+        text: 'จำนวน',
       },
     },
     series: [
       {
-        name: "จำนวน",
+        name: 'จำนวน',
         data: data,
-        color: "#3498DB",
+        color: '#3498DB',
       },
     ],
   };
@@ -316,92 +316,75 @@ export default function Dashboard() {
       const data = await callApi<{
         countAllServiceReq: number;
         countServicestatus: ServiceStatus[];
-      }>(`${API_BASE_URL}/v1/dashboard`, "GET");
+      }>(`${API_BASE_URL}/v1/dashboard`, 'GET');
+      console.log(`data`, data);
+
       setAllCount(data.countAllServiceReq);
       setStatusCounts(data.countServicestatus);
     } catch (error) {
-      console.error("Error loading dashboard data:", error);
+      console.error('Error loading dashboard data:', error);
     }
   };
   const statusColors: Record<string, string> = {
-    รอผู้จัดการฝ่ายอนุมัติ: "bg-blue-500",
-    รอมอบหมายงานช่าง: "bg-indigo-700",
-    อยู่ระหว่างดำเนินการ: "bg-pink-500",
-    รอส่งมอบ: "bg-red-500",
-    สำเร็จ: "bg-green-600",
-    ยกเลิก: "bg-red-600",
-    ส่งซ่อมภายนอก: "bg-purple-600",
+    รอผู้จัดการฝ่ายอนุมัติ: 'bg-blue-500',
+    รอมอบหมายงานช่าง: 'bg-indigo-700',
+    อยู่ระหว่างดำเนินการ: 'bg-pink-500',
+    รอส่งมอบ: 'bg-red-500',
+    สำเร็จ: 'bg-green-600',
+    ยกเลิก: 'bg-red-600',
+    ส่งซ่อมภายนอก: 'bg-purple-600',
   };
 
   const firstRow = [
     {
-      title: "รายการแจ้งซ่อมทั้งหมด",
+      title: 'รายการแจ้งซ่อมทั้งหมด',
       count: allCount,
-      color: "bg-orange-500",
+      color: 'bg-orange-500',
     },
     {
-      title: "รอ ผจก.ฝ่ายอนุมัติ",
-      count:
-        statusCounts.find(
-          (item) => item.serviceStatus_name === "รอผู้จัดการฝ่ายอนุมัติ"
-        )?.request_count ?? 0,
-      color: statusColors["รอผู้จัดการฝ่ายอนุมัติ"],
+      title: 'รอ ผจก.ฝ่ายอนุมัติ',
+      count: statusCounts.find((item) => item.running_no === 1)?.request_count ?? 0,
+      color: statusColors['รอผู้จัดการฝ่ายอนุมัติ'],
     },
     {
-      title: "รอมอบหมายช่าง",
-      count:
-        statusCounts.find(
-          (item) => item.serviceStatus_name === "รอมอบหมายงานช่าง"
-        )?.request_count ?? 0,
-      color: statusColors["รอมอบหมายงานช่าง"],
+      title: 'รอมอบหมายช่าง',
+      count: statusCounts.find((item) => item.running_no === 2)?.request_count ?? 0,
+      color: statusColors['รอมอบหมายงานช่าง'],
     },
     {
-      title: "ส่งซ่อมภายนอก",
-      count:
-        statusCounts.find((item) => item.serviceStatus_name === "ส่งซ่อมภายนอก")
-          ?.request_count ?? 0,
-      color: statusColors["ส่งซ่อมภายนอก"],
+      title: 'ส่งซ่อมภายนอก',
+      count: statusCounts.find((item) => item.running_no === 8)?.request_count ?? 0,
+      color: statusColors['ส่งซ่อมภายนอก'],
     },
   ];
 
   const secondRow = [
     {
-      title: "อยู่ระหว่างดำเนินการ",
-      count:
-        statusCounts.find(
-          (item) => item.serviceStatus_name === "อยู่ระหว่างดำเนินการ"
-        )?.request_count ?? 0,
-      color: statusColors["อยู่ระหว่างดำเนินการ"],
+      title: 'อยู่ระหว่างดำเนินการ',
+      count: statusCounts.find((item) => item.running_no === 3)?.request_count ?? 0,
+      color: statusColors['อยู่ระหว่างดำเนินการ'],
     },
     {
-      title: "รอส่งมอบ",
-      count:
-        statusCounts.find((item) => item.serviceStatus_name === "รอส่งมอบ")
-          ?.request_count ?? 0,
-      color: statusColors["รอส่งมอบ"],
+      title: 'รอส่งมอบ',
+      count: statusCounts.find((item) => item.running_no === 11)?.request_count ?? 0,
+      color: statusColors['รอส่งมอบ'],
     },
     {
-      title: "สำเร็จ",
-      count:
-        statusCounts.find((item) => item.serviceStatus_name === "สำเร็จ")
-          ?.request_count ?? 0,
-      color: statusColors["สำเร็จ"],
+      title: 'สำเร็จ',
+      count: statusCounts.find((item) => item.running_no === 4)?.request_count ?? 0,
+      color: statusColors['สำเร็จ'],
     },
     {
-      title: "ยกเลิก",
-      count:
-        statusCounts.find((item) => item.serviceStatus_name === "ยกเลิก")
-          ?.request_count ?? 0,
-      color: statusColors["ยกเลิก"],
+      title: 'ยกเลิก',
+      count: statusCounts.find((item) => item.running_no === 4)?.request_count ?? 0,
+      color: statusColors['ยกเลิก'],
     },
   ];
 
   return (
     <>
       <div className="mb-4">
-        <h1 className="text-2xl font-semibold">
-          ยินดีต้อนรับ คุณ {user?.name}
-        </h1>
+        <h1 className="text-2xl font-semibold">ยินดีต้อนรับ คุณ {user?.name}</h1>
       </div>
 
       <div className="grid grid-cols-12 gap-4 md:gap-6">
@@ -412,26 +395,16 @@ export default function Dashboard() {
 
           {/* Metrics row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-        {firstRow.map((item, idx) => (
-          <MetricCard
-            key={idx}
-            title={item.title}
-            count={item.count}
-            color={item.color}
-          />
-        ))}
-      </div>
+            {firstRow.map((item, idx) => (
+              <MetricCard key={idx} title={item.title} count={item.count} color={item.color} />
+            ))}
+          </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        {secondRow.map((item, idx) => (
-          <MetricCard
-            key={idx}
-            title={item.title}
-            count={item.count}
-            color={item.color}
-          />
-        ))}
-      </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            {secondRow.map((item, idx) => (
+              <MetricCard key={idx} title={item.title} count={item.count} color={item.color} />
+            ))}
+          </div>
 
           {/* Data tables and charts */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -444,10 +417,7 @@ export default function Dashboard() {
             </div> */}
 
             <div className="lg:col-span-12">
-              <PieChart
-                title="สรุปสถานะงานซ่อมบำรุง/ติดตั้งอุปกรณ์"
-                data={serviceType}
-              />
+              <PieChart title="สรุปสถานะงานซ่อมบำรุง/ติดตั้งอุปกรณ์" data={serviceType} />
             </div>
           </div>
 
