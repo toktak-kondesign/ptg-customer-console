@@ -457,7 +457,9 @@ export default function UserGroupFormPage() {
     const response = res?.data[0]
     if (response) {
       setFormattedCurrentDate(response?.create_date);
-      setFormattedRequestDate(response?.serviceReq_date);
+      const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
+      setFormattedRequestDate(reqDateOnly);
+      // setFormattedRequestDate(response?.serviceReq_date);
       handleSelectResult(response?.ticket_no);
       setMainData(response);
       if (response?.create_by) {

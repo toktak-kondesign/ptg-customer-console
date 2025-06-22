@@ -300,7 +300,9 @@ export default function UserGroupFormPage() {
       const res_main = response
       const res_sub = response?.serviceReq_assignList[0]
       setFormattedCurrentDate(res_main?.create_date);
-      setFormattedRequestDate(res_main?.serviceReq_date);
+      const reqDateOnly = res_main?.serviceReq_date?.split(' ')[0] ?? '';
+      setFormattedRequestDate(reqDateOnly);
+      // setFormattedRequestDate(res_main?.serviceReq_date);
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
       if (res_sub?.create_by) {

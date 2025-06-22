@@ -371,7 +371,10 @@ export default function UserGroupFormPage() {
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
       setFormattedCurrentDate(res_main?.create_date);
-      setFormattedRequestDate(res_main?.serviceReq_date);
+      const reqDateOnly = res_main?.serviceReq_date?.split(' ')[0] ?? '';
+      setFormattedRequestDate(reqDateOnly);
+
+      // setFormattedRequestDate(res_main?.serviceReq_date);
       handleSelectResult(res_main?.ticket_no);
       setMainData(res_main);
       if (res_sub?.create_by) {

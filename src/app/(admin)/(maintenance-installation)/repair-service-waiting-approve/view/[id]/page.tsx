@@ -327,7 +327,10 @@ export default function UserGroupFormPage() {
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
       setFormattedCurrentDate(response?.create_date);
-      setFormattedRequestDate(response?.serviceReq_date);
+      const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
+      setFormattedRequestDate(reqDateOnly);
+
+      // setFormattedRequestDate(response?.serviceReq_date);
       handleSelectResult(response?.ticket_no);
       setMainData(response);
 

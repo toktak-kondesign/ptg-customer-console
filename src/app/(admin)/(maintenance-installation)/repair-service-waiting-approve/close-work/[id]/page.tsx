@@ -255,7 +255,10 @@ export default function UserGroupFormPage() {
       const res_main = response
       const res_sub = response?.serviceReq_assignList[0]
       setFormattedCurrentDate(res_main?.create_date);
-      setFormattedRequestDate(res_main?.serviceReq_date);
+      const reqDateOnly = res_main?.serviceReq_date?.split(' ')[0] ?? '';
+      setFormattedRequestDate(reqDateOnly);
+
+      // setFormattedRequestDate(res_main?.serviceReq_date);
       // handleSelectResult(res_main?.ticket_no);
       // setMainData(res_main);
       if (res_sub?.create_by) {

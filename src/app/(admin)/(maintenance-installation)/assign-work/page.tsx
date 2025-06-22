@@ -714,7 +714,7 @@ export default function ExternalRepairListPage() {
                     }}
                     closeHref={
                       row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                        row.status === 'รออนุมัติคืนงาน'
+                        row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
                         ? undefined :
                         "/assign-work/close-work"}
                     closeType={{
@@ -722,7 +722,7 @@ export default function ExternalRepairListPage() {
                     }}
                     onReturnWork={
                       row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                        row.status === 'รออนุมัติคืนงาน'
+                        row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
                         ? undefined
                         : (id) => {
                           handleReturnWork(id);
@@ -732,7 +732,7 @@ export default function ExternalRepairListPage() {
                     // onBreakWork={(id) => handleBreakWork(id)}
                     onStartWork={
                       row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                        row.status === 'รออนุมัติคืนงาน'
+                        row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
                         ? undefined
                         : (id) => {
                           setSelectedRecord(row);
@@ -741,7 +741,7 @@ export default function ExternalRepairListPage() {
                     }
                     onStopWork={
                       row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                        row.status === 'รออนุมัติคืนงาน'
+                        row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
                         ? undefined
                         : row.status === 'พักใบงาน'
                           ? (id) => {

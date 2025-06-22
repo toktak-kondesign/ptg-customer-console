@@ -472,7 +472,10 @@ export default function ExternalRepairListPage() {
                     viewType={{
                       type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
                     }}
-                    closeHref="/external-repair-list/form"
+                    closeHref={
+                      row.status === 'ดำเนินการเสร็จแล้ว'
+                        ? undefined :
+                        "/external-repair-list/form"}
                     closeType={{
                       type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
                     }}
