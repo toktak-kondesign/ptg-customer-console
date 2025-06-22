@@ -5,23 +5,16 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChartBar } from "@fortawesome/free-regular-svg-icons";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
+import { useEffect, useState } from "react";
+import callApi, { API_BASE_URL } from "@/services/api";
 
-interface PieData {
-  name: string;
-  y: number;
-  color: string;
-}
-
-// Dashboard metric card component
-const MetricCard = ({
-  title,
-  count,
-  color,
-}: {
+type MetricCardProps = {
   title: string;
   count: string | number;
   color: string;
-}) => {
+};
+
+const MetricCard = ({ title, count, color }: MetricCardProps) => {
   return (
     <div className="flex flex-col justify-between h-full rounded-md overflow-hidden shadow-sm border border-gray-200 bg-white">
       <div className="p-4 flex flex-col items-center justify-center">
@@ -34,6 +27,17 @@ const MetricCard = ({
   );
 };
 
+type ServiceStatus = {
+  serviceStatus_name: string;
+  running_no: number;
+  request_count: number;
+};
+
+interface PieData {
+  name: string;
+  y: number;
+  color: string;
+}
 // Table component
 const DataTable = ({ title }: { title: string }) => {
   // Sample data for the table
@@ -300,6 +304,97 @@ const BarChart = ({
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [allCount, setAllCount] = useState<number>(0);
+  const [statusCounts, setStatusCounts] = useState<ServiceStatus[]>([]);
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      const data = await callApi<{
+        countAllServiceReq: number;
+        countServicestatus: ServiceStatus[];
+      }>(`${API_BASE_URL}/v1/dashboard`, "GET");
+      setAllCount(data.countAllServiceReq);
+      setStatusCounts(data.countServicestatus);
+    } catch (error) {
+      console.error("Error loading dashboard data:", error);
+    }
+  };
+  const statusColors: Record<string, string> = {
+    รอผู้จัดการฝ่ายอนุมัติ: "bg-blue-500",
+    รอมอบหมายงานช่าง: "bg-indigo-700",
+    อยู่ระหว่างดำเนินการ: "bg-pink-500",
+    รอส่งมอบ: "bg-red-500",
+    สำเร็จ: "bg-green-600",
+    ยกเลิก: "bg-red-600",
+    ส่งซ่อมภายนอก: "bg-purple-600",
+  };
+
+  const firstRow = [
+    {
+      title: "รายการแจ้งซ่อมทั้งหมด",
+      count: allCount,
+      color: "bg-orange-500",
+    },
+    {
+      title: "รอ ผจก.ฝ่ายอนุมัติ",
+      count:
+        statusCounts.find(
+          (item) => item.serviceStatus_name === "รอผู้จัดการฝ่ายอนุมัติ"
+        )?.request_count ?? 0,
+      color: statusColors["รอผู้จัดการฝ่ายอนุมัติ"],
+    },
+    {
+      title: "รอมอบหมายช่าง",
+      count:
+        statusCounts.find(
+          (item) => item.serviceStatus_name === "รอมอบหมายงานช่าง"
+        )?.request_count ?? 0,
+      color: statusColors["รอมอบหมายงานช่าง"],
+    },
+    {
+      title: "ส่งซ่อมภายนอก",
+      count:
+        statusCounts.find((item) => item.serviceStatus_name === "ส่งซ่อมภายนอก")
+          ?.request_count ?? 0,
+      color: statusColors["ส่งซ่อมภายนอก"],
+    },
+  ];
+
+  const secondRow = [
+    {
+      title: "อยู่ระหว่างดำเนินการ",
+      count:
+        statusCounts.find(
+          (item) => item.serviceStatus_name === "อยู่ระหว่างดำเนินการ"
+        )?.request_count ?? 0,
+      color: statusColors["อยู่ระหว่างดำเนินการ"],
+    },
+    {
+      title: "รอส่งมอบ",
+      count:
+        statusCounts.find((item) => item.serviceStatus_name === "รอส่งมอบ")
+          ?.request_count ?? 0,
+      color: statusColors["รอส่งมอบ"],
+    },
+    {
+      title: "สำเร็จ",
+      count:
+        statusCounts.find((item) => item.serviceStatus_name === "สำเร็จ")
+          ?.request_count ?? 0,
+      color: statusColors["สำเร็จ"],
+    },
+    {
+      title: "ยกเลิก",
+      count:
+        statusCounts.find((item) => item.serviceStatus_name === "ยกเลิก")
+          ?.request_count ?? 0,
+      color: statusColors["ยกเลิก"],
+    },
+  ];
 
   return (
     <>
@@ -316,48 +411,39 @@ export default function Dashboard() {
           </div>
 
           {/* Metrics row */}
-          <div className="grid grid-cols-4 gap-4 mb-4">
-            <MetricCard
-              title="รายการแจ้งซ่อมทั้งหมด"
-              count="11"
-              color="bg-orange-500"
-            />
-            <MetricCard
-              title="รอ ผจก.ฝ่ายอนุมัติ"
-              count="0"
-              color="bg-blue-500"
-            />
-            <MetricCard
-              title="รอมอบหมายช่าง"
-              count="37"
-              color="bg-indigo-700"
-            />
-            <MetricCard title="ส่งซ่อมภายนอก" count="0" color="bg-purple-600" />
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+        {firstRow.map((item, idx) => (
+          <MetricCard
+            key={idx}
+            title={item.title}
+            count={item.count}
+            color={item.color}
+          />
+        ))}
+      </div>
 
-          {/* Second metrics row */}
-          <div className="grid grid-cols-4 gap-4 mb-6">
-            <MetricCard
-              title="อยู่ระหว่างดำเนินการ"
-              count="11"
-              color="bg-pink-500"
-            />
-            <MetricCard title="รอส่งมอบ" count="0" color="bg-red-500" />
-            <MetricCard title="สำเร็จ" count="1935" color="bg-green-600" />
-            <MetricCard title="ยกเลิก" count="1" color="bg-red-600" />
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        {secondRow.map((item, idx) => (
+          <MetricCard
+            key={idx}
+            title={item.title}
+            count={item.count}
+            color={item.color}
+          />
+        ))}
+      </div>
 
           {/* Data tables and charts */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-7">
-              {/* <DataTable title="สถานะงานซ่อม แยกตามผู้ดำเนินการ" /> */}
+            {/* <div className="lg:col-span-7">
+             
               <PieChart
                 title="สรุปสถานะงานซ่อมอาคารและก่อสร้าง"
                 data={serviceTypeBuilding}
               />
-            </div>
+            </div> */}
 
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-12">
               <PieChart
                 title="สรุปสถานะงานซ่อมบำรุง/ติดตั้งอุปกรณ์"
                 data={serviceType}
