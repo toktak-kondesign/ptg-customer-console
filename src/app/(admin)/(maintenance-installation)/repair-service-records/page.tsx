@@ -637,7 +637,7 @@ export default function Page() {
                 ),
               },
               {
-                id: 'service_progress',
+                id: 'percen',
                 label: '% งานแล้วเสร็จ',
                 align: 'center',
                 nowrap: true,
