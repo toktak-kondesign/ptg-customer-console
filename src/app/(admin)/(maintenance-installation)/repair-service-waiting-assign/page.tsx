@@ -493,7 +493,11 @@ export default function ServiceTypePage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                  <ProgressBar value={value as number} height="6" displayText={true} />
+                  <ProgressBar
+                    value={typeof value === 'number' && !isNaN(value) ? value : 0}
+                    height="6"
+                    displayText={true}
+                  />
                 ),
               },
               {
