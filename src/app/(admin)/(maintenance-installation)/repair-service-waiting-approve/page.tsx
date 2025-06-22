@@ -188,9 +188,6 @@ export default function ExternalRepairListPage() {
     }
   }, [refetchTrigger]);
 
-  useEffect(() => {
-    fetchServiceList({ page: 1, pageSize: 10 });
-  }, []);
 
   const handleSearch = (filters: any) => {
     setFilters(filters);

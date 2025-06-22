@@ -226,19 +226,19 @@ export default function ExternalRepairListPage() {
 
   // Handler for deleting
   const handleReturnWork = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
     setIsOpenReturnWork(true);
   };
 
   const handleBreakWork = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
     setIsOpenBreakWork(true);
   };
 
   const handleCancel = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
     setIsOpenCancel(true);
   };
@@ -274,7 +274,7 @@ export default function ExternalRepairListPage() {
   };
 
   const handleStopWork = async (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
 
     const result: SweetAlertResult = await Swal.fire({
@@ -324,7 +324,7 @@ export default function ExternalRepairListPage() {
   };
 
   const handleStartWork = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
     setIsOpenStartWork(true); (true);
   };

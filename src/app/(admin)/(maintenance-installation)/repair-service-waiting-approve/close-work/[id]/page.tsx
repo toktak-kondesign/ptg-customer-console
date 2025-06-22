@@ -9,6 +9,7 @@ import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟั�
 import TableActions from '@/components/ui/table/TableActions';
 import Radio from '@/components/form/input/Radio';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 
 interface EmployeeInfo {
   name: string;
@@ -121,12 +122,45 @@ export default function UserGroupFormPage() {
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
 
   const [assignList, setAssignList] = useState<any[]>([]);
+  const [assignFirstList, setAssignFirstList] = useState<any>({});
   const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
-
+  const [diagnosis, setDiagnosis] = useState('');
+  const [repairOrder, setRepairOrder] = useState('');
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
+  const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
+  const [reason, setReason] = useState('');
+
+  const typeOptions = [
+    { value: '1', label: 'การติดตั้ง' },
+    { value: '2', label: 'ซ่อมแซม' },
+    { value: '3', label: 'แก้ไข' },
+    { value: '4', label: 'ตรวจสอบ' },
+    { value: '5', label: 'บำรุงรักษา' },
+  ];
+
+  useEffect(() => {
+    if (assignFirstList?.staff_list) {
+      const options = assignFirstList.staff_list.map((staff: any) => ({
+        value: staff.user_id,
+        label: `${staff.firstName_th} ${staff.lastName_th}`,
+        running_no: staff.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options); // ตั้งค่าที่เลือกเริ่มต้น
+    } else if (assignFirstList?.supplier_list) {
+      const options = assignFirstList.supplier_list.map((supplier: any) => ({
+        value: supplier.supplier_id,
+        label: `${supplier.supplier_name}`,
+        running_no: supplier.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options);
+    }
+  }, [assignFirstList]);
+
   const [attachedFiles, setAttachedFiles] = useState([
     {
       name: 'เอกสารประกอบ',
@@ -206,6 +240,7 @@ export default function UserGroupFormPage() {
   useEffect(() => {
     if (isEditMode) {
       fetchData()
+      fetchAssignList()
     }
   }, [isEditMode, id]);
 
@@ -235,20 +270,94 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchAssignList = async () => {
+    try {
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReq_id=${id}`,
+        'GET'
+      );
+      if (response?.data) {
+        setAssignList(response.data);
+        if (response?.data?.length > 0) {
+          setAssignFirstList(response.data[0]);
+        }
+      }
+
+    } catch (error) {
+      console.error('Error fetching assign list:', error);
+    }
+  };
+
 
   // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
+  // const handleSubmit = (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   // Show success message
+  //   Swal.fire({
+  //     title: 'บันทึกสำเร็จ!',
+  //     text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}บันทึกเรียบร้อยแล้ว`,
+  //     icon: 'success',
+  //     confirmButtonText: 'ตกลง',
+  //   }).then(() => {
+  //     // Navigate back to the list page
+  //     router.push('/repair-service-waiting-approve');
+  //   });
+  // };
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}บันทึกเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push('/repair-service-waiting-approve');
-    });
+
+    if (checked === 0) {
+      return; // ป้องกันแม้กดบังคับ submit ด้วย dev tool
+    }
+
+    if (checked === 3 && reason.trim() === '') {
+      Swal.fire({
+        icon: 'warning',
+        title: 'กรุณาระบุเหตุผล',
+        text: 'หากเลือกไม่อนุมัติ กรุณากรอกเหตุผลประกอบ',
+      });
+      return;
+    }
+
+    try {
+      const payload = {
+        serviceReqAssign_id: assignFirstList?.serviceReqAssign_id,
+        serviceStatus_id: checked,
+        detail: reason.trim(),
+      };
+
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-head-mechanic/approve-close-repair`,
+        'POST',
+        payload
+      );
+
+      if (response?.status === true && response?.message === 'Success') {
+        Swal.fire({
+          title: 'บันทึกสำเร็จ!',
+          text: 'บันทึกการปิดงานซ่อมเรียบร้อยแล้ว',
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => {
+          fetchServiceReqList(id);
+          fetchAssignList();
+          setDiagnosis('');
+          setRepairOrder('');
+          setSelectedOptions([]);
+          setReason('');
+          router.push('/repair-service-waiting-approve');
+        });
+      } else {
+        throw new Error('บันทึกไม่สำเร็จ');
+      }
+    } catch (error) {
+      console.error('Submit Error:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: 'ไม่สามารถบันทึกข้อมูลได้',
+      });
+    }
   };
 
   // Handle cancel
@@ -474,30 +583,76 @@ export default function UserGroupFormPage() {
               <div className="mt-4">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบ:</label>
-                  {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
-                    <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
-                  </select> */}
-                  <UndertakerMultiSelect />
+                  <Select
+                    isMulti
+                    options={responsibleOptions}
+                    value={selectedOptions}
+                    isDisabled
+                    classNamePrefix="select"
+                    placeholder="ไม่มีผู้รับผิดชอบ"
+                    className="basic-multi-select"
+                    noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                  />
                 </div>
                 {/* การวินิจฉัย */}
                 <div className="mb-2 md:col-span-2">
                   <label className="mb-1 block text-sm font-medium">
                     การวินิจฉัย <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
+                  <textarea
+                    rows={4}
+                    value={assignFirstList?.diagnosis}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder={assignFirstList.diagnosis ? assignFirstList.diagnosis : "ไม่พบข้อมูล"}
+                    disabled
+                    required
+                  />
                 </div>
-
                 {/* คำสั่งให้ดำเนินการซ่อม */}
                 <div className="mb-2 md:col-span-2">
                   <label className="mb-1 block text-sm font-medium">
                     คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
                   </label>
-                  <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500">sample data mockup (ไม่พบข้อมูล)</div>
+                  <textarea
+                    rows={4}
+                    value={assignFirstList?.carry_out_repairs}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    placeholder={assignFirstList?.carry_out_repairs ? assignFirstList?.carry_out_repairs : "ไม่พบข้อมูล"}
+                    disabled
+                    required
+                  />
                 </div>
 
-                <p>วันที่เริ่มงาน : 30/03/2568 13:25:51</p>
-                <p>ระยะเวลาซ่อม : 0 วัน 2 ชม. 5 นาที</p>
-                <p>เหตุผลที่ขอพักใบงาน : xxxxxxxx</p>
+                <div className="mt-4">
+                  <div className="w-full">
+                    <p>วันที่เริ่ม : {assignFirstList?.assigned_date ? `${assignFirstList.assigned_date} น.` : '-'}</p>
+                    <p>เสร็จสิ้นภายในวันที่ : {assignFirstList?.estimate_date ? `${assignFirstList.estimate_date} น.` : '-'}</p>
+                    <p>
+                      ระยะเวลาซ่อม : {
+                        assignFirstList?.assigned_date ? (
+                          (() => {
+                            const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignFirstList);
+                            return (
+                              <span style={{ color: '#0070f3' }}>
+                                {label}
+                                {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
+                              </span>
+                            );
+                          })()
+                        ) : '-'
+                      }
+                    </p>
+                    <p>สถานะ : {assignFirstList?.status ? `${assignFirstList.status}` : '-'}</p>
+                    <p>
+                      ประเภทบริการ : {
+                        assignFirstList?.serviceType_id
+                          ? typeOptions.find(option => option.value === String(assignFirstList.serviceType_id))?.label || '-'
+                          : '-'
+                      }
+                    </p>
+                    <p>รายละเอียดการดำเนินงาน : {assignFirstList?.solution_detail ? `${assignFirstList.solution_detail}` : '-'}</p>
+                  </div>
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="mt-4">
@@ -513,22 +668,51 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {problemDetails.length > 0 &&
-                        problemDetails.map((problem) => (
-                          <tr key={problem.id}>
-                            <td className="border p-2 text-center">{problem.id}</td>
+                      {assignList?.length > 0 ? (
+                        assignList.map((problem: any, index: number) => (
+                          <tr key={problem.serviceReqAssign_id || `assign-${index}`}>
+                            <td className="border p-2 text-center">{index + 1}</td>
                             <td className="border p-2">
-                              {problem.equipment?.registrationNumber}
-                              <br />
-                              {problem.equipment?.engineNumber} : {problem.equipment?.equipmentType}
-                              <br />
-                              {problem.equipment?.name}
+                              {Array.isArray(problem?.serviceReq_assignList) &&
+                                problem.serviceReq_assignList.map((item: any, idx: number) => (
+                                  <div
+                                    key={idx}
+                                    className={`pb-2 ${idx !== problem.serviceReq_assignList.length - 1 ? 'mb-2 border-b border-dashed border-gray-300' : ''}`}
+                                  >
+                                    <div>{item?.xVehicleID_c || ''}</div>
+                                    <div>{item?.EquipDescription || ''}</div>
+                                    <div>{item?.EquipEmpCode || ''}</div>
+                                  </div>
+                                ))}
                             </td>
-                            <td className="border p-2">XXXXXXXXXXXXXXXXXXX</td>
-                            <td className="border p-2">XXXXXXXXXXXXXX</td>
-                            <td className="border p-2">ประกาศิต ศรีมุกดา</td>
+                            <td className="border p-2">
+                              {problem.diagnosis}
+                            </td>
+                            <td className="border p-2">
+                              {problem.carry_out_repairs}
+                            </td>
+                            <td className="border border-gray-300 p-2">
+                              {problem.staff_list?.length > 0 ? (
+                                <ul className="list-disc pl-4">
+                                  {problem.staff_list.map((staff: any, idx: number) => (
+                                    <li key={idx}>
+                                      {staff.firstName_th} {staff.lastName_th}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span>-</span>
+                              )}
+                            </td>
                           </tr>
-                        ))}
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={7} className="border p-4 text-center text-gray-500">
+                            ไม่พบข้อมูล
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -548,19 +732,19 @@ export default function UserGroupFormPage() {
                 />
                 <Radio
                   label="อนุมัติ"
-                  value="1"
-                  id="1"
-                  name="1"
-                  checked={checked === 1}
-                  onChange={() => setChecked(1)}
+                  value="4"
+                  id="4"
+                  name="4"
+                  checked={checked === 4}
+                  onChange={() => setChecked(4)}
                 />
                 <Radio
                   label="ไม่อนุมัติ"
-                  value="2"
-                  id="2"
-                  name="2"
-                  checked={checked === 2}
-                  onChange={() => setChecked(2)}
+                  value="3"
+                  id="3"
+                  name="3"
+                  checked={checked === 3}
+                  onChange={() => setChecked(3)}
                 />
               </div>
               {/* <label className="mb-4 text-lg font-semibold"></label> */}
@@ -568,8 +752,10 @@ export default function UserGroupFormPage() {
                 <textarea
                   placeholder="ระบุเหตุผล"
                   rows={4}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
                   className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                ></textarea>
+                />
               </div>
             </div>
           </div>
@@ -577,7 +763,11 @@ export default function UserGroupFormPage() {
           <div className="flex justify-end space-x-4 border-t pt-6">
             <button
               type="submit"
-              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+              disabled={checked === 0}
+              className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:outline-none focus:ring-4 ${checked === 0
+                ? 'bg-gray-400 cursor-not-allowed'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
+                }`}
             >
               บันทึก
             </button>
