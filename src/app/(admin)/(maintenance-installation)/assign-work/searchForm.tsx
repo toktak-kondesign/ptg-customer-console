@@ -335,7 +335,9 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-
+  useEffect(() => {
+    fetchRepairType();
+  }, []);
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
