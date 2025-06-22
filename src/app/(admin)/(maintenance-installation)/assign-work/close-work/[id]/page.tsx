@@ -256,6 +256,8 @@ export default function UserGroupFormPage() {
   const [currentDate, setCurrentDate] = useState<string>('');
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
+  const [assignedDate, setAssignedDate] = useState<string>('');
+  const [estimateDate, setEstimateDate] = useState<string>('');
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
@@ -397,13 +399,15 @@ export default function UserGroupFormPage() {
   const fetchData = async () => {
     const res = await callApi<any>(
       // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
-      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReqAssign_id=${id}`,
       'GET',
     );
     const response = res?.data[0]
     if (response) {
       setFormattedCurrentDate(response?.create_date);
       setFormattedRequestDate(response?.serviceReq_date);
+      setAssignedDate(response?.assigned_date);
+      setEstimateDate(response?.estimate_date);
       handleSelectResult(response?.ticket_no);
       setMainData(response);
 
@@ -459,7 +463,7 @@ export default function UserGroupFormPage() {
   const fetchAssignList = async () => {
     try {
       const response = await callApi<any>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReq_id=${id}`,
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReqAssign_id=${id}`,
         'GET'
       );
       if (response?.data) {
@@ -887,7 +891,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <input
                     type="text"
-                    defaultValue={formattedCurrentDate}
+                    defaultValue={assignedDate}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -898,7 +902,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <input
                     type="text"
-                    defaultValue={formattedRequestDate}
+                    defaultValue={estimateDate}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />

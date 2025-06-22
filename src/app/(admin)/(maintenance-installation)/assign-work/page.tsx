@@ -226,19 +226,19 @@ export default function ExternalRepairListPage() {
 
   // Handler for deleting
   const handleReturnWork = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
     setIsOpenReturnWork(true);
   };
 
   const handleBreakWork = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
     setIsOpenBreakWork(true);
   };
 
   const handleCancel = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
     setIsOpenCancel(true);
   };
@@ -274,7 +274,7 @@ export default function ExternalRepairListPage() {
   };
 
   const handleStopWork = async (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
 
     const result: SweetAlertResult = await Swal.fire({
@@ -324,7 +324,7 @@ export default function ExternalRepairListPage() {
   };
 
   const handleStartWork = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    const found = data.find((item) => item.serviceReqAssign_id === id);
     setSelectedRecord(found || null);
     setIsOpenStartWork(true); (true);
   };
@@ -659,7 +659,6 @@ export default function ExternalRepairListPage() {
                 sortable: true,
                 renderCell: (value, row: RowData) => {
                   const { label, isOverdue } = calculateElapsedTimeWithOverdue(row as any);
-                  console.log(row)
                   return (
                     <>
                       {value ? (
@@ -707,7 +706,7 @@ export default function ExternalRepairListPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={row.serviceReq_id} // Encrypt the ID for security in URLs
+                    id={row.serviceReqAssign_id} // Encrypt the ID for security in URLs
                     // onView={(id) => onView(id)}
                     viewHref="/assign-work/form"
                     viewType={{
