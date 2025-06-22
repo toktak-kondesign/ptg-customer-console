@@ -31,12 +31,16 @@ export interface Option {
 }
 
 interface InsertItem {
+  staff_id: number | undefined;
   company_id: string;
   part_id: string;
   subdepartment_id: string;
   department_id: string;
 }
-
+interface ReactSelectOption {
+  value: string;
+  label: string;
+}
 export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
@@ -50,27 +54,35 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>(
     []
-  );
+  ); const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
+
   const [insertData, setInsertData] = useState<InsertItem>({
+    staff_id: undefined,
     company_id: '',
     part_id: '',
     subdepartment_id: '',
     department_id: '',
   });
 
+
+
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const { user } = useAuth();
-
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
   const endDateRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
-
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
     if (!date) return '';
     return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
   };
+
+  useEffect(() => {
+    if (user?.running_no) {
+      setInsertData(prev => ({ ...prev, staff_id: user.running_no }));
+    }
+  }, [user?.running_no]);
 
   // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
@@ -189,6 +201,30 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }
   };
 
+  const fetchRepairType = async () => {
+    try {
+      const response = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/repair_type`,
+        "POST",
+        { length: "-1" }
+      );
+
+      if (Array.isArray(response)) {
+        const formattedOptions = response.map(
+          (item: { id: string; text: string }) => ({
+            value: item.id,
+            label: item.text,
+          })
+        );
+        setRepairType(formattedOptions);
+      } else {
+        console.warn("Unexpected response format", response);
+      }
+    } catch (error) {
+      console.error("Failed to fetch repair types", error);
+    }
+  };
+
   const fetchPartData = async (company_id: string) => {
     try {
       const responsePart = await callApi<Option>(
@@ -275,28 +311,51 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }));
   };
 
-  const handleSubmit = () => {
-    onSearch({
+
+
+  useEffect(() => {
+    if (!user) return;
+    setInsertData(prev => ({
+      ...prev,
+      staff_id: user.is_admin ? undefined : user.running_no   // admin = undefined
+    }));
+  }, [user]);
+
+
+  /** รวมตัวกรองทั้งหมด แล้วคืน payload พร้อมเงื่อนไข admin */
+  const buildFilters = () => {
+    const base = {
       searchTerm,
       serviceTypeFilter,
       statusFilter,
       startDate,
       endDate,
       ...insertData,
-    });
+    };
+
+    if (user?.is_admin) {
+      delete base.staff_id;
+    } else {
+      base.staff_id = user?.running_no ?? insertData.staff_id;
+    }
+    return base;
+  };
+
+  useEffect(() => {
+    if (!user) return;      // รอ Auth
+    onSearch(buildFilters());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const handleSubmit = () => {
+    onSearch(buildFilters());
   }
 
   useEffect(() => {
-    onSearch({
-      searchTerm,
-      serviceTypeFilter,
-      statusFilter,
-      startDate,
-      endDate,
-      ...insertData,
-    });
+    onSearch(buildFilters());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
@@ -316,14 +375,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Select
               placeholder="เลือกประเภทงานซ่อม"
               defaultValue={serviceTypeFilter || undefined}
-              options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'ยานพาหนะ' },
-                { value: '2', label: 'เครื่องจักรโรงงาน' },
-                { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
-                { value: '4', label: 'เครื่องคอมพิวเตอร์' },
-                { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
-              ]}
+              options={repairType}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>

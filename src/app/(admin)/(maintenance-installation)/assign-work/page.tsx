@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { Modal } from '@/components/ui/modal';
 import callApi from '@/services/api';
 import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
 import { useAuth } from '@/context/auth/AuthContext';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 
@@ -20,6 +21,17 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 
 dayjs.extend(customParseFormat);
+
+dayjs.extend(buddhistEra);
+dayjs.extend(customParseFormat);
+dayjs.locale('th');
+
+function parseThaiDate(thaiDateString: string, isEndDate = false): string {
+  const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
+  if (!date.isValid()) return '';
+  return date.format(`YYYY-MM-DD ${isEndDate ? '23:59:59' : '00:00:00'}`);
+}
+
 
 export default function ExternalRepairListPage() {
   const router = useRouter();
@@ -145,12 +157,20 @@ export default function ExternalRepairListPage() {
       const query = new URLSearchParams({
         page: (merged.page ?? 1).toString(),
         perPage: (merged.pageSize ?? 10).toString(),
-        ...(merged?.repairCode && { repair_code: merged.repairCode }),
-        ...(merged?.companyName && { company: merged.companyName }),
-        ...(merged?.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
-        ...(merged?.statusFilter && { status: merged.statusFilter }),
-        ...(merged?.startDate && { start_date: merged.startDate }),
-        ...(merged?.endDate && { end_date: merged.endDate }),
+        ...(merged.staff_id && { staff_id: merged.staff_id }),
+        ...(merged.searchTerm && { search: merged.searchTerm }),
+        ...(merged.statusFilter && { status: merged.statusFilter }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+        ...(merged.startDate && {
+          create_date_start: parseThaiDate(merged.startDate),
+        }),
+        ...(merged.endDate && {
+          create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
+        }),
+        ...(merged.company_id && { company_id: merged.company_id }),
+        ...(merged.part_id && { part_id: merged.part_id }),
+        ...(merged.department_id && { department_id: merged.department_id }),
+        ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
       });
 
       const response = await callApi<{ data: any[]; total: number }>(
