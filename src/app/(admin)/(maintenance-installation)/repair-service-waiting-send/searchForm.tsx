@@ -316,6 +316,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       statusFilter,
       startDate,
       endDate,
+      ...insertData,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
