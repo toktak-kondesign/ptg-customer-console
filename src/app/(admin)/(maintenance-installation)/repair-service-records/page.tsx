@@ -678,27 +678,16 @@ export default function Page() {
                       </div>
 
                       {(row.serviceStatus_id === 5 && row.cancel_reason) ||
-<<<<<<< HEAD
                       (row.serviceStatus_id === 1 && row.send_back_reason) ||
                       (row.serviceStatus_id === 10 && row.approve_remark) ? (
-=======
-                        (row.serviceStatus_id === 1 && row.send_back_reason) || (row.serviceStatus_id === 10 && row.approve_remark) ? (
->>>>>>> d9e07621f7bc610de8b70b49e2c28d7fcf404d1e
                         <div className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2">
                           {row.serviceStatus_id === 5
                             ? row.cancel_reason
                             : row.serviceStatus_id === 1
-<<<<<<< HEAD
                             ? row.send_back_reason
                              : row.serviceStatus_id === 10
                             ? row.approve_remark
                             : ""}
-=======
-                              ? row.send_back_reason
-                              : row.serviceStatus_id === 10
-                                ? row.approve_remark
-                                : ""}
->>>>>>> d9e07621f7bc610de8b70b49e2c28d7fcf404d1e
                         </div>
                       ) : null}
                     </div>
