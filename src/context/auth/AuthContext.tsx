@@ -13,7 +13,6 @@ import {
   clearAllTokens,
 } from "@/services/authStorage";
 import callApi from "@/services/api";
-import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 
 type User = {
@@ -73,7 +72,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const router = useRouter();
 
   useEffect(() => {
     // Ensure this runs only on the client side
@@ -151,10 +149,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = () => {
+    // Clear all authentication data
     clearAllTokens();
     setUser(null);
     Cookies.remove("user");
-    router.push("/login");
+    
+    // Clear any additional localStorage items that might contain session data
+    if (typeof window !== "undefined") {
+      // Clear all localStorage (be careful - this clears everything)
+      // Alternatively, you can clear specific keys if you know them
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.includes('auth') || key.includes('user') || key.includes('session'))) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach(key => localStorage.removeItem(key));
+      
+      // Clear sessionStorage as well
+      sessionStorage.clear();
+      
+      // Force a complete page reload to clear all browser cache and component states
+      window.location.href = "/login";
+    }
   };
 
   return (
