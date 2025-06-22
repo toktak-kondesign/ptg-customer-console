@@ -58,34 +58,8 @@ export default function ExternalRepairListPage() {
 
     return () => clearInterval(interval);
   }, []);
-  const calculateElapsedTime = (assignedDate: string): string => {
-    const now = dayjs(); // อย่าลืมกำหนด now ด้วย
 
-    // เช็คว่ารูปแบบตรงกับ dd/MM/yyyy HH:mm และเป็น พ.ศ.
-    const buddhistDateRegex = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
-    const match = assignedDate.match(buddhistDateRegex);
 
-    let parsedDate: dayjs.Dayjs;
-
-    if (match) {
-      const [, day, month, buddhistYear, hour, minute] = match;
-      const gregorianYear = parseInt(buddhistYear, 10) - 543;
-      const formatted = `${day}/${month}/${gregorianYear} ${hour}:${minute}`;
-      parsedDate = dayjs(formatted, 'DD/MM/YYYY HH:mm');
-    } else {
-      // ใช้ dayjs ตามปกติถ้าไม่ได้อยู่ในรูปแบบพิเศษ
-      parsedDate = dayjs(assignedDate);
-    }
-
-    if (!parsedDate.isValid()) return '-';
-
-    const diffInMinutes = now.diff(parsedDate, 'minute');
-    const days = Math.floor(diffInMinutes / 1440);
-    const hours = Math.floor((diffInMinutes % 1440) / 60);
-    const minutes = diffInMinutes % 60;
-
-    return `${days} วัน ${hours} ชม. ${minutes} นาที`;
-  };
 
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
@@ -143,21 +117,21 @@ export default function ExternalRepairListPage() {
     },
   ];
 
-  const formatDateThaiTime = (dateString: string): string => {
-    if (!dateString) return '';
-    const date = dayjs(dateString);
-    const buddhistYear = date.year() + 543;
-    return `${date.format('DD/MM')}/${buddhistYear} ${date.format('HH:mm:ss')}`;
-  };
+  useEffect(() => {
+    if (user?.running_no) {
+      setFilters({}); // กำหนด filters เริ่มต้นว่าง
+      fetchServiceList({ page: 1, pageSize: 10 });
+    }
+  }, [user?.running_no]);
 
   const fetchServiceList = useCallback(async (params: any = {}) => {
+    if (!user?.running_no) return;
     setLoading(true);
     try {
       const merged = { ...filters, ...params };
       const query = new URLSearchParams({
         page: (merged.page ?? 1).toString(),
         perPage: (merged.pageSize ?? 10).toString(),
-        ...(merged.staff_id && { staff_id: merged.staff_id }),
         ...(merged.searchTerm && { search: merged.searchTerm }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
         ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
@@ -171,6 +145,7 @@ export default function ExternalRepairListPage() {
         ...(merged.part_id && { part_id: merged.part_id }),
         ...(merged.department_id && { department_id: merged.department_id }),
         ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
+        staff_id: user.running_no.toString(),
       });
 
       const response = await callApi<{ data: any[]; total: number }>(
@@ -214,7 +189,7 @@ export default function ExternalRepairListPage() {
     } finally {
       setLoading(false);
     }
-  }, [refetchTrigger]);
+  }, [filters, user?.running_no]);
 
   // useEffect(() => {
   //   fetchServiceList({ page: 1, pageSize: 10 ,...newFilters});

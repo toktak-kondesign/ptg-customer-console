@@ -312,44 +312,26 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   };
 
 
-
-  useEffect(() => {
-    if (!user) return;
-    setInsertData(prev => ({
-      ...prev,
-      staff_id: user.running_no   // admin = undefined
-    }));
-  }, [user]);
-
-
-  /** รวมตัวกรองทั้งหมด แล้วคืน payload พร้อมเงื่อนไข admin */
-  const buildFilters = () => {
-    const base = {
+  const handleSubmit = () => {
+    onSearch({
       searchTerm,
       serviceTypeFilter,
       statusFilter,
       startDate,
       endDate,
       ...insertData,
-    };
-
-    base.staff_id = user?.running_no ?? insertData.staff_id;
-
-    return base;
-  };
-
-  useEffect(() => {
-    if (!user) return;      // รอ Auth
-    onSearch(buildFilters());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
-
-  const handleSubmit = () => {
-    onSearch(buildFilters());
+    });
   }
 
   useEffect(() => {
-    onSearch(buildFilters());
+    onSearch({
+      searchTerm,
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+      ...insertData,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
