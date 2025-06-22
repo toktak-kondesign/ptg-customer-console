@@ -354,8 +354,8 @@ export default function Page() {
             >
               <svg
                 className={`h-8 w-8 transition-colors ${(hover || rating) >= star
-                    ? "text-yellow-400"
-                    : "text-gray-300"
+                  ? "text-yellow-400"
+                  : "text-gray-300"
                   }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
@@ -667,28 +667,34 @@ export default function Page() {
                     )}
 
                     <div className="relative group max-w-[200px]">
-                      <div className="truncate text-center text-xs text-red-600">
-                        {row.serviceStatus_id === 5
-                          ? row.cancel_reason ?? ""
-                          : row.serviceStatus_id === 1
-                            ? row.send_back_reason ?? ""
-                            : row.serviceStatus_id === 10
-                              ? row.approve_remark ?? ""
-                              : ""}
-                      </div>
+                      <div
+                        className="truncate text-center text-xs text-red-600"
+                        dangerouslySetInnerHTML={{
+                          __html: row.serviceStatus_id === 5
+                            ? row.cancel_reason ?? ""
+                            : row.serviceStatus_id === 1
+                              ? row.send_back_reason ?? ""
+                              : row.serviceStatus_id === 10
+                                ? row.approve_remark ?? ""
+                                : ""
+                        }}
+                      />
 
                       {(row.serviceStatus_id === 5 && row.cancel_reason) ||
-                      (row.serviceStatus_id === 1 && row.send_back_reason) ||
-                      (row.serviceStatus_id === 10 && row.approve_remark) ? (
-                        <div className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2">
-                          {row.serviceStatus_id === 5
-                            ? row.cancel_reason
-                            : row.serviceStatus_id === 1
-                            ? row.send_back_reason
-                             : row.serviceStatus_id === 10
-                            ? row.approve_remark
-                            : ""}
-                        </div>
+                        (row.serviceStatus_id === 1 && row.send_back_reason) ||
+                        (row.serviceStatus_id === 10 && row.approve_remark) ? (
+                        <div
+                          className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2"
+                          dangerouslySetInnerHTML={{
+                            __html: row.serviceStatus_id === 5
+                              ? row.cancel_reason
+                              : row.serviceStatus_id === 1
+                                ? row.send_back_reason
+                                : row.serviceStatus_id === 10
+                                  ? row.approve_remark
+                                  : ""
+                          }}
+                        />
                       ) : null}
                     </div>
                   </>
