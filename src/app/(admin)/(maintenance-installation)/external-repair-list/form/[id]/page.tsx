@@ -1458,6 +1458,7 @@ export default function UserGroupFormPage() {
                         }
                       </p>                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
                       <p>ค่าใช้จ่าย (บาท) : {assignList?.expenses ? `${assignList.expenses}` : '-'}</p>
+                      <p>เอกสารแนบ : {assignList?.file_name ? `${assignList.file_name}` : '-'}</p>
                     </div>
                   </div> :
                   <div className="mt-4">

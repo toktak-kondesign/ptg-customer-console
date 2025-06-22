@@ -277,11 +277,12 @@ export default function UserGroupFormPage() {
   const [partData, setPartData] = useState<Part>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
   const [companyData, setCompanyData] = useState<Company>();
-  const [status, setStatus] = useState<string>('4');
+  const [status, setStatus] = useState<string>('11');
   const [operationalDetails, setOperationalDetails] = useState('');
   const statusOptions = [
     { value: '8', label: 'ส่งซ่อมภายนอก' },
-    { value: '4', label: 'ดำเนินการเสร็จแล้ว' }
+    { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
+    { value: '11', label: 'รออนุมัติปิดงาน' },
   ];
   const [typeOption, setTypeOption] = useState<string>('1');
   const typeOptions = [
