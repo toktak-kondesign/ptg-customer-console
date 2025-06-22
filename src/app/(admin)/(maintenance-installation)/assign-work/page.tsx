@@ -680,7 +680,7 @@ export default function ExternalRepairListPage() {
                 },
               },
               {
-                id: 'service_progress',
+                id: 'percen',
                 label: '% งานแล้วเสร็จ',
                 align: 'left',
                 nowrap: true,

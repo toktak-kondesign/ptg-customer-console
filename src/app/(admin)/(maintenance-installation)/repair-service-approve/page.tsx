@@ -442,9 +442,8 @@ export default function Page() {
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
                           ตำแหน่ง ${row.positions || '-'}<br />
-                          <span style="color:#858585">แผนก ${
-                            row.department_name || '-'
-                          }</span><br />
+                          <span style="color:#858585">แผนก ${row.department_name || '-'
+                    }</span><br />
                           <span style="color:#858585">โทร. ${row.user_phone || '-'}</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
@@ -478,7 +477,7 @@ export default function Page() {
                 ),
               },
               {
-                id: 'service_progress',
+                id: 'percen',
                 label: '% งานแล้วเสร็จ',
                 align: 'center',
                 nowrap: true,
