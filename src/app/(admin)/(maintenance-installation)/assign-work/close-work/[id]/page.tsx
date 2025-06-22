@@ -399,7 +399,7 @@ export default function UserGroupFormPage() {
   const fetchData = async () => {
     const res = await callApi<any>(
       // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
-      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReqAssign_id=${id}`,
       'GET',
     );
     const response = res?.data[0]
@@ -463,7 +463,7 @@ export default function UserGroupFormPage() {
   const fetchAssignList = async () => {
     try {
       const response = await callApi<any>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReq_id=${id}`,
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReqAssign_id=${id}`,
         'GET'
       );
       if (response?.data) {

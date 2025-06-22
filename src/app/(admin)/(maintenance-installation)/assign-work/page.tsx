@@ -706,7 +706,7 @@ export default function ExternalRepairListPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={row.serviceReq_id} // Encrypt the ID for security in URLs
+                    id={row.serviceReqAssign_id} // Encrypt the ID for security in URLs
                     // onView={(id) => onView(id)}
                     viewHref="/assign-work/form"
                     viewType={{
