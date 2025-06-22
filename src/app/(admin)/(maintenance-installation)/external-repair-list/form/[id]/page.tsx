@@ -1482,7 +1482,8 @@ export default function UserGroupFormPage() {
                             })()
                           ) : '-'
                         }
-                      </p>                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                      </p>
+                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
                     </div>
                   </div>
               }

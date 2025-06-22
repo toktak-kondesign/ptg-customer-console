@@ -852,12 +852,7 @@ export default function UserGroupFormPage() {
                     required
                   />
                 </div>
-
-                {/* <p>วันที่เริ่มงาน : 30/03/2568 13:25:51</p>
-                <p>ระยะเวลาซ่อม : 0 วัน 2 ชม. 5 นาที</p>
-                <p>เหตุผลที่ขอพักใบงาน : xxxxxxxx</p> */}
                 <p>วันที่เริ่มงาน : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
-                {/* <p>ระยะเวลาซ่อม : {assignList?.assigned_date ? <span style={{ color: '#0070f3' }}>{calculateElapsedTime(assignList.assigned_date)}</span> : '-'}</p> */}
                 <p>
                   ระยะเวลาซ่อม : {
                     assignList?.assigned_date ? (
@@ -873,7 +868,9 @@ export default function UserGroupFormPage() {
                     ) : '-'
                   }
                 </p>
-                <p>เหตุผลที่ขอพักใบงาน : {"-"}</p>
+                <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                {(assignList?.status === "รออนุมัติพักใบงาน") ? (<p>เหตุผลที่ขอพักใบงาน : {assignList?.suspend_remark ? `${assignList.suspend_remark}` : '-'}</p>) :
+                  (assignList?.status === "รออนุมัติคืนงาน") ? (<p>เหตุผลที่ขอคืนงาน : {assignList?.solution_detail ? `${assignList.solution_detail}` : '-'}</p>) : ""}
               </div>
               {/* <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="mt-4">

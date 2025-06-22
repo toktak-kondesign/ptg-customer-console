@@ -618,7 +618,7 @@ export default function UserGroupFormPage() {
                     </p>
                     <p>สถานะ : {assignFirstList?.status ? `${assignFirstList.status}` : '-'}</p>
 
-                    <p>เหตุผลที่ขอพักใบงาน : {assignFirstList?.solution_detail ? `${assignFirstList.solution_detail}` : '-'}</p>
+                    <p>เหตุผลที่ขอพักใบงาน : {assignFirstList?.suspend_remark ? `${assignFirstList.suspend_remark}` : '-'}</p>
                   </div>
                 </div>
               </div>
