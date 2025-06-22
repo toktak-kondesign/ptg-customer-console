@@ -85,7 +85,7 @@ export default function UserDropdown() {
                   fill=""
                 />
               </svg>
-              Edit profile
+              ข้อมูลส่วนตัว
             </DropdownItem>
           </li>
           {/* <li>
