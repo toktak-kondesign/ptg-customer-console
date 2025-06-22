@@ -447,8 +447,14 @@ export default function UserGroupFormPage() {
       return;
     }
 
+    if (attachedFiles.length > 0) {
+      setFileError("สามารถแนบได้ครั้งละ 1 ไฟล์เท่านั้น กรุณาลบไฟล์ก่อนเพิ่มใหม่");
+      return;
+    }
+
     setFileError("");
-    setAttachedFiles((prev) => [...prev, file]);
+    setAttachedFiles([file]);
+    // setAttachedFiles((prev) => [...prev, file]);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -1207,6 +1213,7 @@ export default function UserGroupFormPage() {
                       type="file"
                       onChange={handleFileUpload}
                       accept=".pdf,.xlsx,.docx,.png,.jpg"
+                      disabled={attachedFiles.length > 0}
                       className="w-full rounded-md border p-2 text-sm"
                     />
                     {fileError && (
