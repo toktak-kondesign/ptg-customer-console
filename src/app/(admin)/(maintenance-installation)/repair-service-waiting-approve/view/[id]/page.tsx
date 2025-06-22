@@ -870,7 +870,7 @@ export default function UserGroupFormPage() {
                 </p>
                 <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
                 {(assignList?.status === "รออนุมัติพักใบงาน") ? (<p>เหตุผลที่ขอพักใบงาน : {assignList?.suspend_remark ? `${assignList.suspend_remark}` : '-'}</p>) :
-                  (assignList?.status === "รออนุมัติคืนงาน") ? (<p>เหตุผลที่ขอคืนงาน : {assignList?.solution_detail ? `${assignList.solution_detail}` : '-'}</p>) : ""}
+                  (assignList?.status === "รออนุมัติคืนงาน") ? (<p>เหตุผลที่ขอคืนงาน : {assignList?.reject_reson ? `${assignList.reject_reson}` : '-'}</p>) : ""}
               </div>
               {/* <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="mt-4">

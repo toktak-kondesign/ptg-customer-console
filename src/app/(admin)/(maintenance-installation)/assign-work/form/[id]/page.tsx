@@ -277,6 +277,8 @@ export default function UserGroupFormPage() {
   const statusOptions = [
     { value: '8', label: 'ส่งซ่อมภายนอก' },
     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
+    { value: '7', label: 'รออนุมัติพักใบงาน' },
+    { value: '9', label: 'รออนุมัติคืนงาน' },
     { value: '11', label: 'รออนุมัติปิดงาน' },
   ];
   const [typeOption, setTypeOption] = useState<string>('1');
@@ -920,26 +922,23 @@ export default function UserGroupFormPage() {
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
-                <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    ประเภทบริการ <span className="text-red-500">*</span>
-                  </label>
-                  <Select
-                    value={typeOptions.find(o => o.value === typeOption)}
-                    options={typeOptions}
-                    placeholder="ประเภทบริการ"
-                    onChange={(opt) => opt && setTypeOption(opt.value)}
-                    classNamePrefix="select"
-                    isDisabled
-                  />
-                  {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" disabled required>
-                    <option value="การติดตั้ง">การติดตั้ง</option>
-                    <option value="ซ่อมแซม">ซ่อมแซม</option>
-                    <option value="แก้ไข">แก้ไข</option>
-                    <option value="ตรวจสอบ">ตรวจสอบ</option>
-                    <option value="บำรุงรักษา">บำรุงรักษา</option>
-                  </select> */}
-                </div>
+                {assignList?.status != "รออนุมัติคืนงาน" ?
+                  <>
+                    <div className="mb-2 md:col-span-2">
+                      <label className="mb-1 block text-sm font-medium">
+                        ประเภทบริการ <span className="text-red-500">*</span>
+                      </label>
+                      <Select
+                        value={typeOptions.find(o => o.value === typeOption)}
+                        options={typeOptions}
+                        placeholder="ประเภทบริการ"
+                        onChange={(opt) => opt && setTypeOption(opt.value)}
+                        classNamePrefix="select"
+                        isDisabled
+                      />
+                    </div>
+                  </> : <></>
+                }
                 <div className="mb-2 md:col-span-2">
                   <label className="mb-1 block text-sm font-medium">
                     รายละเอียดการดำเนินงาน <span className="text-red-500">*</span>
@@ -1206,7 +1205,7 @@ export default function UserGroupFormPage() {
             </div>
           )}
         </form>
-      </div>
-    </div>
+      </div >
+    </div >
   );
 }
