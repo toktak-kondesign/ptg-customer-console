@@ -467,6 +467,7 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">ลำดับ</th>
                         <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                         <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                        <th className="border bg-gray-200 p-2">เอกสารแนบ</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -606,7 +607,7 @@ export default function UserGroupFormPage() {
                     </p>
                     <p>สถานะ : {assignFirstList?.status ? `${assignFirstList.status}` : '-'}</p>
 
-                    <p>เหตุผลที่ขอคืนงาน : {assignFirstList?.solution_detail ? `${assignFirstList.solution_detail}` : '-'}</p>
+                    <p>เหตุผลที่ขอคืนงาน : {assignFirstList?.reject_reson ? `${assignFirstList.reject_reson}` : '-'}</p>
                   </div>
                 </div>
               </div>
