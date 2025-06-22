@@ -327,7 +327,7 @@ export default function UserGroupFormPage() {
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));
       setFormattedCurrentDate(response?.create_date);
-      setFormattedRequestDate(response?.assigned_date);
+      setFormattedRequestDate(response?.serviceReq_date);
       handleSelectResult(response?.ticket_no);
       setMainData(response);
 

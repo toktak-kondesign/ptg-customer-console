@@ -686,11 +686,11 @@ export default function UserGroupFormPage() {
                 />
                 <Radio
                   label="อนุมัติ"
-                  value="4"
-                  id="4"
-                  name="4"
-                  checked={checked === 4}
-                  onChange={() => setChecked(4)}
+                  value="12"
+                  id="12"
+                  name="12"
+                  checked={checked === 12}
+                  onChange={() => setChecked(12)}
                 />
                 <Radio
                   label="ไม่อนุมัติ"
