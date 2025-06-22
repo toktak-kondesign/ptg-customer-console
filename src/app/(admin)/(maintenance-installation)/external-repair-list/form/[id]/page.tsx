@@ -1340,6 +1340,20 @@ export default function UserGroupFormPage() {
                       />
                     </div>
 
+                    <div className="mb-2 md:col-span-2">
+                      <label className="mb-1 block text-sm font-medium">
+                        รายละเอียดการดำเนินงาน <span className="text-red-500">*</span>
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={operationalDetails}
+                        onChange={(e) => setOperationalDetails(e.target.value)}
+                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                        placeholder="กรอกรายละเอียด..."
+                        disabled
+                        required
+                      />
+                    </div>
 
                     {/* <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">

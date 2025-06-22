@@ -16,6 +16,18 @@ import callApi from '@/services/api';
 import dayjs from 'dayjs';
 import Star from '@/components/ui/badges/StarDisplay';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
+import { useAuth } from '@/context/auth/AuthContext';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+dayjs.extend(buddhistEra);
+dayjs.extend(customParseFormat);
+dayjs.locale('th');
+
+function parseThaiDate(thaiDateString: string, isEndDate = false): string {
+  const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
+  if (!date.isValid()) return '';
+  return date.format(`YYYY-MM-DD ${isEndDate ? '23:59:59' : '00:00:00'}`);
+}
 
 
 export default function ExternalRepairListPage() {
@@ -25,7 +37,7 @@ export default function ExternalRepairListPage() {
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [now, setNow] = useState(dayjs());
-
+  const { user } = useAuth();
   //   const router = useRouter();
   // Original data from API (with numeric IDs)
   useEffect(() => {
@@ -121,21 +133,34 @@ export default function ExternalRepairListPage() {
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;
 
-  const fetchServiceList = useCallback(async (params: any = {}) => {
-    try {
-      setLoading(true);
+  useEffect(() => {
+    if (user?.running_no) {
+      setFilters({}); // กำหนด filters เริ่มต้นว่าง
+      fetchServiceList({ page: 1, pageSize: 10 });
+    }
+  }, [user?.running_no]);
 
+  const fetchServiceList = useCallback(async (params: any = {}) => {
+    if (!user?.running_no) return;
+    setLoading(true);
+
+    try {
+      const merged = { ...filters, ...params };
       const query = new URLSearchParams({
-        page: (params.page ?? 1).toString(),
-        perPage: (params.pageSize ?? 10).toString(),
-        ...(params.searchTerm && { search: params.searchTerm }),
-        ...(params.statusFilter && { status: params.statusFilter }),
-        ...(params.startDate && { startDate: params.startDate }),
-        ...(params.endDate && { endDate: params.endDate }),
-        ...(params.company_id && { company_id: params.company_id }),
-        ...(params.part_id && { part_id: params.part_id }),
-        ...(params.department_id && { department_id: params.department_id }),
-        ...(params.subdepartment_id && { subdepartment_id: params.subdepartment_id }),
+        page: (merged.page ?? 1).toString(),
+        perPage: (merged.pageSize ?? 10).toString(),
+        ...(merged.searchTerm && { search: merged.searchTerm }),
+        ...(merged.statusFilter && { status: merged.statusFilter }),
+        ...(merged.startDate && {
+          create_date_start: parseThaiDate(merged.startDate),
+        }),
+        ...(merged.endDate && {
+          create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
+        }), ...(merged.company_id && { company_id: merged.company_id }),
+        ...(merged.part_id && { part_id: merged.part_id }),
+        ...(merged.department_id && { department_id: merged.department_id }),
+        ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
+        staff_id: user.running_no.toString(),
       });
 
       const response = await callApi<{ data: any[]; total: number }>(
@@ -186,7 +211,7 @@ export default function ExternalRepairListPage() {
     } finally {
       setLoading(false);
     }
-  }, [refetchTrigger]);
+  }, [filters, user?.running_no]);
 
 
   const handleSearch = (filters: any) => {
