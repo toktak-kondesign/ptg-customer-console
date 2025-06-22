@@ -376,7 +376,7 @@ export default function Dashboard() {
     },
     {
       title: 'ยกเลิก',
-      count: statusCounts.find((item) => item.running_no === 4)?.request_count ?? 0,
+      count: statusCounts.find((item) => item.running_no === 5)?.request_count ?? 0,
       color: statusColors['ยกเลิก'],
     },
   ];
