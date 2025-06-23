@@ -715,55 +715,61 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
-                  <TableActions
-                    id={row.serviceReqAssign_id} // Encrypt the ID for security in URLs
-                    // onView={(id) => onView(id)}
-                    viewHref="/assign-work/form"
-                    viewType={{
-                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
-                    }}
-                    closeHref={
-                      row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                        row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
-                        ? undefined :
-                        "/assign-work/close-work"}
-                    closeType={{
-                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
-                    }}
-                    onReturnWork={
-                      row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                        row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
-                        ? undefined
-                        : (id) => {
-                          handleReturnWork(id);
-                        }
-                      // (id) => handleReturnWork(id)
-                    }
-                    // onBreakWork={(id) => handleBreakWork(id)}
-                    onStartWork={
-                      row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                        row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
-                        ? undefined
-                        : (id) => {
-                          setSelectedRecord(row);
-                          handleStartWork(id);
-                        }
-                    }
-                    onStopWork={
-                      row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                        row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
-                        ? undefined
-                        : row.status === 'พักใบงาน'
-                          ? (id) => {
-                            setSelectedRecord(row);
-                            handleStopWork(id);
+                renderCell: (_, row) => {
+                  const raw = String(row.ticket_no_assign ?? '');
+
+                  return (
+                    <TableActions
+                      id={row.serviceReqAssign_id} // Encrypt the ID for security in URLs
+                      // onView={(id) => onView(id)}
+                      viewHref="/assign-work/form"
+                      viewType={{
+                        type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                      }}
+                      viewNo={raw}
+                      closeHref={
+                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                          row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
+                          ? undefined :
+                          "/assign-work/close-work"}
+                      closeType={{
+                        type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                      }}
+                      closeNo={raw}
+                      onReturnWork={
+                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                          row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
+                          ? undefined
+                          : (id) => {
+                            handleReturnWork(id);
                           }
-                          : undefined
-                    }
-                    onPrint={(id) => handlePrint(id)}
-                  />
-                ),
+                        // (id) => handleReturnWork(id)
+                      }
+                      // onBreakWork={(id) => handleBreakWork(id)}
+                      onStartWork={
+                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                          row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
+                          ? undefined
+                          : (id) => {
+                            setSelectedRecord(row);
+                            handleStartWork(id);
+                          }
+                      }
+                      onStopWork={
+                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                          row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
+                          ? undefined
+                          : row.status === 'พักใบงาน'
+                            ? (id) => {
+                              setSelectedRecord(row);
+                              handleStopWork(id);
+                            }
+                            : undefined
+                      }
+                      onPrint={(id) => handlePrint(id)}
+                    />
+                  )
+                }
               },
             ]}
             isLoading={loading}

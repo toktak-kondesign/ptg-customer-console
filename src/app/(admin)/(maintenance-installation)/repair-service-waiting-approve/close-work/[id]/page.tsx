@@ -153,7 +153,8 @@ export default function UserGroupFormPage() {
     } else if (assignFirstList?.supplier_list) {
       const options = assignFirstList.supplier_list.map((supplier: any) => ({
         value: supplier.supplier_id,
-        label: `${supplier.supplier_name}`,
+        label: `[${supplier?.supplier_code || '—'}] ${supplier?.supplier_name?.trim() || ''}`,
+        // label: `${supplier.supplier_name}`,
         running_no: supplier.running_no,
       }));
       setResponsibleOptions(options);

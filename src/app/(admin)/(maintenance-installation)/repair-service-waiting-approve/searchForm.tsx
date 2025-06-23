@@ -63,7 +63,9 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     subdepartment_id: '',
     department_id: '',
   });
-  const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
+  // const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
+  const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
+  const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>('');
 
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const { user } = useAuth();
@@ -294,7 +296,12 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             label: item.text,
           })
         );
-        setRepairType(formattedOptions);
+        // ----- สร้าง option "ทั้งหมด" -----
+        const allValue = formattedOptions.map((opt) => opt.value).join(',');
+        const allOption = { value: allValue, label: 'ทั้งหมด' };
+
+        setAllRepairTypeValue(allValue);
+        setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
         console.warn("Unexpected response format", response);
       }
@@ -320,6 +327,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       statusFilter,
       startDate,
       endDate,
+      ...insertData,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -345,15 +353,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Select
               placeholder="เลือกประเภทงานซ่อม"
               defaultValue={serviceTypeFilter || undefined}
-              // options={[
-              //   { value: '0', label: 'ทั้งหมด' },
-              //   { value: '1', label: 'ยานพาหนะ' },
-              //   { value: '2', label: 'เครื่องจักรโรงงาน' },
-              //   { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
-              //   { value: '4', label: 'เครื่องคอมพิวเตอร์' },
-              //   { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
-              // ]}
-              options={repairType}
+              options={repairTypeOptions}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>

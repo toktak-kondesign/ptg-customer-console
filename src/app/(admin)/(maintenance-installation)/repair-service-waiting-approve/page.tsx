@@ -163,6 +163,7 @@ export default function ExternalRepairListPage() {
         page: page.toString(),
         perPage: pageSize.toString(),
         ...(merged.searchTerm && { search: merged.searchTerm }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
         ...(merged.startDate && {
           create_date_start: parseThaiDate(merged.startDate),
@@ -474,6 +475,7 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => {
+                  const raw = String(row.ticket_no_assign ?? '');
                   const approveHref =
                     (row.status === 'รออนุมัติพักใบงาน')
                       ? '/repair-service-waiting-approve/suspension-work'
@@ -487,7 +489,9 @@ export default function ExternalRepairListPage() {
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs
                       viewHref="/repair-service-waiting-approve/view"
+                      viewNo={raw}
                       approveHref={approveHref}
+                      approveNo={raw}
                       onPrint={(id) => handlePrint(id)}
                     />
                   );
