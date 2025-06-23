@@ -1,14 +1,22 @@
 'use client';
 import Image from 'next/image';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/auth/AuthContext';
 import { Dropdown } from '../ui/dropdown/Dropdown';
 import { DropdownItem } from '../ui/dropdown/DropdownItem';
+import { API_BASE_URL } from '@/services/api';
 
 export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
+  const [profileImageError, setProfileImageError] = useState(false);
   const { logout } = useAuth();
   const { user } = useAuth();
+  
+  // Reset image error state when user changes
+  useEffect(() => {
+    setProfileImageError(false);
+  }, [user]);
+  
   function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
     e.stopPropagation();
     setIsOpen((prev) => !prev);
@@ -17,14 +25,26 @@ export default function UserDropdown() {
   function closeDropdown() {
     setIsOpen(false);
   }
+  
+  // Get profile image URL if available
+  const profileImageUrl = user?.profile_image 
+    ? `${API_BASE_URL}/uploads/profiles/${user.profile_image}` 
+    : '/images/user/no_person.png';
   return (
     <div className="relative">
       <button
         onClick={toggleDropdown}
         className="flex items-center text-gray-700 dark:text-gray-400 dropdown-toggle"
       >
-        <span className="mr-3 overflow-hidden rounded-full h-11 w-11">
-          <Image width={44} height={44} src="/images/user/no_person.png" alt="User" />
+        <span className="mr-3 overflow-hidden rounded-full h-11 w-11 bg-gray-100 flex items-center justify-center">
+          <Image 
+            width={44} 
+            height={44} 
+            src={profileImageError ? '/images/user/no_person.png' : profileImageUrl} 
+            alt="User" 
+            className="object-cover w-full h-full"
+            onError={() => setProfileImageError(true)}
+          />
         </span>
 
         <span className="block mr-1 font-medium text-theme-sm">{user ? user.group_name : ''}</span>

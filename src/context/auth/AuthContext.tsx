@@ -30,6 +30,7 @@ type User = {
   company_id: string;
   company_name: string;
   is_admin: number;
+  profile_image?: string;
 };
 
 type AuthContextType = {
@@ -153,7 +154,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     clearAllTokens();
     setUser(null);
     Cookies.remove("user");
-    
+
     // Clear any additional localStorage items that might contain session data
     if (typeof window !== "undefined") {
       // Clear all localStorage (be careful - this clears everything)
@@ -166,10 +167,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
       }
       keysToRemove.forEach(key => localStorage.removeItem(key));
-      
+
       // Clear sessionStorage as well
       sessionStorage.clear();
-      
+
       // Force a complete page reload to clear all browser cache and component states
       window.location.href = "/login";
     }

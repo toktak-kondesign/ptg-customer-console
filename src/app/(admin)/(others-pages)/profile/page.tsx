@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, ChangeEvent } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import { useParams, useRouter } from 'next/navigation';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { getAccessToken } from '@/services/authStorage';
 import Input from '@/components/form/input/InputField';
 import Select2 from '@/components/ui/select/Select2Api';
 import Swal from 'sweetalert2';
@@ -34,6 +35,7 @@ interface InsertItem {
   password: string;
   username: string;
   empCode: string;
+  profile_image?: string;
 }
 
 interface SelectOption {
@@ -84,24 +86,51 @@ export default function UserFormPage() {
 
   // State for image upload preview
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const method = isEditMode ? 'PUT' : 'POST';
-    const url = isEditMode
-      ? `${API_BASE_URL}/v1/users/update/${id}`
-      : `${API_BASE_URL}/v1/users/insert`;
+    const method = 'POST'; // Always use POST for multipart/form-data
+    const url = `${API_BASE_URL}/v1/users/update/${id}`;
 
     try {
-      const response = await callApi<Option>(url, method, insertData);
-      // For demo purposes, just log and navigate back
-      if (response) {
+      // If there's an image file, use FormData for multipart upload
+      if (imageFile) {
+        const formData = new FormData();
+        
+        // Add all form fields to formData
+        Object.entries(insertData).forEach(([key, value]) => {
+          if (value !== null && value !== undefined) {
+            formData.append(key, value.toString());
+          }
+        });
+        
+        // Add image file to formData
+        formData.append('profile_image', imageFile);
+
+        // Send with fetch since callApi might not handle FormData
+        const accessToken = getAccessToken();
+        const fetchResponse = await fetch(url, {
+          method: method,
+          body: formData,
+          headers: {
+            'Authorization': `Bearer ${accessToken}`
+          },
+          // Don't set Content-Type header - browser will set it with boundary for FormData
+        });
+
+        if (!fetchResponse.ok) {
+          throw new Error(`Server responded with ${fetchResponse.status}`);
+        }
+
+        await fetchResponse.json();
+
         Swal.fire({
           title: 'สำเร็จ!',
-          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
+          text: 'แก้ไขข้อมูลส่วนตัวเรียบร้อยแล้ว',
           icon: 'success',
           showConfirmButton: false,
           timer: 1500,
@@ -109,6 +138,22 @@ export default function UserFormPage() {
         }).then(() => {
           router.push('/profile');
         });
+      } else {
+        // No image file, use regular JSON request
+        const response = await callApi<Option>(url, method, insertData);
+        // For demo purposes, just log and navigate back
+        if (response) {
+          Swal.fire({
+            title: 'สำเร็จ!',
+            text: 'แก้ไขข้อมูลส่วนตัวเรียบร้อยแล้ว',
+            icon: 'success',
+            showConfirmButton: false,
+            timer: 1500,
+            timerProgressBar: true,
+          }).then(() => {
+            router.push('/profile');
+          });
+        }
       }
     } catch (error: any) {
       showApiErrorAlert(error);
@@ -216,6 +261,13 @@ export default function UserFormPage() {
             subdepartment_id: responseEditData.subdepartment_id ?? '',
           });
 
+          // Set image preview if profile image exists
+          if (responseEditData.profile_image) {
+            setImagePreview(null);
+            setImageFile(null);
+            setImagePreview(`${API_BASE_URL}/uploads/profiles/${responseEditData.profile_image}`);
+          }
+
           if (responseEditData.company_id) {
             fetchPartData(responseEditData.company_id);
           }
@@ -240,6 +292,10 @@ export default function UserFormPage() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Store the file for form submission
+      setImageFile(file);
+      
+      // Create preview
       const reader = new FileReader();
       reader.onloadend = () => {
         setImagePreview(reader.result as string);
