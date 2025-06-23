@@ -58,7 +58,10 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>(
     []
   );
-  const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
+  // const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
+  const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
+  const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>('');
+
   const [startDateDisplay, setStartDateDisplay] = useState('');
   const [endDateDisplay, setEndDateDisplay] = useState('');
 
@@ -348,7 +351,11 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             label: item.text,
           })
         );
-        setRepairType(formattedOptions);
+        const allValue = formattedOptions.map((opt) => opt.value).join(',');
+        const allOption = { value: allValue, label: 'ทั้งหมด' };
+
+        setAllRepairTypeValue(allValue);
+        setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
         console.warn("Unexpected response format", response);
       }
@@ -412,7 +419,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               //   { value: '4', label: 'เครื่องคอมพิวเตอร์' },
               //   { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
               // ]}
-              options={repairType}
+              options={repairTypeOptions}
               onChange={(value) => setServiceTypeFilter(value)}
             // value={repairType.filter((opt) =>
             //   formData.repair_type_id.includes(opt.value)

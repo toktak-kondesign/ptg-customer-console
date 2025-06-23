@@ -162,6 +162,8 @@ export default function ExternalRepairListPage() {
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
+        order: sortColumn || '',
+        sort: sortDirection,
         ...(merged.searchTerm && { search: merged.searchTerm }),
         ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
@@ -506,6 +508,8 @@ export default function ExternalRepairListPage() {
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
             onFetchData={fetchServiceList}
+            defaultSortColumn="create_date"
+            defaultSortDirection="desc"
           />
         </div>
       </div>

@@ -142,7 +142,7 @@ export default function ExternalRepairListPage() {
     page = 1,
     pageSize = 10,
     sortColumn = null,
-    sortDirection = 'asc',
+    sortDirection = 'desc',
     ...extraFilters
   }: {
     page?: number;
@@ -157,6 +157,8 @@ export default function ExternalRepairListPage() {
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
+        order: sortColumn || '',
+        sort: sortDirection,
         ...(merged?.searchTerm && { search: merged.searchTerm }),
         ...(merged?.supplier_id && { supplier_id: merged.supplier_id }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
@@ -438,7 +440,6 @@ export default function ExternalRepairListPage() {
                 sortable: true,
                 renderCell: (value, row: RowData) => {
                   const { label, isOverdue } = calculateElapsedTimeWithOverdue(row as any);
-                  console.log(row)
                   return (
                     <>
                       {value ? (
@@ -545,6 +546,8 @@ export default function ExternalRepairListPage() {
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
             onFetchData={fetchServiceList}
+            defaultSortColumn="create_date"
+            defaultSortDirection="desc"
           />
         </div>
       </div>

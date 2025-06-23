@@ -56,7 +56,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>(
     []
   );
-  const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
+  const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
+  const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>('');
 
   const [insertData, setInsertData] = useState<InsertItem>({
     company_id: '',
@@ -203,7 +204,12 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             label: item.text,
           })
         );
-        setRepairType(formattedOptions);
+
+        const allValue = formattedOptions.map((opt) => opt.value).join(',');
+        const allOption = { value: allValue, label: 'ทั้งหมด' };
+
+        setAllRepairTypeValue(allValue);
+        setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
         console.warn("Unexpected response format", response);
       }
@@ -344,7 +350,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Select
               placeholder="เลือกประเภทงานซ่อม"
               defaultValue={serviceTypeFilter || undefined}
-              options={repairType}
+              options={repairTypeOptions}
               // options={[
               //   { value: '0', label: 'ทั้งหมด' },
               //   { value: '1', label: 'ยานพาหนะ' },

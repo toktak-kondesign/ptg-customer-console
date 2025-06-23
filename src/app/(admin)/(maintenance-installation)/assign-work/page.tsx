@@ -146,6 +146,8 @@ export default function ExternalRepairListPage() {
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
+        order: sortColumn || '',
+        sort: sortDirection,
         ...(merged.searchTerm && { search: merged.searchTerm }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
         ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
@@ -748,7 +750,7 @@ export default function ExternalRepairListPage() {
                       // onBreakWork={(id) => handleBreakWork(id)}
                       onStartWork={
                         row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                          row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
+                          row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'พักใบงาน'
                           ? undefined
                           : (id) => {
                             setSelectedRecord(row);
@@ -780,6 +782,8 @@ export default function ExternalRepairListPage() {
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
             onFetchData={fetchServiceList}
+            defaultSortColumn="create_date"
+            defaultSortDirection="desc"
           />
         </div>
       </div>

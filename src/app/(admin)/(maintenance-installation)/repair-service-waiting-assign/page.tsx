@@ -97,6 +97,8 @@ export default function ServiceTypePage() {
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
+        order: sortColumn || '',
+        sort: sortDirection,
         ...(merged.searchTerm && { search: merged.searchTerm }),
         // ...(merged.statusFilter && { serviceStatus_id: merged.statusFilter }),
         ...(merged.serviceTypeFilter && { type: merged.serviceTypeFilter }),
@@ -539,7 +541,7 @@ export default function ServiceTypePage() {
             totalCount={totalCount}
             isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
-            defaultSortColumn="id"
+            defaultSortColumn="create_date"
             defaultSortDirection="desc"
           // data={serviceReccords}
           // initialPageSize={10}   
