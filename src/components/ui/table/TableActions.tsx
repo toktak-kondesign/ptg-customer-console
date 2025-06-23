@@ -51,7 +51,10 @@ interface TableActionProps {
   assignHref?: string;
   checkHref?: string;
   viewType?: Record<string, string | undefined>;
+  viewNo?: string;
   closeType?: Record<string, string | undefined>;
+  closeNo?: string;
+  approveNo?: string;
 }
 
 const TableActions: React.FC<TableActionProps> = ({
@@ -99,7 +102,10 @@ const TableActions: React.FC<TableActionProps> = ({
   checkHref,
   className = '',
   viewType = {},
+  viewNo = '',
   closeType = {},
+  closeNo = '',
+  approveNo = '',
 }) => {
   // Handle edit click if no href provided
   const handleEditClick = (e: React.MouseEvent) => {
@@ -353,7 +359,7 @@ const TableActions: React.FC<TableActionProps> = ({
         (viewHref ? (
           <Tooltip content="ดู">
             <Link
-              href={viewType ? `${viewHref}/${id}?mode=view&type=${viewType?.type}` : `${viewHref}/${id}?mode=view`}
+              href={viewType ? `${viewHref}/${id}?mode=view&type=${viewType?.type}&no=${viewNo}` : `${viewHref}/${id}?mode=view&no=${viewNo}`}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleViewClick}
             >
@@ -503,7 +509,7 @@ const TableActions: React.FC<TableActionProps> = ({
         (approveHref ? (
           <Tooltip content="อนุมัติ">
             <Link
-              href={`${approveHref}/${id}?mode=approve`}
+              href={`${approveHref}/${id}?mode=approve&no=${approveNo}`}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleApproveClick}
             >
@@ -602,7 +608,7 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="ปิดงาน">
             <Link
               // href={`${closeHref}/${id}`}
-              href={closeType ? `${closeHref}/${id}?mode=close&type=${closeType?.type}` : `${closeHref}/${id}?mode=close`}
+              href={closeType ? `${closeHref}/${id}?mode=close&type=${closeType?.type}&no=${closeNo}` : `${closeHref}/${id}?mode=close&no=${closeNo}`}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleCloseClick}
             >

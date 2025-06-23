@@ -824,36 +824,41 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
-                  <TableActions
-                    id={row.serviceReq_id}
-                    viewHref="/external-repair-list/form"
-                    viewType={{
-                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
-                    }}
-                    onStartWork={
-                      row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก' ||
-                        row.status === 'ดำเนินการเสร็จแล้ว'
-                        ? undefined
-                        : (id) => {
-                          setSelectedRecord(row);
-                          handleStartWork(id);
-                        }
-                    }
-                    onStopWork={
-                      row.status === 'ส่งซ่อมภายนอก' || row.status === 'ดำเนินการเสร็จแล้ว'
-                        ? undefined
-                        : row.status === 'พักใบงาน'
-                          ? (id) => {
+                renderCell: (_, row) => {
+                  const raw = String(row.ticket_no_assign ?? '');
+
+                  return (
+                    <TableActions
+                      id={row.serviceReq_id}
+                      viewHref="/external-repair-list/form"
+                      viewType={{
+                        type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                      }}
+                      viewNo={raw}
+                      onStartWork={
+                        row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก' ||
+                          row.status === 'ดำเนินการเสร็จแล้ว'
+                          ? undefined
+                          : (id) => {
                             setSelectedRecord(row);
-                            handleStopWork(id);
+                            handleStartWork(id);
                           }
-                          : undefined
-                    }
-                    // onRate={row.status === 'ดำเนินการเสร็จแล้ว' ? (id) => { handleRate(id) } : undefined}
-                    onPrint={(id) => handlePrint(id)}
-                  />
-                )
+                      }
+                      onStopWork={
+                        row.status === 'ส่งซ่อมภายนอก' || row.status === 'ดำเนินการเสร็จแล้ว'
+                          ? undefined
+                          : row.status === 'พักใบงาน'
+                            ? (id) => {
+                              setSelectedRecord(row);
+                              handleStopWork(id);
+                            }
+                            : undefined
+                      }
+                      // onRate={row.status === 'ดำเนินการเสร็จแล้ว' ? (id) => { handleRate(id) } : undefined}
+                      onPrint={(id) => handlePrint(id)}
+                    />
+                  )
+                }
               },
             ]}
             isLoading={loading}
