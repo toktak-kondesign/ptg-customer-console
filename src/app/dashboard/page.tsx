@@ -316,7 +316,7 @@ export default function Dashboard() {
         y: item.request_count,
         color: repairTypeColors[item.type_name as keyof typeof repairTypeColors] || '#3498DB'
       }));
-      
+
       // Create service status pie chart data
       const statusPieData = data.countServicestatus.map((item) => ({
         name: `${item.serviceStatus_name} (${item.request_count})`,
@@ -324,8 +324,12 @@ export default function Dashboard() {
         color: statusColorsForPie[item.serviceStatus_name] || '#6B7280' // Default to gray if color not found
       }));
 
+      // Filter out "รออนุมัติปิดงาน" from statusPieData
+      const filteredStatusPieData = statusPieData.filter((item) => !item.name.includes('รออนุมัติปิดงาน'));
+
       setRepairTypePieData(repairPieData);
-      setServiceStatusPieData(statusPieData);
+      // setServiceStatusPieData(statusPieData);
+      setServiceStatusPieData(filteredStatusPieData);
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     }
@@ -375,11 +379,11 @@ export default function Dashboard() {
       count: statusCounts.find((item) => item.running_no === 3)?.request_count ?? 0,
       color: statusColors['อยู่ระหว่างดำเนินการ'],
     },
-    {
-      title: 'รอส่งมอบ',
-      count: statusCounts.find((item) => item.running_no === 11)?.request_count ?? 0,
-      color: statusColors['รอส่งมอบ'],
-    },
+    // {
+    //   title: 'รอส่งมอบ',
+    //   count: statusCounts.find((item) => item.running_no === 11)?.request_count ?? 0,
+    //   color: statusColors['รอส่งมอบ'],
+    // },
     {
       title: 'สำเร็จ',
       count: statusCounts.find((item) => item.running_no === 4)?.request_count ?? 0,
