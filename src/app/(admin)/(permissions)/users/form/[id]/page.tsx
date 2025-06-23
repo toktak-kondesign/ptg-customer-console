@@ -34,6 +34,7 @@ interface InsertItem {
   password: string;
   username: string;
   empCode: string;
+  profile_image?: string;
 }
 
 interface SelectOption {
@@ -84,6 +85,7 @@ export default function UserFormPage() {
 
   // State for image upload preview
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Handle form submission
@@ -96,7 +98,39 @@ export default function UserFormPage() {
       : `${API_BASE_URL}/v1/users/insert`;
 
     try {
-      const response = await callApi<Option>(url, method, insertData);
+      let response;
+
+      if (imageFile) {
+        // If we have an image, use FormData to send multipart/form-data
+        const formData = new FormData();
+
+        // Add all form fields to FormData
+        Object.entries(insertData).forEach(([key, value]) => {
+          if (value !== undefined && value !== null) {
+            formData.append(key, value.toString());
+          }
+        });
+
+        // Add the image file
+        formData.append('profile_image', imageFile);
+
+        // Send with fetch since callApi might not handle FormData
+        const fetchResponse = await fetch(url, {
+          method: method,
+          body: formData,
+          // Don't set Content-Type header - browser will set it with boundary for FormData
+        });
+
+        if (!fetchResponse.ok) {
+          throw new Error(`HTTP error! Status: ${fetchResponse.status}`);
+        }
+
+        response = await fetchResponse.json();
+      } else {
+        // No image, use regular API call
+        response = await callApi<Option>(url, method, insertData);
+      }
+
       // For demo purposes, just log and navigate back
       if (response) {
         Swal.fire({
@@ -216,6 +250,11 @@ export default function UserFormPage() {
             subdepartment_id: responseEditData.subdepartment_id ?? '',
           });
 
+          // If the user has a profile image, set the preview
+          if (responseEditData.profile_image) {
+            setImagePreview(`${API_BASE_URL}/uploads/profiles/${responseEditData.profile_image}`);
+          }
+
           if (responseEditData.company_id) {
             fetchPartData(responseEditData.company_id);
           }
@@ -245,6 +284,7 @@ export default function UserFormPage() {
         setImagePreview(reader.result as string);
       };
       reader.readAsDataURL(file);
+      setImageFile(file);
     }
   };
 
@@ -381,7 +421,10 @@ export default function UserFormPage() {
               {imagePreview && (
                 <button
                   type="button"
-                  onClick={() => setImagePreview(null)}
+                  onClick={() => {
+                    setImagePreview(null);
+                    setImageFile(null);
+                  }}
                   className="px-3 py-1 bg-red-50 text-red-600 rounded-md text-sm hover:bg-red-100 transition-colors"
                 >
                   ลบรูปภาพ
