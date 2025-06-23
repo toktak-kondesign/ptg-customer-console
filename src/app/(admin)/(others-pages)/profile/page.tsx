@@ -51,7 +51,7 @@ interface CompanyApiResponseItem {
 export default function UserFormPage() {
   const params = useParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const id = (params?.id as string) || 'new';
   const isEditMode = id !== 'new';
   // Form states
@@ -126,7 +126,16 @@ export default function UserFormPage() {
           throw new Error(`Server responded with ${fetchResponse.status}`);
         }
 
-        await fetchResponse.json();
+        const responseData = await fetchResponse.json();
+        
+        // Update the user session with the new profile image
+        if (imageFile && user) {
+          // If backend returns the filename in the response, use that
+          // Otherwise use the filename we had in the form data
+          const profileImageName = responseData?.filename || insertData.profile_image;
+          updateUser({ profile_image: profileImageName });
+          console.log('Updated user session with profile_image:', profileImageName);
+        }
 
         Swal.fire({
           title: 'สำเร็จ!',

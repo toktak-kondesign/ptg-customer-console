@@ -38,6 +38,7 @@ type AuthContextType = {
   login: (credentials: { email: string; password: string }) => Promise<boolean>;
   logout: () => void;
   loading: boolean;
+  updateUser: (updatedData: Partial<User>) => void;
 };
 
 interface LoginResponse {
@@ -177,8 +178,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const updateUser = (updatedData: Partial<User>) => {
+    if (user) {
+      // Create updated user object
+      const updatedUser = { ...user, ...updatedData };
+      
+      // Update localStorage and cookies
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      Cookies.set("user", JSON.stringify(updatedUser), { expires: 7 });
+      
+      // Update state
+      setUser(updatedUser);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, loading, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
