@@ -154,37 +154,16 @@ const DataTable = ({ title }: { title: string }) => {
   );
 };
 
-const serviceTypeBuilding = [
-  { name: 'อยู่ระหว่างดำเนินการ (20)', y: 20, color: '#F9C730' }, // Matches "กำลังดำเนินการ"
-  { name: 'รอผู้จัดการฝ่ายอนุมัติ (15)', y: 15, color: '#00C6FF' }, // Matches "รอตรวจสอบ"
-  { name: 'กำลังจัด (80)', y: 80, color: '#008000' }, // Retained, no direct match
-  { name: 'สิ้นสุด / ยกเลิก (80)', y: 80, color: '#8E44AD' }, // Partial match with "ยกเลิก"
-  { name: 'รอมอบหมายงานช่าง (3)', y: 3, color: '#FF69B4' }, // Matches "รอผู้รับรู้จำนวน"
-  { name: 'ยกเลิกแล้ว (0)', y: 0, color: '#3498DB' }, // Retained, similar to "ยกเลิก"
-  { name: 'ดำเนินการเสร็จแล้ว (100)', y: 100, color: '#2ECC71' }, // Matches "สำเร็จ"
-  { name: 'ยกเลิก (1)', y: 1, color: '#E74C3C' }, // Direct match
-  { name: 'พักใบงาน (10)', y: 10, color: '#6366F1' }, // New status, indigo-500
-  { name: 'รออนุมัติพักใบงาน (25)', y: 25, color: '#F59E0B' }, // New status, amber-500
-  { name: 'ส่งซ่อมภายนอก (5)', y: 5, color: '#10B981' }, // New status, emerald-500
-  { name: 'รออนุมัติคืนงาน (3)', y: 3, color: '#EC4899' }, // New status, pink-500
-  { name: 'ผู้จัดการฝ่ายไม่อนุมัติ (42)', y: 42, color: '#6B7280' }, // New status, gray-500
-];
-
-const serviceType = [
-  { name: 'อยู่ระหว่างดำเนินการ (30)', y: 30, color: '#F9C730' }, // Matches "กำลังดำเนินการ"
-  { name: 'รอผู้จัดการฝ่ายอนุมัติ (25)', y: 25, color: '#00C6FF' }, // Matches "รอตรวจสอบ"
-  { name: 'กำลังจัด (99)', y: 99, color: '#008000' }, // Retained, no direct match
-  { name: 'สิ้นสุด / ยกเลิก (80)', y: 80, color: '#8E44AD' }, // Partial match with "ยกเลิก"
-  { name: 'รอมอบหมายงานช่าง (3)', y: 3, color: '#FF69B4' }, // Matches "รอผู้รับรู้จำนวน"
-  { name: 'ยกเลิกแล้ว (0)', y: 0, color: '#3498DB' }, // Retained, similar to "ยกเลิก"
-  { name: 'ดำเนินการเสร็จแล้ว (358)', y: 358, color: '#2ECC71' }, // Matches "สำเร็จ"
-  { name: 'ยกเลิก (1)', y: 1, color: '#E74C3C' }, // Direct match
-  { name: 'พักใบงาน (10)', y: 10, color: '#6366F1' }, // New status, indigo-500
-  { name: 'รออนุมัติพักใบงาน (25)', y: 25, color: '#F59E0B' }, // New status, amber-500
-  { name: 'ส่งซ่อมภายนอก (5)', y: 5, color: '#10B981' }, // New status, emerald-500
-  { name: 'รออนุมัติคืนงาน (3)', y: 3, color: '#EC4899' }, // New status, pink-500
-  { name: 'ผู้จัดการฝ่ายไม่อนุมัติ (44)', y: 44, color: '#6B7280' }, // New status, gray-500
-];
+// Define color mappings for different service statuses
+const statusColorsForPie: Record<string, string> = {
+  'รอผู้จัดการฝ่ายอนุมัติ': '#00C6FF',
+  'รอมอบหมายงานช่าง': '#FF69B4',
+  'อยู่ระหว่างดำเนินการ': '#F9C730',
+  'ดำเนินการเสร็จแล้ว': '#2ECC71',
+  'ยกเลิก': '#E74C3C',
+  'ส่งซ่อมภายนอก': '#10B981',
+  'รออนุมัติปิดงาน': '#F59E0B'
+};
 
 // Pie Chart component
 const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
@@ -196,7 +175,9 @@ const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
     title: {
       text: '',
     },
-    credits: { eneble: false },
+    credits: {
+      enabled: false
+    },
     tooltip: {
       pointFormat: '{series.name}: <b>{point.percentage:.1f}%</b>',
     },
@@ -234,25 +215,6 @@ const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
   );
 };
 
-const categoriesType = [
-  'ยานพาหนะ (189)',
-  'เครื่องจักรโรงงาน (40)',
-  'ระบบไฟฟ้า & แอร์สำนักงาน (21)',
-  'เครื่องคอมพิวเตอร์ (349)',
-  'งานซ่อมอาคาร & ก่อสร้าง (248)',
-];
-
-const categoriesTypeData = [189, 40, 21, 349, 248];
-
-const categoriesDevice = [
-  'ยานพาหนะ (150)',
-  'เครื่องจักรโรงงาน (100)',
-  'ระบบไฟฟ้า & แอร์สำนักงาน (88)',
-  'เครื่องคอมพิวเตอร์ (98)',
-];
-
-const categoriesDeviceData = [150, 100, 88, 98];
-
 // Bar Chart component
 const BarChart = ({
   title,
@@ -285,7 +247,9 @@ const BarChart = ({
         text: 'จำนวน',
       },
     },
-    credits: { eneble: false },
+    credits: {
+      enabled: false
+    },
     series: [
       {
         name: 'จำนวน',
@@ -319,6 +283,7 @@ export default function Dashboard() {
   const [dynamicCategoriesType, setDynamicCategoriesType] = useState<string[]>([]);
   const [dynamicCategoriesTypeData, setDynamicCategoriesTypeData] = useState<number[]>([]);
   const [repairTypePieData, setRepairTypePieData] = useState<PieData[]>([]);
+  const [serviceStatusPieData, setServiceStatusPieData] = useState<PieData[]>([]);
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -334,7 +299,7 @@ export default function Dashboard() {
       setRepairTypes(data.counRrepair_type);
       setDynamicCategoriesType(data.counRrepair_type.map((item) => `${item.type_name} (${item.request_count})`));
       setDynamicCategoriesTypeData(data.counRrepair_type.map((item) => item.request_count));
-      
+
       // Transform repair type data for pie chart
       // Define colors for repair types
       const repairTypeColors = {
@@ -344,15 +309,23 @@ export default function Dashboard() {
         'เครื่องคอมพิวเตอร์': '#8E44AD',
         'งานซ่อมอาคาร & ก่อสร้าง': '#FF69B4'
       };
-      
-      // Create pie chart data
-      const pieData = data.counRrepair_type.map((item) => ({
+
+      // Create repair type pie chart data
+      const repairPieData = data.counRrepair_type.map((item) => ({
         name: `${item.type_name} (${item.request_count})`,
         y: item.request_count,
         color: repairTypeColors[item.type_name as keyof typeof repairTypeColors] || '#3498DB'
       }));
       
-      setRepairTypePieData(pieData);
+      // Create service status pie chart data
+      const statusPieData = data.countServicestatus.map((item) => ({
+        name: `${item.serviceStatus_name} (${item.request_count})`,
+        y: item.request_count,
+        color: statusColorsForPie[item.serviceStatus_name] || '#6B7280' // Default to gray if color not found
+      }));
+
+      setRepairTypePieData(repairPieData);
+      setServiceStatusPieData(statusPieData);
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     }
@@ -455,7 +428,7 @@ export default function Dashboard() {
             </div> */}
 
             <div className="lg:col-span-12">
-              <PieChart title="สรุปสถานะงานซ่อมบำรุง/ติดตั้งอุปกรณ์" data={serviceType} />
+              <PieChart title="สรุปสถานะงานซ่อมบำรุง/ติดตั้งอุปกรณ์" data={serviceStatusPieData} />
             </div>
           </div>
 
