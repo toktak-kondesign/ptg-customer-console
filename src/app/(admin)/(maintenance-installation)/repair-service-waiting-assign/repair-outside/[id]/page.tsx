@@ -436,7 +436,8 @@ export default function UserGroupFormPage() {
 
       const formattedOptions: UndertakerMultiSelect[] = supplierList.map((item) => ({
         value: item?.supplier_id ?? '',
-        label: `${item?.supplier_name}`,
+        // label: `${item?.supplier_name}`,
+        label: `[${item?.supplier_code || '—'}] ${item?.supplier_name?.trim() || ''}`,
         running_no: item?.running_no,
       }));
 

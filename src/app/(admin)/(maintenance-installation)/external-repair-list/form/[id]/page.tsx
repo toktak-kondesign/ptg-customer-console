@@ -248,6 +248,7 @@ export default function UserGroupFormPage() {
   const isViewModeType = searchParams.get('type') === 'external';
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
+  const assignNoFromQuery = searchParams.get('no');
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
     null
@@ -313,7 +314,8 @@ export default function UserGroupFormPage() {
     } else if (assignList?.supplier_list) {
       const options = assignList.supplier_list.map((supplier: any) => ({
         value: supplier.supplier_id,
-        label: `${supplier.supplier_name}`,
+        label: `[${supplier?.supplier_code || '—'}] ${supplier?.supplier_name?.trim() || ''}`,
+        // label: `${supplier.supplier_name}`,
         running_no: supplier.running_no,
       }));
       setResponsibleOptions(options);
@@ -520,7 +522,12 @@ export default function UserGroupFormPage() {
       `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
       'GET',
     );
-    const response = res?.data[0]
+    const list = res?.data ?? [];
+    const matchedRow = assignNoFromQuery
+      ? list.find((item: any) => item.ticket_no_assign === assignNoFromQuery)
+      : null;
+    const response = matchedRow || list[0];
+    // const response = res?.data[0]
     if (response) {
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.assigned_date));

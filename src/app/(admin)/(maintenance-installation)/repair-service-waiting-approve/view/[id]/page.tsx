@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import Select, { MultiValue } from 'react-select';
@@ -245,6 +245,8 @@ export default function UserGroupFormPage() {
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
   const [checked, setChecked] = useState<number>(0);
+  const searchParams = useSearchParams();
+  const assignNoFromQuery = searchParams.get('no');
 
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
     name: 'John Doe',
@@ -294,7 +296,8 @@ export default function UserGroupFormPage() {
     } else if (assignList?.supplier_list) {
       const options = assignList.supplier_list.map((supplier: any) => ({
         value: supplier.supplier_id,
-        label: `${supplier.supplier_name}`,
+        label: `[${supplier?.supplier_code || '—'}] ${supplier?.supplier_name?.trim() || ''}`,
+        // label: `${supplier.supplier_name}`,
         running_no: supplier.running_no,
       }));
       setResponsibleOptions(options);
@@ -322,7 +325,12 @@ export default function UserGroupFormPage() {
       // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
       'GET',
     );
-    const response = res?.data[0]
+    const list = res?.data ?? [];
+    const matchedRow = assignNoFromQuery
+      ? list.find((item: any) => item.ticket_no_assign === assignNoFromQuery)
+      : null;
+    const response = matchedRow || list[0];
+    // const response = res?.data[0]
     if (response) {
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));

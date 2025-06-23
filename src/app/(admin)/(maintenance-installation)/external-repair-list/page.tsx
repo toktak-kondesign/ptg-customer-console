@@ -404,8 +404,14 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <p>{value && `${value} น.`}</p>,
-                // renderCell: (_, row) => formatDateThaiTime(row.estimate_date),
+                renderCell: (_, row) => {
+                  const dateToShow =
+                    row.status === 'ดำเนินการเสร็จแล้ว'
+                      ? row.finish_date
+                      : row.estimate_date;
+
+                  return <p>{dateToShow && `${dateToShow} น.`}</p>;
+                },
               },
               {
                 id: 'action_name',
@@ -478,24 +484,57 @@ export default function ExternalRepairListPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
-                  <TableActions
-                    id={row.serviceReq_id} // Encrypt the ID for security in URLs
-                    // onView={(id) => onView(id)}
-                    viewHref="/external-repair-list/form"
-                    viewType={{
-                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
-                    }}
-                    closeHref={
-                      row.status === 'ดำเนินการเสร็จแล้ว'
-                        ? undefined :
-                        "/external-repair-list/form"}
-                    closeType={{
-                      type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
-                    }}
-                    onPrint={(id) => handlePrint(id)}
-                  />
-                ),
+                // renderCell: (_, row) => (
+                //   <TableActions
+                //     id={row.serviceReq_id} // Encrypt the ID for security in URLs
+                //     // onView={(id) => onView(id)}
+                //     viewHref="/external-repair-list/form"
+                //     viewType={{
+                //       type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                //     }}
+                //     viewNo={row.ticket_no_assign}
+                //     closeHref={
+                //       row.status === 'ดำเนินการเสร็จแล้ว'
+                //         ? undefined :
+                //         "/external-repair-list/form"}
+                //     closeType={{
+                //       type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                //     }}
+                //     closeNo={row.ticket_no_assign}
+                //     onPrint={(id) => handlePrint(id)}
+                //   />
+                // ),
+
+                renderCell: (_, row) => {
+                  // --- ดึงเลขด้านหลังเครื่องหมาย ‘-’ ---
+                  const raw = String(row.ticket_no_assign ?? '');
+                  return (
+                    <TableActions
+                      id={row.serviceReq_id}
+                      viewHref="/external-repair-list/form"
+                      viewType={{
+                        type:
+                          Array.isArray(row.supplier_list) && row.supplier_list.length > 0
+                            ? 'external'
+                            : 'internal',
+                      }}
+                      viewNo={raw}
+                      closeHref={
+                        row.status === 'ดำเนินการเสร็จแล้ว'
+                          ? undefined
+                          : '/external-repair-list/form'
+                      }
+                      closeType={{
+                        type:
+                          Array.isArray(row.supplier_list) && row.supplier_list.length > 0
+                            ? 'external'
+                            : 'internal',
+                      }}
+                      closeNo={raw}
+                      onPrint={(id) => handlePrint(id)}
+                    />
+                  );
+                },
               },
             ]}
             isLoading={loading}
