@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartBar } from '@fortawesome/free-regular-svg-icons';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import callApi, { API_BASE_URL } from '@/services/api';
 
 type MetricCardProps = {
@@ -29,6 +29,12 @@ const MetricCard = ({ title, count, color }: MetricCardProps) => {
 
 type ServiceStatus = {
   serviceStatus_name: string;
+  running_no: number;
+  request_count: number;
+};
+
+type RepairType = {
+  type_name: string;
   running_no: number;
   request_count: number;
 };
@@ -133,8 +139,8 @@ const DataTable = ({ title }: { title: string }) => {
               <tr key={row.id} className="border-b">
                 <td className="px-3 py-2 border">{row.id}</td>
                 <td className="px-3 py-2 border">{row.col1}</td>
-                <td className="px-3 py-2 border">{row.col2}</td>
-                <td className="px-3 py-2 border">{row.col3}</td>
+                <td className="px-3p py-2 border">{row.col2}</td>
+                <td className="px-3 y-2 border">{row.col3}</td>
                 <td className="px-3 py-2 border">{row.col4}</td>
                 <td className="px-3 py-2 border">{row.col5}</td>
                 <td className="px-3 py-2 border">{row.col6}</td>
@@ -190,6 +196,7 @@ const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
     title: {
       text: '',
     },
+    credits: { eneble: false },
     tooltip: {
       pointFormat: '{series.name}: <b>{point.percentage:.1f}%</b>',
     },
@@ -278,6 +285,7 @@ const BarChart = ({
         text: 'จำนวน',
       },
     },
+    credits: { eneble: false },
     series: [
       {
         name: 'จำนวน',
@@ -307,24 +315,54 @@ export default function Dashboard() {
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [allCount, setAllCount] = useState<number>(0);
   const [statusCounts, setStatusCounts] = useState<ServiceStatus[]>([]);
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
+  const [repairTypes, setRepairTypes] = useState<RepairType[]>([]);
+  const [dynamicCategoriesType, setDynamicCategoriesType] = useState<string[]>([]);
+  const [dynamicCategoriesTypeData, setDynamicCategoriesTypeData] = useState<number[]>([]);
+  const [repairTypePieData, setRepairTypePieData] = useState<PieData[]>([]);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
       const data = await callApi<{
         countAllServiceReq: number;
         countServicestatus: ServiceStatus[];
+        counRrepair_type: RepairType[];
       }>(`${API_BASE_URL}/v1/dashboard`, 'GET');
       console.log(`data`, data);
 
       setAllCount(data.countAllServiceReq);
       setStatusCounts(data.countServicestatus);
+      setRepairTypes(data.counRrepair_type);
+      setDynamicCategoriesType(data.counRrepair_type.map((item) => `${item.type_name} (${item.request_count})`));
+      setDynamicCategoriesTypeData(data.counRrepair_type.map((item) => item.request_count));
+      
+      // Transform repair type data for pie chart
+      // Define colors for repair types
+      const repairTypeColors = {
+        'ยานพาหนะ': '#F9C730',
+        'เครื่องจักรโรงงาน': '#00C6FF',
+        'ระบบไฟฟ้า & แอร์สำนักงาน': '#008000',
+        'เครื่องคอมพิวเตอร์': '#8E44AD',
+        'งานซ่อมอาคาร & ก่อสร้าง': '#FF69B4'
+      };
+      
+      // Create pie chart data
+      const pieData = data.counRrepair_type.map((item) => ({
+        name: `${item.type_name} (${item.request_count})`,
+        y: item.request_count,
+        color: repairTypeColors[item.type_name as keyof typeof repairTypeColors] || '#3498DB'
+      }));
+      
+      setRepairTypePieData(pieData);
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     }
-  };
+  }, [API_BASE_URL]);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+
   const statusColors: Record<string, string> = {
     รอผู้จัดการฝ่ายอนุมัติ: 'bg-blue-500',
     รอมอบหมายงานช่าง: 'bg-indigo-700',
@@ -421,12 +459,18 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
             <div>
               <BarChart
                 title="สถิติการซ่อมแยกตามประเภทงานซ่อม"
-                categories={categoriesType}
-                data={categoriesTypeData}
+                categories={dynamicCategoriesType}
+                data={dynamicCategoriesTypeData}
+              />
+            </div>
+            <div>
+              <PieChart
+                title="สัดส่วนประเภทงานซ่อม"
+                data={repairTypePieData}
               />
             </div>
           </div>
