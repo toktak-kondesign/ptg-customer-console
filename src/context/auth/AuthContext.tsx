@@ -66,6 +66,7 @@ interface UserData {
   department_name: any;
   company_id: string;
   company_name: string;
+  profile_image?: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);

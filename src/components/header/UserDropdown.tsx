@@ -12,9 +12,16 @@ export default function UserDropdown() {
   const { logout } = useAuth();
   const { user } = useAuth();
   
-  // Reset image error state when user changes
+  // Debug and reset image error state when user changes
   useEffect(() => {
     setProfileImageError(false);
+    // Log user object to check if profile_image exists
+    console.log('User object in UserDropdown:', user);
+    if (user?.profile_image) {
+      console.log('Profile image URL:', `${API_BASE_URL}/uploads/profiles/${user.profile_image}`);
+    } else {
+      console.log('No profile image found in user object');
+    }
   }, [user]);
   
   function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
@@ -30,6 +37,9 @@ export default function UserDropdown() {
   const profileImageUrl = user?.profile_image 
     ? `${API_BASE_URL}/uploads/profiles/${user.profile_image}` 
     : '/images/user/no_person.png';
+    
+  console.log('Current profileImageUrl:', profileImageUrl);
+  console.log('Current API_BASE_URL:', API_BASE_URL);
   return (
     <div className="relative">
       <button
