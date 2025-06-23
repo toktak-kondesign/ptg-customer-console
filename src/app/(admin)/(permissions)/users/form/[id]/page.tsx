@@ -92,7 +92,7 @@ export default function UserFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const method = isEditMode ? 'PUT' : 'POST';
+    const method = isEditMode ? 'POST' : 'POST';
     const url = isEditMode
       ? `${API_BASE_URL}/v1/users/update/${id}`
       : `${API_BASE_URL}/v1/users/insert`;
