@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, ChangeEvent } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import { useParams, useRouter } from 'next/navigation';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { getAccessToken } from '@/services/authStorage';
 import Input from '@/components/form/input/InputField';
 import Select2 from '@/components/ui/select/Select2Api';
 import Swal from 'sweetalert2';
@@ -115,9 +116,13 @@ export default function UserFormPage() {
         formData.append('profile_image', imageFile);
 
         // Send with fetch since callApi might not handle FormData
+        const accessToken = getAccessToken();
         const fetchResponse = await fetch(url, {
           method: method,
           body: formData,
+          headers: {
+            'Authorization': `Bearer ${accessToken}`
+          },
           // Don't set Content-Type header - browser will set it with boundary for FormData
         });
 
