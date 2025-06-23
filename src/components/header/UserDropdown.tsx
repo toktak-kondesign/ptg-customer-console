@@ -1,5 +1,4 @@
 'use client';
-import Image from 'next/image';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/auth/AuthContext';
 import { Dropdown } from '../ui/dropdown/Dropdown';
@@ -47,13 +46,13 @@ export default function UserDropdown() {
         className="flex items-center text-gray-700 dark:text-gray-400 dropdown-toggle"
       >
         <span className="mr-3 overflow-hidden rounded-full h-11 w-11 bg-gray-100 flex items-center justify-center">
-          <Image 
-            width={44} 
-            height={44} 
+          <img 
             src={profileImageError ? '/images/user/no_person.png' : profileImageUrl} 
             alt="User" 
             className="object-cover w-full h-full"
             onError={() => setProfileImageError(true)}
+            width="44"
+            height="44"
           />
         </span>
 
