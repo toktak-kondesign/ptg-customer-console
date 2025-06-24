@@ -836,7 +836,8 @@ export default function UserGroupFormPage() {
       if (response?.status === true) {
         Swal.fire({
           title: 'บันทึกสำเร็จ!',
-          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+          // text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+          text: `${(isEditMode && isViewModeType) ? 'บันทึกปิดงานซ่อมภายนอกเรียบร้อยแล้ว' : 'บันทึกข้อมูลเรียบร้อยแล้ว'}`,
           icon: 'success',
           confirmButtonText: 'ตกลง',
         }).then(() => {

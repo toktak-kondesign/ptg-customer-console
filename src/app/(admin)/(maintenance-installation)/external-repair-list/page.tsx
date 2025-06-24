@@ -358,8 +358,8 @@ export default function ExternalRepairListPage() {
                     <div>
                       {assignList.map((assign: any, idx: number) => (
                         <div key={idx} className="mb-2">
-                          <div className="font-medium text-gray-900">{assign.problem_detail}</div>
-
+                          <div className="font-medium text-gray-900">{assign.xVehicleID_c} | {assign.EquipDescription}</div>
+                          <div className=" text-gray-900">{assign.problem_detail}</div>
                           {/* bullet repair list */}
                           {Array.isArray(assign.repair_list) && assign.repair_list.length > 0 && (
                             <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
