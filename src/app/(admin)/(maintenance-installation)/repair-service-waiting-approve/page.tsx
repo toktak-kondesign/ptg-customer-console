@@ -134,13 +134,13 @@ export default function ExternalRepairListPage() {
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;
 
-  useEffect(() => {
-    if (user?.running_no) {
-      setFilters({}); // กำหนด filters เริ่มต้นว่าง
-      setRefetchTrigger((prev) => prev + 1);
-      fetchServiceList({ page: 1, pageSize: 10 });
-    }
-  }, [user?.running_no]);
+  // useEffect(() => {
+  //   if (user?.running_no) {
+  //     setFilters({}); // กำหนด filters เริ่มต้นว่าง
+  //     setRefetchTrigger((prev) => prev + 1);
+  //     fetchServiceList({ page: 1, pageSize: 10 });
+  //   }
+  // }, [user?.running_no]);
 
   const fetchServiceList = useCallback(async ({
     page = 1,
