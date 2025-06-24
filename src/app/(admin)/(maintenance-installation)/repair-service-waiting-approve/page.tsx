@@ -34,7 +34,8 @@ export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [filters, setFilters] = useState<any>(null);
+  // const [filters, setFilters] = useState<any>(null);
+  const [filters, setFilters] = useState<any>({ status: '9,11,7' })
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [now, setNow] = useState(dayjs());
@@ -155,7 +156,6 @@ export default function ExternalRepairListPage() {
     sortDirection?: 'asc' | 'desc';
     [key: string]: any;
   } = {}) => {
-    if (!user?.running_no) return;
     setLoading(true);
     try {
       const merged = { ...filters, ...extraFilters };
@@ -165,7 +165,8 @@ export default function ExternalRepairListPage() {
         order: sortColumn || '',
         sort: sortDirection,
         ...(merged.searchTerm && { search: merged.searchTerm }),
-        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+        // ...(merged.serviceTypeFilter && { type: merged.serviceTypeFilter }),
+        ...(merged.status && { status: merged.status }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
         ...(merged.startDate && {
           create_date_start: parseThaiDate(merged.startDate),
@@ -227,13 +228,13 @@ export default function ExternalRepairListPage() {
     } finally {
       setLoading(false);
     }
-  }, [filters, user?.running_no]);
+  }, [filters, refetchTrigger]);
 
 
-  const handleSearch = (filters: any) => {
-    setFilters(filters);
+  const handleSearch = (newFilters: any) => {
+    setFilters({ ...newFilters, status: '9,11,7' });
     setRefetchTrigger((prev) => prev + 1);
-    fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+    // fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
   };
 
   const handlePrint = (id: string | number) => {

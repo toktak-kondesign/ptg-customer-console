@@ -50,8 +50,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('9,11,7');
-  const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
+  const [statusFilter, setStatusFilter] = useState<string | null | undefined>('9,11,7'); const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>(
@@ -327,7 +326,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       statusFilter,
       startDate,
       endDate,
-      ...insertData,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
