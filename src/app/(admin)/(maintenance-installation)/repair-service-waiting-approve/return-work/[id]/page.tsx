@@ -320,7 +320,7 @@ export default function UserGroupFormPage() {
         serviceReqAssign_id: assignFirstList?.serviceReqAssign_id,
         serviceStatus_id: checked,
         detail: reason.trim(),
-        newResponsible: newResponsible?.value ?? null,
+        newResponsible: newResponsible?.running_no ?? null,
       };
 
       const response = await callApi<any>(
