@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
@@ -47,10 +47,14 @@ export default function ClassifiedByProvider() {
     /** query string จาก filter */
     const buildQueryString = (extra = {}) => {
         const q = new URLSearchParams({
-            ...(filters?.serviceProviderFilter && { provider: filters.serviceProviderFilter }),
-            ...(filters?.serviceTypeFilter && { service_type: filters.serviceTypeFilter }),
-            ...(filters?.startDate && { create_date_start: parseThaiDate(filters.startDate) }),
-            ...(filters?.endDate && { create_date_end: parseThaiDate(filters.endDate, true) }),
+            ...(filters?.serviceProviderFilter &&
+                { staff_id: filters.serviceProviderFilter }),
+            ...(filters?.serviceTypeFilter &&
+                { service_type: filters.serviceTypeFilter }),
+            ...(filters?.startDate &&
+                { create_date_start: parseThaiDate(filters.startDate) }),
+            ...(filters?.endDate &&
+                { create_date_end: parseThaiDate(filters.endDate, true) }),
             ...extra,
         });
         return q.toString();
@@ -67,7 +71,7 @@ export default function ClassifiedByProvider() {
                 res.data.map((item, idx) => {
                     let in_progress = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 3)?.total_count || 0;
                     let done = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 4)?.total_count || 0;
-                    let waiting = item.serviceStatus_id.find((status: ServiceStatus) => status.id ===11)?.total_count || 0;
+                    let waiting = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 11)?.total_count || 0;
                     let pause = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 6)?.total_count || 0;
                     let returned = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 12)?.total_count || 0;
                     let cancel = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 5)?.total_count || 0;
@@ -93,11 +97,11 @@ export default function ClassifiedByProvider() {
         }
     }, [filters]);
 
+    const handleSearch = (f: any) => setFilters(f);
     /** โหลดครั้งแรกหรือเมื่อกดค้นหา */
-    const handleSearch = (f: any) => {
-        setFilters(f);
-        fetchStats();
-    };
+    useEffect(() => {
+        if (filters) fetchStats();
+    }, [filters, fetchStats]);
 
     /** ดาวน์โหลดไฟล์จาก Back-end */
     const downloadExcel = async () => {
@@ -133,18 +137,18 @@ export default function ClassifiedByProvider() {
         const worksheet = XLSX.utils.json_to_sheet(exportData);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "Repair Stats");
-    
+
         const excelBuffer = XLSX.write(workbook, {
-          bookType: "xlsx",
-          type: "array",
+            bookType: "xlsx",
+            type: "array",
         });
-    
+
         const file = new Blob([excelBuffer], {
-          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         });
-    
+
         saveAs(file, "repair_stats.xlsx");
-      };
+    };
     console.log(data);
     return (
         <div className="p-4">

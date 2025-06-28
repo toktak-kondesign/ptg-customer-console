@@ -44,7 +44,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [serviceProviderFilter, setServiceProviderFilter] = useState<string | null | undefined>(null);
+  const [serviceProviderFilter, setServiceProviderFilter] = useState<string | null>(null);
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
 
   const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
@@ -134,7 +134,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         "POST",
         { length: "-1" }
       );
-
       if (Array.isArray(response)) {
         const formattedOptions = response.map(
           (item: { id: string; text: string }) => ({
@@ -162,8 +161,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}`,
         'GET'
       );
-      const opts = res.map(u => ({
-        value: u.user_id,
+      const opts: UnderTakerOption[] = res.map(u => ({
+        value: String(u.running_no),
         label: `${u.firstName_th} ${u.lastName_th}`,
         running_no: u.running_no,
       }));
@@ -212,9 +211,9 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Label>ผู้ให้บริการ</Label>
             <Select
               placeholder="ผู้ให้บริการ"
-              defaultValue={serviceProviderFilter || undefined}
+              defaultValue={serviceProviderFilter ?? undefined}
               options={options}
-              onChange={(value) => setServiceProviderFilter(value)}
+              onChange={(val: string) => setServiceProviderFilter(val)}
             />
           </div>
           <div>
