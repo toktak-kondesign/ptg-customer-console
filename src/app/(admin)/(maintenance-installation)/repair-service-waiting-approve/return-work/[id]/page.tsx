@@ -10,6 +10,7 @@ import TableActions from '@/components/ui/table/TableActions';
 import Radio from '@/components/form/input/Radio';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
+import { useAuth } from '@/context/auth/AuthContext';
 
 interface EmployeeInfo {
   name: string;
@@ -109,6 +110,7 @@ interface Problem {
 interface UnderTakerOption {
   value: string;
   label: string;
+  running_no?: number;
 }
 
 export default function UserGroupFormPage() {
@@ -116,7 +118,11 @@ export default function UserGroupFormPage() {
   const params = useParams();
   const id = params.id as string;
   const isEditMode = id !== 'new';
+  const { user } = useAuth();
   const [checked, setChecked] = useState<number>(0);
+  const [existingResponsibleOptions, setExistingResponsibleOptions] = useState<UnderTakerOption[]>([]);
+  const [newResponsibleOptions, setNewResponsibleOptions] = useState<UnderTakerOption[]>([]);
+  const [newResponsible, setNewResponsible] = useState<UnderTakerOption | null>(null);
 
   const [userData, setUserData] = useState<User>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
@@ -153,6 +159,30 @@ export default function UserGroupFormPage() {
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
+
+
+  const fetchUnderTakerList = async (company_id: string) => {
+    try {
+      const res = await callApi<User[]>(
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}`,
+        'GET'
+      );
+      const opts = res.map(u => ({
+        value: u.user_id,
+        label: `${u.firstName_th} ${u.lastName_th}`,
+        running_no: u.running_no,
+      }));
+      setNewResponsibleOptions(opts);
+    } catch (err) {
+      console.error('โหลดรายชื่อผู้รับผิดชอบล้มเหลว:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (user?.company_id) {
+      fetchUnderTakerList(user.company_id);
+    }
+  }, [user?.company_id]);
 
 
 
@@ -277,12 +307,20 @@ export default function UserGroupFormPage() {
       });
       return;
     }
+    if (checked === 12 && !newResponsible) {           // ตรวจตอน “อนุมัติ”
+      Swal.fire({
+        icon: 'warning',
+        title: 'กรุณาเลือกผู้รับผิดชอบคนใหม่',
+      });
+      return;
+    }
 
     try {
       const payload = {
         serviceReqAssign_id: assignFirstList?.serviceReqAssign_id,
         serviceStatus_id: checked,
         detail: reason.trim(),
+        newResponsible: newResponsible?.value ?? null,
       };
 
       const response = await callApi<any>(
@@ -348,6 +386,11 @@ export default function UserGroupFormPage() {
     // Create a new array from the readonly MultiValue to avoid type errors
     setSelectedOptions([...newValue]);
   };
+
+  const isSubmitDisabled =
+    checked === 0 ||                         // ยังไม่ได้เลือกสถานะ
+    (checked === 12 && !newResponsible) ||   // อนุมัติ → ต้องเลือกชื่อ
+    (checked === 3 && reason.trim() === '');
 
   return (
     <div className="p-6">
@@ -680,51 +723,51 @@ export default function UserGroupFormPage() {
 
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
+
+              {/* ปุ่มวิทยุ */}
               <div className="mb-2 flex items-center space-x-4">
-                <Radio
-                  label="รออนุมัติ"
-                  value="0"
-                  id="0"
-                  name="0"
-                  checked={checked === 0}
-                  onChange={() => setChecked(0)}
-                />
-                <Radio
-                  label="อนุมัติ"
-                  value="12"
-                  id="12"
-                  name="12"
-                  checked={checked === 12}
-                  onChange={() => setChecked(12)}
-                />
-                <Radio
-                  label="ไม่อนุมัติ"
-                  value="3"
-                  id="3"
-                  name="3"
-                  checked={checked === 3}
-                  onChange={() => setChecked(3)}
-                />
+                <Radio label="รออนุมัติ" value="0" id="0" name="status"
+                  checked={checked === 0} onChange={() => setChecked(0)} />
+                <Radio label="อนุมัติ" value="12" id="12" name="status"
+                  checked={checked === 12} onChange={() => { setChecked(12); setReason(''); }} />
+                <Radio label="ไม่อนุมัติ" value="3" id="3" name="status"
+                  checked={checked === 3} onChange={() => { setChecked(3); setNewResponsible(null); }} />
               </div>
-              {/* <label className="mb-4 text-lg font-semibold"></label> */}
-              <div className="flex items-center space-x-4">
+
+              {checked === 3 && (
                 <textarea
                   placeholder="ระบุเหตุผล"
                   rows={4}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
                   className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                ></textarea>
-              </div>
+                  required
+                />
+              )}
+
+              {checked === 12 && (
+                <>
+                  <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบคนใหม่:</label>
+                  <Select
+                    options={newResponsibleOptions}
+                    value={newResponsible}
+                    onChange={(opt) => setNewResponsible(opt as UnderTakerOption)}
+                    placeholder="เลือกผู้รับผิดชอบ..."
+                    classNamePrefix="select"
+                  />
+                </>
+              )}
             </div>
           </div>
 
           <div className="flex justify-end space-x-4 border-t pt-6">
             <button
               type="submit"
-              disabled={checked === 0}
-              className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:outline-none focus:ring-4 ${checked === 0
-                ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
-                }`}
+              disabled={isSubmitDisabled}
+              className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:outline-none focus:ring-4
+      ${isSubmitDisabled
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'}`}
             >
               บันทึก
             </button>
