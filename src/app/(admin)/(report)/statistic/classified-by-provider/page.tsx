@@ -8,6 +8,9 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import SearchForm from './searchForm';
 import callApi from '@/services/api';
 
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
+
 dayjs.extend(buddhistEra);
 dayjs.extend(customParseFormat);
 dayjs.locale('th');
@@ -22,6 +25,11 @@ interface ProviderStat {
     returned: number;
     cancel: number;
     total: number;
+}
+
+interface ServiceStatus {
+    id: number;
+    total_count: number;
 }
 
 export default function ClassifiedByProvider() {
@@ -53,20 +61,30 @@ export default function ClassifiedByProvider() {
         setLoading(true);
         try {
             const res = await callApi<{ data: any[] }>(
-                `${API_BASE_URL}/v1/repair-service-assign-records/list?${buildQueryString()}`,
+                `${API_BASE_URL}/v1/report/repair-report-statistics-by-provider?${buildQueryString()}`,
             );
             setData(
-                res.data.map((item, idx) => ({
-                    id: idx + 1,
-                    provider_name: item.provider_name,
-                    in_progress: item.in_progress,
-                    done: item.done,
-                    waiting: item.waiting,
-                    pause: item.pause,
-                    returned: item.returned,
-                    cancel: item.cancel,
-                    total: item.total,
-                })),
+                res.data.map((item, idx) => {
+                    let in_progress = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 3)?.total_count || 0;
+                    let done = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 4)?.total_count || 0;
+                    let waiting = item.serviceStatus_id.find((status: ServiceStatus) => status.id ===11)?.total_count || 0;
+                    let pause = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 6)?.total_count || 0;
+                    let returned = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 12)?.total_count || 0;
+                    let cancel = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 5)?.total_count || 0;
+                    let total = item.serviceStatus_id.reduce((acc: number, curr: ServiceStatus) => acc + curr.total_count, 0);
+                    return {
+                        id: idx + 1,
+                        provider_name: item.staff_name,
+                        in_progress: in_progress,
+                        done: done,
+                        waiting: waiting,
+                        pause: pause,
+                        returned: returned,
+                        cancel: cancel,
+                        total: item.total_all_status,
+                    }
+                }
+                ),
             );
         } catch (e) {
             console.error('โหลดข้อมูลล้มเหลว', e);
@@ -98,6 +116,36 @@ export default function ClassifiedByProvider() {
         }
     };
 
+    const exportToExcel = () => {
+        // สร้างข้อมูลใหม่พร้อม header ที่เป็นภาษาไทย
+        const exportData = data.map(item => ({
+            'ลำดับ': item.id,
+            'ผู้ให้บริการ': item.provider_name,
+            'อยู่ระหว่างดำเนินการ': item.in_progress,
+            'ดำเนินการเสร็จแล้ว': item.done,
+            'รออนุมัติ': item.waiting,
+            'พักใบงาน': item.pause,
+            'คืนงาน': item.returned,
+            'ยกเลิก': item.cancel,
+            'รวม': item.total
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(exportData);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Repair Stats");
+    
+        const excelBuffer = XLSX.write(workbook, {
+          bookType: "xlsx",
+          type: "array",
+        });
+    
+        const file = new Blob([excelBuffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
+    
+        saveAs(file, "repair_stats.xlsx");
+      };
+    console.log(data);
     return (
         <div className="p-4">
             <PageBreadCrumb
@@ -112,7 +160,8 @@ export default function ClassifiedByProvider() {
                 {/* ปุ่มดาวน์โหลด */}
                 <div className="flex justify-end mt-4">
                     <button
-                        onClick={downloadExcel}
+                        // onClick={downloadExcel}
+                        onClick={exportToExcel}
                         disabled={loading || data.length === 0}
                         className={`rounded px-4 py-2 text-sm font-medium text-white transition
               ${loading || data.length === 0
