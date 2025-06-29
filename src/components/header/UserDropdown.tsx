@@ -190,7 +190,7 @@ export default function UserDropdown() {
               fill=""
             />
           </svg>
-          Sign out
+          ออกจากระบบ
         </div>
       </Dropdown>
     </div>
