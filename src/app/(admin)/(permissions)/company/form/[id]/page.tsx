@@ -1,14 +1,14 @@
-"use client";
-import * as React from "react";
-import { useState, useEffect, ChangeEvent } from "react";
-import { useParams, useRouter } from "next/navigation";
+'use client';
+import * as React from 'react';
+import { useState, useEffect, ChangeEvent, useRef } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Select2 from "@/components/ui/select/Select2";
-import Input from "@/components/form/input/InputField";
-import Button from "@/components/ui/button/Button";
-import callApi from "@/services/api";
-import Swal from "sweetalert2";
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Select2 from '@/components/ui/select/Select2';
+import Input from '@/components/form/input/InputField';
+import Button from '@/components/ui/button/Button';
+import callApi from '@/services/api';
+import Swal from 'sweetalert2';
 
 export interface Select2Option {
   label: string;
@@ -52,53 +52,61 @@ interface InsertItem {
   zipcode: string | null;
   status: number;
   is_mainCompany: number;
+  image_name: string;
+  image_url: string | null;
 }
+
 export default function CompanyFormPage() {
   const params = useParams();
   const router = useRouter();
-  const id = (params?.id as string) || "new";
-  const isEditMode = id !== "new";
+  const id = (params?.id as string) || 'new';
+  const isEditMode = id !== 'new';
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Form states
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [insertData, setInsertData] = useState<InsertItem>({
-    parent_company_id: "",
-    company_code: "",
-    company_name: "",
-    tax_id: "",
-    contact_name: "",
-    email: "",
-    phone: "",
-    fax: "",
-    address: "",
-    province_id: "",
-    district_id: "",
-    subdistrict_id: "",
-    zipcode: "",
+    parent_company_id: '',
+    company_code: '',
+    company_name: '',
+    tax_id: '',
+    contact_name: '',
+    email: '',
+    phone: '',
+    fax: '',
+    address: '',
+    province_id: '',
+    district_id: '',
+    subdistrict_id: '',
+    zipcode: '',
     status: 0,
     is_mainCompany: 0,
+    image_name: '',
+    image_url: '',
   });
 
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
   const [subDistricts, setSubDistricts] = useState<SubDistrict[]>([]);
   const [parentCompanies, setParentCompanies] = useState<Select2Option[]>([]);
-
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isDeleteOldImg, setIsDeleteOldImg] = useState<boolean>(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   // Load data if in edit mode
   useEffect(() => {
     fetchParentCompaniesData();
     fetchProvincesData();
 
     const fetchCompanyData = async () => {
-      if (isEditMode && id !== "new") {
+      if (isEditMode && id !== 'new') {
         try {
           const responseEditData = await callApi<InsertItem>(
             `${API_BASE_URL}/v1/companys/view/${id}`,
-            "GET"
+            'GET',
           );
 
-          console.log("EDIT :: ", responseEditData);
+          console.log('EDIT :: ', responseEditData);
           setInsertData(responseEditData);
 
           if (responseEditData.province_id) {
@@ -108,19 +116,22 @@ export default function CompanyFormPage() {
           if (responseEditData.district_id) {
             fetchSubDistrictData(responseEditData.district_id);
           }
+
+          // If the user has a profile image, set the preview
+          if (responseEditData.image_name) {
+            setImagePreview(responseEditData.image_url);
+          }
         } catch (error) {
-          console.error("Error loading user data:", error);
-          // router.push('/users');
+          console.error('Error loading user data:', error);
         }
       }
     };
-
     fetchCompanyData();
   }, [id, isEditMode, router]);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
-    if (type === "file" && files && files.length > 0) {
+    if (type === 'file' && files && files.length > 0) {
       setInsertData((prevData) => ({
         ...prevData,
         [name]: files[0],
@@ -129,13 +140,7 @@ export default function CompanyFormPage() {
       setInsertData((prevData) => ({
         ...prevData,
         [name]:
-          type === "radio"
-            ? parseInt(value)
-            : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
       }));
     }
   };
@@ -143,41 +148,33 @@ export default function CompanyFormPage() {
   const fetchParentCompaniesData = async () => {
     const responseParentCompanies = await callApi<Option>(
       `${API_BASE_URL}/v1/select/company`,
-      "POST",
-      { length: "-1" }
+      'POST',
+      { length: '-1' },
     );
     if (Array.isArray(responseParentCompanies)) {
       setParentCompanies(
         responseParentCompanies.map((element) => ({
           label: element.text,
           value: element.id,
-        }))
+        })),
       );
     }
   };
 
   const fetchProvincesData = async () => {
-    const responseProvinces = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/province`,
-      "POST",
-      {
-        length: "-1",
-      }
-    );
+    const responseProvinces = await callApi<Option>(`${API_BASE_URL}/v1/select/province`, 'POST', {
+      length: '-1',
+    });
     if (Array.isArray(responseProvinces)) {
       setProvinces(responseProvinces); // ✅ if already Option[]
     }
   };
 
   const fetchDistrictData = async (provinceCode: string) => {
-    const responseDistrict = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/district`,
-      "POST",
-      {
-        ProvinceCode: provinceCode,
-        length: "-1",
-      }
-    );
+    const responseDistrict = await callApi<Option>(`${API_BASE_URL}/v1/select/district`, 'POST', {
+      ProvinceCode: provinceCode,
+      length: '-1',
+    });
 
     if (Array.isArray(responseDistrict)) {
       setDistricts(responseDistrict); // ✅ if already Option[]
@@ -187,11 +184,11 @@ export default function CompanyFormPage() {
   const fetchSubDistrictData = async (districtCode: string) => {
     const responseSubDistric = await callApi<Option>(
       `${API_BASE_URL}/v1/select/subDistrict`,
-      "POST",
+      'POST',
       {
         DistrictCode: districtCode,
-        length: "-1",
-      }
+        length: '-1',
+      },
     );
 
     if (Array.isArray(responseSubDistric)) {
@@ -201,31 +198,31 @@ export default function CompanyFormPage() {
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    console.log("target", e.target);
+    console.log('target', e.target);
 
-    if (name === "province_id") {
+    if (name === 'province_id') {
       fetchDistrictData(value);
       setSubDistricts([]);
       setInsertData((prevParams) => ({
         ...prevParams,
-        zipcode: "",
-        district_id: "",
-        subdistrict_id: "",
+        zipcode: '',
+        district_id: '',
+        subdistrict_id: '',
       }));
     }
 
-    if (name === "district_id") {
+    if (name === 'district_id') {
       fetchSubDistrictData(value);
       setInsertData((prevParams) => ({
         ...prevParams,
-        zipcode: "",
-        subdistrict_id: "",
+        zipcode: '',
+        subdistrict_id: '',
       }));
     }
 
-    if (name === "subdistrict_id") {
+    if (name === 'subdistrict_id') {
       const selectedOption = e.target.options[e.target.selectedIndex];
-      const zipCode = selectedOption.getAttribute("data-zipcode");
+      const zipCode = selectedOption.getAttribute('data-zipcode');
       setInsertData((prevParams) => ({
         ...prevParams,
         zipcode: zipCode,
@@ -238,38 +235,67 @@ export default function CompanyFormPage() {
     }));
   };
 
+  // Handle image file change
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setIsDeleteOldImg(false);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+      setImageFile(file);
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const method = isEditMode ? "PUT" : "POST";
+    const method = isEditMode ? 'POST' : 'POST';
     const url = isEditMode
       ? `${API_BASE_URL}/v1/companys/update/${id}`
       : `${API_BASE_URL}/v1/companys/insert`;
 
     try {
-      const response = await callApi<Option>(url, method, insertData);
+      // If we have an image, use FormData to send multipart/form-data
+      const formData = new FormData();
+      // Add all form fields to FormData
+      Object.entries(insertData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value.toString());
+        }
+      });
+
+      formData.append('isDeleteOldImg', isDeleteOldImg ? '1' : '0');
+      // Add the image file
+      formData.append('image_file', imageFile ?? '');
+
+      const response = await callApi<Option>(url, method, formData);
       // For demo purposes, just log and navigate back
       if (response) {
+        setIsDeleteOldImg(false);
+        setImagePreview(null);
+        setImageFile(null);
         setIsLoading(false);
         Swal.fire({
-          title: "สำเร็จ!",
-          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ข้อมูลบริษัทเรียบร้อยแล้ว`,
-          icon: "success",
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลบริษัทเรียบร้อยแล้ว`,
+          icon: 'success',
           showConfirmButton: false,
           timer: 1500,
           timerProgressBar: true,
-        }).then(() => router.push("/company"));
+        }).then(() => router.push('/company'));
       }
     } catch (error: any) {
       Swal.fire({
-        title: "เกิดข้อผิดพลาด",
+        title: 'เกิดข้อผิดพลาด',
         text:
-          error.code != "ERR_NETWORK" &&
-          error.response.data.messages.error === "Duplicate"
-            ? "มีข้อมูลอยู่แล้วในระบบ"
+          error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+            ? 'มีข้อมูลอยู่แล้วในระบบ'
             : JSON.stringify(error.code),
-        icon: "error",
+        icon: 'error',
       });
     }
   };
@@ -277,17 +303,68 @@ export default function CompanyFormPage() {
   return (
     <div className="w-full p-4">
       <PageBreadCrumb
-        pageTitle={isEditMode ? "แก้ไขข้อมูลบริษัท" : "เพิ่มข้อมูลบริษัท"}
-        pageName={[
-          "จัดการข้อมูล",
-          "ข้อมูลบริษัท",
-          isEditMode ? "แก้ไขข้อมูล" : "เพิ่มข้อมูล",
-        ]}
-        paths={["", "/company", "#"]}
+        pageTitle={isEditMode ? 'แก้ไขข้อมูลบริษัท' : 'เพิ่มข้อมูลบริษัท'}
+        pageName={['จัดการข้อมูล', 'ข้อมูลบริษัท', isEditMode ? 'แก้ไขข้อมูล' : 'เพิ่มข้อมูล']}
+        paths={['', '/company', '#']}
       />
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <form className="space-y-4" onSubmit={handleSubmit}>
+          <div className="flex items-start space-x-4">
+            <label className="w-1/4 text-gray-700 pt-2">รูปภาพ :</label>
+            <div className="flex flex-col items-center space-y-3">
+              <div className="relative w-32 h-32 border-2 border-dashed border-gray-300 rounded-md flex items-center justify-center overflow-hidden bg-gray-50">
+                {imagePreview ? (
+                  <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="text-gray-400 flex flex-col items-center justify-center text-sm">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-10 w-10"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                      />
+                    </svg>
+                    <span>อัพโหลดรูป</span>
+                  </div>
+                )}
+              </div>
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/png, image/jpeg, image/jpg"
+                className="hidden"
+                onChange={handleImageChange}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="px-3 py-1 bg-blue-50 text-blue-600 rounded-md text-sm hover:bg-blue-100 transition-colors"
+              >
+                เลือกรูปภาพ
+              </button>
+              {imagePreview && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImagePreview(null);
+                    setImageFile(null);
+                    setIsDeleteOldImg(true);
+                  }}
+                  className="px-3 py-1 bg-red-50 text-red-600 rounded-md text-sm hover:bg-red-100 transition-colors"
+                >
+                  ลบรูปภาพ
+                </button>
+              )}
+            </div>
+          </div>
           <div className="grid grid-cols-2 md:grid-cols-2 gap-6">
             {/* Company Name */}
             <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
@@ -333,7 +410,7 @@ export default function CompanyFormPage() {
               </label>
               <Select2
                 options={parentCompanies}
-                value={insertData.parent_company_id || ""}
+                value={insertData.parent_company_id || ''}
                 onChange={(value) =>
                   setInsertData((prev) => ({
                     ...prev,
@@ -363,10 +440,7 @@ export default function CompanyFormPage() {
             </div>
             {/* Email */}
             <div className="mb-3">
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
                 อีเมล
               </label>
               <Input
@@ -379,10 +453,7 @@ export default function CompanyFormPage() {
               />
             </div>
             <div className="mb-3">
-              <label
-                htmlFor="telephone"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
+              <label htmlFor="telephone" className="block text-sm font-medium text-gray-700 mb-1">
                 หมายเลขโทรศัพท์
               </label>
               <Input
@@ -394,10 +465,7 @@ export default function CompanyFormPage() {
               />
             </div>
             <div className="mb-3">
-              <label
-                htmlFor="fax"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
+              <label htmlFor="fax" className="block text-sm font-medium text-gray-700 mb-1">
                 หมายเลขโทรสาร
               </label>
               <Input
@@ -412,10 +480,7 @@ export default function CompanyFormPage() {
 
           {/* Address (full width) */}
           <div className="mb-3 mt-2">
-            <label
-              htmlFor="address"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
+            <label htmlFor="address" className="block text-sm font-medium text-gray-700 mb-1">
               ที่อยู่
             </label>
             <Input
@@ -430,10 +495,7 @@ export default function CompanyFormPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* จังหวัด */}
             <div className="mb-3">
-              <label
-                htmlFor="province_id"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
+              <label htmlFor="province_id" className="block text-sm font-medium text-gray-700 mb-1">
                 จังหวัด
               </label>
               <select
@@ -454,10 +516,7 @@ export default function CompanyFormPage() {
 
             {/* อำเภอ */}
             <div className="mb-3">
-              <label
-                htmlFor="amphure_id"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
+              <label htmlFor="amphure_id" className="block text-sm font-medium text-gray-700 mb-1">
                 อำเภอ
               </label>
               <select
@@ -479,10 +538,7 @@ export default function CompanyFormPage() {
 
             {/* ตำบล */}
             <div className="mb-3">
-              <label
-                htmlFor="tambon_id"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
+              <label htmlFor="tambon_id" className="block text-sm font-medium text-gray-700 mb-1">
                 ตำบล
               </label>
               <select
@@ -506,10 +562,7 @@ export default function CompanyFormPage() {
               </select>
             </div>
             <div className="mb-3">
-              <label
-                htmlFor="zip_code"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
+              <label htmlFor="zip_code" className="block text-sm font-medium text-gray-700 mb-1">
                 รหัสไปรษณีย์
               </label>
               <Input
@@ -517,7 +570,7 @@ export default function CompanyFormPage() {
                 name="zipcode"
                 type="number"
                 className="w-full rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
-                defaultValue={insertData.zipcode ?? ""}
+                defaultValue={insertData.zipcode ?? ''}
                 onChange={handleInputChange}
                 placeholder="กรุณากรอกรหัสไปรษณีย์"
               />
@@ -560,16 +613,12 @@ export default function CompanyFormPage() {
               disabled={isLoading}
               type="submit"
             >
-              {isLoading
-                ? "กำลังบันทึก..."
-                : isEditMode
-                ? "บันทึกการแก้ไข"
-                : "บันทึกข้อมูล"}
+              {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
             </Button>
             <Button
               type="button"
               className="bg-red-800 hover:bg-red-600 transition-colors text-white"
-              onClick={() => router.push("/company")}
+              onClick={() => router.push('/company')}
               disabled={isLoading}
             >
               ยกเลิก
