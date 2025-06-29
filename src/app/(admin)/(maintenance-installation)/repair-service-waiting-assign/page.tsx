@@ -286,7 +286,19 @@ export default function ServiceTypePage() {
       <PrintModal
         isOpen={isOpenPrint}
         onClose={()=>setIsOpenPrint(false)}
-        data={data}
+        data={
+          {
+            "section1": {
+              "username": "นายผาสุข เลิศบัวบาน",
+              "user_code": "19001900",
+              "position": "ตำแหน่ง xxx",
+              "part_name": "ส่วนที่ซ่อม",
+              "department": "แผนก xxxx",
+              "phone": "โทร. 0000"
+            },
+            "section2": data
+          }
+        }
       />
         
       <Modal
