@@ -52,7 +52,9 @@ export default function UserFormPage() {
   const params = useParams();
   const router = useRouter();
   const { user, updateUser } = useAuth();
-  const id = (params?.id as string) || 'new';
+
+  console.log('user', user);
+  const id = user?.user_id as string;
   const isEditMode = id !== 'new';
   // Form states
   const [insertData, setInsertData] = useState<InsertItem>({
@@ -79,7 +81,6 @@ export default function UserFormPage() {
   });
   const [prefixOptions, setPrefixOptions] = useState<Option[]>([]);
   const [prefixEnOptions, setPrefixEnOptions] = useState<Option[]>([]);
-  const [groupOptions, setGroupOptions] = useState<Option[]>([]);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>([]);
@@ -100,14 +101,14 @@ export default function UserFormPage() {
       // If there's an image file, use FormData for multipart upload
       if (imageFile) {
         const formData = new FormData();
-        
+
         // Add all form fields to formData
         Object.entries(insertData).forEach(([key, value]) => {
           if (value !== null && value !== undefined) {
             formData.append(key, value.toString());
           }
         });
-        
+
         // Add image file to formData
         formData.append('profile_image', imageFile);
 
@@ -117,7 +118,7 @@ export default function UserFormPage() {
           method: method,
           body: formData,
           headers: {
-            'Authorization': `Bearer ${accessToken}`
+            Authorization: `Bearer ${accessToken}`,
           },
           // Don't set Content-Type header - browser will set it with boundary for FormData
         });
@@ -127,7 +128,7 @@ export default function UserFormPage() {
         }
 
         const responseData = await fetchResponse.json();
-        
+
         // Update the user session with the new profile image
         if (imageFile && user) {
           // If backend returns the filename in the response, use that
@@ -178,18 +179,12 @@ export default function UserFormPage() {
       lang: 'en',
     });
 
-    const responseGroup = await callApi<Option>(`${API_BASE_URL}/v1/select/groups`, 'POST');
-
     if (Array.isArray(responsePrefix)) {
       setPrefixOptions(responsePrefix); // ✅ if already Option[]
     }
 
     if (Array.isArray(responsePrefixEn)) {
       setPrefixEnOptions(responsePrefixEn); // ✅ if already Option[]
-    }
-
-    if (Array.isArray(responseGroup)) {
-      setGroupOptions(responseGroup); // ✅ if already Option[]
     }
   };
 
@@ -303,7 +298,7 @@ export default function UserFormPage() {
     if (file) {
       // Store the file for form submission
       setImageFile(file);
-      
+
       // Create preview
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -393,10 +388,7 @@ export default function UserFormPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ข้อมูลส่วนตัว"
-        pageName={[
-          'ข้อมูลส่วนตัว',
-          isEditMode ? 'แก้ไขข้อมูลส่วนตัว' : '',
-        ]}
+        pageName={['ข้อมูลส่วนตัว', isEditMode ? 'แก้ไขข้อมูลส่วนตัว' : '']}
         paths={['']}
       />
 
@@ -654,21 +646,6 @@ export default function UserFormPage() {
           <div className="flex  mt-6 mb-6">
             <label className="w-1/4 text-gray-700">เปลี่ยนรหัสผ่าน</label>
             <div className="bg-gray-100 rounded-md p-6 shadow-md w-full">
-              {/* <div className="flex items-center space-x-4 mb-2">
-                <label className="w-1/6 text-gray-700">
-                  ชื่อผู้ใช้งาน :<span className="text-red-500"> *</span>
-                </label>
-                <div className="w-5/6">
-                  <Input
-                    type="text"
-                    className="w-full px-4 py-2 border bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    name="username"
-                    defaultValue={insertData?.username}
-                    onChange={handleInputChange}
-                    required
-                  />
-                </div>
-              </div> */}
               <div className="flex items-center space-x-4 mb-2">
                 <label className="w-1/6 text-gray-700">
                   รหัสผ่าน :{!isEditMode ? <span className="text-red-500"> *</span> : ''}
@@ -681,7 +658,7 @@ export default function UserFormPage() {
                     defaultValue={insertData?.password}
                     onChange={handleInputChange}
                     required={!isEditMode}
-                    min="8" 
+                    min="8"
                     hint={
                       insertData?.password && insertData?.password.length < 8
                         ? 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร'
@@ -690,7 +667,7 @@ export default function UserFormPage() {
                   />
                 </div>
               </div>
-               <div className="flex items-center space-x-4 mb-2">
+              <div className="flex items-center space-x-4 mb-2">
                 <label className="w-1/6 text-gray-700">
                   ยืนยันรหัสผ่าน :{!isEditMode ? <span className="text-red-500"> *</span> : ''}
                 </label>
@@ -702,7 +679,7 @@ export default function UserFormPage() {
                     defaultValue={insertData?.password}
                     onChange={handleInputChange}
                     required={!isEditMode}
-                    min="8" 
+                    min="8"
                     hint={
                       insertData?.password && insertData?.password.length < 8
                         ? 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร'
@@ -713,55 +690,6 @@ export default function UserFormPage() {
               </div>
             </div>
           </div>
-
-          {/* <div className="flex items-center space-x-4">
-            <label className="w-1/4 text-gray-700">
-              กลุ่มผู้ใช้งานระบบ :<span className="text-red-500"> *</span>
-            </label>
-            <select
-              className="w-2/3 p-2 border rounded-md"
-              name="group_id"
-              value={insertData?.group_id}
-              onChange={handleSelectInputChange}
-              required
-            >
-              <option value="">เลือกกลุ่มผู้ใช้งานระบบ</option>
-              {groupOptions &&
-                groupOptions.map((group: Option, index: number) => (
-                  <option key={index} value={group.id}>
-                    {group.text}
-                  </option>
-                ))}
-            </select>
-          </div> */}
-          {/* <div className="flex items-center space-x-4">
-            <label className="w-1/4 text-gray-700">
-              สถานะ :<span className="text-red-500"> *</span>
-            </label>
-            <input
-              type="radio"
-              className="ml-2"
-              name="status"
-              id="statusOpen"
-              value="0"
-              required
-              checked={insertData?.status === 0}
-              onChange={handleInputChange}
-            />
-            <label className="text-gray-700">เปิดใช้งาน</label>
-            <input
-              type="radio"
-              className="ml-4"
-              name="status"
-              id="statusOff"
-              value="1"
-              required
-              checked={insertData?.status === 1}
-              onChange={handleInputChange}
-            />
-            <label className="text-gray-700">ปิด</label>
-          </div> */}
-
           <div className="flex justify-end space-x-2 pt-4 text-sm">
             <button
               type="submit"
