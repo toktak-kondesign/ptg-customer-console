@@ -25,6 +25,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'รอผู้จัดการฝ่ายอำนายการอนุมัติ':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+      case 'รออนุมัติ':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'รอมอบหมายงานช่าง':
         return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300';
       case 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ':
@@ -45,7 +47,11 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
       case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ';
+      case 'ได้รับการอนุมัติแล้ว':
+        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ';
       case 'ยกเลิก':
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+      case 'ไม่อนุมัติ':
         return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
       case 'ผู้จัดการฝ่ายไม่อนุมัติ':
         return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
@@ -69,6 +75,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return faHourglassHalf;
       case 'รอผู้จัดการฝ่ายอำนายการอนุมัติ':
         return faHourglassHalf;
+      case 'รออนุมัติ':
+        return faHourglassHalf;
       case 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ':
         return faHourglassHalf;
       case 'รอมอบหมายงาน':
@@ -89,7 +97,11 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return faHourglassHalf;
       case 'ผู้จัดการฝ่ายอนุมัติแล้ว':
         return faCheck;
+      case 'ได้รับการอนุมัติแล้ว':
+        return faCheck;
       case 'ยกเลิก':
+        return faTimes;
+      case 'ไม่อนุมัติ':
         return faTimes;
       case 'รอมอบหมายงานช่าง':
         return faHourglassHalf;
