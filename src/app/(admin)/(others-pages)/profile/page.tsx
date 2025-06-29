@@ -131,10 +131,14 @@ export default function UserFormPage() {
       });
 
       // Add image file to formData
-      formData.append('profile_image', imageFile ?? '');
-      formData.append('isDeleteOldImg', isDeleteOldImg ? '1' : '0');
+      if (imageFile) {
+        formData.append('isDeleteOldImg', '1');
+      } else {
+        formData.append('isDeleteOldImg', isDeleteOldImg ? '1' : '0');
+      }
 
-      // Send with fetch since callApi might not handle FormData
+      formData.append('profile_image', imageFile ?? '');
+
       const accessToken = getAccessToken();
       const fetchResponse = await fetch(url, {
         method: method,
