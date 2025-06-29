@@ -1,196 +1,156 @@
 'use client';
-import * as React from 'react';
-import { useState } from 'react';
+
+import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
-import TableActions from '@/components/ui/table/TableActions';
 import { Modal } from '@/components/ui/modal';
-import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
-import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
+import callApi from '@/services/api';
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
+
+dayjs.extend(buddhistEra);
+dayjs.extend(customParseFormat);
+dayjs.locale('th');
 
 export default function RepairBuildingConstructPage() {
-  const router = useRouter();
-  const [isOpen, setIsOpen] = useState<boolean>(false);
-  const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
-  const [rating, setRating] = useState(0);
-  const [hover, setHover] = useState(0);
-  const [comment, setComment] = useState('');
-  // Original data from API (with numeric IDs)
-  const originalData = [
-    {
-      id: 1,
-      month: 'มกราคม 2568',
-      count: '5',
-      cost: '20,000',
-    },
-  ];
-  // Use original data with numeric IDs for display
-  const repairBuildingConstruct: RowData[] = originalData;
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const [filters, setFilters] = useState<any>({});
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<RowData[]>([]);
 
-  // Handler for print
-  const handlePrint = (id: string | number) => {
-    if (typeof window !== 'undefined') {
-      window.print();
-    } else {
-      console.error('window is undefined, cannot print.');
+  /* ――― helper: "มกราคม 2568" -> "2025-01" ――― */
+  const beMonthToISO = (thai: string) => {
+    if (!thai) return '';
+    const d = dayjs(thai, 'MMMM BBBB', 'th');
+    return d.isValid() ? d.format('YYYY-MM') : '';
+  };
+
+  const exportToExcel = async () => {
+    if (data.length === 0) return;
+    const exportData = data.map((r) => ({
+      'ลำดับ': r.id,
+      'เดือน/ปี': r.month_th,
+      'จำนวนใบงาน': r.total_count,
+      'ค่าใช้จ่ายรวม (บาท)': r.total_expenses,
+      'ค่าเฉลี่ย/งาน (บาท)': r.avg_expenses,
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Summary');
+    const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([excelBuffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+
+    saveAs(
+      blob,
+      `external_repair_summary_${dayjs().format('YYYYMMDD_HHmm')}.xlsx`
+    );
+  };
+
+  /* query string */
+  const buildQuery = () => {
+    const q = new URLSearchParams({
+      ...(filters.startMonth && { start_month_year: beMonthToISO(filters.startMonth) }),
+      ...(filters.endMonth && { end_month_year: beMonthToISO(filters.endMonth) }),
+      ...(filters.statusFilter && { status: filters.statusFilter }),
+      ...(filters.companyFilter && { company: filters.companyFilter }),
+      ...(filters.divisionFilter && { division: filters.divisionFilter }),
+      ...(filters.departmentFilter && { department: filters.departmentFilter }),
+    });
+    return q.toString();
+  };
+
+  /* load data */
+  const fetchStats = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await callApi<{ data: any[] }>(
+        `${API_BASE_URL}/v1/report/external-repair-report-statistics-by-provider?${buildQuery()}`
+      );
+
+      setData(
+        res.data.map((r, idx) => ({
+          id: idx + 1,
+          month_th: dayjs(`${r.year}-${r.month}-01`)
+            .locale('th')
+            .format('MMMM BBBB'),            // “มิถุนายน 2568”
+          total_count: r.total_count,
+          total_expenses: r.total_expenses,
+          avg_expenses: r.avg_expenses,
+        }))
+      );
+    } catch (e) {
+      console.error('โหลดข้อมูลล้มเหลว:', e);
+    } finally {
+      setLoading(false);
     }
-    console.log('HANDLE PRINT CLICKED :::', id);
-  };
+  }, [filters]);
 
-  // Handler for rating
-  const handleRate = (id: string | number) => {
-    setIsOpen(true);
-  };
+  /* initial + on filter change */
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
 
-  // Handler for deleting
-  const handleCancel = (id: string | number) => {
-    setIsOpenCancel(true);
-  };
+  /* เอาค่าจาก SearchForm */
+  const handleSearch = (f: any) => setFilters(f);
 
   return (
     <div className="p-4">
-      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} className="max-w-[584px] p-5 lg:p-8">
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
-          ประเมินความพึงพอใจ
-        </h4>
-        {/* ดาวให้คะแนน */}
-        <div className="mb-4 flex items-center justify-center gap-1">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <button
-              key={star}
-              type="button"
-              onClick={() => setRating(star)}
-              onMouseEnter={() => setHover(star)}
-              onMouseLeave={() => setHover(0)}
-              className="focus:outline-none"
-            >
-              <svg
-                className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
-                }`}
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.176 3.617a1 1 0 00.95.69h3.8c.969 0 1.371 1.24.588 1.81l-3.073 2.234a1 1 0 00-.364 1.118l1.176 3.617c.3.921-.755 1.688-1.54 1.118l-3.073-2.234a1 1 0 00-1.176 0l-3.073 2.234c-.784.57-1.838-.197-1.539-1.118l1.175-3.617a1 1 0 00-.364-1.118L2.535 9.044c-.783-.57-.38-1.81.588-1.81h3.8a1 1 0 00.95-.69l1.176-3.617z" />
-              </svg>
-            </button>
-          ))}
-        </div>
-        {/* กล่องความเห็น */}
-        <textarea
-          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-          rows={4}
-          placeholder="ความเห็นของผู้บริหาร..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-
-        {/* ปุ่ม action */}
-        <div className="flex justify-end gap-2">
-          <button
-            type="submit"
-            onClick={() => setIsOpen(false)}
-            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-          >
-            บันทึก
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsOpen(false)}
-            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-          >
-            ยกเลิก
-          </button>
-        </div>
-      </Modal>
-
-      <Modal
-        isOpen={isOpenCancel}
-        onClose={() => setIsOpenCancel(false)}
-        className="max-w-[584px] p-5 lg:p-8"
-      >
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
-
-        {/* กล่องความเห็น */}
-        <textarea
-          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-          rows={4}
-          placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-
-        {/* ปุ่ม action */}
-        <div className="flex justify-end gap-2">
-          <button
-            type="submit"
-            onClick={() => setIsOpenCancel(false)}
-            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-          >
-            บันทึก
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsOpenCancel(false)}
-            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-          >
-            ยกเลิก
-          </button>
-        </div>
-      </Modal>
       <PageBreadCrumb
         pageTitle="สรุปค่าใช้จ่ายจากการส่งซ่อมภายนอก"
         pageName={['รายงาน', 'สรุปค่าใช้จ่ายจากการส่งซ่อมภายนอก']}
         paths={['', '']}
       />
-      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-        {/* Search and Filter */}
-        <SearchForm />
-        {/* Search and Filter */}
-        <div className="flex justify-end mt-4">
-          <button
-            // onClick={downloadExcel}
-            // onClick={exportToExcel}
-            // disabled={loading || data.length === 0}
-            className={`rounded px-4 py-2 text-sm font-medium text-white transition bg-green-600 hover:bg-green-700`}
-          >
-            Download Excel
-          </button>
-        </div>
-        <div className="mt-3">
+
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <SearchForm onSearch={handleSearch} />
+
+        <div className="overflow-x-auto mt-4">
+          <div className="flex justify-end mt-2 mb-4">
+            <button
+              onClick={exportToExcel}
+              disabled={loading || data.length === 0}
+              className={`rounded px-4 py-2 text-sm font-medium text-white transition
+      ${loading || data.length === 0
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'bg-green-600 hover:bg-green-700'}`}
+            >
+              Download Excel
+            </button>
+          </div>
           <DataTable
+            id="external-expenses"
             className="w-full text-sm"
-            id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', nowrap: true },
+              { id: 'month_th', label: 'เดือน/ปี', align: 'left', nowrap: true },
+              { id: 'total_count', label: 'รายการซ่อม', align: 'center', nowrap: true },
               {
-                id: 'month',
-                label: 'เดือน/ปี',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: 'count',
-                label: 'จำนวนรายการซ่อม',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-              },
-              {
-                id: 'cost',
-                label: 'ค่าใช้จ่าย (บาท)',
+                id: 'total_expenses',
+                label: 'ค่าใช้จ่ายรวม (บาท)',
                 align: 'center',
                 nowrap: true,
-                sortable: true,
+                renderCell: v => <>{Number(v).toLocaleString('th-TH')}</>,
+              },
+              {
+                id: 'avg_expenses',
+                label: 'ค่าเฉลี่ย/งาน (บาท)',
+                align: 'center',
+                nowrap: true,
+                renderCell: v => <>{Number(v).toLocaleString('th-TH')}</>,
               },
             ]}
-            data={repairBuildingConstruct}
-            hasPagination={true}
+            data={data}
+            isLoading={loading}
+            hasPagination
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
           />

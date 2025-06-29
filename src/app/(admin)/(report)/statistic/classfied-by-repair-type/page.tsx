@@ -5,12 +5,21 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChartBar } from '@fortawesome/free-regular-svg-icons';
 import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import callApi, { API_BASE_URL } from '@/services/api';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import SearchForm from './searchForm';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+
+dayjs.extend(buddhistEra);
+dayjs.extend(customParseFormat);
+dayjs.locale('th');
 
 type ServiceStatus = {
   serviceStatus_name: string;
@@ -110,78 +119,111 @@ export default function Dashboard() {
   const [dynamicCategoriesTypeData, setDynamicCategoriesTypeData] = useState<number[]>([]);
   const [repairTypePieData, setRepairTypePieData] = useState<PieData[]>([]);
   const [serviceStatusPieData, setServiceStatusPieData] = useState<PieData[]>([]);
-  const originalData = [
-    {
-      id: 1,
-      type: 'ยานพาหนะ',
-      stat: '20',
-    },
-    {
-      id: 2,
-      type: 'เครื่องจักรโรงงาน',
-      stat: '5',
-    },
-  ];
-  // Use original data with numeric IDs for display
-  const repairBuildingConstruct: RowData[] = originalData;
+  const [filters, setFilters] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<any[]>([]);
+  const dashboardRef = useRef<HTMLDivElement>(null);
+  const printRef = useRef<HTMLDivElement>(null);
+  const [allData, setAllData] = useState<any[]>([]); // เก็บข้อมูลทุกแถว
 
-  const fetchDashboardData = useCallback(async () => {
+  /** แปลงวันที่ไทยเป็น yyyy-MM-dd HH:mm:ss */
+  const parseThaiDate = (d: string, end = false) => {
+    const dd = dayjs(d, 'D MMMM BBBB', 'th');
+    return dd.isValid() ? dd.format(`YYYY-MM-DD ${end ? '23:59:59' : '00:00:00'}`) : '';
+  };
+
+  /** query string จาก filter */
+  const buildQueryString = (extra = {}) => {
+    const q = new URLSearchParams({
+      ...(filters?.serviceProviderFilter && { staff_id: filters.serviceProviderFilter }),
+      ...(filters?.serviceTypeFilter && { serviceType_id: filters.serviceTypeFilter }),
+      ...(filters?.startDate && { create_date_start: parseThaiDate(filters.startDate) }),
+      ...(filters?.endDate && { create_date_end: parseThaiDate(filters.endDate, true) }),
+      ...extra,
+    });
+    return q.toString();
+  };
+
+  /** ดึงข้อมูลสถิติ */
+  const fetchStats = useCallback(async () => {
+    setLoading(true);
     try {
-      const data = await callApi<{
-        countAllServiceReq: number;
-        countServicestatus: ServiceStatus[];
-        counRrepair_type: RepairType[];
-      }>(`${API_BASE_URL}/v1/dashboard`, 'GET');
-      console.log(`data`, data);
-
-      setAllCount(data.countAllServiceReq);
-      setStatusCounts(data.countServicestatus);
-      setRepairTypes(data.counRrepair_type);
-      setDynamicCategoriesType(
-        data.counRrepair_type.map((item) => `${item.type_name} (${item.request_count})`),
+      const res = await callApi<{ data: any[] }>(
+        `${API_BASE_URL}/v1/report/maintenance-requests-by-repair-category?${buildQueryString()}`,
       );
-      setDynamicCategoriesTypeData(data.counRrepair_type.map((item) => item.request_count));
-
-      // Transform repair type data for pie chart
-      // Define colors for repair types
-      const repairTypeColors = {
-        ยานพาหนะ: '#F9C730',
-        เครื่องจักรโรงงาน: '#00C6FF',
-        'ระบบไฟฟ้า & แอร์สำนักงาน': '#008000',
-        เครื่องคอมพิวเตอร์: '#8E44AD',
-        'งานซ่อมอาคาร & ก่อสร้าง': '#FF69B4',
-      };
-
-      // Create repair type pie chart data
-      const repairPieData = data.counRrepair_type.map((item) => ({
-        name: `${item.type_name} (${item.request_count})`,
-        y: item.request_count,
-        color: repairTypeColors[item.type_name as keyof typeof repairTypeColors] || '#3498DB',
+      const mapped = res.data.map((item, idx) => ({
+        id: idx + 1,
+        type: item.type_name,
+        total_count: item.total_count,
       }));
-
-      // Create service status pie chart data
-      const statusPieData = data.countServicestatus.map((item) => ({
-        name: `${item.serviceStatus_name} (${item.request_count})`,
-        y: item.request_count,
-        color: statusColorsForPie[item.serviceStatus_name] || '#6B7280', // Default to gray if color not found
-      }));
-
-      // Filter out "รออนุมัติปิดงาน" from statusPieData
-      const filteredStatusPieData = statusPieData.filter(
-        (item) => !item.name.includes('รออนุมัติปิดงาน'),
-      );
-
-      setRepairTypePieData(repairPieData);
-      // setServiceStatusPieData(statusPieData);
-      setServiceStatusPieData(filteredStatusPieData);
-    } catch (error) {
-      console.error('Error loading dashboard data:', error);
+      setData(mapped);
+      setAllData(mapped); // เก็บข้อมูลทุกแถว
+      setDynamicCategoriesType(res.data.map((item) => item.type_name));
+      setDynamicCategoriesTypeData(res.data.map((item) => item.total_count));
+    } catch (e) {
+      console.error('โหลดข้อมูลล้มเหลว', e);
+    } finally {
+      setLoading(false);
     }
-  }, [API_BASE_URL]);
+  }, [filters]);
+
+  const handleSearch = (f: any) => setFilters(f);
+
+  // ฟังก์ชันสำหรับดาวน์โหลด PDF เฉพาะ dashboard+ตาราง (ทุกแถว)
+  const handleDownloadPDF = async () => {
+    if (!printRef.current) return;
+    document.body.style.overflow = 'hidden';
+    await new Promise((r) => setTimeout(r, 100));
+    const element = printRef.current;
+    const canvas = await html2canvas(element, { scale: 2 });
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 24;
+    let pdfWidth = pageWidth - margin * 2;
+    let pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+    if (pdfHeight > pageHeight - margin * 2) {
+      pdfHeight = pageHeight - margin * 2;
+      pdfWidth = (canvas.width * pdfHeight) / canvas.height;
+    }
+    pdf.addImage(imgData, 'PNG', (pageWidth - pdfWidth) / 2, margin, pdfWidth, pdfHeight);
+    // --- เปิดไฟล์ PDF ใน tab ใหม่ (ไม่ดาวน์โหลดทันที) ---
+    const blob = pdf.output('blob');
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 10000); // cleanup url หลัง 10 วินาที
+    document.body.style.overflow = '';
+  };
+
+  // ฟังก์ชันแสดง filter summary
+  const renderFilterSummary = () => {
+    if (!filters) return null;
+    // แปลงค่าที่เลือกให้อ่านง่าย
+    const filterList = [];
+    if (filters.startDate) filterList.push(`วันที่เริ่มต้น: ${filters.startDate}`);
+    if (filters.endDate) filterList.push(`ถึงวันที่: ${filters.endDate}`);
+    if (filters.serviceTypeFilter) filterList.push(`ประเภทงานซ่อม: ${filters.serviceTypeFilter}`);
+    if (filters.statusFilter) filterList.push(`สถานะ: ${filters.statusFilter}`);
+    if (filters.searchTerm) filterList.push(`ค้นหา: ${filters.searchTerm}`);
+    if (filterList.length === 0) return null;
+    return (
+      <div className="mb-4 text-xs text-gray-700 dark:text-gray-200 border border-gray-200 rounded p-2 bg-gray-50">
+        <b>ข้อมูลการค้นหา:</b>
+        <ul className="list-disc ml-4">
+          {filterList.map((item, idx) => (
+            <li key={idx}>{item}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [fetchDashboardData]);
+    fetchStats(); // ดึงข้อมูลทันทีเมื่อเข้าเพจ ไม่ต้องรอ filter
+  }, [fetchStats]);
 
   return (
     <>
@@ -192,15 +234,15 @@ export default function Dashboard() {
           paths={['', '']}
         />
       </div>
-      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-        <SearchForm />
-
+      {/* dashboard ปกติ */}
+      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800" ref={dashboardRef}>
+        <SearchForm onSearch={handleSearch} />
         <div className="flex justify-end">
           <Button
             size="sm"
             variant="secondary"
             className="mt-6"
-            // onClick={() => router.push('/repair-building-construct/form/new')}
+            onClick={handleDownloadPDF}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -229,9 +271,6 @@ export default function Dashboard() {
                   data={dynamicCategoriesTypeData}
                 />
               </div>
-              {/* <div>
-              <PieChart title="สัดส่วนประเภทงานซ่อม" data={repairTypePieData} />
-            </div> */}
             </div>
           </div>
         </div>
@@ -249,7 +288,7 @@ export default function Dashboard() {
                 sortable: true,
               },
               {
-                id: 'stat',
+                id: 'total_count',
                 label: 'สถิติการแจ้งซ่อม (รายการ)',
                 align: 'center',
                 nowrap: true,
@@ -257,11 +296,50 @@ export default function Dashboard() {
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
             ]}
-            data={repairBuildingConstruct}
+            data={data}
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
           />
+        </div>
+      </div>
+      {/* dashboard สำหรับ export PDF (hidden) */}
+      <div style={{ position: 'absolute', left: '-9999px', top: 0 }} ref={printRef}>
+        <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
+          {renderFilterSummary()}
+          <div className="grid grid-cols-12 gap-4 md:gap-6">
+            <div className="col-span-12">
+              <div className="grid grid-cols-1 lg:grid-cols-1 gap-4 mt-4">
+                <div>
+                  <BarChart
+                    title="สถิติการซ่อมแยกตามประเภทงานซ่อม"
+                    categories={dynamicCategoriesType}
+                    data={dynamicCategoriesTypeData}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="mt-3">
+            <table className="w-full text-sm border border-gray-200">
+              <thead>
+                <tr>
+                  <th className="border p-2">ลำดับ</th>
+                  <th className="border p-2">ประเภทงานซ่อม</th>
+                  <th className="border p-2">สถิติการแจ้งซ่อม (รายการ)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {allData.map((row) => (
+                  <tr key={row.id}>
+                    <td className="border p-2 text-center">{row.id}</td>
+                    <td className="border p-2">{row.type}</td>
+                    <td className="border p-2 text-center">{row.total_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </>

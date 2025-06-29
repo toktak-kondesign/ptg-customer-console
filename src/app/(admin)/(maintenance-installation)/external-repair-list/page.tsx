@@ -21,6 +21,8 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import duration from 'dayjs/plugin/duration';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
+import PrintModal from '@/components/pdf/PrintModal';
+
 dayjs.extend(duration);
 
 export default function ExternalRepairListPage() {
@@ -32,6 +34,10 @@ export default function ExternalRepairListPage() {
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [now, setNow] = useState(dayjs());
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
+
+  const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
+
 
   dayjs.extend(buddhistEra);
   dayjs.extend(customParseFormat);
@@ -242,11 +248,9 @@ export default function ExternalRepairListPage() {
 
   // Handler for print
   const handlePrint = (id: string | number) => {
-    if (typeof window !== 'undefined') {
-      window.print();
-    } else {
-      console.error('window is undefined, cannot print.');
-    }
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
+    setIsOpenPrint(true);
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
@@ -551,6 +555,40 @@ export default function ExternalRepairListPage() {
           />
         </div>
       </div>
+      <PrintModal
+        isOpen={isOpenPrint}
+        onClose={() => setIsOpenPrint(false)}
+        data={{
+          section1: {
+            create_date: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[0]
+              : '-',
+            create_time: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[1] || '-'
+              : '-',
+            username: selectedRecord?.create_by_name || '-',
+            user_code: selectedRecord?.empCode || '-',
+            position: selectedRecord?.positions || '-',
+            part_name: selectedRecord?.part_name || '-',
+            department: selectedRecord?.department_name || '-',
+            phone: selectedRecord?.user_phone || '-',
+            ticket_no: selectedRecord?.ticket_no || '-',
+            ticket_no_assign: selectedRecord?.ticket_no_assign || '-',
+            assigned_date: selectedRecord?.assigned_date || '-',
+            estimate_date: selectedRecord?.estimate_date || '-',
+            status: selectedRecord?.status || '-',
+            serviceReq_assignList: selectedRecord?.serviceReq_assignList || [],
+            diagnosis: selectedRecord?.diagnosis || '-',
+            carry_out_repairs: selectedRecord?.carry_out_repairs || '-',
+            serviceReq_date: selectedRecord?.serviceReq_date || '-',
+            staff_list: Array.isArray(selectedRecord?.staff_list)
+              ? selectedRecord.staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+              : [],
+
+          },
+          section2: data,
+        }}
+      />
     </div>
   );
 }

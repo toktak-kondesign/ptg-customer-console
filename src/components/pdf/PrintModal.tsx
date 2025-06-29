@@ -30,8 +30,10 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = (imgProperties.height * pdfWidth) / imgProperties.width;
       pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save('report.pdf');
-      // pdf.open();
+      // pdf.save('report.pdf');
+      const pdfBlob = pdf.output('blob');
+      const url = URL.createObjectURL(pdfBlob);
+      window.open(url, '_blank');
     }
   };
 
@@ -75,18 +77,27 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           style={{
             background: '#fff',
             color: '#000',
-            paddingBlock: 70,
+            paddingBlock: 60,
             paddingInline: 40,
             fontFamily: 'TH SarabunPSK, Arial, sans-serif',
             fontSize: 16,
             // width: 794, 
             // minHeight: 1123, 
-
           }}>
+          {/* โลโก้ที่หัวกระดาษซ้ายบน นอกสุดของตาราง */}
+          <div style={{ position: 'relative', minHeight: 50, marginBottom: 8 }}>
+            <img
+              src={section1?.logoUrl || '/images/logo/logo.svg'}
+              alt="logo"
+              style={{ height: 48, width: 'auto', position: 'absolute', left: 0, top: 0 }}
+            />
+          </div>
           <div style={{ border: '1px solid #333' }}>
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: 8 }}>
-                <div style={{ width: '20%', backgroundColor: 'red' }}><UnderlineField label="ชื่อผู้แจ้งซ่อม" value="" /></div>
+                <div style={{ width: '20%', display: 'flex', alignItems: 'center' }}>
+                  <UnderlineField label="เล่มที่" value="" />
+                </div>
                 <div style={{ width: '50%', textAlign: 'center', fontWeight: 'bold', fontSize: 18 }}>
                   ใบแจ้งซ่อมและบำรุงรักษา / ติดตั้งอุปกรณ์
                 </div>
@@ -94,19 +105,19 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               </div>
             </div>
             {/* ส่วนที่ 1 */}
-            <div style={{ borderBlock: '1px solid #333', marginBottom: 8,}}>
+            <div style={{ borderBlock: '1px solid #333', marginBottom: 8, }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <div style={{ width: '70%' }}>
                   <div style={{ display: 'flex' }}>
-                    <div style={{ background: '#e6f0fa', border: '1px solid #333', padding: 4, fontWeight: 'bold', width: '300px',height: '40px'}}>
-                    
+                    <div style={{ background: '#e6f0fa', border: '1px solid #333', padding: 4, fontWeight: 'bold', width: '300px', height: '40px' }}>
+
                       ส่วนที่ 1 : สำหรับหน่วยงานที่แจ้งซ่อม
                     </div>
                   </div>
                 </div>
                 <div style={{ width: '30%' }}>
                   <div style={{ marginTop: 8 }}>
-                    <UnderlineField label="วันที่แจ้ง : วันที่" value="" />
+                    <UnderlineField label="วันที่แจ้ง : วันที่" value={section1?.create_date} />
                   </div>
                 </div>
               </div>
@@ -131,7 +142,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                     <UnderlineField label="ฝ่าย :" value={section1?.part_name} />
                   </div>
                   <div style={{ width: '30%' }}>
-                    <UnderlineField label="เวลาแจ้ง :" value="" last_value='น.' />
+                    <UnderlineField label="เวลาแจ้ง :" value={section1?.create_time} last_value='น.' />
                   </div>
                 </div>
               </div>
@@ -145,14 +156,35 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 </div>
                 <div style={{ display: 'flex', padding: 8 }}>
                   <div style={{ width: '70%' }}>
-                    <UnderlineField label="ชื่อผู้แจ้งซ่อม" value="นายสมชาย" />
+                    <UnderlineField
+                      label="หมายเลขทะเบียน"
+                      value={
+                        Array.isArray(section1?.serviceReq_assignList)
+                          ? section1.serviceReq_assignList.map((item: any) => item.xVehicleID_c).filter(Boolean).join(', ')
+                          : ''
+                      }
+                    />
                   </div>
                   <div style={{ width: '30%' }}>
-                    <UnderlineField label="เบอร์ :" value="0812345678" />
+                    <UnderlineField label="เบอร์ :" value={section1?.phone} />
                   </div>
                 </div>
                 <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 8 }}>
-                  <UnderlineField label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม" value=" " />
+                  <UnderlineField
+                    label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม"
+                    value={
+                      Array.isArray(section1?.serviceReq_assignList)
+                        ? section1.serviceReq_assignList
+                          .flatMap((item: any) =>
+                            Array.isArray(item.repair_list)
+                              ? item.repair_list.map((r: any) => r.repair_list_name)
+                              : []
+                          )
+                          .filter(Boolean)
+                          .join(', ')
+                        : ''
+                    }
+                  />
                   <UnderlineField label="" value=" " />
                 </div>
               </div>
@@ -162,7 +194,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <div style={{ width: '50%' }}>
                   <div style={{ display: 'flex' }}>
-                    <div style={{ background: '#ffe6cc', border: '1px solid #333', padding: 4, fontWeight: 'bold', width: '300px',height: '40px' }}>
+                    <div style={{ background: '#ffe6cc', border: '1px solid #333', padding: 4, fontWeight: 'bold', width: '300px', height: '40px' }}>
                       ส่วนที่ 2 : สำหรับผู้ดำเนินการ
                     </div>
                   </div>
@@ -175,66 +207,66 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 </div>
               </div>
 
-              <div style={{ display: 'flex',flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div style={{  padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <UnderlineField label="การวิเคราะห์" value="" />
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <UnderlineField label="การวิเคราะห์" value={section1?.diagnosis} />
                   <UnderlineField label="" value="" />
                 </div>
-                <div style={{  padding: 8, display: 'flex', flexDirection: 'column', gap: 8, }}>
-                  <UnderlineField label="คำสั่งให้ดำเนินการซ่อม" value="" />
+                <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8, }}>
+                  <UnderlineField label="คำสั่งให้ดำเนินการซ่อม" value={section1?.carry_out_repairs} />
                   <UnderlineField label="" value="" />
                 </div>
               </div>
               {/* ตารางประเมินเวลา */}
               <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 8, border: '1px solid #333' }}>
-              <thead>
+                <thead>
                   <tr style={{ background: '#f5f5f5 !important' }}>
-                    <th style={{ border: '1px solid #333', padding: 2,background: '#f5f5f5 !important' }}>ประมาณการเวลาการซ่อม [ ทำเครื่องหมาย ○ ระยะเวลาประมาณการ ] </th>
-                    <th style={{ border: '1px solid #333', padding: 2,background: '#f5f5f5 !important' }}>ผลการปฏิบัติงาน</th>
-                    <th style={{ border: '1px solid #333', padding: 2,background: '#f5f5f5 !important', display: 'none' }}>xxx</th>
+                    <th style={{ border: '1px solid #333', padding: 2, background: '#f5f5f5 !important' }}>ประมาณการเวลาการซ่อม [ ทำเครื่องหมาย ○ ระยะเวลาประมาณการ ] </th>
+                    <th style={{ border: '1px solid #333', padding: 2, background: '#f5f5f5 !important' }}>ผลการปฏิบัติงาน</th>
+                    <th style={{ border: '1px solid #333', padding: 2, background: '#f5f5f5 !important', display: 'none' }}>xxx</th>
                   </tr>
-                 
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td style={{ border: '1px solid #333', padding: 2 }}>
-                        <table style={{ borderCollapse: 'collapse', width: '100%', }}>
-                          <tr style={{ background: '#f5f5f5 !important' }}>
-                            <td style={{ width: '30%',textAlign: 'center', borderBottom: '1px solid #333', padding: 2  }}>เวลา (ชั่วโมง)</td>
-                            <td style={{ width: '10%', textAlign: 'center',borderBottom: '1px solid #333',borderLeft: '1px solid #333', padding: 2  }}> {`<1`}</td>
-                            <td style={{ width: '10%', textAlign: 'center',borderBottom: '1px solid #333',borderLeft: '1px solid #333', padding: 2  }}>1</td>
-                            <td style={{ width: '10%', textAlign: 'center',borderBottom: '1px solid #333',borderLeft: '1px solid #333', padding: 2  }}>2</td>
-                            <td style={{ width: '10%', textAlign: 'center',borderBottom: '1px solid #333',borderLeft: '1px solid #333', padding: 2  }}>4</td>
-                            <td style={{ width: '10%', textAlign: 'center',borderBottom: '1px solid #333',borderLeft: '1px solid #333', padding: 2  }}>8</td>
-                            <td style={{ width: '10%', textAlign: 'center',borderBottom: '1px solid #333',borderLeft: '1px solid #333', padding: 2  }}>12</td>
-                            <td style={{ width: '10%', textAlign: 'center',borderBottom: '1px solid #333',borderLeft: '1px solid #333', padding: 2 }}>16</td>
-                          </tr>
-                          <tr>
-                          <td style={{ textAlign: 'center'}}>คะแนนเทียบได้</td>
-                          <td style={{ textAlign: 'center',borderLeft: '1px solid #333', padding: 2 }}>1</td>
-                          <td style={{ textAlign: 'center',borderLeft: '1px solid #333', padding: 2 }}>2</td>
-                          <td style={{ textAlign: 'center',borderLeft: '1px solid #333', padding: 2 }}>3</td>
-                          <td style={{ textAlign: 'center',borderLeft: '1px solid #333', padding: 2 }}>5</td>
-                          <td style={{ textAlign: 'center',borderLeft: '1px solid #333', padding: 2 }}>10</td>
-                          <td style={{ textAlign: 'center',borderLeft: '1px solid #333', padding: 2 }}>15</td>
-                          <td style={{ textAlign: 'center',borderLeft: '1px solid #333', padding: 2 }}>20</td>
-                          </tr>
-                        </table>
-                      </td>
-                      <td style={{ border: '1px solid #333', padding: 2 }}>
-                        <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-                          <tr>
-                            <td style={{ width: '50%',textAlign: 'center', borderBottom: '1px solid #333', padding: 2  }}>เวลา (ชม.)</td>
-                            <td style={{ width: '50%', textAlign: 'center',borderBottom: '1px solid #333',borderLeft: '1px solid #333', padding: 2  }}> </td>
-                          </tr>
-                          <tr>
-                          <td style={{ width: '10%', textAlign: 'center', padding: 2  }}> คะแนนที่ได้</td>
-                          <td style={{ width: '10%', textAlign: 'center',borderLeft: '1px solid #333', padding: 2  }}> </td>
-                          </tr>
-                        </table>
-                      </td>
-                    </tr>
-                  </tbody>
+
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style={{ border: '1px solid #333', padding: 2 }}>
+                      <table style={{ borderCollapse: 'collapse', width: '100%', }}>
+                        <tr style={{ background: '#f5f5f5 !important' }}>
+                          <td style={{ width: '30%', textAlign: 'center', borderBottom: '1px solid #333', padding: 2 }}>เวลา (ชั่วโมง)</td>
+                          <td style={{ width: '10%', textAlign: 'center', borderBottom: '1px solid #333', borderLeft: '1px solid #333', padding: 2 }}> {`<1`}</td>
+                          <td style={{ width: '10%', textAlign: 'center', borderBottom: '1px solid #333', borderLeft: '1px solid #333', padding: 2 }}>1</td>
+                          <td style={{ width: '10%', textAlign: 'center', borderBottom: '1px solid #333', borderLeft: '1px solid #333', padding: 2 }}>2</td>
+                          <td style={{ width: '10%', textAlign: 'center', borderBottom: '1px solid #333', borderLeft: '1px solid #333', padding: 2 }}>4</td>
+                          <td style={{ width: '10%', textAlign: 'center', borderBottom: '1px solid #333', borderLeft: '1px solid #333', padding: 2 }}>8</td>
+                          <td style={{ width: '10%', textAlign: 'center', borderBottom: '1px solid #333', borderLeft: '1px solid #333', padding: 2 }}>12</td>
+                          <td style={{ width: '10%', textAlign: 'center', borderBottom: '1px solid #333', borderLeft: '1px solid #333', padding: 2 }}>16</td>
+                        </tr>
+                        <tr>
+                          <td style={{ textAlign: 'center' }}>คะแนนเทียบได้</td>
+                          <td style={{ textAlign: 'center', borderLeft: '1px solid #333', padding: 2 }}>1</td>
+                          <td style={{ textAlign: 'center', borderLeft: '1px solid #333', padding: 2 }}>2</td>
+                          <td style={{ textAlign: 'center', borderLeft: '1px solid #333', padding: 2 }}>3</td>
+                          <td style={{ textAlign: 'center', borderLeft: '1px solid #333', padding: 2 }}>5</td>
+                          <td style={{ textAlign: 'center', borderLeft: '1px solid #333', padding: 2 }}>10</td>
+                          <td style={{ textAlign: 'center', borderLeft: '1px solid #333', padding: 2 }}>15</td>
+                          <td style={{ textAlign: 'center', borderLeft: '1px solid #333', padding: 2 }}>20</td>
+                        </tr>
+                      </table>
+                    </td>
+                    <td style={{ border: '1px solid #333', padding: 2 }}>
+                      <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+                        <tr>
+                          <td style={{ width: '50%', textAlign: 'center', borderBottom: '1px solid #333', padding: 2 }}>เวลา (ชม.)</td>
+                          <td style={{ width: '50%', textAlign: 'center', borderBottom: '1px solid #333', borderLeft: '1px solid #333', padding: 2 }}> </td>
+                        </tr>
+                        <tr>
+                          <td style={{ width: '10%', textAlign: 'center', padding: 2 }}> คะแนนที่ได้</td>
+                          <td style={{ width: '10%', textAlign: 'center', borderLeft: '1px solid #333', padding: 2 }}> </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </tbody>
               </table>
 
               {/* ตารางผู้ดำเนินการ */}
@@ -319,4 +351,4 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
     </Modal>
   );
-} 
+}

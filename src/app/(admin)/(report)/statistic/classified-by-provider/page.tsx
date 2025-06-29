@@ -149,7 +149,6 @@ export default function ClassifiedByProvider() {
 
         saveAs(file, "repair_stats.xlsx");
     };
-    console.log(data);
     return (
         <div className="p-4">
             <PageBreadCrumb

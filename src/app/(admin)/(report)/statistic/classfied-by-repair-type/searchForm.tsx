@@ -11,7 +11,7 @@ import Input from '@/components/form/input/InputField';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
-export default function SearchForm() {
+export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => void }) {
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
@@ -94,9 +94,25 @@ export default function SearchForm() {
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
+
+  // ฟังก์ชัน handle submit filter
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (onSearch) {
+      onSearch({
+        startDate,
+        endDate,
+        serviceTypeFilter,
+        statusFilter,
+        searchTerm,
+        // เพิ่ม field อื่นๆ ตามที่ต้องการ
+      });
+    }
+  };
+
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
-      <form>
+      <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <Label>สถานะ</Label>
@@ -207,7 +223,7 @@ export default function SearchForm() {
           </div>
           <div className="flex items-center justify-end pt-4">
             <button
-              type="button"
+              type="submit"
               id="search"
               className="flex primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
             >

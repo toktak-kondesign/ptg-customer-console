@@ -17,6 +17,7 @@ import Swal from 'sweetalert2';
 import { useAuth } from '@/context/auth/AuthContext';
 import Star from "@/components/ui/badges/StarDisplay";
 import PrintModal from '@/components/pdf/PrintModal';
+import { create } from 'domain';
 
 export default function ServiceTypePage() {
   dayjs.extend(buddhistEra);
@@ -55,9 +56,6 @@ export default function ServiceTypePage() {
       }>(
         `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
       );
-      console.log('response', response);
-
-
       // setData(response.data || []);
     } catch (error) {
       console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
@@ -195,12 +193,9 @@ export default function ServiceTypePage() {
 
   // Handler for print
   const handlePrint = (id: string | number) => {
-    if (typeof window !== 'undefined') {
-      setIsOpenPrint(true);
-      // window.print();
-    } else {
-      console.error('window is undefined, cannot print.');
-    }
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
+    setIsOpenPrint(true);
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
@@ -280,27 +275,37 @@ export default function ServiceTypePage() {
     setCommentReturn('');
     setSelectedRecord(null);
   };
-
   return (
     <div className="p-4">
       <PrintModal
         isOpen={isOpenPrint}
-        onClose={()=>setIsOpenPrint(false)}
-        data={
-          {
-            "section1": {
-              "username": "นายผาสุข เลิศบัวบาน",
-              "user_code": "19001900",
-              "position": "ตำแหน่ง xxx",
-              "part_name": "ส่วนที่ซ่อม",
-              "department": "แผนก xxxx",
-              "phone": "โทร. 0000"
-            },
-            "section2": data
-          }
-        }
+        onClose={() => setIsOpenPrint(false)}
+        data={{
+          section1: {
+            create_date: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[0]
+              : '-',
+            create_time: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[1] || '-'
+              : '-',
+            username: selectedRecord?.action_name
+              ? (() => {
+                const raw = selectedRecord.action_name.trim();
+                const cleaned = raw.replace(/\n/g, '').replace(/\s\s+/g, ' ').trim();
+                const nameMatch = cleaned.match(/^(.*?)<br\s*\/?/i);
+                return nameMatch?.[1]?.trim() || '-';
+              })()
+              : '-',
+            user_code: selectedRecord?.empCode || '-',
+            position: selectedRecord?.positions || '-',
+            part_name: selectedRecord?.part_name || '-',
+            department: selectedRecord?.department_name || '-',
+            phone: selectedRecord?.user_phone || '-',
+          },
+          section2: data,
+        }}
       />
-        
+
       <Modal
         isOpen={isOpenCancel}
         // onClose={() => setIsOpenCancel(false)}
