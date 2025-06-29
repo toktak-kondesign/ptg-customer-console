@@ -150,29 +150,15 @@ export default function RepairBuildingConstructPage() {
         {/* Search and Filter */}
         <SearchForm />
         {/* Search and Filter */}
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            // onClick={() => router.push('/repair-building-construct/form/new')}
+        <div className="flex justify-end mt-4">
+          <button
+            // onClick={downloadExcel}
+            // onClick={exportToExcel}
+            // disabled={loading || data.length === 0}
+            className={`rounded px-4 py-2 text-sm font-medium text-white transition bg-green-600 hover:bg-green-700`}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="1.5"
-              stroke="currentColor"
-              className="size-6"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
-              />
-            </svg>
             Download Excel
-          </Button>
+          </button>
         </div>
         <div className="mt-3">
           <DataTable
