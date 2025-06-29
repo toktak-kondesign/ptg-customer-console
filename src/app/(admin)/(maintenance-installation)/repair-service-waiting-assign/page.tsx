@@ -16,15 +16,20 @@ import 'dayjs/locale/th';
 import Swal from 'sweetalert2';
 import { useAuth } from '@/context/auth/AuthContext';
 import Star from "@/components/ui/badges/StarDisplay";
+import PrintModal from '@/components/pdf/PrintModal';
 
 export default function ServiceTypePage() {
+  dayjs.extend(buddhistEra);
+  dayjs.extend(customParseFormat);
+  dayjs.locale('th');
+
   const [filters, setFilters] = useState<any>({});
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
+  const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [isOpenReturn, setIsOpenReturn] = useState<boolean>(false);
-  // const [comment, setComment] = useState('');
   const [commentCancel, setCommentCancel] = useState('');
   const [commentReturn, setCommentReturn] = useState('');
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -191,7 +196,8 @@ export default function ServiceTypePage() {
   // Handler for print
   const handlePrint = (id: string | number) => {
     if (typeof window !== 'undefined') {
-      window.print();
+      setIsOpenPrint(true);
+      // window.print();
     } else {
       console.error('window is undefined, cannot print.');
     }
@@ -274,8 +280,15 @@ export default function ServiceTypePage() {
     setCommentReturn('');
     setSelectedRecord(null);
   };
+
   return (
     <div className="p-4">
+      <PrintModal
+        isOpen={isOpenPrint}
+        onClose={()=>setIsOpenPrint(false)}
+        data={data}
+      />
+        
       <Modal
         isOpen={isOpenCancel}
         // onClose={() => setIsOpenCancel(false)}
