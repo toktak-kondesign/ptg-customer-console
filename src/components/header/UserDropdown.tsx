@@ -16,7 +16,6 @@ export default function UserDropdown() {
     setProfileImageError(false);
     if (user?.profile_image) {
       const imageUrl = `${API_BASE_URL}/public/uploads/profiles/${user.profile_image}`;
-      console.log('User object in UserDropdown:', user);
       console.log('Profile image URL:', imageUrl);
       setProfileImageUrl(imageUrl);
     } else {

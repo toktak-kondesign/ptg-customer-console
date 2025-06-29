@@ -50,11 +50,8 @@ interface CompanyApiResponseItem {
 }
 
 export default function UserFormPage() {
-  const params = useParams();
   const router = useRouter();
   const { user, updateUser } = useAuth();
-
-  console.log('user', user);
   const id = user?.user_id as string;
   const isEditMode = id !== 'new';
   // Form states
@@ -89,6 +86,7 @@ export default function UserFormPage() {
 
   // State for image upload preview
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isDeleteOldImg, setIsDeleteOldImg] = useState<boolean>(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -119,72 +117,58 @@ export default function UserFormPage() {
 
     const method = 'POST'; // Always use POST for multipart/form-data
     const url = `${API_BASE_URL}/v1/users/update/${id}`;
+    console.log('IS DELETE IMG 🌄 :: ', isDeleteOldImg);
 
     try {
       // If there's an image file, use FormData for multipart upload
-      if (imageFile) {
-        const formData = new FormData();
+      const formData = new FormData();
 
-        // Add all form fields to formData
-        Object.entries(insertData).forEach(([key, value]) => {
-          if (value !== null && value !== undefined) {
-            formData.append(key, value.toString());
-          }
-        });
-
-        // Add image file to formData
-        formData.append('profile_image', imageFile);
-
-        // Send with fetch since callApi might not handle FormData
-        const accessToken = getAccessToken();
-        const fetchResponse = await fetch(url, {
-          method: method,
-          body: formData,
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-          // Don't set Content-Type header - browser will set it with boundary for FormData
-        });
-
-        if (!fetchResponse.ok) {
-          throw new Error(`Server responded with ${fetchResponse.status}`);
+      // Add all form fields to formData
+      Object.entries(insertData).forEach(([key, value]) => {
+        if (value !== null && value !== undefined) {
+          formData.append(key, value.toString());
         }
+      });
 
-        const responseData = await fetchResponse.json();
-        console.log('AFTER POST DATA :: ⚠️ ::', responseData);
+      // Add image file to formData
+      formData.append('profile_image', imageFile ?? '');
+      formData.append('isDeleteOldImg', isDeleteOldImg ? '1' : '0');
 
-        if (imageFile && user) {
-          const profileImageName = responseData?.profile_image || insertData.profile_image;
-          updateUser({ profile_image: profileImageName });
-        }
+      // Send with fetch since callApi might not handle FormData
+      const accessToken = getAccessToken();
+      const fetchResponse = await fetch(url, {
+        method: method,
+        body: formData,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        // Don't set Content-Type header - browser will set it with boundary for FormData
+      });
 
-        Swal.fire({
-          title: 'สำเร็จ!',
-          text: 'แก้ไขข้อมูลส่วนตัวเรียบร้อยแล้ว',
-          icon: 'success',
-          showConfirmButton: false,
-          timer: 1500,
-          timerProgressBar: true,
-        }).then(() => {
-          router.push('/profile');
-        });
-      } else {
-        // No image file, use regular JSON request
-        const response = await callApi<Option>(url, method, insertData);
-        // For demo purposes, just log and navigate back
-        if (response) {
-          Swal.fire({
-            title: 'สำเร็จ!',
-            text: 'แก้ไขข้อมูลส่วนตัวเรียบร้อยแล้ว',
-            icon: 'success',
-            showConfirmButton: false,
-            timer: 1500,
-            timerProgressBar: true,
-          }).then(() => {
-            router.push('/profile');
-          });
-        }
+      if (!fetchResponse.ok) {
+        throw new Error(`Server responded with ${fetchResponse.status}`);
       }
+
+      const responseData = await fetchResponse.json();
+      console.log('AFTER POST DATA :: ⚠️ ::', responseData);
+
+      if (user) {
+        const profileImageName = responseData.profile_image ?? '';
+        updateUser({ profile_image: profileImageName });
+      }
+
+      setIsDeleteOldImg(false);
+
+      Swal.fire({
+        title: 'สำเร็จ!',
+        text: 'แก้ไขข้อมูลส่วนตัวเรียบร้อยแล้ว',
+        icon: 'success',
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      }).then(() => {
+        router.push('/profile');
+      });
     } catch (error: any) {
       showApiErrorAlert(error);
     }
@@ -290,7 +274,9 @@ export default function UserFormPage() {
           if (responseEditData.profile_image) {
             setImagePreview(null);
             setImageFile(null);
-            setImagePreview(`${API_BASE_URL}/public/uploads/profiles/${responseEditData.profile_image}`);
+            setImagePreview(
+              `${API_BASE_URL}/public/uploads/profiles/${responseEditData.profile_image}`,
+            );
           }
 
           if (responseEditData.company_id) {
@@ -319,6 +305,7 @@ export default function UserFormPage() {
     if (file) {
       // Store the file for form submission
       setImageFile(file);
+      setIsDeleteOldImg(false);
 
       // Create preview
       const reader = new FileReader();
@@ -458,7 +445,10 @@ export default function UserFormPage() {
               {imagePreview && (
                 <button
                   type="button"
-                  onClick={() => setImagePreview(null)}
+                  onClick={() => {
+                    setImagePreview(null);
+                    setIsDeleteOldImg(true);
+                  }}
                   className="px-3 py-1 bg-red-50 text-red-600 rounded-md text-sm hover:bg-red-100 transition-colors"
                 >
                   ลบรูปภาพ
