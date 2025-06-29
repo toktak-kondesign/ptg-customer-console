@@ -108,15 +108,15 @@ export default function SearchForm() {
             />
           </div>
           <div>
-            <Label>โครงการ</Label>
+            <Label>Equipment</Label>
             <Select
-              placeholder="เลือกโครงการ"
+              placeholder="เลือก Equipment"
               defaultValue={serviceTypeFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'PTG6612-00001 XXXXXXXXXXXXXX' },
-                { value: '2', label: 'PTG6612-00002 XXXXXXXXXXXXXX' },
-                { value: '3', label: 'PTG6612-00003 XXXXXXXXXXXXXX' },
+                // { value: '1', label: 'PTG6612-00001 XXXXXXXXXXXXXX' },
+                // { value: '2', label: 'PTG6612-00002 XXXXXXXXXXXXXX' },
+                // { value: '3', label: 'PTG6612-00003 XXXXXXXXXXXXXX' },
               ]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
@@ -141,7 +141,7 @@ export default function SearchForm() {
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
               htmlFor="startDate"
             >
-              วันที่แจ้งซ่อม
+              วันที่ขอเบิก เริ่มต้น
             </label>
             <div className="relative">
               <input
@@ -175,7 +175,7 @@ export default function SearchForm() {
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
               htmlFor="endDate"
             >
-              ถึงวันที่
+              สิ้นสุด
             </label>
             <div className="relative">
               <input
