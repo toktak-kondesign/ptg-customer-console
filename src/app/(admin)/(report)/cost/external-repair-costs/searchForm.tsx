@@ -142,140 +142,56 @@ export default function SearchForm() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="startDate"
-            >
-              เดือน
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="startDate"
-                ref={startDateRef}
-                value={startDate}
-                onClick={() => openCalendar('start')}
-                placeholder="วัน/เดือน/ปี"
-                readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('start')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
-                >
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
-              </div>
-            </div>
+            <Label>เดือน</Label>
+            <Select
+              placeholder="เลือกเดือน"
+              defaultValue={serviceTypeFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+                { value: '1', label: 'มกราคม' },
+                { value: '2', label: 'กุมภาพันธ์' },
+              ]}
+              onChange={(value) => setServiceTypeFilter(value)}
+            />
           </div>
           <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="endDate"
-            >
-              ปี
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="endDate"
-                ref={endDateRef}
-                value={endDate}
-                onClick={() => openCalendar('end')}
-                placeholder="วัน/เดือน/ปี"
-                readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('end')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
-                >
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
-              </div>
-            </div>
+            <Label>ปี</Label>
+            <Select
+              placeholder="เลือกปี"
+              defaultValue={serviceTypeFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+                { value: '1', label: '2568' },
+                { value: '2', label: '2567' },
+              ]}
+              onChange={(value) => setServiceTypeFilter(value)}
+            />
           </div>
           <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="startDate"
-            >
-              ถึงเดือน
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="startDate"
-                ref={startDateRef}
-                value={startDate}
-                onClick={() => openCalendar('start')}
-                placeholder="วัน/เดือน/ปี"
-                readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('start')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
-                >
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
-              </div>
-            </div>
+            <Label>ถึงเดือน</Label>
+            <Select
+              placeholder="เลือกเดือน"
+              defaultValue={serviceTypeFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+                { value: '1', label: 'มกราคม' },
+                { value: '2', label: 'กุมภาพันธ์' },
+              ]}
+              onChange={(value) => setServiceTypeFilter(value)}
+            />
           </div>
           <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="endDate"
-            >
-              ปี
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="endDate"
-                ref={endDateRef}
-                value={endDate}
-                onClick={() => openCalendar('end')}
-                placeholder="วัน/เดือน/ปี"
-                readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('end')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
-                >
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
-              </div>
-            </div>
+            <Label>ถึงปี</Label>
+            <Select
+              placeholder="เลือกปี"
+              defaultValue={serviceTypeFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+                { value: '1', label: '2568' },
+                { value: '2', label: '2567' },
+              ]}
+              onChange={(value) => setServiceTypeFilter(value)}
+            />
           </div>
           {/* Calendar Popup */}
           {calendarOpen && (

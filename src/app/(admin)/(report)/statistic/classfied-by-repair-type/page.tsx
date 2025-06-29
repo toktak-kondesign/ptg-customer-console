@@ -118,7 +118,7 @@ export default function Dashboard() {
     },
     {
       id: 2,
-      type: 'เครื่องจักโรงงาน',
+      type: 'เครื่องจักรโรงงาน',
       stat: '5',
     },
   ];
@@ -194,6 +194,7 @@ export default function Dashboard() {
       </div>
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         <SearchForm />
+
         <div className="flex justify-end">
           <Button
             size="sm"
