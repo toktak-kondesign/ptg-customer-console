@@ -79,7 +79,7 @@ export default function UserFormPage() {
   });
   const [prefixOptions, setPrefixOptions] = useState<Option[]>([]);
   const [prefixEnOptions, setPrefixEnOptions] = useState<Option[]>([]);
-  const [groupOptions, setGroupOptions] = useState<Option[]>([]);
+  const [groupOptions, setGroupOptions] = useState<Option[] | []>([]);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>([]);
@@ -185,6 +185,32 @@ export default function UserFormPage() {
 
     if (Array.isArray(responseGroup)) {
       setGroupOptions(responseGroup); // ✅ if already Option[]
+    }
+  };
+
+  const fetchGroupDatByCompany = async (company_id: string) => {
+    try {
+      const responseGroup = await callApi<Option[]>(
+        `${API_BASE_URL}/v1/select/groupsBylogin`,
+        'POST',
+        {
+          search: '',
+          company_id: company_id,
+          is_loginonly: 0,
+        },
+      );
+      console.log('responseGroup', responseGroup);
+      setGroupOptions(responseGroup ?? []);
+    } catch (error: any) {
+      console.error('Error fetching group data:', error);
+
+      // Check if error has a 404 status code
+      if (error?.response?.status === 404) {
+        setGroupOptions([]); // Reset options on 404
+      }
+
+      // You could optionally handle other statuses or rethrow the error
+      // throw error;
     }
   };
 
@@ -572,6 +598,7 @@ export default function UserFormPage() {
                   part_id: '',
                 }));
                 fetchPartData(value);
+                fetchGroupDatByCompany(value);
               }}
               className="w-8/12 p-0"
               fetchOptions={fetchCompaniesData}
