@@ -51,7 +51,7 @@ interface CompanyApiResponseItem {
 export default function UserFormPage() {
   const params = useParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const id = (params?.id as string) || 'new';
   const isEditMode = id !== 'new';
   // Form states
@@ -86,6 +86,7 @@ export default function UserFormPage() {
 
   // State for image upload preview
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isDeleteOldImg, setIsDeleteOldImg] = useState<boolean>(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -101,43 +102,52 @@ export default function UserFormPage() {
     try {
       let response;
 
-      if (imageFile) {
-        // If we have an image, use FormData to send multipart/form-data
-        const formData = new FormData();
+      // If we have an image, use FormData to send multipart/form-data
+      const formData = new FormData();
 
-        // Add all form fields to FormData
-        Object.entries(insertData).forEach(([key, value]) => {
-          if (value !== undefined && value !== null) {
-            formData.append(key, value.toString());
-          }
-        });
-
-        // Add the image file
-        formData.append('profile_image', imageFile);
-
-        // Send with fetch since callApi might not handle FormData
-        const accessToken = getAccessToken();
-        const fetchResponse = await fetch(url, {
-          method: method,
-          body: formData,
-          headers: {
-            'Authorization': `Bearer ${accessToken}`
-          },
-          // Don't set Content-Type header - browser will set it with boundary for FormData
-        });
-
-        if (!fetchResponse.ok) {
-          throw new Error(`HTTP error! Status: ${fetchResponse.status}`);
+      // Add all form fields to FormData
+      Object.entries(insertData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value.toString());
         }
+      });
 
-        response = await fetchResponse.json();
+      if (imageFile) {
+        formData.append('isDeleteOldImg', '1');
       } else {
-        // No image, use regular API call
-        response = await callApi<Option>(url, method, insertData);
+        formData.append('isDeleteOldImg', isDeleteOldImg ? '1' : '0');
+      }
+
+      // Add the image file
+      formData.append('profile_image', imageFile ?? '');
+
+      // Send with fetch since callApi might not handle FormData
+      const accessToken = getAccessToken();
+      const fetchResponse = await fetch(url, {
+        method: method,
+        body: formData,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        // Don't set Content-Type header - browser will set it with boundary for FormData
+      });
+
+      if (!fetchResponse.ok) {
+        throw new Error(`HTTP error! Status: ${fetchResponse.status}`);
+      }
+
+      response = await fetchResponse.json();
+
+      if (isEditMode && user?.user_id === response.user_id) {
+        const profileImageName = response.profile_image ?? '';
+        updateUser({ profile_image: profileImageName });
       }
 
       // For demo purposes, just log and navigate back
       if (response) {
+        setIsDeleteOldImg(false);
+        setImagePreview(null);
+        setImageFile(null);
         Swal.fire({
           title: 'สำเร็จ!',
           text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
@@ -257,7 +267,9 @@ export default function UserFormPage() {
 
           // If the user has a profile image, set the preview
           if (responseEditData.profile_image) {
-            setImagePreview(`${API_BASE_URL}/uploads/profiles/${responseEditData.profile_image}`);
+            setImagePreview(
+              `${API_BASE_URL}/public/uploads/profiles/${responseEditData.profile_image}`,
+            );
           }
 
           if (responseEditData.company_id) {
@@ -284,6 +296,7 @@ export default function UserFormPage() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setIsDeleteOldImg(false);
       const reader = new FileReader();
       reader.onloadend = () => {
         setImagePreview(reader.result as string);
@@ -429,6 +442,7 @@ export default function UserFormPage() {
                   onClick={() => {
                     setImagePreview(null);
                     setImageFile(null);
+                    setIsDeleteOldImg(true);
                   }}
                   className="px-3 py-1 bg-red-50 text-red-600 rounded-md text-sm hover:bg-red-100 transition-colors"
                 >

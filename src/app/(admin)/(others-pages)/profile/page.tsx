@@ -131,12 +131,8 @@ export default function UserFormPage() {
       });
 
       // Add image file to formData
-      if (imageFile) {
-        formData.append('isDeleteOldImg', '1');
-      } else {
-        formData.append('isDeleteOldImg', isDeleteOldImg ? '1' : '0');
-      }
 
+      formData.append('isDeleteOldImg', isDeleteOldImg ? '1' : '0');
       formData.append('profile_image', imageFile ?? '');
 
       const accessToken = getAccessToken();
@@ -162,6 +158,8 @@ export default function UserFormPage() {
       }
 
       setIsDeleteOldImg(false);
+      setImagePreview(null);
+      setImageFile(null);
 
       Swal.fire({
         title: 'สำเร็จ!',
@@ -451,6 +449,7 @@ export default function UserFormPage() {
                   type="button"
                   onClick={() => {
                     setImagePreview(null);
+                    setImageFile(null);
                     setIsDeleteOldImg(true);
                   }}
                   className="px-3 py-1 bg-red-50 text-red-600 rounded-md text-sm hover:bg-red-100 transition-colors"
