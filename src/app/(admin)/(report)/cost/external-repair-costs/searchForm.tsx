@@ -130,9 +130,9 @@ export default function SearchForm() {
             />
           </div>
           <div>
-            <Label>บริษัท</Label>
+            <Label>แผนก</Label>
             <Select
-              placeholder="เลือกบริษัท"
+              placeholder="เลือกแผนก"
               defaultValue={serviceTypeFilter || undefined}
               options={[{ value: '0', label: 'ทั้งหมด' }]}
               onChange={(value) => setServiceTypeFilter(value)}
