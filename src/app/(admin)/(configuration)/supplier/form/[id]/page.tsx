@@ -49,7 +49,6 @@ interface InsertItem {
 }
 
 const SUPPLIER_TYPES = [
-  { value: "", label: "ทั้งหมด" },
   { value: "S01", label: "บุคคลธรรมดา" },
   { value: "S02", label: "นิติบุคคล" },
   { value: "S03", label: "ราชการ" },
