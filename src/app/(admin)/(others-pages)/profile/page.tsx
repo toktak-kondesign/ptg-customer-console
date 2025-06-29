@@ -33,6 +33,7 @@ interface InsertItem {
   last_visit_date: string;
   electronic_signature: string;
   password: string;
+  re_password: string;
   username: string;
   empCode: string;
   profile_image?: string;
@@ -76,6 +77,7 @@ export default function UserFormPage() {
     last_visit_date: '',
     electronic_signature: '',
     password: '',
+    re_password: '',
     username: '',
     empCode: '',
   });
@@ -93,6 +95,27 @@ export default function UserFormPage() {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Check password match only if password is provided
+    if (insertData.password?.length > 0 || insertData.re_password?.length > 0) {
+      if (insertData.password !== insertData.re_password) {
+        Swal.fire({
+          title: 'ข้อผิดพลาด',
+          text: 'รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน',
+          icon: 'error',
+        });
+        return;
+      }
+
+      if (insertData.password.length < 8) {
+        Swal.fire({
+          title: 'ข้อผิดพลาด',
+          text: 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร',
+          icon: 'error',
+        });
+        return;
+      }
+    }
 
     const method = 'POST'; // Always use POST for multipart/form-data
     const url = `${API_BASE_URL}/v1/users/update/${id}`;
@@ -128,14 +151,11 @@ export default function UserFormPage() {
         }
 
         const responseData = await fetchResponse.json();
+        console.log('AFTER POST DATA :: ⚠️ ::', responseData);
 
-        // Update the user session with the new profile image
         if (imageFile && user) {
-          // If backend returns the filename in the response, use that
-          // Otherwise use the filename we had in the form data
-          const profileImageName = responseData?.filename || insertData.profile_image;
+          const profileImageName = responseData?.profile_image || insertData.profile_image;
           updateUser({ profile_image: profileImageName });
-          console.log('Updated user session with profile_image:', profileImageName);
         }
 
         Swal.fire({
@@ -261,6 +281,7 @@ export default function UserFormPage() {
           setInsertData({
             ...responseEditData,
             password: '',
+            re_password: '',
             department_id: responseEditData.department_id ?? '',
             subdepartment_id: responseEditData.subdepartment_id ?? '',
           });
@@ -269,7 +290,7 @@ export default function UserFormPage() {
           if (responseEditData.profile_image) {
             setImagePreview(null);
             setImageFile(null);
-            setImagePreview(`${API_BASE_URL}/uploads/profiles/${responseEditData.profile_image}`);
+            setImagePreview(`${API_BASE_URL}/public/uploads/profiles/${responseEditData.profile_image}`);
           }
 
           if (responseEditData.company_id) {
@@ -469,6 +490,7 @@ export default function UserFormPage() {
               value={insertData?.prefix_id}
               name="prefix_id"
               onChange={handleSelectInputChange}
+              disabled
             >
               <option value="">คำนำหน้าชื่อ</option>
               {prefixOptions &&
@@ -486,6 +508,7 @@ export default function UserFormPage() {
               onChange={handleInputChange}
               placeholder="ชื่อ (ไทย)"
               required
+              disabled
             />
             <input
               type="text"
@@ -495,6 +518,7 @@ export default function UserFormPage() {
               onChange={handleInputChange}
               placeholder="นามสกุล (ไทย)"
               required
+              disabled
             />
           </div>
 
@@ -505,6 +529,7 @@ export default function UserFormPage() {
               name="prefix_id"
               value={insertData?.prefix_id}
               onChange={handleSelectInputChange}
+              disabled
             >
               <option value="">คำนำหน้าชื่อ</option>
               {prefixEnOptions &&
@@ -521,6 +546,7 @@ export default function UserFormPage() {
               value={insertData?.firstName_en}
               onChange={handleInputChange}
               placeholder="ชื่อ (อังกฤษ)"
+              disabled
             />
             <input
               type="text"
@@ -529,6 +555,7 @@ export default function UserFormPage() {
               value={insertData?.lastName_en}
               onChange={handleInputChange}
               placeholder="นามสกุล (อังกฤษ)"
+              disabled
             />
           </div>
           <div className="flex items-center space-x-4">
@@ -540,6 +567,7 @@ export default function UserFormPage() {
               value={insertData?.email}
               onChange={handleInputChange}
               placeholder="example@mail.com"
+              disabled
             />
           </div>
 
@@ -552,6 +580,7 @@ export default function UserFormPage() {
               value={insertData?.phone}
               onChange={handleInputChange}
               placeholder="0xx-xxx-xxxx"
+              disabled
             />
           </div>
           <div className="flex items-center space-x-4">
@@ -642,13 +671,28 @@ export default function UserFormPage() {
               disabled
             />
           </div>
-
-          <div className="flex  mt-6 mb-6">
+          <div className="flex mt-6 mb-6">
             <label className="w-1/4 text-gray-700">เปลี่ยนรหัสผ่าน</label>
             <div className="bg-gray-100 rounded-md p-6 shadow-md w-full">
               <div className="flex items-center space-x-4 mb-2">
                 <label className="w-1/6 text-gray-700">
-                  รหัสผ่าน :{!isEditMode ? <span className="text-red-500"> *</span> : ''}
+                  ชื่อผู้ใช้งาน :<span className="text-red-500"> *</span>
+                </label>
+                <div className="w-5/6">
+                  <Input
+                    type="text"
+                    className="w-full px-4 py-2 border bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    name="username"
+                    defaultValue={insertData?.username}
+                    onChange={handleInputChange}
+                    required
+                    disabled
+                  />
+                </div>
+              </div>
+              <div className="flex items-center space-x-4 mb-2">
+                <label className="w-1/6 text-gray-700">
+                  รหัสผ่าน : {!isEditMode && <span className="text-red-500"> *</span>}
                 </label>
                 <div className="w-5/6">
                   <Input
@@ -667,22 +711,25 @@ export default function UserFormPage() {
                   />
                 </div>
               </div>
+
               <div className="flex items-center space-x-4 mb-2">
                 <label className="w-1/6 text-gray-700">
-                  ยืนยันรหัสผ่าน :{!isEditMode ? <span className="text-red-500"> *</span> : ''}
+                  ยืนยันรหัสผ่าน : {!isEditMode && <span className="text-red-500"> *</span>}
                 </label>
                 <div className="w-5/6">
                   <Input
                     type="password"
                     className="w-full px-4 py-2 border bg-white rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    name="password"
-                    defaultValue={insertData?.password}
+                    name="re_password"
+                    defaultValue={insertData?.re_password}
                     onChange={handleInputChange}
                     required={!isEditMode}
                     min="8"
                     hint={
-                      insertData?.password && insertData?.password.length < 8
+                      insertData?.re_password && insertData?.re_password.length < 8
                         ? 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร'
+                        : insertData?.re_password !== insertData?.password
+                        ? 'รหัสผ่านไม่ตรงกัน'
                         : ''
                     }
                   />
