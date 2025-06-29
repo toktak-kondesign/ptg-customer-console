@@ -1,19 +1,9 @@
-"use client";
+'use client';
 
-import React, {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  ReactNode,
-} from "react";
-import {
-  setAccessToken,
-  setRefreshToken,
-  clearAllTokens,
-} from "@/services/authStorage";
-import callApi from "@/services/api";
-import Cookies from "js-cookie";
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { setAccessToken, setRefreshToken, clearAllTokens } from '@/services/authStorage';
+import callApi from '@/services/api';
+import Cookies from 'js-cookie';
 
 type User = {
   running_no?: number;
@@ -78,17 +68,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     // Ensure this runs only on the client side
-    if (typeof window === "undefined") return;
-    const storedUser = localStorage.getItem("user");
+    if (typeof window === 'undefined') return;
+    const storedUser = localStorage.getItem('user');
     if (storedUser) {
       try {
         const parsedUser = JSON.parse(storedUser);
-        if (parsedUser && typeof parsedUser === "object") {
+        if (parsedUser && typeof parsedUser === 'object') {
           setUser(parsedUser);
         }
       } catch (error) {
-        console.error("Failed to parse user from localStorage:", error);
-        localStorage.removeItem("user"); // Optional: clear corrupted data
+        console.error('Failed to parse user from localStorage:', error);
+        localStorage.removeItem('user'); // Optional: clear corrupted data
       }
     }
     setLoading(false);
@@ -101,9 +91,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       const response = await fetch(loginEndpoint, {
-        method: "POST",
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify(credentials),
       });
@@ -114,39 +104,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       const data: LoginResponse = await response.json();
-      console.log("Login successful. Data:", data);
+      console.log('Login successful. Data:', data);
 
       setAccessToken(data.access_token);
       setRefreshToken(data.refresh_token);
 
-      const verifyResponse: VerifyResponse = await callApi(
-        verifyEndpoint,
-        "GET",
-        null,
-        {
-          "Content-Type": "application/json",
-        }
-      );
+      const verifyResponse: VerifyResponse = await callApi(verifyEndpoint, 'GET', null, {
+        'Content-Type': 'application/json',
+      });
 
-      console.log("Verification data:", verifyResponse);
+      console.log('Verification data:', verifyResponse);
       if (!verifyResponse.valid) {
-        console.error("Token verification failed.");
+        console.error('Token verification failed.');
         return false;
       }
 
       const userData: User = {
         username: credentials.email,
         name: verifyResponse.user.user_name,
-        role: "admin",
+        role: 'admin',
         ...verifyResponse.user,
       };
 
-      localStorage.setItem("user", JSON.stringify(userData));
-      Cookies.set("user", JSON.stringify(userData), { expires: 7 });
+      localStorage.setItem('user', JSON.stringify(userData));
+      Cookies.set('user', JSON.stringify(userData), { expires: 7 });
       setUser(userData);
       return true;
     } catch (error) {
-      console.error("An error occurred during login:", error);
+      console.error('An error occurred during login:', error);
       return false;
     }
   };
@@ -155,10 +140,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Clear all authentication data
     clearAllTokens();
     setUser(null);
-    Cookies.remove("user");
+    Cookies.remove('user');
 
     // Clear any additional localStorage items that might contain session data
-    if (typeof window !== "undefined") {
+    if (typeof window !== 'undefined') {
       // Clear all localStorage (be careful - this clears everything)
       // Alternatively, you can clear specific keys if you know them
       const keysToRemove = [];
@@ -168,26 +153,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           keysToRemove.push(key);
         }
       }
-      keysToRemove.forEach(key => localStorage.removeItem(key));
+      keysToRemove.forEach((key) => localStorage.removeItem(key));
 
       // Clear sessionStorage as well
       sessionStorage.clear();
 
       // Force a complete page reload to clear all browser cache and component states
-      window.location.href = "/login";
+      window.location.href = '/login';
     }
   };
 
+  // const updateUser = (updatedData: Partial<User>) => {
+  //   if (user) {
+  //     // Create updated user object
+  //     const updatedUser = { ...user, ...updatedData };
+
+  //     // Update localStorage and cookies
+  //     localStorage.setItem("user", JSON.stringify(updatedUser));
+  //     Cookies.set("user", JSON.stringify(updatedUser), { expires: 7 });
+
+  //     // Update state
+  //     setUser(updatedUser);
+  //   }
+  // };
+
   const updateUser = (updatedData: Partial<User>) => {
     if (user) {
-      // Create updated user object
       const updatedUser = { ...user, ...updatedData };
-      
-      // Update localStorage and cookies
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      Cookies.set("user", JSON.stringify(updatedUser), { expires: 7 });
-      
-      // Update state
+      console.log('update user in context :::', updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      Cookies.set('user', JSON.stringify(updatedUser), { expires: 7 });
       setUser(updatedUser);
     }
   };
@@ -202,7 +197,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 };

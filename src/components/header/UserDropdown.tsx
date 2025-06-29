@@ -7,22 +7,24 @@ import { API_BASE_URL } from '@/services/api';
 
 export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
-  const [profileImageError, setProfileImageError] = useState(false);
-  const { logout } = useAuth();
-  const { user } = useAuth();
-  
-  // Debug and reset image error state when user changes
+  const [profileImageUrl, setProfileImageUrl] = useState<string>();
+  const [profileImageError, setProfileImageError] = useState<boolean>(false);
+  const { logout, user } = useAuth();
+
   useEffect(() => {
+    // Always reset error state when user changes
     setProfileImageError(false);
-    // Log user object to check if profile_image exists
-    console.log('User object in UserDropdown:', user);
     if (user?.profile_image) {
-      console.log('Profile image URL:', `${API_BASE_URL}/uploads/profiles/${user.profile_image}`);
+      const imageUrl = `${API_BASE_URL}/public/uploads/profiles/${user.profile_image}`;
+      console.log('Profile image URL:', imageUrl);
+      setProfileImageUrl(imageUrl);
     } else {
-      console.log('No profile image found in user object');
+      console.warn('No profile image found in user object');
+      setProfileImageUrl('/images/user/no_person.png');
+      setProfileImageError(true);
     }
   }, [user]);
-  
+
   function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
     e.stopPropagation();
     setIsOpen((prev) => !prev);
@@ -31,14 +33,7 @@ export default function UserDropdown() {
   function closeDropdown() {
     setIsOpen(false);
   }
-  
-  // Get profile image URL if available
-  const profileImageUrl = user?.profile_image 
-    ? `${API_BASE_URL}/uploads/profiles/${user.profile_image}` 
-    : '/images/user/no_person.png';
-    
-  console.log('Current profileImageUrl:', profileImageUrl);
-  console.log('Current API_BASE_URL:', API_BASE_URL);
+
   return (
     <div className="relative">
       <button
@@ -46,9 +41,9 @@ export default function UserDropdown() {
         className="flex items-center text-gray-700 dark:text-gray-400 dropdown-toggle"
       >
         <span className="mr-3 overflow-hidden rounded-full h-11 w-11 bg-gray-100 flex items-center justify-center">
-          <img 
-            src={profileImageError ? '/images/user/no_person.png' : profileImageUrl} 
-            alt="User" 
+          <img
+            src={profileImageError ? '/images/user/no_person.png' : profileImageUrl}
+            alt="User"
             className="object-cover w-full h-full"
             onError={() => setProfileImageError(true)}
             width="44"
@@ -56,11 +51,16 @@ export default function UserDropdown() {
           />
         </span>
 
-        <span className="block mr-1 font-medium text-theme-sm">{user ? user.group_name : ''}</span>
+        <span className="block mr-1 font-medium text-theme-sm text-left">
+          {user ? user.name : ''}
+          <br />
+          {user ? user.group_name : ''}
+        </span>
 
         <svg
-          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
-            }`}
+          className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
           width="18"
           height="20"
           viewBox="0 0 18 20"
@@ -190,7 +190,7 @@ export default function UserDropdown() {
               fill=""
             />
           </svg>
-          Sign out
+          ออกจากระบบ
         </div>
       </Dropdown>
     </div>
