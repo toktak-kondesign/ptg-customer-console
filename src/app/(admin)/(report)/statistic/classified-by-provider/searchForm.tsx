@@ -146,6 +146,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         const allOption = { value: allValue, label: 'ทั้งหมด' };
 
         setAllRepairTypeValue(allValue);
+        console.log(formattedOptions);
+        console.log(allOption);
         setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
         console.warn("Unexpected response format", response);

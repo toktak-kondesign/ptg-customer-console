@@ -50,7 +50,7 @@ export default function ClassifiedByProvider() {
             ...(filters?.serviceProviderFilter &&
                 { staff_id: filters.serviceProviderFilter }),
             ...(filters?.serviceTypeFilter &&
-                { service_type: filters.serviceTypeFilter }),
+                { serviceType_id: filters.serviceTypeFilter }),
             ...(filters?.startDate &&
                 { create_date_start: parseThaiDate(filters.startDate) }),
             ...(filters?.endDate &&
@@ -75,7 +75,7 @@ export default function ClassifiedByProvider() {
                     let pause = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 6)?.total_count || 0;
                     let returned = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 12)?.total_count || 0;
                     let cancel = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 5)?.total_count || 0;
-                    let total = item.serviceStatus_id.reduce((acc: number, curr: ServiceStatus) => acc + curr.total_count, 0);
+                    let total = in_progress+done+waiting+pause+returned+cancel;
                     return {
                         id: idx + 1,
                         provider_name: item.staff_name,
@@ -85,7 +85,7 @@ export default function ClassifiedByProvider() {
                         pause: pause,
                         returned: returned,
                         cancel: cancel,
-                        total: item.total_all_status,
+                        total: total,
                     }
                 }
                 ),
