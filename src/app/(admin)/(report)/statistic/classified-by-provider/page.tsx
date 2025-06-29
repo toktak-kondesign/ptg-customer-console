@@ -75,7 +75,7 @@ export default function ClassifiedByProvider() {
                     let pause = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 6)?.total_count || 0;
                     let returned = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 12)?.total_count || 0;
                     let cancel = item.serviceStatus_id.find((status: ServiceStatus) => status.id === 5)?.total_count || 0;
-                    let total = in_progress+done+waiting+pause+returned+cancel;
+                    let total = in_progress + done + waiting + pause + returned + cancel;
                     return {
                         id: idx + 1,
                         provider_name: item.staff_name,
@@ -183,7 +183,7 @@ export default function ClassifiedByProvider() {
                     ) : data.length === 0 ? (
                         <p className="text-center py-6 text-gray-500">ไม่พบข้อมูล</p>
                     ) : (
-                        <table className="w-full text-center border-collapse">
+                        <table className="w-full text-center border-collapse text-sm">
                             <thead>
                                 <tr className="bg-gray-100">
                                     <th rowSpan={2} className="border p-2">ลำดับ</th>
