@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faHourglassHalf, faTimes } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faHourglassHalf, faRetweet, faTimes } from '@fortawesome/free-solid-svg-icons';
 
 type StatusType = 'active' | 'inactive' | 'pending' | 'banned';
 
@@ -49,6 +49,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
       case 'ผู้จัดการฝ่ายไม่อนุมัติ':
         return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+      case 'คืนงาน':
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
     }
   };
 
@@ -93,6 +95,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({ status, className = ''
         return faHourglassHalf;
       case 'ผู้จัดการฝ่ายไม่อนุมัติ':
         return faTimes;
+      case 'คืนงาน':
+        return faRetweet;
       default:
         return faCheck;
     }
