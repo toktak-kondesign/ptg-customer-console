@@ -87,7 +87,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           {/* โลโก้ที่หัวกระดาษซ้ายบน นอกสุดของตาราง */}
           <div style={{ position: 'relative', minHeight: 50, marginBottom: 8 }}>
             <img
-              src={section1?.logoUrl || '/images/logo/logo.svg'}
+              src={section1?.logoUrl || '/images/logo/logo.png'}
               alt="logo"
               style={{ height: 48, width: 'auto', position: 'absolute', left: 0, top: 0 }}
             />
