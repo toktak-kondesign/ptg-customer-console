@@ -50,7 +50,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           padding: '0 4px',
           textAlign: 'left',
           minWidth: 0,
-          minHeight: 22, // ให้สูงพอสำหรับเส้น
+          minHeight: 30, // ให้สูงพอสำหรับเส้น
           position: 'relative',
         }}
       >
@@ -105,7 +105,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               </div>
             </div>
             {/* ส่วนที่ 1 */}
-            <div style={{ borderBlock: '1px solid #333', marginBottom: 8, }}>
+            <div style={{ borderBlock: '1px solid #333', marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <div style={{ width: '70%' }}>
                   <div style={{ display: 'flex' }}>
