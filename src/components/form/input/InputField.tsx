@@ -17,6 +17,7 @@ interface InputProps {
   success?: boolean;
   error?: boolean;
   hint?: string; // Optional hint text
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 }
 
 const Input: FC<InputProps> = ({
@@ -36,6 +37,7 @@ const Input: FC<InputProps> = ({
   success = false,
   error = false,
   hint,
+  onKeyDown,
 }) => {
   const [touched, setTouched] = useState(false);
   const [localValue, setLocalValue] = useState<string | number>(defaultValue ?? '');
@@ -91,15 +93,15 @@ const Input: FC<InputProps> = ({
         disabled={disabled}
         required={required}
         className={inputClasses}
+        onKeyDown={onKeyDown}
       />
 
       {showRequiredError ? (
         <p className="mt-1.5 text-xs text-error-500">โปรดระบุข้อมูล</p>
       ) : hint ? (
         <p
-          className={`mt-1.5 text-xs ${
-            error ? 'text-error-500' : success ? 'text-success-500' : 'text-gray-500'
-          }`}
+          className={`mt-1.5 text-xs ${error ? 'text-error-500' : success ? 'text-success-500' : 'text-gray-500'
+            }`}
         >
           {hint}
         </p>

@@ -50,7 +50,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
+  const [statusFilter, setStatusFilter] = useState<ReactSelectOption | null>(null);
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [repairCode, setRepairCode] = useState<string>('');
   const [companyName, setCompanyName] = useState<string>('');
@@ -187,12 +187,40 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }
   }, [API_BASE_URL, user?.is_admin]);
 
+  const resetAllFields = useCallback(() => {
+    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+    setServiceTypeFilter(allOption?.value || '');
+    setStatusFilter({ value: '4,8', label: 'ทั้งหมด' });
+    setSearchTerm('');
+    setStartDate('');
+    setEndDate('');
+    setInsertData({ supplier_id: '' });
+    onSearch({});
+  }, [repairTypeOptions, onSearch]);
+
+  const handleResetForm = () => {
+    if (repairTypeOptions.length === 0) {
+      fetchRepairType().then(() => {
+        resetAllFields(); // รอ fetch แล้วค่อย reset
+      });
+    } else {
+      resetAllFields();
+    }
+  };
+
+  useEffect(() => {
+    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+    if (allOption) {
+      setServiceTypeFilter(allOption.value);
+    }
+  }, [repairTypeOptions]);
+
   const handleSubmit = () => {
     onSearch({
       repairCode,
       companyName,
       serviceTypeFilter,
-      statusFilter,
+      statusFilter: statusFilter?.value || '',
       searchTerm,
       startDate,
       endDate,
@@ -202,11 +230,14 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
   useEffect(() => {
     onSearch({
+      repairCode,
+      companyName,
       searchTerm,
       serviceTypeFilter,
-      statusFilter,
+      statusFilter: statusFilter?.value || '',
       startDate,
       endDate,
+      ...insertData,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -223,26 +254,22 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Input
               placeholder="เลขที่แจ้งซ่อม"
               type="text"
-              defaultValue={searchTerm || undefined}
+              value={searchTerm || ''}
               onChange={(e) => setSearchTerm(e.target.value)}
-            // defaultValue={repairCode || undefined}
-            // onChange={(e) => setRepairCode(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
             />
           </div>
           <div>
             <Label>ประเภทงานซ่อม</Label>
             <Select
               placeholder="เลือกประเภทงานซ่อม"
-              defaultValue={serviceTypeFilter || undefined}
+              value={serviceTypeFilter || undefined}
               options={repairTypeOptions}
-              // options={[
-              //   { value: '0', label: 'ทั้งหมด' },
-              //   { value: '1', label: 'ยานพาหนะ' },
-              //   { value: '2', label: 'เครื่องจักรโรงงาน' },
-              //   { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
-              //   { value: '4', label: 'เครื่องคอมพิวเตอร์' },
-              //   { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
-              // ]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
@@ -250,13 +277,21 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              defaultValue={statusFilter || undefined}
+              value={statusFilter?.value || ''}
               options={[
                 { value: '4,8', label: 'ทั้งหมด' },
                 { value: '8', label: 'ส่งซ่อมภายนอก' },
                 { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
               ]}
-              onChange={(value) => setStatusFilter(value)}
+              onChange={(value) => setStatusFilter(value ? { value, label: value } : null)}
+            // onChange={(value) => {
+            //   const selected = [
+            //     { value: '4,8', label: 'ทั้งหมด' },
+            //     { value: '8', label: 'ส่งซ่อมภายนอก' },
+            //     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
+            //   ].find((opt) => opt.value === value);
+            //   setStatusFilter(selected ?? null);
+            // }}
             />
           </div>
         </div>
@@ -376,12 +411,12 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div></div>
           <div></div>
-          <div className="flex items-center justify-end pt-4" style={{ gridColumnEnd: "end", width: "fit-content" }}>
+          <div className="flex items-center justify-end pt-4 gap-2" style={{ gridColumnEnd: "end", width: "fit-content" }}>
             <button
               type="button"
               id="search"
               onClick={handleSubmit}
-              className="flex flex-wrap items-center justify-center w-full primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex flex-wrap items-center justify-center w-full primary-root text-white px-1 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -398,6 +433,23 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 />
               </svg>
               <span className="text-sm md:text-base">ค้นหา</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 w-full sm:w-40 bg-orange-500 text-white px-1 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span className="text-sm md:text-base">ล้างค่า</span>
             </button>
           </div>
         </div>
