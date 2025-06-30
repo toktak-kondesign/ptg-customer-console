@@ -282,6 +282,7 @@ export default function ServiceTypePage() {
         onClose={() => setIsOpenPrint(false)}
         data={{
           section1: {
+            ticket_no: selectedRecord?.ticket_no || '-',
             create_date: selectedRecord?.create_date
               ? selectedRecord.create_date.split(' ')[0]
               : '-',

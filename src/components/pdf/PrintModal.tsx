@@ -101,7 +101,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 <div style={{ width: '50%', textAlign: 'center', fontWeight: 'bold', fontSize: 18 }}>
                   ใบแจ้งซ่อมและบำรุงรักษา / ติดตั้งอุปกรณ์
                 </div>
-                <div style={{ width: '30%' }}><UnderlineField label="เลขที่" value="" /></div>
+                <div style={{ width: '30%' }}><UnderlineField label="เลขที่" value={section1?.ticket_no} /></div>
               </div>
             </div>
             {/* ส่วนที่ 1 */}
@@ -291,7 +291,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 <thead>
                   <tr style={{ background: '#f5f5f5' }}>
                     <th style={{ border: '1px solid #333', padding: 2 }}>ว/ด/ป</th>
-                    <th style={{ border: '1px solid #333', padding: 2 }}>เวลา (อก-อิง)</th>
+                    <th style={{ border: '1px solid #333', padding: 2 }}>เวลา (จาก-ถึง)</th>
                     <th style={{ border: '1px solid #333', padding: 2 }}>รวมเวลา</th>
                     <th style={{ border: '1px solid #333', padding: 2 }}>รายละเอียดการดำเนินการ</th>
                     <th style={{ border: '1px solid #333', padding: 2 }}>หมายเหตุ</th>
