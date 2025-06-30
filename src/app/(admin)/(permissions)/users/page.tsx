@@ -1,19 +1,19 @@
-'use client';
-import React, { useState, useCallback, ChangeEvent, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import dayjs from 'dayjs';
-import Swal, { SweetAlertResult } from 'sweetalert2';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
-import TableActions from '@/components/ui/table/TableActions';
-import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
-import StatusBadge from '@/components/ui/badges/StatusBadge';
-import callApi, { API_BASE_URL } from '@/services/api';
-import DatepickerSearch from '@/components/form/DatepickerSearch';
-import { usePermissions } from '@/context/PermissionContext';
-import Label from '@/components/form/Label';
-import { useAuth } from '@/context/auth/AuthContext';
-import Select2 from '@/components/ui/select/Select2Api';
+"use client";
+import React, { useState, useCallback, ChangeEvent, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import dayjs from "dayjs";
+import Swal, { SweetAlertResult } from "sweetalert2";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import TableActions from "@/components/ui/table/TableActions";
+import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+import StatusBadge from "@/components/ui/badges/StatusBadge";
+import callApi, { API_BASE_URL } from "@/services/api";
+import DatepickerSearch from "@/components/form/DatepickerSearch";
+import { usePermissions } from "@/context/PermissionContext";
+import Label from "@/components/form/Label";
+import { useAuth } from "@/context/auth/AuthContext";
+import Select2 from "@/components/ui/select/Select2Api";
 
 export interface ResponseUsers {
   data: Users[];
@@ -93,44 +93,48 @@ export default function UserStaffPage() {
   const [groupData, setGroupData] = useState<Option[]>([]);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
-  const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>([]);
+  const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>(
+    []
+  );
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [search, setSearch] = useState<Search>({
-    search: '',
-    group_id: '',
-    part_id: '',
-    department_id: '',
-    subdepartment_id: '',
-    company_id: '',
-    last_visit_date: '',
-    last_visit_date_end: '',
-    status: '',
+    search: "",
+    group_id: "",
+    part_id: "",
+    department_id: "",
+    subdepartment_id: "",
+    company_id: "",
+    last_visit_date: "",
+    last_visit_date_end: "",
+    status: "",
   });
 
   const fetchSearchData = async () => {
     try {
       const [groupData] = await Promise.all([
-        callApi<Option[]>(`${API_BASE_URL}/v1/select/groups`, 'POST'),
+        callApi<Option[]>(`${API_BASE_URL}/v1/select/groups`, "POST"),
       ]);
 
       setGroupData(groupData);
     } catch (error) {
-      console.error('Error loading search data:', error);
+      console.error("Error loading search data:", error);
     }
   };
 
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
-        'POST',
-        { length: '-1', search: query },
+        `${API_BASE_URL}/v1/select/${
+          user?.is_admin ? "company" : "companysByLogin"
+        }`,
+        "POST",
+        { length: "-1", search: query }
       );
 
       if (!Array.isArray(res)) {
-        console.warn('Unexpected API response format.');
+        console.warn("Unexpected API response format.");
         return [];
       }
 
@@ -140,9 +144,9 @@ export default function UserStaffPage() {
       }));
     } catch (error: any) {
       if (error?.response?.status === 404) {
-        console.error('Company data not found (404).');
+        console.error("Company data not found (404).");
       } else {
-        console.error('Failed to fetch companies:', error);
+        console.error("Failed to fetch companies:", error);
       }
 
       return [];
@@ -163,19 +167,19 @@ export default function UserStaffPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: 'asc' | 'desc';
+      sortDirection: "asc" | "desc";
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || '',
+        order: sortColumn || "",
         sort: sortDirection,
         ...search,
       });
 
       const response = await callApi<ResponseUsers>(
-        `${API_BASE_URL}/v1/users/list?${query.toString()}`,
+        `${API_BASE_URL}/v1/users/list?${query.toString()}`
       );
       const enrichedData = response.data.map((user, index) => ({
         ...user,
@@ -185,31 +189,34 @@ export default function UserStaffPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger],
+    [refetchTrigger]
   );
 
   const handleDelete = (id: string | number) => {
     Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบรายชื่อผู้เข้าใช้งานนี้ใช่หรือไม่?',
-      icon: 'warning',
+      title: "คุณแน่ใจหรือไม่?",
+      text: "คุณต้องการลบรายชื่อผู้เข้าใช้งานนี้ใช่หรือไม่?",
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ลบเลย!',
-      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ใช่, ลบเลย!",
+      cancelButtonText: "ยกเลิก",
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         setLoading(true);
-        const responseDeleteData = await callApi(`${API_BASE_URL}/v1/users/delete/${id}`, 'DELETE');
+        const responseDeleteData = await callApi(
+          `${API_BASE_URL}/v1/users/delete/${id}`,
+          "DELETE"
+        );
 
         if (responseDeleteData) {
           setLoading(false);
           setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
           Swal.fire({
-            title: 'ลบแล้ว!',
+            title: "ลบแล้ว!",
             text: `รายชื่อผู้เข้าใช้งานถูกลบเรียบร้อยแล้ว`,
-            icon: 'success',
+            icon: "success",
             showConfirmButton: false,
             timer: 1500,
             timerProgressBar: true,
@@ -220,7 +227,7 @@ export default function UserStaffPage() {
   };
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
-    return date.format('YYYY-MM-DD');
+    return date.format("YYYY-MM-DD");
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -235,14 +242,17 @@ export default function UserStaffPage() {
     try {
       const responsePart = await callApi<Option>(
         `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
-        'POST',
+        "POST"
       );
 
       if (Array.isArray(responsePart)) {
         setPartOptions(responsePart); // ✅ if already Option[]
       }
     } catch (error: any) {
-      console.error('Error loading subdepartment data :::: ', error.response.data);
+      console.error(
+        "Error loading subdepartment data :::: ",
+        error.response.data
+      );
     }
   };
 
@@ -250,18 +260,21 @@ export default function UserStaffPage() {
     try {
       const responseDepartment = await callApi<Option>(
         `${API_BASE_URL}/v1/select/departmentsBypart/${part_id}`,
-        'POST',
+        "POST"
       );
 
       if (Array.isArray(responseDepartment)) {
         setDepartmentOptions(responseDepartment); // ✅ if already Option[]
       }
     } catch (error: any) {
-      console.error('Error loading subdepartment data :::: ', error.response.data);
+      console.error(
+        "Error loading subdepartment data :::: ",
+        error.response.data
+      );
       if (error.response.data.status === 404) {
         setSearch((prevData) => ({
           ...prevData,
-          department_id: '',
+          department_id: "",
         }));
       }
     }
@@ -271,17 +284,20 @@ export default function UserStaffPage() {
     try {
       const responseSubdepartment = await callApi<Option>(
         `${API_BASE_URL}/v1/select/subdepartmentsBydepartment/${department_id}`,
-        'POST',
+        "POST"
       );
       if (Array.isArray(responseSubdepartment)) {
         setSubdepartmentOptions(responseSubdepartment);
       }
     } catch (error: any) {
-      console.error('Error loading subdepartment data :::: ', error.response.data);
+      console.error(
+        "Error loading subdepartment data :::: ",
+        error.response.data
+      );
       if (error.response.data.status === 404) {
         setSearch((prevData) => ({
           ...prevData,
-          subdepartment_id: '',
+          subdepartment_id: "",
         }));
       }
     }
@@ -289,27 +305,27 @@ export default function UserStaffPage() {
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    if (name === 'company_id') {
+    if (name === "company_id") {
       fetchPartData(value);
       setSearch((prevParams) => ({
         ...prevParams,
-        part_id: '',
+        part_id: "",
       }));
     }
 
-    if (name === 'part_id') {
+    if (name === "part_id") {
       fetchDepartmentData(value);
       setSearch((prevParams) => ({
         ...prevParams,
-        department_id: '',
+        department_id: "",
       }));
     }
 
-    if (name === 'department_id') {
+    if (name === "department_id") {
       fetchSubdepartmentData(value);
       setSearch((prevParams) => ({
         ...prevParams,
-        subdepartment_id: '',
+        subdepartment_id: "",
       }));
     }
 
@@ -323,8 +339,8 @@ export default function UserStaffPage() {
     <div className="p-2">
       <PageBreadCrumb
         pageTitle="รายชื่อผู้เข้าใช้งาน"
-        pageName={['จัดการผู้ใช้งาน', 'รายชื่อผู้เข้าใช้งาน']}
-        paths={['', '/user-groups']}
+        pageName={["จัดการผู้ใช้งาน", "รายชื่อผู้เข้าใช้งาน"]}
+        paths={["", "/user-groups"]}
       />
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
@@ -423,7 +439,7 @@ export default function UserStaffPage() {
                     setSearch((prevData) => ({
                       ...prevData,
                       company_id: value,
-                      part_id: '',
+                      part_id: "",
                     }));
                     fetchPartData(value);
                   }}
@@ -473,11 +489,13 @@ export default function UserStaffPage() {
                 >
                   <option value="">ทั้งหมด</option>
                   {departmentOptions &&
-                    departmentOptions.map((department: Option, index: number) => (
-                      <option key={index} value={department.id}>
-                        {department.text}
-                      </option>
-                    ))}
+                    departmentOptions.map(
+                      (department: Option, index: number) => (
+                        <option key={index} value={department.id}>
+                          {department.text}
+                        </option>
+                      )
+                    )}
                 </select>
               </div>
               <div>
@@ -495,11 +513,13 @@ export default function UserStaffPage() {
                 >
                   <option value="">ทั้งหมด</option>
                   {subdepartmentOptions &&
-                    subdepartmentOptions.map((subdepartment: Option, index: number) => (
-                      <option key={index} value={subdepartment.id}>
-                        {subdepartment.text}
-                      </option>
-                    ))}
+                    subdepartmentOptions.map(
+                      (subdepartment: Option, index: number) => (
+                        <option key={index} value={subdepartment.id}>
+                          {subdepartment.text}
+                        </option>
+                      )
+                    )}
                 </select>
               </div>
             </div>
@@ -550,7 +570,7 @@ export default function UserStaffPage() {
                 size="sm"
                 variant="secondary"
                 className="mt-4"
-                onClick={() => router.push('/users/form/new')}
+                onClick={() => router.push("/users/form/new")}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -560,7 +580,11 @@ export default function UserStaffPage() {
                   stroke="currentColor"
                   className="size-6"
                 >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 4.5v15m7.5-7.5h-15"
+                  />
                 </svg>
                 เพิ่มข้อมูล
               </Button>
@@ -572,125 +596,129 @@ export default function UserStaffPage() {
             id="users-table"
             columns={[
               {
-                id: 'id',
-                label: 'ลำดับ',
-                align: 'center',
+                id: "id",
+                label: "ลำดับ",
+                align: "center",
                 sortable: true,
-                sortField: 'running_no',
+                sortField: "running_no",
               },
               {
-                id: 'fullName_th',
-                label: 'ชื่อ-นามสกุล (ไทย)',
-                align: 'left',
+                id: "empCode",
+                label: "รหัสพนักงาน",
+                align: "center",
                 nowrap: true,
                 sortable: true,
-                sortField: 'firstName_th',
+                sortField: "empCode",
               },
               {
-                id: 'fullName_en',
-                label: 'ชื่อ-นามสกุล (อังกฤษ)',
-                align: 'left',
+                id: "fullName_th",
+                label: "ชื่อ-นามสกุล",
+                align: "left",
                 nowrap: true,
                 sortable: true,
-                sortField: 'firstName_en',
+                sortField: "firstName_th",
               },
               {
-                id: 'company_name',
-                label: 'บริษัท',
-                align: 'left',
+                id: "company_name",
+                label: "บริษัท",
+                align: "left",
                 nowrap: true,
                 sortable: true,
-                sortField: 'company_id',
+                sortField: "company_id",
               },
               {
-                id: 'part_name',
-                label: 'ฝ่าย',
-                align: 'left',
+                id: "part_name",
+                label: "ฝ่าย",
+                align: "left",
                 nowrap: true,
                 sortable: true,
-                sortField: 'part_id',
+                sortField: "part_id",
               },
               {
-                id: 'department_name',
-                label: 'แผนก',
-                align: 'left',
+                id: "department_name",
+                label: "แผนก",
+                align: "left",
                 nowrap: true,
                 sortable: true,
-                sortField: 'department_id',
+                sortField: "department_id",
               },
               {
-                id: 'subdepartment_name',
-                label: 'หน่วยงาน',
-                align: 'left',
+                id: "subdepartment_name",
+                label: "หน่วยงาน",
+                align: "left",
                 nowrap: true,
                 sortable: true,
-                sortField: 'subdepartment_id',
+                sortField: "subdepartment_id",
               },
               {
-                id: 'email',
-                label: 'อีเมล',
-                align: 'left',
+                id: "email",
+                label: "อีเมล",
+                align: "left",
                 nowrap: true,
                 sortable: true,
-                sortField: 'email',
+                sortField: "email",
               },
               {
-                id: 'group_name',
-                label: 'กลุ่มผู้ใช้งานระบบ',
-                align: 'left',
+                id: "group_name",
+                label: "กลุ่มผู้ใช้งานระบบ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
-                sortField: 'group_name',
+                sortField: "group_name",
               },
               {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center' as const,
+                id: "status",
+                label: "สถานะ",
+                align: "center" as const,
                 sortable: true,
                 nowrap: true,
-                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
+                renderCell: (value: string | number) => (
+                  <StatusBadge status={value.toString()} />
+                ),
               },
               {
-                id: 'last_visit_date',
-                label: 'เข้าใช้งานล่าสุด',
-                align: 'center',
+                id: "last_visit_date",
+                label: "เข้าใช้งานล่าสุด",
+                align: "center",
                 nowrap: true,
                 sortable: true,
-                sortField: 'last_visit_date',
+                sortField: "last_visit_date",
                 renderCell: (_: unknown, row: RowData) => (
                   <p>{row.last_visit_date && `${row.last_visit_date} น.`}</p>
                 ),
               },
               {
-                id: 'action_name',
-                label: 'ผู้บันทึกรายการ',
-                align: 'left',
+                id: "action_name",
+                label: "ผู้บันทึกรายการ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
-                sortField: 'create_by',
+                sortField: "create_by",
               },
               {
-                id: 'create_date',
-                label: 'วันที่ดำเนินการ',
-                align: 'center',
+                id: "create_date",
+                label: "วันที่ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: true,
-                sortField: 'create_date',
+                sortField: "create_date",
                 renderCell: (_: unknown, row: RowData) => (
                   <p>{row.create_date && `${row.create_date} น.`}</p>
                 ),
               },
               {
-                id: 'actions',
-                label: 'ดำเนินการ',
-                align: 'center',
+                id: "actions",
+                label: "ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: false,
                 renderCell: (_: unknown, row: RowData) => (
                   <TableActions
                     id={row.user_id} // Encrypt the ID for security in URLs
-                    editHref={update_p ? '/users/form' : undefined}
-                    onDelete={delete_p ? () => handleDelete(row.user_id) : undefined}
+                    editHref={update_p ? "/users/form" : undefined}
+                    onDelete={
+                      delete_p ? () => handleDelete(row.user_id) : undefined
+                    }
                   />
                 ),
               },
