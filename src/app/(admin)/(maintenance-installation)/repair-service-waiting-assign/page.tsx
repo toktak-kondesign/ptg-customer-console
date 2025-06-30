@@ -84,8 +84,8 @@ export default function ServiceTypePage() {
   const fetchServiceList = useCallback(async ({
     page = 1,
     pageSize = 10,
-    sortColumn = null,
-    sortDirection = 'asc',
+    sortColumn = 'create_date',
+    sortDirection = 'desc',
     ...extraFilters
   }: {
     page?: number;

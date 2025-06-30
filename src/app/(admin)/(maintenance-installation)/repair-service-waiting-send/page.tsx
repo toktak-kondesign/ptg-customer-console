@@ -169,8 +169,8 @@ export default function ExternalRepairListPage() {
       async ({
         page = 1,
         pageSize = 10,
-        sortColumn = null,
-        sortDirection = 'asc',
+        sortColumn = 'create_date',
+        sortDirection = 'desc',
         ...extraFilters
       }: {
         page?: number;

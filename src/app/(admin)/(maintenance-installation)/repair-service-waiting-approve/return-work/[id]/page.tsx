@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import Select, { MultiValue } from 'react-select';
@@ -65,6 +65,100 @@ interface User {
 
 }
 
+interface ServiceReqData {
+  running_no: number;
+  serviceReq_id: string;
+  ticket_no: string;
+  serviceReq_date: string;
+  create_date: string;
+  create_by: number;
+  create_by_name: string;
+  empCode: string;
+  positions: string;
+  company_id: string;
+  part_id: string;
+  department_id: string;
+  update_date: string;
+  update_by: any;
+  cancel_date_date: any;
+  cancel_date_by: any;
+  cancel_reason: string;
+  is_assessment: any;
+  serviceStatus_id: number;
+  repair_type_id: string;
+  approve_date: any;
+  approve_by: any;
+  approve_remark: any;
+  send_back_date: string;
+  send_back_by: number;
+  send_back_reason: string;
+  assessment_remark: string;
+  assessment_star: string | number | null;
+  serviceReqListData: ServiceReqListData[];
+}
+
+interface ServiceReqListData {
+  running_no: number;
+  serviceReqList_id: string;
+  EquipID: string;
+  EquipDescription: string;
+  xVehicleID_c: string;
+  EquipEmpCode: string;
+  empName: string;
+  repair_list_id: string;
+  problem_detail: string;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: any;
+  repair_type_id: string;
+  serviceReq_id: string;
+  is_assign: number;
+  FileData: any[];
+  repair_list: RepairList[];
+}
+
+interface RepairList {
+  running_no?: number;
+  repair_list_id: string;
+  repair_type_id?: string;
+  repair_list_name: string;
+  image_name?: string;
+  hour?: number;
+  minute?: number;
+  status?: number;
+  create_date?: any;
+  create_by?: any;
+  update_date?: string;
+  update_by?: number;
+  is_delete?: number;
+  delete_date?: any;
+  delete_by?: any;
+}
+
+interface TicketLogItem {
+  running_no: number;
+  serviceReqLog_id: string;
+  serviceReq_id: string;
+  log_date: string;
+  log_by: number;
+  log_by_name: string;
+  log_title: string;
+  log_description: string;
+}
+
+interface TicketDetails extends SearchResultItem {
+  reqLog: TicketLogItem[];
+}
+
+interface SearchResultItem {
+  serviceReq_id: string;
+  ticket_no: string;
+  type_name: string;
+  equipInfo: string;
+}
+
+
 interface Department {
   id: number;
   running_no: number;
@@ -120,13 +214,17 @@ export default function UserGroupFormPage() {
   const isEditMode = id !== 'new';
   const { user } = useAuth();
   const [checked, setChecked] = useState<number>(0);
+  const searchParams = useSearchParams();
+  const assignNoFromQuery = searchParams.get('no');
+
   const [existingResponsibleOptions, setExistingResponsibleOptions] = useState<UnderTakerOption[]>([]);
   const [newResponsibleOptions, setNewResponsibleOptions] = useState<UnderTakerOption[]>([]);
   const [newResponsible, setNewResponsible] = useState<UnderTakerOption | null>(null);
 
   const [userData, setUserData] = useState<User>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
-  const [assignList, setAssignList] = useState<any[]>([]);
+  // const [assignList, setAssignList] = useState<any[]>([]);
+  const [assignList, setAssignList] = useState<any>({});
   const [assignFirstList, setAssignFirstList] = useState<any>({});
   const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
   const [diagnosis, setDiagnosis] = useState('');
@@ -134,18 +232,21 @@ export default function UserGroupFormPage() {
   const [reason, setReason] = useState('');
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
+  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
+    null
+  );
 
   useEffect(() => {
-    if (assignFirstList?.staff_list) {
-      const options = assignFirstList.staff_list.map((staff: any) => ({
+    if (assignList?.staff_list) {
+      const options = assignList.staff_list.map((staff: any) => ({
         value: staff.user_id,
         label: `${staff.firstName_th} ${staff.lastName_th}`,
         running_no: staff.running_no,
       }));
       setResponsibleOptions(options);
       setSelectedOptions(options); // ตั้งค่าที่เลือกเริ่มต้น
-    } else if (assignFirstList?.supplier_list) {
-      const options = assignFirstList.supplier_list.map((supplier: any) => ({
+    } else if (assignList?.supplier_list) {
+      const options = assignList.supplier_list.map((supplier: any) => ({
         value: supplier.supplier_id,
         label: `[${supplier?.supplier_code || '—'}] ${supplier?.supplier_name?.trim() || ''}`,
         // label: `${supplier.supplier_name}`,
@@ -154,7 +255,7 @@ export default function UserGroupFormPage() {
       setResponsibleOptions(options);
       setSelectedOptions(options);
     }
-  }, [assignFirstList]);
+  }, [assignList]);
 
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
@@ -241,29 +342,34 @@ export default function UserGroupFormPage() {
   useEffect(() => {
     if (isEditMode) {
       fetchData()
-      fetchAssignList()
+      // fetchAssignList()
     }
   }, [isEditMode, id]);
 
   const fetchData = async () => {
-    const response = await callApi<any>(
-      `${API_BASE_URL}/v1/repair-service-waiting-records/view-by-serviceReq_id/${id}`,
-      // `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
+    const res = await callApi<any>(
+      // `${API_BASE_URL}/v1/repair-service-waiting-records/view-by-serviceReq_id/${id}`,
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
       // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
       'GET',
     );
+    const list = res?.data ?? [];
+    const matchedRow = assignNoFromQuery
+      ? list.find((item: any) => item.ticket_no_assign === assignNoFromQuery)
+      : null;
+    const response = matchedRow || list[0];
     if (response) {
-      const res_main = response
-      const res_sub = response?.serviceReq_assignList[0]
-      setFormattedCurrentDate(res_main?.create_date);
-      const reqDateOnly = res_main?.serviceReq_date?.split(' ')[0] ?? '';
+      // const res_main = response
+      // const res_sub = response?.serviceReq_assignList[0]
+      setFormattedCurrentDate(response?.create_date);
+      const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
       setFormattedRequestDate(reqDateOnly);
 
       // setFormattedRequestDate(res_main?.serviceReq_date);
       // handleSelectResult(res_main?.ticket_no);
       // setMainData(res_main);
-      if (res_sub?.create_by) {
-        fetchUserData(res_sub?.create_by);
+      if (response?.create_by) {
+        fetchUserData(response?.create_by);
       }
       // if (res_sub?.department_id) {
       //   fetchDepartmentData(res_sub?.department_id);
@@ -271,6 +377,7 @@ export default function UserGroupFormPage() {
       if (id) {
         fetchServiceReqList(id)
       }
+      setAssignList(response ?? {})
     }
   };
 
@@ -515,33 +622,14 @@ export default function UserGroupFormPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {serviceReqList.length > 0 &&
-                        serviceReqList.map((problem: any, index: number) => (
-                          <tr key={problem.running_no}>
-                            {/* {!isViewMode && (
-                              <td className="border p-2 text-center">
-                                <input
-                                  type="checkbox"
-                                  value={problem.running_no}
-                                  checked={selectedProblems.includes(problem.running_no)}
-                                  onChange={(e) => {
-                                    const val = Number(e.target.value);
-                                    setSelectedProblems((prev) =>
-                                      e.target.checked ? [...prev, val] : prev.filter((id) => id !== val)
-                                    );
-                                  }}
-                                  disabled={problem.is_assign === 1}
-                                />
-                              </td>
-                            )} */}
-                            {/* <td className="border p-2 text-center">{problem.running_no}</td> */}
+                      {assignList?.serviceReq_assignList?.length > 0 ? (
+                        assignList.serviceReq_assignList.map((problem: any, index: number) => (
+                          <tr key={problem.serviceReq_assignList_id || `assign-${index}`}>
                             <td className="border p-2 text-center">{index + 1}</td>
                             <td className="border p-2">
-                              {problem?.xVehicleID_c}
-                              <br />
-                              {problem?.EquipDescription}
-                              <br />
-                              {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
+                              {problem?.xVehicleID_c}<br />
+                              {problem?.EquipDescription}<br />
+                              {problem?.EquipEmpCode}
                             </td>
                             <td className="border p-2">
                               {problem.problem_detail}
@@ -570,7 +658,14 @@ export default function UserGroupFormPage() {
                                 : ""}
                             </td>
                           </tr>
-                        ))}
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={7} className="border p-4 text-center text-gray-500">
+                            ไม่พบข้อมูล
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -612,9 +707,9 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">การวินิจฉัย:</label>
                   <textarea
                     rows={4}
-                    value={assignFirstList?.diagnosis}
+                    value={assignList?.diagnosis}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder={assignFirstList.diagnosis ? assignFirstList.diagnosis : "ไม่พบข้อมูล"}
+                    placeholder={assignList.diagnosis ? assignList.diagnosis : "ไม่พบข้อมูล"}
                     disabled
                     required
                   />
@@ -623,22 +718,22 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">คำสั่งให้ดำเนินการซ่อม:</label>
                   <textarea
                     rows={4}
-                    value={assignFirstList?.carry_out_repairs}
+                    value={assignList?.carry_out_repairs}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder={assignFirstList?.carry_out_repairs ? assignFirstList?.carry_out_repairs : "ไม่พบข้อมูล"}
+                    placeholder={assignList?.carry_out_repairs ? assignList?.carry_out_repairs : "ไม่พบข้อมูล"}
                     disabled
                     required
                   />
                 </div>
                 <div className="mt-4">
                   <div className="w-full">
-                    <p>วันที่เริ่มงาน : {assignFirstList?.assigned_date ? `${assignFirstList.assigned_date} น.` : '-'}</p>
-                    <p>เสร็จสิ้นภายในวันที่ : {assignFirstList?.estimate_date ? `${assignFirstList.estimate_date} น.` : '-'}</p>
+                    <p>วันที่เริ่มงาน : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
+                    <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
                     <p>
                       ระยะเวลาซ่อม : {
-                        assignFirstList?.assigned_date ? (
+                        assignList?.assigned_date ? (
                           (() => {
-                            const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignFirstList);
+                            const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
                             return (
                               <span style={{ color: '#0070f3' }}>
                                 {label}
@@ -649,15 +744,14 @@ export default function UserGroupFormPage() {
                         ) : '-'
                       }
                     </p>
-                    <p>สถานะ : {assignFirstList?.status ? `${assignFirstList.status}` : '-'}</p>
+                    <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
 
-                    <p>เหตุผลที่ขอคืนงาน : {assignFirstList?.reject_reson ? `${assignFirstList.reject_reson}` : '-'}</p>
+                    <p>เหตุผลที่ขอคืนงาน : {assignList?.reject_reson ? `${assignList.reject_reson}` : '-'}</p>
                   </div>
                 </div>
               </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+              {/* <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="mt-4">
-                  {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
                   <table className="w-full text-sm">
                     <thead>
                       <tr>
@@ -666,7 +760,6 @@ export default function UserGroupFormPage() {
                         <th className="border bg-gray-200 p-2">การวินิจฉัย</th>
                         <th className="border bg-gray-200 p-2">คำสั่งให้ดำเนินการซ่อม</th>
                         <th className="border bg-gray-200 p-2">ผู้รับผิดชอบ</th>
-                        {/* <th className="border bg-gray-200 p-2">ลบ</th> */}
                       </tr>
                     </thead>
                     <tbody>
@@ -718,7 +811,7 @@ export default function UserGroupFormPage() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </div> */}
             </div>
 
             <div className="rounded-md border p-4">

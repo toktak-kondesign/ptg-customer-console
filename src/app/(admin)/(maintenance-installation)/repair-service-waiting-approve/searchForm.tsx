@@ -309,6 +309,26 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }
   };
 
+  const handleResetForm = useCallback(() => {
+    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+    setServiceTypeFilter(allOption?.value || '');
+
+    setSearchTerm('');
+    setStatusFilter('9,11,7');
+    setStartDate('');
+    setEndDate('');
+    setInsertData({
+      company_id: '',
+      part_id: '',
+      department_id: '',
+      subdepartment_id: '',
+    });
+    setPartOptions([]);
+    setDepartmentOptions([]);
+    setSubdepartmentOptions([]);
+    onSearch({});
+  }, [repairTypeOptions, onSearch]);
+
   const handleSubmit = () => {
     onSearch({
       searchTerm,
@@ -326,6 +346,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       statusFilter,
       startDate,
       endDate,
+      ...insertData,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -342,15 +363,21 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Input
               placeholder="เลขที่แจ้งซ่อม"
               type="text"
-              defaultValue={searchTerm || undefined}
+              value={searchTerm || ''}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
             />
           </div>
           <div>
             <Label>ประเภทงานซ่อม</Label>
             <Select
               placeholder="เลือกประเภทงานซ่อม"
-              defaultValue={serviceTypeFilter || undefined}
+              value={serviceTypeFilter || undefined}
               options={repairTypeOptions}
               onChange={(value) => setServiceTypeFilter(value)}
             />
@@ -359,7 +386,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              defaultValue={statusFilter || undefined}
+              value={statusFilter || undefined}
               options={[
                 { value: '7,9,11', label: 'ทั้งหมด' },
                 { value: '9', label: 'รออนุมัติคืนงาน' },
@@ -543,7 +570,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               <DatePickerCalendar onSelect={handleDateSelect} />
             </div>
           )}
-          <div className="flex items-center justify-end pt-4">
+          <div className="flex items-center justify-end pt-4 gap-2">
             <button
               type="button"
               id="search"
@@ -565,6 +592,28 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 />
               </svg>
               <span className="text-sm md:text-base">ค้นหา</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
           </div>
         </div>

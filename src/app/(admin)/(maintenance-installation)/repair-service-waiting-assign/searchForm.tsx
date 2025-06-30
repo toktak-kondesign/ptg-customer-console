@@ -79,36 +79,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const endDateRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
 
-
-
-  // Format date as Buddhist Era (BE)
-  // const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
-  //   if (!date) return '';
-  //   return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
-  // };
-
-  // Handle date selection
-  // const handleDateSelect = (date: dayjs.Dayjs) => {
-  //   if (activeCalendar === 'start') {
-  //     setStartDate(formatToBuddhistDate(date));
-  //   } else if (activeCalendar === 'end') {
-  //     setEndDate(formatToBuddhistDate(date));
-  //   }
-  //   setCalendarOpen(false);
-  // };
-
-  // const handleDateSelect = (date: dayjs.Dayjs) => {
-  //   const formattedDisplay = date.locale('th').format('D MMMM BBBB'); // แสดงแบบไทย
-  //   if (activeCalendar === 'start') {
-  //     setStartDate(date.startOf('day').format('YYYY-MM-DD HH:mm:ss')); // ค่าจริง
-  //     setStartDateDisplay(formattedDisplay); // ค่าที่แสดง
-  //   } else if (activeCalendar === 'end') {
-  //     setEndDate(date.endOf('day').format('YYYY-MM-DD HH:mm:ss'));
-  //     setEndDateDisplay(formattedDisplay);
-  //   }
-  //   setCalendarOpen(false);
-  // };
-
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
     if (!date) return '';
     return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
@@ -175,34 +145,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
-
-  // const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
-  //   try {
-  //     const res = await callApi<CompanyApiResponseItem[]>(
-  //       `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
-  //       }`,
-  //       "POST",
-  //       { length: "-1", search: query }
-  //     );
-  //     if (!Array.isArray(res)) {
-  //       console.warn("Unexpected API response format.");
-  //       return [];
-  //     }
-
-  //     return res.map((item) => ({
-  //       value: item.id,
-  //       label: item.text,
-  //     }));
-  //   } catch (error: any) {
-  //     if (error?.response?.status === 404) {
-  //       console.error("Company data not found (404).");
-  //     } else {
-  //       console.error("Failed to fetch companies:", error);
-  //     }
-
-  //     return [];
-  //   }
-  // };
   const fetchCompaniesData = useCallback(async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
@@ -353,7 +295,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         );
         const allValue = formattedOptions.map((opt) => opt.value).join(',');
         const allOption = { value: allValue, label: 'ทั้งหมด' };
-
         setAllRepairTypeValue(allValue);
         setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
@@ -363,6 +304,30 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       console.error("Failed to fetch repair types", error);
     }
   };
+
+  const handleResetForm = useCallback(() => {
+    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+    setServiceTypeFilter(allOption?.value || '');
+
+    setSearchTerm('');
+    setStatusFilter('2');
+    setDeptFilter(null);
+    setDivisionFilter(null);
+    setStartDate('');
+    setEndDate('');
+    setStartDateDisplay('');
+    setEndDateDisplay('');
+    setInsertData({
+      company_id: '',
+      part_id: '',
+      department_id: '',
+      subdepartment_id: '',
+    });
+    setPartOptions([]);
+    setDepartmentOptions([]);
+    setSubdepartmentOptions([]);
+    onSearch({});
+  }, [repairTypeOptions, onSearch]);
 
   const handleSubmit = () => {
     onSearch({
@@ -393,6 +358,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     fetchRepairType();
   }, []);
 
+
   return (
     <div className="rounded-lg border border-gray-100 bg-gray-50 px-6 py-2 text-sm shadow-sm dark:bg-gray-800">
       <form>
@@ -402,34 +368,23 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Input
               placeholder="เลขที่แจ้งซ่อม"
               type="text"
-              defaultValue={searchTerm || undefined}
+              value={searchTerm || ''}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
             />
           </div>
           <div>
             <Label>ประเภทงานซ่อม</Label>
             <Select
               placeholder="เลือกประเภทงานซ่อม"
-              defaultValue={serviceTypeFilter || undefined}
-              // options={[
-              //   { value: '0', label: 'ทั้งหมด' },
-              //   { value: '1', label: 'ยานพาหนะ' },
-              //   { value: '2', label: 'เครื่องจักรโรงงาน' },
-              //   { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
-              //   { value: '4', label: 'เครื่องคอมพิวเตอร์' },
-              //   { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
-              // ]}
+              value={serviceTypeFilter || ''}
               options={repairTypeOptions}
               onChange={(value) => setServiceTypeFilter(value)}
-            // value={repairType.filter((opt) =>
-            //   formData.repair_type_id.includes(opt.value)
-            // )}
-            // onChange={(value: MultiValue<ReactSelectOption>) => {
-            //   setFormData((prev) => ({
-            //     ...prev,
-            //     repair_type_id: value.map((v) => v.value),
-            //   }));
-            // }}
             />
           </div>
           <div>
@@ -632,7 +587,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
-          <div style={{ gridColumnEnd: "end" }}>
+          <div style={{ gridColumnEnd: "end" }} className="flex gap-2">
             <button
               type="button"
               id="search"
@@ -654,6 +609,24 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 />
               </svg>
               <span className="text-sm md:text-base">ค้นหา</span>
+            </button>
+
+            {/* 🔶 ปุ่มล้างค่า */}
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 w-full sm:w-40 bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span className="text-sm md:text-base">ล้างค่า</span>
             </button>
           </div>
         </div>

@@ -149,8 +149,8 @@ export default function ExternalRepairListPage() {
   const fetchServiceList = useCallback(async ({
     page = 1,
     pageSize = 10,
-    sortColumn = null,
-    sortDirection = 'asc',
+    sortColumn = 'create_date',
+    sortDirection = 'desc',
     ...extraFilters
   }: {
     page?: number;
@@ -168,7 +168,7 @@ export default function ExternalRepairListPage() {
         order: sortColumn || '',
         sort: sortDirection,
         ...(merged.searchTerm && { search: merged.searchTerm }),
-        // ...(merged.serviceTypeFilter && { type: merged.serviceTypeFilter }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
         ...(merged.status && { status: merged.status }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
         ...(merged.startDate && {
