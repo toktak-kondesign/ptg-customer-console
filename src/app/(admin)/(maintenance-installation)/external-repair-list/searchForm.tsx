@@ -176,10 +176,9 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         console.warn("Unexpected API response format.");
         return [];
       }
-
       return res.data.map((item: any) => ({
         value: item.supplier_id ?? '',
-        label: item.supplier_name ?? '-',
+        label: `[${item.supplier_code ?? '-'}] ${item.supplier_name ?? '-'}`
       }));
     } catch (error: any) {
       console.error("Failed to fetch companies:", error);
