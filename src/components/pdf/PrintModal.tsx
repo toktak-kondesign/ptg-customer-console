@@ -117,7 +117,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 </div>
                 <div style={{ width: '30%' }}>
                   <div style={{ marginTop: 8 }}>
-                    <UnderlineField label="วันที่แจ้ง : วันที่" value={section1?.create_date} />
+                    <UnderlineField label="วันที่แจ้ง : " value={section1?.create_date} />
                   </div>
                 </div>
               </div>

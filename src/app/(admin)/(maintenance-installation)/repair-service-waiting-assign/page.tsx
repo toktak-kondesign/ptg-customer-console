@@ -104,7 +104,7 @@ export default function ServiceTypePage() {
         sort: sortDirection,
         ...(merged.searchTerm && { search: merged.searchTerm }),
         // ...(merged.statusFilter && { serviceStatus_id: merged.statusFilter }),
-        ...(merged.serviceTypeFilter && { type: merged.serviceTypeFilter }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
         ...(merged.startDate && {
           create_date_start: parseThaiDate(merged.startDate),
         }),
