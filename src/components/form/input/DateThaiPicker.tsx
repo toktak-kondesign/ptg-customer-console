@@ -12,6 +12,7 @@ interface DateThaiPickerProps {
   isInvalid?: boolean;
   placeholderText?: string;
   defaultToCurrentDate?: boolean;
+  clearable?: boolean;
 }
 
 const DateThaiPicker = ({
@@ -22,6 +23,7 @@ const DateThaiPicker = ({
   isDisabled = false,
   isRequired = false,
   isInvalid = false,
+  clearable = true,
   placeholderText = 'เลือกวันที่',
   defaultToCurrentDate = false,
 }: DateThaiPickerProps) => {
@@ -68,7 +70,7 @@ const DateThaiPicker = ({
         inputProps={{
           displayFormat: 'DD/MM/YYYY',
         }}
-        clearable={true}
+        clearable={clearable}
         readOnly={isReadOnly}
         disabled={isDisabled}
       />

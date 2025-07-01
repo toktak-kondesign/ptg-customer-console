@@ -27,7 +27,6 @@ export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [filters, setFilters] = useState<any>(null);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
@@ -39,6 +38,7 @@ export default function ExternalRepairListPage() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
+  const [filters, setFilters] = useState<any>({ status: '3,4,5,6,7,8,9,11,12' })
 
   dayjs.extend(buddhistEra);
   dayjs.extend(customParseFormat);
@@ -817,7 +817,6 @@ export default function ExternalRepairListPage() {
                 sortable: true,
                 renderCell: (value, row: RowData) => {
                   const { label, isOverdue } = calculateElapsedTimeWithOverdue(row as any);
-                  console.log(row)
                   return (
                     <>
                       {value ? (
