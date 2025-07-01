@@ -413,7 +413,7 @@ export default function UserGroupFormPage() {
 
     try {
       const payload = {
-        serviceReqAssign_id: assignFirstList?.serviceReqAssign_id,
+        serviceReqAssign_id: assignList?.serviceReqAssign_id || "",
         serviceStatus_id: checked,
         detail: reason.trim(),
       };
