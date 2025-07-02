@@ -1,16 +1,16 @@
-"use client";
-import * as React from "react";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+'use client';
+import * as React from 'react';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from "@/components/ui/table/DataTable";
-import TableActions from "@/components/ui/table/TableActions";
+import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import TableActions from '@/components/ui/table/TableActions';
 // import { Modal } from '@/components/ui/modal';
-import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
-import { encryptId, decryptId } from "@/utils/idEncryption";
-import SearchForm from "./searchForm";
-import Button from "@/components/ui/button/Button";
+import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
+import { encryptId, decryptId } from '@/utils/idEncryption';
+import SearchForm from './searchForm';
+import Button from '@/components/ui/button/Button';
 
 export default function AssignTaskPage() {
   const router = useRouter();
@@ -21,43 +21,43 @@ export default function AssignTaskPage() {
   const originalData = [
     {
       id: 1,
-      request_no: "PTG2504-00264",
+      request_no: 'PTG2504-00264',
       equ: '82-0145 นศ |<br/>A2-1:รถสิบล้อปากโม่<br /><a href=""><span style="color:#0000FF">JR6806240002-2</span></a>',
-      treasury: "xxxxxxxxx",
-      for: "เพื่อซ่อม",
-      name: "มะลิ แสนดี",
-      date: "30/03/2568 10:25:51",
-      status: "รออนุมัติ",
+      treasury: 'xxxxxxxxx',
+      for: 'เพื่อซ่อม',
+      name: 'มะลิ แสนดี',
+      date: '30/03/2568 10:25:51',
+      status: 'รออนุมัติ',
     },
     {
       id: 2,
-      request_no: "PTG2504-00264",
+      request_no: 'PTG2504-00264',
       equ: '82-0145 นศ |<br/>A2-1:รถสิบล้อปากโม่<br /><a href=""><span style="color:#0000FF">JR6806240002-2</span></a>',
-      treasury: "xxxxxxxxx",
-      for: "เพื่อซ่อม",
-      name: "มะลิ แสนดี",
-      date: "30/03/2568 10:25:51",
-      status: "ได้รับการอนุมัติแล้ว",
+      treasury: 'xxxxxxxxx',
+      for: 'เพื่อซ่อม',
+      name: 'มะลิ แสนดี',
+      date: '30/03/2568 10:25:51',
+      status: 'ได้รับการอนุมัติแล้ว',
     },
     {
       id: 3,
-      request_no: "PTG2504-00264",
+      request_no: 'PTG2504-00264',
       equ: '82-0145 นศ |<br/>A2-1:รถสิบล้อปากโม่<br /><a href=""><span style="color:#0000FF">JR6806240002-2</span></a>',
-      treasury: "xxxxxxxxx",
-      for: "เพื่อซ่อม",
-      name: "มะลิ แสนดี",
-      date: "30/03/2568 10:25:51",
-      status: "ไม่อนุมัติ",
+      treasury: 'xxxxxxxxx',
+      for: 'เพื่อซ่อม',
+      name: 'มะลิ แสนดี',
+      date: '30/03/2568 10:25:51',
+      status: 'ไม่อนุมัติ',
     },
     {
       id: 4,
-      request_no: "PTG2504-00264",
+      request_no: 'PTG2504-00264',
       equ: '82-0145 นศ |<br/>A2-1:รถสิบล้อปากโม่<br /><a href=""><span style="color:#0000FF">JR6806240002-2</span></a>',
-      treasury: "xxxxxxxxx",
-      for: "เพื่อซ่อม",
-      name: "มะลิ แสนดี",
-      date: "30/03/2568 10:25:51",
-      status: "ยกเลิก",
+      treasury: 'xxxxxxxxx',
+      for: 'เพื่อซ่อม',
+      name: 'มะลิ แสนดี',
+      date: '30/03/2568 10:25:51',
+      status: 'ยกเลิก',
     },
   ];
   // Use original data with numeric IDs for display
@@ -65,23 +65,23 @@ export default function AssignTaskPage() {
 
   // Handler for print
   const handlePrint = (id: string | number) => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== 'undefined') {
       window.print();
     } else {
-      console.error("window is undefined, cannot print.");
+      console.error('window is undefined, cannot print.');
     }
-    console.log("HANDLE PRINT CLICKED :::", id);
+    console.log('HANDLE PRINT CLICKED :::', id);
   };
 
   const onView = (id: string | number) => {
     console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
-    router.push("/assign-task/form/view");
+    router.push('/assign-task/form/view');
   };
   const onApprove = (id: string | number) => {
     console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
-    router.push("/");
+    router.push('/');
   };
 
   const handleCancel = (id: string | number) => {
@@ -94,8 +94,8 @@ export default function AssignTaskPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="บันทึกเบิกอะไหล่"
-        pageName={["แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์", "บันทึกเบิกอะไหล่"]}
-        paths={["", ""]}
+        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกเบิกอะไหล่']}
+        paths={['', '']}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
@@ -106,7 +106,7 @@ export default function AssignTaskPage() {
             size="sm"
             variant="secondary"
             className="mt-6"
-            onClick={() => router.push("/request-spare-parts/form/new")}
+            onClick={() => router.push('/request-spare-parts/form/new')}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -116,86 +116,76 @@ export default function AssignTaskPage() {
               stroke="currentColor"
               className="size-6"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
             สร้างคำขอเบิก
           </Button>
         </div>
-        <div className="mt-15">
+        <div className="mt-5">
           <DataTable
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: "id", label: "ลำดับ", align: "center", sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: "request_no",
-                label: "เลขที่ขอเบิก",
-                align: "left",
+                id: 'request_no',
+                label: 'เลขที่ขอเบิก',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "equ",
-                label: "ใช้งานกับ Equipment",
-                align: "left",
+                id: 'equ',
+                label: 'ใช้งานกับ Equipment',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div dangerouslySetInnerHTML={{ __html: String(value) }} />
-                ),
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
-                id: "treasury",
-                label: "คลังที่เบิก",
-                align: "left",
+                id: 'treasury',
+                label: 'คลังที่เบิก',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div dangerouslySetInnerHTML={{ __html: String(value) }} />
-                ),
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
-                id: "for",
-                label: "เพื่อ",
-                align: "center",
+                id: 'for',
+                label: 'เพื่อ',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "status",
-                label: "สถานะ",
-                align: "center",
+                id: 'status',
+                label: 'สถานะ',
+                align: 'center',
                 sortable: true,
-                renderCell: (value) => (
-                  <StatusServiceBadge status={value as string} />
-                ),
+                renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
-                id: "name",
-                label: "ผู้บันทึก",
-                align: "center",
+                id: 'name',
+                label: 'ผู้บันทึก',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "date",
-                label: "วันที่บันทึกเบิก",
-                align: "center",
+                id: 'date',
+                label: 'วันที่บันทึกเบิก',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center",
+                id: 'actions',
+                label: 'ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) =>
-                  row.status === "รออนุมัติ" ? (
+                  row.status === 'รออนุมัติ' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
                       onCancel={(id) => handleCancel(id)}

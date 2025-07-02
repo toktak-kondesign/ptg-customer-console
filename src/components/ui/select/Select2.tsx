@@ -251,7 +251,7 @@ const Select2: React.FC<Select2Props> = ({
       </div>
 
       {isOpen && (
-        <div className="absolute z-10 mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg">
+        <div className="absolute z-50 mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg">
           {isSearchable && (
             <div className="p-2 border-b">
               <input

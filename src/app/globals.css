@@ -858,3 +858,18 @@ textarea[disabled] {
   background: #f0ffff;
   border-color: #9efff8;
 }
+
+.select2-container--open,
+.select2-dropdown,
+.select2-container--default.select2-container--open {
+  z-index: 9999 !important;
+}
+
+.card,
+.grid,
+.mb-2,
+.modal,
+.table-wrapper {
+  overflow: visible !important;
+  position: relative;
+}
