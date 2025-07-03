@@ -94,15 +94,16 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   useEffect(() => {
     const fetchSummary = async () => {
       setIsLoading(true);
-      const response = await callApi<any[]>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/group-by-service-status-id`,
-        "GET"
-      );
+      let url = `${API_BASE_URL}/v1/repair-service-assign-records/group-by-service-status-id`;
+      if (user?.running_no) {
+        url += `?staff_id=${user.running_no}`;
+      }
+      const response = await callApi<any[]>(url, "GET");
       setSummary(response);
       setIsLoading(false);
     };
     fetchSummary();
-  }, [API_BASE_URL]);
+  }, [API_BASE_URL, user?.running_no]);
 
 
   function StatusSummaryBar() {

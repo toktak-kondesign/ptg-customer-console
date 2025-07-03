@@ -96,7 +96,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     const fetchSummary = async () => {
       setIsLoading(true);
       const response = await callApi<any[]>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/group-by-service-status-id`,
+        `${API_BASE_URL}/v1/repair-service-assign-records/group-by-service-status-id?is_supplier=1`,
         "GET"
       );
       setSummary(response);

@@ -578,8 +578,12 @@ export default function UserGroupFormPage() {
       const minute = parseInt(usedMinute) || 0;
       const due_time = parseFloat(`${hour}.${minute.toString().padStart(2, '0')}`);
       // รวมวันที่และเวลาเริ่มงาน
-      const due_date = dayjs(`${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`).format('YYYY-MM-DD HH:mm');
-
+      // วันเวลาที่คาดการณ์จะเสร็จงาน : selectedDate + startHour/startMinute + usedHour/usedMinute
+      const due_date = dayjs(`${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`)
+        .add(Number(usedHour) || 0, 'hour')
+        .add(Number(usedMinute) || 0, 'minute')
+        .format('YYYY-MM-DD HH:mm');
+      const assigned_date = dayjs(`${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`).format('YYYY-MM-DD HH:mm');
       const payload = {
         diagnosis,
         due_time,
@@ -588,6 +592,7 @@ export default function UserGroupFormPage() {
         serviceReq_id: id,
         serviceReqList: selectedProblems,
         staff_id: selectedOptions.map(opt => opt.running_no).join(','),
+        assigned_date: assigned_date
       };
       const response = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-waiting-records/assign`,
