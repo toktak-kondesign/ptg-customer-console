@@ -323,7 +323,12 @@ export default function Page() {
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
-          <form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setRefetchTrigger((prev) => prev + 1); 
+            }}
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label>ค้นหา</label>
@@ -410,6 +415,7 @@ export default function Page() {
               <div className="flex justify-end">
                 <Button
                   size="sm"
+                  type="submit"
                   className="mt-5 mr-2 primary-root"
                   onClick={() => setRefetchTrigger((prev) => prev + 1)}
                 >

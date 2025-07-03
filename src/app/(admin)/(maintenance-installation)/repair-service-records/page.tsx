@@ -463,7 +463,12 @@ export default function Page() {
         {/* <SearchForm /> */}
 
         <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
-          <form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault(); // ป้องกันการ reload หน้า
+              setRefetchTrigger((prev) => prev + 1); // ทำงานเหมือนปุ่มค้นหา
+            }}
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label>ค้นหา</label>
@@ -531,7 +536,7 @@ export default function Page() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
               <DatepickerSearch
-                key={`start-${resetKey}`} 
+                key={`start-${resetKey}`}
                 label="ถึงวันที่"
                 defaultDate={search.start_date}
                 formatCallback={formatDateToGregorian}
@@ -543,7 +548,7 @@ export default function Page() {
                 }}
               />
               <DatepickerSearch
-              key={`end-${resetKey}`} 
+                key={`end-${resetKey}`}
                 label="ถึงวันที่"
                 defaultDate={search.end_date}
                 formatCallback={formatDateToGregorian}
@@ -557,6 +562,7 @@ export default function Page() {
               <div className="flex justify-end">
                 <Button
                   size="sm"
+                  type="submit"
                   className="mt-5 mr-2  primary-root"
                   onClick={() => setRefetchTrigger((prev) => prev + 1)}
                 >
@@ -597,27 +603,6 @@ export default function Page() {
                   </svg>
                   <span className="text-sm whitespace-nowrap">ล้างค่า</span>
                 </Button>
-                {/* <button
-                  type="button"
-                  onClick={handleResetForm}
-                  className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-5 h-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                  <span className="text-sm whitespace-nowrap">ล้างค่า</span>
-                </button> */}
               </div>
             </div>
           </form>
