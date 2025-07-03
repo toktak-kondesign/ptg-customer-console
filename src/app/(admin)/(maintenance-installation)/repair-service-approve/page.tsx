@@ -1,25 +1,25 @@
-'use client';
-import * as React from 'react';
-import { useState, useCallback, ChangeEvent, useEffect } from 'react';
-import Swal, { SweetAlertResult } from 'sweetalert2';
-import { useRouter } from 'next/navigation';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
-import TableActions from '@/components/ui/table/TableActions';
-import { Modal } from '@/components/ui/modal';
-import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
-import ProgressBar from '@/components/ui/progressbar/ProgressBar';
-import { usePermissions } from '@/context/PermissionContext';
-import callApi, { API_BASE_URL } from '@/services/api';
-import DatepickerSearch from '@/components/form/DatepickerSearch';
-import Input from '@/components/form/input/InputField';
-import dayjs from 'dayjs';
-import Star from '@/components/ui/badges/StarDisplay';
-import AsyncSelect from 'react-select/async';
-import Select, { SingleValue } from 'react-select';
-import TextArea from '@/components/form/input/TextArea';
-import { showApiErrorAlert } from '@/utils/errorHandler';
+"use client";
+import * as React from "react";
+import { useState, useCallback, ChangeEvent, useEffect } from "react";
+import Swal, { SweetAlertResult } from "sweetalert2";
+import { useRouter } from "next/navigation";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+import TableActions from "@/components/ui/table/TableActions";
+import { Modal } from "@/components/ui/modal";
+import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
+import ProgressBar from "@/components/ui/progressbar/ProgressBar";
+import { usePermissions } from "@/context/PermissionContext";
+import callApi, { API_BASE_URL } from "@/services/api";
+import DatepickerSearch from "@/components/form/DatepickerSearch";
+import Input from "@/components/form/input/InputField";
+import dayjs from "dayjs";
+import Star from "@/components/ui/badges/StarDisplay";
+import AsyncSelect from "react-select/async";
+import Select, { SingleValue } from "react-select";
+import TextArea from "@/components/form/input/TextArea";
+import { showApiErrorAlert } from "@/utils/errorHandler";
 export interface ResponseServiceRecords {
   data: ServiceRecords[];
   total: number;
@@ -63,14 +63,15 @@ export default function Page() {
     useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionRepairStatus, setSelectedOptionRepairStatus] =
     useState<SingleValue<ReactSelectOption>>(null);
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState("");
+  const [resetKey, setResetKey] = useState(0);
   const [search, setSearch] = useState<Search>({
-    search: '',
-    company_id: '',
-    status: '1',
-    type_id: '',
-    start_date: '',
-    end_date: '',
+    search: "",
+    company_id: "",
+    status: "1",
+    type_id: "",
+    start_date: "",
+    end_date: "",
   });
 
   const fetchData = useCallback(
@@ -83,23 +84,23 @@ export default function Page() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: 'asc' | 'desc';
+      sortDirection: "asc" | "desc";
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || '',
+        order: sortColumn || "",
         sort: sortDirection,
-        search: search.search ?? '',
-        repair_type_id: search.type_id ?? '',
-        serviceStatus_id: search.status ?? '',
-        start_date: search.start_date ?? '',
-        end_date: search.end_date ?? '',
+        search: search.search ?? "",
+        repair_type_id: search.type_id ?? "",
+        serviceStatus_id: search.status ?? "",
+        start_date: search.start_date ?? "",
+        end_date: search.end_date ?? "",
       });
 
       const response = await callApi<ResponseServiceRecords>(
-        `${API_BASE_URL}/v1/repair-service-approve/list?${query.toString()}`,
+        `${API_BASE_URL}/v1/repair-service-approve/list?${query.toString()}`
       );
       const enrichedData = response.data.map((serviceRecords, index) => ({
         ...serviceRecords,
@@ -109,14 +110,14 @@ export default function Page() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger],
+    [refetchTrigger]
   );
 
   const handlePrint = (id: string | number) => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       window.print();
     } else {
-      console.error('window is undefined, cannot print.');
+      console.error("window is undefined, cannot print.");
     }
   };
 
@@ -126,25 +127,52 @@ export default function Page() {
     setActiveRow(rowData);
   };
 
+  const handleResetForm = () => {
+    setSearch({
+      search: "",
+      company_id: "",
+      status: "",
+      type_id: "",
+      start_date: "",
+      end_date: "",
+    });
+
+    setSelectedOptionRepairType(null);
+    setSelectedOptionRepairStatus(null);
+    setResetKey((prev) => prev + 1); // บังคับให้ DatepickerSearch re-render
+    setRefetchTrigger((prev) => prev + 1);
+  };
+
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
-    return date.format('YYYY-MM-DD');
+    return date.format("YYYY-MM-DD");
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setSearch((prevData) => ({
       ...prevData,
-      [name]: type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+      [name]:
+        type === "radio"
+          ? parseInt(value)
+          : type === "checkbox"
+          ? checked
+            ? 1
+            : 0
+          : value,
     }));
   };
 
   const loadRepairTypeOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void,
+    callback: (options: ReactSelectOption[]) => void
   ) => {
-    callApi<ReactSelectOption[]>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
-      search: inputValue,
-    }).then((data) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/repair_type`,
+      "POST",
+      {
+        search: inputValue,
+      }
+    ).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
@@ -155,9 +183,9 @@ export default function Page() {
 
   const loadRepairStatusOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void,
+    callback: (options: ReactSelectOption[]) => void
   ) => {
-    callApi<any[]>(`${API_BASE_URL}/v1/select/serviceStatus`, 'POST', {
+    callApi<any[]>(`${API_BASE_URL}/v1/select/serviceStatus`, "POST", {
       search: inputValue,
     }).then((data) => {
       const options = data.map((item) => ({
@@ -179,46 +207,46 @@ export default function Page() {
     setIsOpenCancel(false);
     if (!comment.trim()) {
       Swal.fire({
-        icon: 'warning',
-        title: 'กรุณาระบุเหตุผล',
-        text: 'คุณต้องกรอกเหตุผลในการยกเลิกก่อนดำเนินการต่อ',
+        icon: "warning",
+        title: "กรุณาระบุเหตุผล",
+        text: "คุณต้องกรอกเหตุผลในการยกเลิกก่อนดำเนินการต่อ",
       }).then(() => {
         setIsOpenCancel(true);
       });
       return;
     }
     Swal.fire({
-      title: 'ยืนยันการยกเลิก?',
-      text: 'คุณต้องการยกเลิกใช่หรือไม่?',
-      icon: 'warning',
+      title: "ยืนยันการยกเลิก?",
+      text: "คุณต้องการยกเลิกใช่หรือไม่?",
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ยืนยัน',
-      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ยืนยัน",
+      cancelButtonText: "ยกเลิก",
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed && cancelId !== null) {
         setLoading(true);
         try {
           const formData = new FormData();
-          formData.append('cancel_reason', comment);
+          formData.append("cancel_reason", comment);
           const response = await callApi(
             `${API_BASE_URL}/v1/repair-service-approve/delete/${cancelId}`, // หรือส่งใน body ก็ได้
-            'POST',
-            formData,
+            "POST",
+            formData
           );
           if (response) {
             Swal.fire({
-              title: 'ยกเลิกสำเร็จ',
-              text: 'ดำเนินการยกเลิกเรียบร้อยแล้ว',
-              icon: 'success',
+              title: "ยกเลิกสำเร็จ",
+              text: "ดำเนินการยกเลิกเรียบร้อยแล้ว",
+              icon: "success",
               showConfirmButton: false,
               timer: 1500,
               timerProgressBar: true,
             }).then(() => {
               setActiveRow(null);
               setIsOpenCancel(false);
-              setComment('');
+              setComment("");
               setCancelId(null); // clear ID หลังยกเลิก
               setRefetchTrigger((prev) => prev + 1);
             });
@@ -236,7 +264,7 @@ export default function Page() {
 
   const handleCloseCancelModal = () => {
     setIsOpenCancel(false);
-    setComment('');
+    setComment("");
     setActiveRow(null);
     setCancelId(null);
   };
@@ -248,7 +276,9 @@ export default function Page() {
         onClose={handleCloseCancelModal}
         className="max-w-[584px] p-5 lg:p-8"
       >
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ยกเลิก
+        </h4>
         <p>เลขที่แจ้งซ่อม : {activeRow?.ticket_no}</p>
         <p>วันที่แจ้ง : {activeRow?.create_date}</p>
         <p>ผู้ขอรับบริการ : {activeRow?.action_name}</p>
@@ -285,8 +315,11 @@ export default function Page() {
 
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)"
-        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)']}
-        paths={['', '']}
+        pageName={[
+          "แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์",
+          "อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)",
+        ]}
+        paths={["", ""]}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
@@ -338,7 +371,9 @@ export default function Page() {
                   value={selectedOptionRepairStatus}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -349,6 +384,7 @@ export default function Page() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
               <DatepickerSearch
+                key={`start-${resetKey}`}
                 label="วันที่เริ่มต้น"
                 defaultDate={search.start_date}
                 formatCallback={formatDateToGregorian}
@@ -360,6 +396,7 @@ export default function Page() {
                 }}
               />
               <DatepickerSearch
+                key={`end-${resetKey}`}
                 label="ถึงวันที่"
                 defaultDate={search.end_date}
                 formatCallback={formatDateToGregorian}
@@ -373,7 +410,7 @@ export default function Page() {
               <div className="flex justify-end">
                 <Button
                   size="sm"
-                  className="mt-5 primary-root"
+                  className="mt-5 mr-2 primary-root"
                   onClick={() => setRefetchTrigger((prev) => prev + 1)}
                 >
                   <svg
@@ -392,6 +429,27 @@ export default function Page() {
                   </svg>
                   ค้นหา
                 </Button>
+                <Button
+                  size="sm"
+                  className="mt-5 bg-orange-500 text-white hover:bg-orange-600"
+                  onClick={handleResetForm}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="w-5 h-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                  <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+                </Button>
               </div>
             </div>
           </form>
@@ -402,16 +460,16 @@ export default function Page() {
             id="user-groups-table"
             columns={[
               {
-                id: 'id',
-                label: 'ลำดับ',
-                align: 'center',
+                id: "id",
+                label: "ลำดับ",
+                align: "center",
                 sortable: true,
-                sortField: 'running_no',
+                sortField: "running_no",
               },
               {
-                id: 'ticket_no',
-                label: 'เลขที่แจ้งซ่อม',
-                align: 'left',
+                id: "ticket_no",
+                label: "เลขที่แจ้งซ่อม",
+                align: "left",
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
@@ -419,51 +477,57 @@ export default function Page() {
                     href={`/repair-service-records/tracking/${value}`} // Adjust URL as needed
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: '#0d6efd', textDecoration: 'underline' }}
+                    style={{ color: "#0d6efd", textDecoration: "underline" }}
                   >
                     {value}
                   </a>
                 ),
               },
               {
-                id: 'create_date',
-                label: 'วันที่แจ้งซ่อม',
-                align: 'left',
+                id: "create_date",
+                label: "วันที่แจ้งซ่อม",
+                align: "left",
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <p>{value && `${value} น.`}</p>,
               },
               {
-                id: 'action_name',
-                label: 'ผู้ขอรับบริการ',
-                align: 'left',
+                id: "action_name",
+                label: "ผู้ขอรับบริการ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
-                          ตำแหน่ง ${row.positions || '-'}<br />
+                          ตำแหน่ง ${row.positions || "-"}<br />
                           <span style="color:#858585">แผนก ${
-                            row.department_name || '-'
+                            row.department_name || "-"
                           }</span><br />
-                          <span style="color:#858585">โทร. ${row.user_phone || '-'}</span>`;
+                          <span style="color:#858585">โทร. ${
+                            row.user_phone || "-"
+                          }</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
               },
               {
-                id: 'service_items',
-                label: 'จำนวนรายการ',
-                align: 'center',
+                id: "service_items",
+                label: "จำนวนรายการ",
+                align: "center",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center',
+                id: "status",
+                label: "สถานะ",
+                align: "center",
                 sortable: true,
                 renderCell: (value, row: RowData) => (
                   <>
-                    {value ? <StatusServiceBadge status={value.toString()} /> : ''}
+                    {value ? (
+                      <StatusServiceBadge status={value.toString()} />
+                    ) : (
+                      ""
+                    )}
                     <br />
 
                     <div className="relative group max-w-[200px]">
@@ -472,12 +536,12 @@ export default function Page() {
                         dangerouslySetInnerHTML={{
                           __html:
                             row.serviceStatus_id === 5
-                              ? row.cancel_reason ?? ''
+                              ? row.cancel_reason ?? ""
                               : row.serviceStatus_id === 1
-                              ? row.send_back_reason ?? ''
+                              ? row.send_back_reason ?? ""
                               : row.serviceStatus_id === 10
-                              ? row.approve_remark ?? ''
-                              : '',
+                              ? row.approve_remark ?? ""
+                              : "",
                         }}
                       />
 
@@ -494,7 +558,7 @@ export default function Page() {
                                 ? row.send_back_reason
                                 : row.serviceStatus_id === 10
                                 ? row.approve_remark
-                                : '',
+                                : "",
                           }}
                         />
                       ) : null}
@@ -503,33 +567,41 @@ export default function Page() {
                 ),
               },
               {
-                id: 'percen',
-                label: '% งานแล้วเสร็จ',
-                align: 'center',
+                id: "percen",
+                label: "% งานแล้วเสร็จ",
+                align: "center",
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                  <ProgressBar value={(value ?? 0) as number} height="6" displayText={true} />
+                  <ProgressBar
+                    value={(value ?? 0) as number}
+                    height="6"
+                    displayText={true}
+                  />
                 ),
               },
               {
-                id: 'actions',
-                label: 'ดำเนินการ',
-                align: 'center',
+                id: "actions",
+                label: "ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row: RowData) => (
                   <TableActions
                     id={row.serviceReq_id}
-                    viewHref={read_p ? '/repair-service-approve/view' : undefined}
+                    viewHref={
+                      read_p ? "/repair-service-approve/view" : undefined
+                    }
                     onPrint={update_p ? (id) => handlePrint(id) : undefined}
                     approveHref={
                       update_p && row.serviceStatus_id === 1
-                        ? '/repair-service-approve/form'
+                        ? "/repair-service-approve/form"
                         : undefined
                     }
                     onCancel={
-                      update_p && row.serviceStatus_id === 1 ? () => onCancel(row) : undefined
+                      update_p && row.serviceStatus_id === 1
+                        ? () => onCancel(row)
+                        : undefined
                     }
                   />
                 ),
