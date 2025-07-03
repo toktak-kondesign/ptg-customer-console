@@ -67,6 +67,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [insertData, setInsertData] = useState<InsertItem>({
     supplier_id: ''
   });
+  const [summary, setSummary] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
@@ -89,6 +91,84 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     setActiveCalendar(type);
     setCalendarOpen(true);
   };
+
+  useEffect(() => {
+    const fetchSummary = async () => {
+      setIsLoading(true);
+      const response = await callApi<any[]>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/group-by-service-status-id`,
+        "GET"
+      );
+      setSummary(response);
+      setIsLoading(false);
+    };
+    fetchSummary();
+  }, [API_BASE_URL]);
+
+
+  function StatusSummaryBar() {
+    // กำหนดสีแต่ละ status
+    const statusColor = (id: number) => {
+      switch (id) {
+        case 2: return 'bg-orange-500'; // รอมอบหมายงานช่าง
+        case 3: return 'bg-blue-500';   // อยู่ระหว่างดำเนินการ
+        case 4: return 'bg-green-500';  // ดำเนินการเสร็จแล้ว
+        case 6: return 'bg-yellow-500'; // พักใบงาน
+        case 7: return 'bg-pink-500';   // รออนุมัติพักใบงาน
+        case 8: return 'bg-cyan-500';   // ส่งซ่อมภายนอก
+        case 9: return 'bg-purple-500'; // รออนุมัติคืนงาน
+        case 11: return 'bg-gray-500';  // รออนุมัติปิดงาน
+        case 12: return 'bg-teal-500';  // คืนงาน
+        default: return 'bg-gray-400';
+      }
+    };
+
+    // onClick: setStatusFilter และ handleSubmit เพื่อฟิลเตอร์จริง
+    const handleStatusClick = (id: number, name: string) => {
+      setStatusFilter({ value: String(id), label: name });
+      setTimeout(() => {
+        handleSubmitWithStatus(String(id));
+      }, 0);
+    };
+
+    // ฟังก์ชันช่วยเพื่อให้ handleSubmit ใช้ status ที่เลือก
+    const handleSubmitWithStatus = (status: string) => {
+      onSearch({
+        searchTerm,
+        serviceTypeFilter,
+        statusFilter: status,
+        startDate,
+        endDate,
+        ...insertData,
+      });
+    };
+
+    // Filter เฉพาะ status ที่อยู่ใน statusFilter
+    const statusIds = '4,8'.split(',').map(Number);
+    const filteredSummary = summary.filter(item => statusIds.includes(item.serviceStatus_id));
+
+    return (
+      <div className="flex flex-wrap items-center gap-4 py-2 w-full justify-end min-h-[32px]">
+        {filteredSummary.map((item, idx) => (
+          <React.Fragment key={item.serviceStatus_id}>
+            <div
+              className="flex items-center gap-1 whitespace-nowrap text-xs min-w-max cursor-pointer"
+              onClick={() => handleStatusClick(item.serviceStatus_id, item.serviceStatus_name)}
+              style={{ userSelect: 'none' }}
+            >
+              <span>{item.serviceStatus_name}</span>
+              <span className={`ml-1 ${statusColor(item.serviceStatus_id)} text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold`}>
+                {item.count}
+              </span>
+            </div>
+            {idx < filteredSummary.length - 1 && (
+              <span className="mx-2 text-gray-300">|</span>
+            )}
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  }
 
   // Close calendar when clicking outside
   useEffect(() => {
@@ -451,6 +531,9 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               <span className="text-sm md:text-base">ล้างค่า</span>
             </button>
           </div>
+        </div>
+        <div className="mt-4 col-span-3 w-full">
+          <StatusSummaryBar />
         </div>
       </form>
     </div>

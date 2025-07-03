@@ -464,7 +464,7 @@ export default function UserGroupFormPage() {
   const fetchUnderTakerList = async () => {
     try {
       const response = await callApi<User[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}`,
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}&group_position=1`,
         "GET"
       );
       const formattedOptions = response.map(user => ({
@@ -519,7 +519,7 @@ export default function UserGroupFormPage() {
     // console.log('fetchUserData user_id', company_id);
     try {
       const responseData = await callApi<User[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}`,
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}&group_position=1`,
         "GET"
       );
       const formattedOptions = responseData

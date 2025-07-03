@@ -423,6 +423,7 @@ export default function ExternalRepairListPage() {
         onClose={() => setIsOpenPrint(false)}
         data={{
           section1: {
+            id: selectedRecord?.serviceReq_id,
             create_date: selectedRecord?.create_date
               ? selectedRecord.create_date.split(' ')[0]
               : '-',
@@ -848,9 +849,9 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
+                renderCell: (_, row) => (
                   <ProgressBar
-                    value={typeof value === 'number' && !isNaN(value) ? value : 0}
+                    value={row.status === 'ดำเนินการเสร็จแล้ว' ? 100 : 0}
                     height="6"
                     displayText={true}
                   />
@@ -875,7 +876,7 @@ export default function ExternalRepairListPage() {
                       viewNo={raw}
                       onStartWork={
                         row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก' ||
-                          row.status === 'ดำเนินการเสร็จแล้ว'
+                          row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'คืนงาน'
                           ? undefined
                           : (id) => {
                             setSelectedRecord(row);
@@ -883,7 +884,7 @@ export default function ExternalRepairListPage() {
                           }
                       }
                       onStopWork={
-                        row.status === 'ส่งซ่อมภายนอก' || row.status === 'ดำเนินการเสร็จแล้ว'
+                        row.status === 'ส่งซ่อมภายนอก' || row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'คืนงาน'
                           ? undefined
                           : row.status === 'พักใบงาน'
                             ? (id) => {
