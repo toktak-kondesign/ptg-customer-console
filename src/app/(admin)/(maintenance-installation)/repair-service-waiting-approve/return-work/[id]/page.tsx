@@ -265,7 +265,7 @@ export default function UserGroupFormPage() {
   const fetchUnderTakerList = async (company_id: string) => {
     try {
       const res = await callApi<User[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}`,
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}&group_position=1`,
         'GET'
       );
       const opts = res.map(u => ({
