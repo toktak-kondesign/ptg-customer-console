@@ -1,24 +1,35 @@
-'use client';
-import React, { useState, useRef, useEffect } from 'react';
-import dayjs from 'dayjs';
-import buddhistEra from 'dayjs/plugin/buddhistEra';
-import 'dayjs/locale/th';
-import Select from '@/components/form/Select';
-import Label from '@/components/form/Label';
-import Input from '@/components/form/input/InputField';
+"use client";
+import React, { useState, useRef, useEffect } from "react";
+import dayjs from "dayjs";
+import buddhistEra from "dayjs/plugin/buddhistEra";
+import "dayjs/locale/th";
+import Select from "@/components/form/Select";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
+import Button from "@/components/ui/button/Button";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
-dayjs.locale('th');
+dayjs.locale("th");
 
-export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => void }) {
+export default function SearchForm({
+  onSearch,
+}: {
+  onSearch?: (filters: any) => void;
+}) {
   // States for date values
-  const [startDate, setStartDate] = useState<string>('');
-  const [endDate, setEndDate] = useState<string>('');
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
-  const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
-  const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
+  const [activeCalendar, setActiveCalendar] = useState<"start" | "end" | null>(
+    null
+  );
+  const [serviceTypeFilter, setServiceTypeFilter] = useState<
+    string | null | undefined
+  >(null);
+  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(
+    null
+  );
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
 
   // Refs for calendar positioning
@@ -28,22 +39,22 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
 
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
-    if (!date) return '';
-    return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
+    if (!date) return "";
+    return date.format("DD MMMM BBBB"); // BBBB is Buddhist year in Thai
   };
 
   // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
-    if (activeCalendar === 'start') {
+    if (activeCalendar === "start") {
       setStartDate(formatToBuddhistDate(date));
-    } else if (activeCalendar === 'end') {
+    } else if (activeCalendar === "end") {
       setEndDate(formatToBuddhistDate(date));
     }
     setCalendarOpen(false);
   };
 
   // Open calendar for specific input
-  const openCalendar = (type: 'start' | 'end') => {
+  const openCalendar = (type: "start" | "end") => {
     setActiveCalendar(type);
     setCalendarOpen(true);
   };
@@ -53,21 +64,24 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
     const handleClickOutside = (event: MouseEvent) => {
       // Check if the click was on a calendar button
       const target = event.target as HTMLElement;
-      const isPrevNextBtn = target.closest('button[data-calendar-nav]');
+      const isPrevNextBtn = target.closest("button[data-calendar-nav]");
 
       if (isPrevNextBtn) {
         // Don't close if clicking on prev/next buttons
         return;
       }
 
-      if (calendarRef.current && !calendarRef.current.contains(event.target as Node)) {
+      if (
+        calendarRef.current &&
+        !calendarRef.current.contains(event.target as Node)
+      ) {
         setCalendarOpen(false);
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
@@ -75,7 +89,7 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
   useEffect(() => {
     if (!calendarOpen || !activeCalendar) return;
     const positionCalendar = () => {
-      const inputRef = activeCalendar === 'start' ? startDateRef : endDateRef;
+      const inputRef = activeCalendar === "start" ? startDateRef : endDateRef;
       const calendarElement = calendarRef.current;
       const inputElement = inputRef.current;
 
@@ -88,10 +102,10 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
     };
 
     positionCalendar();
-    window.addEventListener('resize', positionCalendar);
+    window.addEventListener("resize", positionCalendar);
 
     return () => {
-      window.removeEventListener('resize', positionCalendar);
+      window.removeEventListener("resize", positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
 
@@ -119,7 +133,7 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
             <Select
               placeholder="เลือกสถานะ"
               defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: '0', label: 'ทั้งหมด' }]}
+              options={[{ value: "0", label: "ทั้งหมด" }]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
@@ -128,7 +142,7 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
             <Select
               placeholder="เลือกบริษัท"
               defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: '0', label: 'ทั้งหมด' }]}
+              options={[{ value: "0", label: "ทั้งหมด" }]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
@@ -137,7 +151,7 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
             <Select
               placeholder="เลือกบริษัท"
               defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: '0', label: 'ทั้งหมด' }]}
+              options={[{ value: "0", label: "ทั้งหมด" }]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
@@ -146,7 +160,7 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
             <Select
               placeholder="เลือกแผนก"
               defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: '0', label: 'ทั้งหมด' }]}
+              options={[{ value: "0", label: "ทั้งหมด" }]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
@@ -166,14 +180,14 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
                 id="startDate"
                 ref={startDateRef}
                 value={startDate}
-                onClick={() => openCalendar('start')}
+                onClick={() => openCalendar("start")}
                 placeholder="วัน/เดือน/ปี"
                 readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('start')}
+                onClick={() => openCalendar("start")}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -200,14 +214,14 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
                 id="endDate"
                 ref={endDateRef}
                 value={endDate}
-                onClick={() => openCalendar('end')}
+                onClick={() => openCalendar("end")}
                 placeholder="วัน/เดือน/ปี"
                 readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('end')}
+                onClick={() => openCalendar("end")}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -225,7 +239,7 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
             <button
               type="submit"
               id="search"
-              className="flex primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex primary-root text-white mr-2 px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -243,13 +257,34 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
               </svg>
               ค้นหา
             </button>
+            <button
+              type="button"
+              // onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="size-6 me-2"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+            </button>
           </div>
           {/* Calendar Popup */}
           {calendarOpen && (
             <div
               ref={calendarRef}
               className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
-              style={{ position: 'fixed' }}
+              style={{ position: "fixed" }}
             >
               <DatePickerCalendar onSelect={handleDateSelect} />
             </div>
@@ -261,17 +296,21 @@ export default function SearchForm({ onSearch }: { onSearch?: (filters: any) => 
 }
 
 // Date Picker Calendar Component
-function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => void }) {
+function DatePickerCalendar({
+  onSelect,
+}: {
+  onSelect: (date: dayjs.Dayjs) => void;
+}) {
   const [currentMonth, setCurrentMonth] = useState<dayjs.Dayjs>(dayjs());
   const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(null);
 
   // Ensure Thai locale is applied
-  dayjs.locale('th');
+  dayjs.locale("th");
 
   // Generate calendar days
   const generateCalendarDays = () => {
-    const startOfMonth = currentMonth.startOf('month');
-    const endOfMonth = currentMonth.endOf('month');
+    const startOfMonth = currentMonth.startOf("month");
+    const endOfMonth = currentMonth.endOf("month");
     const startDay = startOfMonth.day(); // Day of week (0-6)
     const daysInMonth = endOfMonth.date();
 
@@ -285,9 +324,11 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
     // Add cells for each day in the month
     for (let day = 1; day <= daysInMonth; day++) {
       const date = currentMonth.date(day);
-      const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
+      const isToday =
+        date.format("YYYY-MM-DD") === dayjs().format("YYYY-MM-DD");
       const isSelected =
-        selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
+        selectedDate &&
+        date.format("YYYY-MM-DD") === selectedDate.format("YYYY-MM-DD");
 
       calendarDays.push(
         <div
@@ -296,13 +337,13 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
                         ${
                           isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
+                            ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+                            : ""
                         }
                         ${
                           isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                            ? "bg-blue-500 text-white"
+                            : "hover:bg-gray-100 dark:hover:bg-gray-700"
                         }
                     `}
           onClick={() => {
@@ -311,7 +352,7 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           }}
         >
           {day}
-        </div>,
+        </div>
       );
     }
 
@@ -320,32 +361,32 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
 
   // Previous month
   const prevMonth = () => {
-    setCurrentMonth(currentMonth.subtract(1, 'month'));
+    setCurrentMonth(currentMonth.subtract(1, "month"));
   };
 
   // Next month
   const nextMonth = () => {
-    setCurrentMonth(currentMonth.add(1, 'month'));
+    setCurrentMonth(currentMonth.add(1, "month"));
   };
 
   // Thai month names manually defined
   const thMonths = [
-    'มกราคม',
-    'กุมภาพันธ์',
-    'มีนาคม',
-    'เมษายน',
-    'พฤษภาคม',
-    'มิถุนายน',
-    'กรกฎาคม',
-    'สิงหาคม',
-    'กันยายน',
-    'ตุลาคม',
-    'พฤศจิกายน',
-    'ธันวาคม',
+    "มกราคม",
+    "กุมภาพันธ์",
+    "มีนาคม",
+    "เมษายน",
+    "พฤษภาคม",
+    "มิถุนายน",
+    "กรกฎาคม",
+    "สิงหาคม",
+    "กันยายน",
+    "ตุลาคม",
+    "พฤศจิกายน",
+    "ธันวาคม",
   ];
 
   // Day names
-  const dayNames = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+  const dayNames = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 
   return (
     <div className="select-none">
@@ -375,7 +416,8 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
 
         <h3 className="text-lg font-medium">
           {/* Display month name and Buddhist year */}
-          {thMonths[currentMonth.month()]} {parseInt(currentMonth.format('YYYY')) + 543}
+          {thMonths[currentMonth.month()]}{" "}
+          {parseInt(currentMonth.format("YYYY")) + 543}
         </h3>
 
         <button
