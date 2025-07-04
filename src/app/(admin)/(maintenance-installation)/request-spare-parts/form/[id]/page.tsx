@@ -9,6 +9,8 @@ import Select2 from '@/components/ui/select/Select2';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import { depwn2021Service, ReasonCodeRequest } from '@/services/depwn2021Service'
+import callApi from '@/services/api';
 
 interface EquipmentData {
   registrationNumber: string;
@@ -25,28 +27,41 @@ export default function BuildingNConstructionFormPage() {
   const params = useParams();
   const id = params.id as string;
   const isEditMode = id !== 'new';
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
+  const [selectedReasonCode, setSelectedReasonCode] = useState<string>('');
   const [selectedProject, setSelectedProject] = useState<string>('');
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
+  const [dataReasonCode, setDataReasonCode] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null)
+  const [dataSpareParts, setDataSpareParts] = useState<RowData[]>([]);
+  const [equipmentDetails, setEquipmentDetails] = useState<any | null>(null);
 
+  const [reasonCodeOptions, setReasonCodeOptions] = useState<Array<{ value: string; label: string }>>([]);
   // ข้อมูล options สำหรับ โครงการ
-  const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
-    { value: 'M01-0001', label: 'M01-0001:xxxxxxxxxxxxxx' },
-    { value: 'M01-0002', label: 'M01-0002:xxxxxxxxxxxxxx' },
-    { value: 'M01-0003', label: 'M01-0003:xxxxxxxxxxxxxx' },
-    { value: 'M01-0004', label: 'M01-0004:xxxxxxxxxxxxxx' },
+  const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string; detail?: any }>>([
   ]);
 
-  const [equipmentOptions, setEquipmentOptions] = useState<Array<{ value: string; label: string }>>(
-    [
-      { value: '001', label: 'xxxxxxxxxxxxxx' },
-      { value: '002', label: 'xxxxxxxxxxxxxx' },
-      { value: '003', label: 'xxxxxxxxxxxxxx' },
-      { value: '004', label: 'xxxxxxxxxxxxxx' },
-    ],
+  const [equipmentOptions, setEquipmentOptions] = useState<Array<{ value: string; label: string; detail?: any }>>([]
   );
 
+  const repairList = async () => {
+    const query = new URLSearchParams({
+      page: '1',
+      perPage: '1000',
+      order: 'create_date',
+      sort: 'desc',
+      status: '3,6,8',
+    })
+    const response = await callApi<{ data: any[]; total: number }>(
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
+    );
+    console.log('response', response)
+    if (response?.data) {
+      setEquipmentOptions(response.data.map((item: any) => ({ detail: item, value: item.running_no, label: `${item.ticket_no_assign} [ ${item?.serviceReq_assignList[0]?.xVehicleID_c} | ${item?.serviceReq_assignList[0]?.EquipDescription} ]` })))
+    }
+  }
   // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
   const handleAddNewProject = (projectData: { name: string; code: string }) => {
     // สร้าง project ใหม่และเพิ่มลงใน options
@@ -54,6 +69,7 @@ export default function BuildingNConstructionFormPage() {
     const newOption = {
       value: newProjectValue,
       label: `${projectData.name} (${projectData.code})`,
+      detail: projectData,
     };
 
     // Update projectOptions และ select โครงการใหม่
@@ -74,7 +90,7 @@ export default function BuildingNConstructionFormPage() {
   const handleDelete = (id: string | number) => {
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบประเภทแก๊สนี้ใช่หรือไม่?',
+      text: 'คุณต้องการลบรายการนี้ใช่หรือไม่?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
@@ -83,37 +99,23 @@ export default function BuildingNConstructionFormPage() {
       cancelButtonText: 'ยกเลิก',
     }).then((result) => {
       if (result.isConfirmed) {
-        // ลบข้อมูลใน local state (สมมติข้อมูลเก็บในตัวแปร state ชื่อ data)
-        setData((prevData) => prevData.filter((item) => item.id !== id));
+        // ลบข้อมูลใน local state
+        const decryptedId = decryptId(id.toString());
+        setDataSpareParts((prevData) => prevData.filter((item) => item.id.toString() !== decryptedId.toString()));
 
-        Swal.fire('ลบแล้ว!', 'ข้อมูลประเภทแก๊สถูกลบเรียบร้อยแล้ว', 'success');
+        Swal.fire('ลบแล้ว!', 'รายการถูกลบเรียบร้อยแล้ว', 'success');
       }
     });
   };
 
-  const originalData = [
-    {
-      id: 1,
-      name: 'M01-0001<br/>xxxxxxxxxxxxxx',
-      quantity: '1',
-      treasury: 'CRT/กล่อง',
-      remaining: '4',
-    },
-    {
-      id: 2,
-      name: 'M01-0002<br/>xxxxxxxxxxxxxx',
-      quantity: '5',
-      treasury: 'CRT/กล่อง',
-      remaining: '3',
-    },
-  ];
-  const assignTask: RowData[] = originalData;
-  const [data, setData] = useState<RowData[]>([]);
-  const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
+
+
   const handleChangeEqu = (id: string | number, value: string) => {
+    console.log('id', id)
+    console.log('value', value)
     const idStr = id.toString(); // แปลงก่อนใช้
-    setData((prev) =>
-      prev.map((row) => (row.id.toString() === idStr ? { ...row, equ: value } : row)),
+    setDataSpareParts((prev) =>
+      prev.map((row) => (row.id.toString() === idStr ? { ...row, quantity: value } : row)),
     );
   };
 
@@ -141,39 +143,119 @@ export default function BuildingNConstructionFormPage() {
     // ... ข้อมูลอุปกรณ์อื่น ๆ
   };
 
-  useEffect(() => {
-    if (selectedEquipment && equipmentData[selectedEquipment]) {
-      setEquipmentDetails(equipmentData[selectedEquipment]);
-    } else {
-      setEquipmentDetails(null);
-    }
-  }, [selectedEquipment, equipmentData]);
+  // useEffect(() => {
+  //   if (selectedEquipment && equipmentData[selectedEquipment]) {
+  //     setEquipmentDetails(equipmentData[selectedEquipment]);
+  //   } else {
+  //     setEquipmentDetails(null);
+  //   }
+  // }, [selectedEquipment, equipmentData]);
 
   useEffect(() => {
     if (isEditMode) {
     }
   }, [isEditMode, id]);
 
+  useEffect(() => {
+    handleGetByQuery()
+    handleGetPart()
+    repairList()
+  }, [])
   // Handle form submission
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // ตรวจสอบว่าต้องเลือกทั้ง 3 select ก่อน
+    if (!selectedEquipment) {
+      Swal.fire({
+        title: 'กรุณาเลือกรายการแจ้งซ่อม',
+        text: 'กรุณาเลือกรายการแจ้งซ่อมก่อน',
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      return;
+    }
+    
+    if (!selectedReasonCode) {
+      Swal.fire({
+        title: 'กรุณาเลือกเหตุผลการเบิก',
+        text: 'กรุณาเลือกเหตุผลการเบิกก่อน',
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      return;
+    }
+    
+    if (dataSpareParts.length === 0) {
+      Swal.fire({
+        title: 'กรุณาเลือกรายการอะไหล่',
+        text: 'กรุณาเลือกรายการอะไหล่อย่างน้อย 1 รายการ',
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      return;
+    }
+    
     // Show success message
     Swal.fire({
       title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}คำขอเบิกอะไหล่เรียบร้อยแล้ว`,
       icon: 'success',
       confirmButtonText: 'ตกลง',
     }).then(() => {
       // Navigate back to the list page
-      router.push('/repair-spare-parts');
+      router.push('/request-spare-parts');
     });
   };
 
   // Handle cancel
   const handleCancel = () => {
-    router.push('/repair-spare-parts');
+    router.push('/request-spare-parts');
   };
 
+  const handleGetByQuery = async () => {
+    // setLoading(true)
+    setError(null)
+
+    try {
+      let formData = {
+        company: 'PTG',
+        filter: '',
+        userID: 'sereephapd'
+      }
+      const result = await depwn2021Service.getReasonCodeByQuery(formData)
+      // const response = await result.json()
+      const { data, status } = result
+      console.log(result)
+      if (status) {
+        console.log(result.data)
+        setDataReasonCode(result.data)
+        setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
+
+      }
+    } catch (err: any) {
+      setError(err.message || 'เกิดข้อผิดพลาดในการเรียก API')
+    } finally {
+      // setLoading(false)
+    }
+  }
+
+  // GetPart
+  const handleGetPart = async () => {
+    const result = await depwn2021Service.GetPart({
+      company: "PTG24",
+      warehouseCode: "SCG01",
+      binNum: "SCG01-01",
+      filter: "",
+    })
+    console.log(result)
+    const { data, status } = result
+    if (status) {
+      setProjectOptions(data.map((item: any) => ({ detail: item, value: item.PartNum, label: `${item.PartNum}:${item.PartDescription}` })))
+    }
+    // { value: 'M01-0001', label: 'M01-0001:xxxxxxxxxxxxxx' },
+    // setProjectOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
+  }
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -187,24 +269,48 @@ export default function BuildingNConstructionFormPage() {
           <div className="space-y-6">
             {/* ข้อมูลผู้แจ้งซ่อม */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-              <div className="mb-2">
+              <div className="">
                 <label className="mb-1 block text-sm font-medium">รายการแจ้งซ่อม</label>
                 <div className="relative overflow-visible">
                   <Select2
                     options={equipmentOptions}
                     value={selectedEquipment}
-                    onChange={(value) => setSelectedEquipment(value)}
+                    onChange={async (value) => {
+                      setSelectedEquipment(value)
+                      let detail = equipmentOptions.find((item: any) => item.value === value)
+                      if (detail) {
+                        console.log('detail', detail)
+                        setEquipmentDetails(detail?.detail)
+                      } else {
+                        setEquipmentDetails(null)
+                      }
+                    }}
                     placeholder="เลือกรายการแจ้งซ่อม"
                     className="flex-1"
                     isSearchable={true}
                   />
                 </div>
               </div>
+              <div className="">
+                <label className="mb-1 block text-sm font-medium">
+                  เหตุผลการเบิก
+                </label>
+                <Select2
+                  options={reasonCodeOptions}
+                  value={selectedReasonCode}
+                  onChange={(value) => setSelectedReasonCode(value)}
+                  placeholder="ค้นหา"
+                  className="flex-1"
+                  isSearchable={true}
+                />
+              </div>
             </div>
+
+
             <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
               <div className="mb-2">
                 <label className="mb-2 block text-sm font-medium">
-                  ชื่ออุปกรณ์ : 82-0145 นศ | A2-1:รถสิบล้อปากโม่
+                  ชื่ออุปกรณ์ : {equipmentDetails && equipmentDetails?.serviceReq_assignList[0]?.xVehicleID_c} | {equipmentDetails && equipmentDetails?.serviceReq_assignList[0]?.EquipDescription}
                 </label>
                 <label className="mb-1 block text-sm font-medium">
                   ต้องการเบิกสินค้าดังต่อไปนี้
@@ -212,13 +318,42 @@ export default function BuildingNConstructionFormPage() {
                 <Select2
                   options={projectOptions}
                   value={selectedProject}
-                  onChange={(value) => setSelectedProject(value)}
+                  onChange={(value) => {
+                    let detail = projectOptions.find((item: any) => item.value === value)
+                    console.log('detail', detail)
+                    if (detail) {
+                      // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
+                      const isAlreadySelected = dataSpareParts.some(item =>
+                        item.name.includes(detail.detail.PartNum)
+                      );
+
+                      if (isAlreadySelected) {
+                        Swal.fire({
+                          title: 'รายการนี้ถูกเลือกแล้ว',
+                          text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
+                          icon: 'warning',
+                          confirmButtonText: 'ตกลง',
+                        });
+                        return;
+                      }
+
+                      const { PartNum, PartDescription, OnHandQty, IUM, UOMDesc } = detail.detail
+                      setDataSpareParts([...dataSpareParts, {
+                        id: dataSpareParts.length + 1,
+                        name: `${PartNum}<br/>${PartDescription}`,
+                        quantity: '1',
+                        treasury: `${IUM}/${UOMDesc}`,
+                        remaining: OnHandQty,
+                      }])
+                    }
+                  }}
                   placeholder="ค้นหา"
                   className="flex-1"
                   isSearchable={true}
                 />
               </div>
             </div>
+
             <div className="mt-5 mb-5">
               <DataTable
                 className="w-full text-sm"
@@ -231,7 +366,7 @@ export default function BuildingNConstructionFormPage() {
                     align: 'left',
                     nowrap: true,
                     sortable: true,
-                    renderCell: (value) => (
+                    renderCell: (value, row) => (
                       <div dangerouslySetInnerHTML={{ __html: String(value) }} />
                     ),
                   },
@@ -244,8 +379,15 @@ export default function BuildingNConstructionFormPage() {
                     renderCell: (_, row) => (
                       <input
                         type="number"
+                        min="0"
+                        max={row.remaining || 0}
                         value={row.quantity || ''}
-                        onChange={(e) => handleChangeEqu(row.id.toString(), e.target.value)}
+                        onChange={(e) => {
+                          const value = parseInt(e.target.value) || 0;
+                          const maxValue = parseInt(row.remaining) || 0;
+                          const finalValue = Math.min(value, maxValue);
+                          handleChangeEqu(row.id.toString(), finalValue.toString());
+                        }}
                         className="w-20 px-2 py-1 border border-gray-300 rounded bg-white text-black"
                       />
                     ),
@@ -278,7 +420,7 @@ export default function BuildingNConstructionFormPage() {
                     ),
                   },
                 ]}
-                data={assignTask}
+                data={dataSpareParts}
                 hasPagination={false}
                 initialPageSize={10}
                 pageSizeOptions={[10, 25, 50, 100]}
