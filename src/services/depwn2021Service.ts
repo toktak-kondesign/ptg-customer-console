@@ -9,7 +9,7 @@ export interface ReasonCodeRequest {
 export const depwn2021Service = {
   // เรียก API ผ่าน Next.js API route
   getReasonCodeByQuery: async (params: ReasonCodeRequest = {}) => {
-    let result = await fetch('/api/depwn2021/get-reason-code', {
+    let result = await fetch('/b-api/depwn2021/get-reason-code', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -23,7 +23,7 @@ export const depwn2021Service = {
     return result.json()
   },
   GetPart: async (body: any = {}) => {
-    let result = await fetch('/api/depwn2021/get-part', {
+    let result = await fetch('/b-api/depwn2021/get-part', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
