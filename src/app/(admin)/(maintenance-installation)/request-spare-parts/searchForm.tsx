@@ -3,13 +3,21 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
-import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
+import callApi from '@/services/api';
+import Select2 from '@/components/ui/select/Select2';
+import SelectAutoKey from '@/components/ui/select/SelectAutoKey';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
+
+interface EquipmentOption {
+  value: string;
+  label: string;
+  detail?: any;
+}
 
 export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
   // States for date values
@@ -20,11 +28,80 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
   const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
+  const [equipmentOptions, setEquipmentOptions] = useState<EquipmentOption[]>([]);
+  const [isLoadingEquipment, setIsLoadingEquipment] = useState(true); // Start with loading true
+
+  // Debounce timer ref
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Load equipment options from API
+  const loadEquipmentOptions = useCallback(async (searchValue: string = '') => {
+    try {
+      setIsLoadingEquipment(true);
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+      const query = new URLSearchParams({
+        search: searchValue || '',
+        page: '1',
+      });
+      
+      const response:any = await callApi<{ data: any[]; total: number }>(
+        `${API_BASE_URL}/v1/select/EquipmentsByRepair_list?${query.toString()}`, 'GET'
+      );
+      
+      if (response) {
+        
+        const options = response.map((item: any) => ({ 
+          detail: item, 
+          value: item.id, 
+          label: `${item.text} [ ${item.option?.xVehicleID_c || ''} | ${item.option?.equipType_name || ''} ]` 
+        }));
+        // console.log('optionsoptionsoptions', options);
+        // Add "ทั้งหมด" option at the beginning
+        const allOptions = [
+          { value: '0', label: 'ทั้งหมด' },
+          ...options
+        ];
+        
+        setEquipmentOptions(allOptions);
+        // console.log('Mapped equipment options:', allOptions);
+      }
+    } catch (error) {
+      console.error('Error loading equipment options:', error);
+      setEquipmentOptions([{ value: '0', label: 'ทั้งหมด' }]);
+    } finally {
+      setIsLoadingEquipment(false);
+    }
+  }, []);
+
+  // Debounced search function
+  const debouncedSearch = useCallback((searchValue: string) => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    
+    debounceTimerRef.current = setTimeout(() => {
+      loadEquipmentOptions(searchValue);
+    }, 3000); // 3 seconds debounce
+  }, [loadEquipmentOptions]);
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
   const endDateRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
+
+  // Load initial equipment data immediately
+  useEffect(() => {
+    loadEquipmentOptions();
+  }, []); // Remove loadEquipmentOptions dependency to avoid re-renders
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
@@ -96,7 +173,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   }, [calendarOpen, activeCalendar]);
 
   const handleResetForm = useCallback(() => {
-    const defaultStatus = '0,1';
+    const defaultStatus = '0';
     setStatusFilter(defaultStatus);
     // const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
     // setServiceTypeFilter(allOption?.value || '');
@@ -105,6 +182,9 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     setSearchTerm('');
     setStartDate('');
     setEndDate('');
+    
+    // Reset equipment options to initial state
+    loadEquipmentOptions();
 
     onSearch({
       searchTerm: '',
@@ -113,7 +193,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       startDate: '',
       endDate: '',
     });
-  }, [onSearch]);
+  }, [onSearch, loadEquipmentOptions]);
 
   const handleSubmit = () => {
     onSearch({
@@ -157,28 +237,37 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           </div>
           <div>
             <Label>Equipment</Label>
-            <Select
-              placeholder="เลือก Equipment"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[
-                { value: '0', label: 'ทั้งหมด' },
-                // { value: '1', label: 'PTG6612-00001 XXXXXXXXXXXXXX' },
-                // { value: '2', label: 'PTG6612-00002 XXXXXXXXXXXXXX' },
-                // { value: '3', label: 'PTG6612-00003 XXXXXXXXXXXXXX' },
-              ]}
-              onChange={(value) => setServiceTypeFilter(value)}
-            />
+            <div className="relative">
+              <SelectAutoKey
+                placeholder={isLoadingEquipment ? "กำลังโหลดข้อมูล Equipment..." : equipmentOptions.length > 0 ? "เลือก Equipment" : "ไม่มีข้อมูล Equipment"}
+                value={serviceTypeFilter || ''}
+                options={equipmentOptions}
+                onChange={(value: string) => setServiceTypeFilter(value)}
+                disabled={isLoadingEquipment}
+                isSearchable={true}
+                className="flex-1"
+              />
+              {isLoadingEquipment && (
+                <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                </div>
+              )}
+            </div>
+           
           </div>
           <div>
             <Label>สถานะ</Label>
-            <Select
+            <Select2
               placeholder="สถานะ"
-              defaultValue={statusFilter || undefined}
+              value={statusFilter || ''}
               options={[
-                { value: '0,1', label: 'ทั้งหมด' },
-                { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
+                { value: '0', label: 'ทั้งหมด' },
+                { value: '1', label: 'รออนุมัติ' },
+                { value: '2', label: 'ได้รับการอนุมัติแล้ว' },
+                { value: '3', label: 'ไม่อนุมัติ' },
+                { value: '4', label: 'ยกเลิก' },
               ]}
-              onChange={(value) => setStatusFilter(value)}
+              onChange={(value: string) => setStatusFilter(value)}
             />
           </div>
         </div>

@@ -73,6 +73,9 @@ export default function AssignTaskPage() {
         setLoading(true);
         try {
           const merged = { ...filters, ...extraFilters };
+          if (sortColumn ==='date') {
+            sortColumn = 'create_date'
+          }
           const query = new URLSearchParams({
             page: page.toString(),
             perPage: pageSize.toString(),
@@ -80,7 +83,7 @@ export default function AssignTaskPage() {
             sort: sortDirection,
             search: search,
             ...(merged.searchTerm && { search: merged.searchTerm }),
-            ...(merged.statusFilter && { status: merged.statusFilter }),
+            ...(merged.statusFilter != '0' && (merged.statusFilter != null) && { status: merged.statusFilter }),
             ...(merged.serviceTypeFilter && { equipment: merged.serviceTypeFilter }),
             ...(merged.startDate && {
               create_date_start: parseThaiDate(merged.startDate),
@@ -154,14 +157,13 @@ export default function AssignTaskPage() {
     // ไม่ต้อง fetchData ตรงนี้
   };
 
-  // 2. useEffect เฝ้า filters
   useEffect(() => {
     fetchData({ page: 1, pageSize: 10, ...filters });
   }, [filters]);
 
-  const handleCancel = (id: string | number, row: any) => {
-    // console.log('id', id)
-    // console.log('data', row)
+  const handleCancel = async (id: string | number, row: any) => {
+    console.log('id', id)
+    console.log('data', row)
     // const found = row.find((item) => item.id === Number(id));
     // console.log('found', found)
     Swal.fire({
@@ -170,12 +172,17 @@ export default function AssignTaskPage() {
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'ยืนยัน',
-    }).then((result) => {
+    }).then(async (result) => {
       if (result.isConfirmed) {
         console.log('ยกเลิกคำขอเบิกอะไหล่นี้แล้ว');
+        const response = await callApi(`${API_BASE_URL}/v1/material/update-status-cancel/${row.serviceReqMaterial_id}`, 'PUT', {})
+        filters.sortColumn = 'create_date'
+        filters.sortDirection = 'desc'
+        fetchData({ page: 1, pageSize: 10, ...filters });
       }
     });
     // setSelectedRecord(found || null);
+    
     setIsOpenCancel(true);
   };
 
