@@ -44,7 +44,7 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ isOpen, onClose, onSave }) 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-99999 flex items-center justify-center bg-gray-800/50 backdrop-blur-[3px]">
+    <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-gray-800/50 backdrop-blur-[3px]">
       <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-lg dark:bg-gray-800 gap-4">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xl font-semibold text-gray-900 dark:text-white">เพิ่มโครงการใหม่</h3>
