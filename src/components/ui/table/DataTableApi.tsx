@@ -422,7 +422,7 @@ const DataTable: React.FC<DataTableProps> = ({
 
         <tbody>
           {isLoading ? (
-            <tr>
+            <tr key="loading-row">
               <td colSpan={columns.length} className="text-center py-4">
                 <div className="flex justify-center items-center">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-800 dark:border-white"></div>
@@ -430,7 +430,7 @@ const DataTable: React.FC<DataTableProps> = ({
               </td>
             </tr>
           ) : data.length === 0 ? (
-            <tr>
+            <tr key="empty-row">
               <td colSpan={columns.length} className="text-center py-4">
                 {emptyMessage}
               </td>
