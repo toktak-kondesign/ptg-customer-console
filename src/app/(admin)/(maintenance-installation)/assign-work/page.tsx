@@ -736,9 +736,9 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
+                renderCell: (_, row) => (
                   <ProgressBar
-                    value={typeof value === 'number' && !isNaN(value) ? value : 0}
+                    value={row.status === 'ดำเนินการเสร็จแล้ว' ? 100 : 0}
                     height="6"
                     displayText={true}
                   />
@@ -765,6 +765,7 @@ export default function ExternalRepairListPage() {
                       closeHref={
                         row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
                           row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
+                          || row.status === 'คืนงาน'
                           ? undefined :
                           "/assign-work/close-work"}
                       closeType={{
@@ -774,6 +775,7 @@ export default function ExternalRepairListPage() {
                       onReturnWork={
                         row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
                           row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
+                          || row.status === 'คืนงาน'
                           ? undefined
                           : (id) => {
                             handleReturnWork(id);
@@ -784,6 +786,7 @@ export default function ExternalRepairListPage() {
                       onStartWork={
                         row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
                           row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'พักใบงาน'
+                          || row.status === 'คืนงาน'
                           ? undefined
                           : (id) => {
                             setSelectedRecord(row);
@@ -792,7 +795,7 @@ export default function ExternalRepairListPage() {
                       }
                       onStopWork={
                         row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
-                          row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
+                          row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'คืนงาน'
                           ? undefined
                           : row.status === 'พักใบงาน'
                             ? (id) => {

@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import TableActions from '@/components/ui/table/TableActions';
@@ -25,9 +25,11 @@ interface EquipmentData {
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const id = params.id as string;
   const isEditMode = id !== 'new';
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const isViewMode = searchParams.get('mode') === 'view';
 
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
   const [selectedReasonCode, setSelectedReasonCode] = useState<string>('');
@@ -41,6 +43,8 @@ export default function BuildingNConstructionFormPage() {
   const [error, setError] = useState<string | null>(null)
   const [dataSpareParts, setDataSpareParts] = useState<RowData[]>([]);
   const [equipmentDetails, setEquipmentDetails] = useState<any | null>(null);
+  const [urlID, setUrlID] = useState<string | null>(null);
+  const [data, setData] = useState<any>({});
 
   const [reasonCodeOptions, setReasonCodeOptions] = useState<Array<{ value: string; label: string }>>([]);
   // ข้อมูล options สำหรับ โครงการ
@@ -61,7 +65,7 @@ export default function BuildingNConstructionFormPage() {
     const response = await callApi<{ data: any[]; total: number }>(
       `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
     );
-    console.log('response', response)
+    // console.log('response', response)
     if (response?.data) {
       setEquipmentOptions(response.data.map((item: any) => ({ detail: item, value: item.running_no, label: `${item.ticket_no_assign} [ ${item?.serviceReq_assignList[0]?.xVehicleID_c} | ${item?.serviceReq_assignList[0]?.EquipDescription} ]` })))
     }
@@ -115,8 +119,8 @@ export default function BuildingNConstructionFormPage() {
 
 
   const handleChangeEqu = (id: string | number, value: string) => {
-    console.log('id', id)
-    console.log('value', value)
+    // console.log('id', id)
+    // console.log('value', value)
     const idStr = id.toString(); // แปลงก่อนใช้
     setDataSpareParts((prev) =>
       prev.map((row) => (row.id.toString() === idStr ? { ...row, quantity: value } : row)),
@@ -157,6 +161,10 @@ export default function BuildingNConstructionFormPage() {
 
   useEffect(() => {
     if (isEditMode) {
+      fetchData()
+    } if (id) {
+      fetchData()
+      setUrlID(id)
     }
   }, [isEditMode, id]);
 
@@ -165,6 +173,24 @@ export default function BuildingNConstructionFormPage() {
     handleGetPart()
     repairList()
   }, [])
+
+  const fetchData = async () => {
+    const response = await callApi<any>(
+      `${API_BASE_URL}/v1/material/view/${id}`,
+      'GET',
+    );
+
+
+    if (response) {
+      setData(response)
+    }
+  };
+
+  const materialListWithOrder = (data.MaterialList || []).map((item: any, idx: any) => ({
+    ...item,
+    order: idx + 1,
+  }));
+  // console.log(data, "aaaa");
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -215,9 +241,9 @@ export default function BuildingNConstructionFormPage() {
         MaterialList: materialList,
         ticket_no_assign: ticketNoAssign,
       }
-      console.log('materialList', materialList)
+      // console.log('materialList', materialList)
       const response = await callApi(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
-      console.log('response', response)
+      // console.log('response', response)
       if (response) {
         Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
         setTimeout(() => {
@@ -226,7 +252,7 @@ export default function BuildingNConstructionFormPage() {
       }
       return;
     } catch (error) {
-      console.log('error', error)
+      // console.log('error', error)
       Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
       // setTimeout(() => {
       //   router.push('/request-spare-parts');
@@ -253,9 +279,9 @@ export default function BuildingNConstructionFormPage() {
       const result = await depwn2021Service.getReasonCodeByQuery(formData)
       // const response = await result.json()
       const { data, status } = result
-      console.log(result)
+      // console.log(result)
       if (status) {
-        console.log(result.data)
+        // console.log(result.data)
         setDataReasonCode(result.data)
         setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
 
@@ -275,7 +301,7 @@ export default function BuildingNConstructionFormPage() {
       binNum: "WH01-01",
       filter: "",
     })
-    console.log(result)
+    // console.log(result)
     const { data, status } = result
     if (status) {
       setProjectOptions(data.map((item: any) => ({ detail: item, value: item.PartNum, label: `${item.PartNum}:${item.PartDescription}` })))
@@ -328,198 +354,367 @@ export default function BuildingNConstructionFormPage() {
         paths={['', '/repair-spare-parts', '']}
       />
 
-      <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
-        <form onSubmit={handleSubmit}>
-          <div className="space-y-6">
-            {/* ข้อมูลผู้แจ้งซ่อม */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-              <div className="">
-                <label className="mb-1 block text-sm font-medium">รายการแจ้งซ่อม</label>
-                <div className="relative overflow-visible">
-                  <Select2
-                    options={equipmentOptions}
-                    value={selectedEquipment}
-                    onChange={async (value) => {
-                      setSelectedEquipment(value)
-                      let detail = equipmentOptions.find((item: any) => item.value === value)
-                      if (detail) {
-                        console.log('detail', detail)
-                        setSelectedEquipmentCode(detail?.detail?.serviceReq_assignList[0]?.EquipID)
-                        setEquipmentDetails(detail?.detail)
-                        setServiceReqAssignId(detail?.detail?.serviceReqAssign_id)
-                        setTicketNoAssign(detail?.detail?.ticket_no_assign)
-                      } else {
-                        setEquipmentDetails(null)
+      {isViewMode ?
+        <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
+          <form onSubmit={handleSubmit}>
+            <div className="space-y-6">
+              <div className="mb-3">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  เลขที่แจ้งซ่อม : {data?.ticket_no_assign}
+                </label>
+
+              </div>
+              {/* ข้อมูลผู้แจ้งซ่อม */}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                <div className="">
+                  <label className="mb-1 block text-sm font-medium">รายการแจ้งซ่อม</label>
+                  <div className="relative overflow-visible">
+                    <div className="py-2 px-3 bg-gray-100 rounded">
+                      {
+                        (() => {
+                          const found = equipmentOptions.find(
+                            (item: any) => item.detail?.serviceReq_assignList?.[0]?.EquipID === data?.EquipID
+                          );
+                          return found
+                            ? found.label
+                            : data?.EquipID || "-";
+                        })()
                       }
-                    }}
-                    placeholder="เลือกรายการแจ้งซ่อม"
-                    className="flex-1"
-                    isSearchable={true}
-                  />
+                    </div>
+                  </div>
+                </div>
+                <div className="">
+                  <label className="mb-1 block text-sm font-medium">
+                    เหตุผลการเบิก
+                  </label>
+                  <div className="py-2 px-3 bg-gray-100 rounded">
+                    {
+                      (() => {
+                        const found = reasonCodeOptions.find(
+                          (item: any) => item.value === data?.ReasonCode
+                        );
+                        return found ? found.label : (reasonCodeOptions.length > 0 ? reasonCodeOptions[0].label : data?.ReasonCode || "-");
+                      })()
+                    }
+                  </div>
                 </div>
               </div>
-              <div className="">
-                <label className="mb-1 block text-sm font-medium">
-                  เหตุผลการเบิก
-                </label>
-                <Select2
-                  options={reasonCodeOptions}
-                  value={selectedReasonCode}
-                  onChange={(value) => setSelectedReasonCode(value)}
-                  placeholder="ค้นหา"
-                  className="flex-1"
-                  isSearchable={true}
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                <div className="mb-1">
+                  <div className="mb-1">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      ชื่ออุปกรณ์
+                    </label>
+                    <div className="mt-2 space-y-2">
+                      {
+                        (() => {
+                          if (!equipmentOptions.length) return <div>กำลังโหลด...</div>;
+                          const found = equipmentOptions.find(
+                            (item: any) =>
+                              item.detail?.serviceReq_assignList?.some(
+                                (equip: any) => equip.EquipID === data?.EquipID
+                              )
+                          );
+                          const equip = found
+                            ? found.detail.serviceReq_assignList.find(
+                              (equip: any) => equip.EquipID === data?.EquipID
+                            )
+                            : null;
+                          return equip ? (
+                            <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                              <div className="text-sm font-medium text-gray-700">
+                                <span className="font-semibold text-blue-600">{equip.xVehicleID_c}</span>
+                                <span className="mx-2 text-gray-400">|</span>
+                                <span>{equip.EquipDescription}</span>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-sm text-gray-500 italic">ไม่พบข้อมูลอุปกรณ์</div>
+                          );
+                        })()
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 mb-5">
+                <DataTable
+                  className="w-full text-sm"
+                  id="user-groups-table"
+                  columns={[
+                    {
+                      id: 'order',
+                      label: 'ลำดับ',
+                      align: 'center',
+                      sortable: false,
+                    },
+                    {
+                      id: 'PartNum',
+                      label: 'ชื่ออุปกรณ์',
+                      align: 'left',
+                      sortable: true,
+                      renderCell: (value, row) => {
+                        if (row.PartDescription) {
+                          return (
+                            <div>
+                              <div>{row.PartNum}</div>
+                              <div className="text-gray-500">{row.PartDescription}</div>
+                            </div>
+                          );
+                        }
+                        const found = projectOptions.find(
+                          (item: any) => item.detail?.PartNum === row.PartNum
+                        );
+                        const desc = found ? found.detail?.PartDescription : '';
+                        return (
+                          <div>
+                            <div>{row.PartNum}</div>
+                            <div className="text-gray-500">{desc}</div>
+                          </div>
+                        );
+                      },
+                    },
+                    {
+                      id: 'Qty',
+                      label: 'จำนวน',
+                      align: 'left',
+                      sortable: false,
+                    },
+                    {
+                      id: 'IUM',
+                      label: 'หน่วยนับ',
+                      align: 'left',
+                      sortable: true,
+                      renderCell: (value, row) => {
+                        if (row.UOMDesc) return `${row.IUM || value}/${row.UOMDesc}`;
+                        const found = projectOptions.find(
+                          (item: any) => item.detail?.PartNum === row.PartNum
+                        );
+                        const uomDesc = found ? found.detail?.UOMDesc : '';
+                        return `${row.IUM || value}${uomDesc ? '/' + uomDesc : ''}`;
+                      }
+                    },
+                  ]}
+                  data={isViewMode ? materialListWithOrder : dataSpareParts}
+                  hasPagination={false}
+                  initialPageSize={10}
+                  pageSizeOptions={[10, 25, 50, 100]}
                 />
               </div>
             </div>
 
+            <div className="flex justify-end space-x-4 border-t pt-6">
+              {/* <button
+              type="submit"
+              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+            >
+              {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+            </button> */}
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-              <div className="mb-4">
-                <div className="mb-3">
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    ชื่ออุปกรณ์
-                  </label>
-                  {rennderEquipmentList()}
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+              >
+                ย้อนกลับ
+              </button>
+            </div>
+          </form>
+        </div> :
+        <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
+          <form onSubmit={handleSubmit}>
+            <div className="space-y-6">
+              {/* ข้อมูลผู้แจ้งซ่อม */}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                <div className="">
+                  <label className="mb-1 block text-sm font-medium">รายการแจ้งซ่อม</label>
+                  <div className="relative overflow-visible">
+                    <Select2
+                      options={equipmentOptions}
+                      value={selectedEquipment}
+                      onChange={async (value) => {
+                        setSelectedEquipment(value)
+                        let detail = equipmentOptions.find((item: any) => item.value === value)
+                        if (detail) {
+                          // console.log('detail', detail)
+                          setSelectedEquipmentCode(detail?.detail?.serviceReq_assignList[0]?.EquipID)
+                          setEquipmentDetails(detail?.detail)
+                          setServiceReqAssignId(detail?.detail?.serviceReqAssign_id)
+                          setTicketNoAssign(detail?.detail?.ticket_no_assign)
+                        } else {
+                          setEquipmentDetails(null)
+                        }
+                      }}
+                      placeholder="เลือกรายการแจ้งซ่อม"
+                      className="flex-1"
+                      isSearchable={true}
+                    />
+                  </div>
                 </div>
-                <div className="mt-4">
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    ต้องการเบิกสินค้าดังต่อไปนี้
+                <div className="">
+                  <label className="mb-1 block text-sm font-medium">
+                    เหตุผลการเบิก
                   </label>
                   <Select2
-                    options={projectOptions}
-                    value={selectedProject}
-                    onChange={(value) => {
-                      let detail = projectOptions.find((item: any) => item.value === value)
-                      console.log('detail', detail)
-                      if (detail) {
-                        // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
-                        const isAlreadySelected = dataSpareParts.some(item =>
-                          item.name.includes(detail.detail.PartNum)
-                        );
-
-                        if (isAlreadySelected) {
-                          Swal.fire({
-                            title: 'รายการนี้ถูกเลือกแล้ว',
-                            text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
-                            icon: 'warning',
-                            confirmButtonText: 'ตกลง',
-                          });
-                          return;
-                        }
-
-                        const { PartNum, PartDescription, OnHandQty, IUM, UOMDesc } = detail.detail
-                        setDataSpareParts([...dataSpareParts, {
-                          id: dataSpareParts.length + 1,
-                          PartNum: PartNum,
-                          name: `${PartNum}<br/>${PartDescription}`,
-                          quantity: '1',
-                          treasury: `${IUM}/${UOMDesc}`,
-                          IUM: IUM,
-                          remaining: OnHandQty,
-                        }])
-                      }
-                    }}
+                    options={reasonCodeOptions}
+                    value={selectedReasonCode}
+                    onChange={(value) => setSelectedReasonCode(value)}
                     placeholder="ค้นหา"
                     className="flex-1"
                     isSearchable={true}
                   />
                 </div>
               </div>
+
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                <div className="mb-4">
+                  <div className="mb-3">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      ชื่ออุปกรณ์
+                    </label>
+                    {rennderEquipmentList()}
+                  </div>
+                  <div className="mt-4">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      ต้องการเบิกสินค้าดังต่อไปนี้
+                    </label>
+                    <Select2
+                      options={projectOptions}
+                      value={selectedProject}
+                      onChange={(value) => {
+                        let detail = projectOptions.find((item: any) => item.value === value)
+                        // console.log('detail', detail)
+                        if (detail) {
+                          // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
+                          const isAlreadySelected = dataSpareParts.some(item =>
+                            item.name.includes(detail.detail.PartNum)
+                          );
+
+                          if (isAlreadySelected) {
+                            Swal.fire({
+                              title: 'รายการนี้ถูกเลือกแล้ว',
+                              text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
+                              icon: 'warning',
+                              confirmButtonText: 'ตกลง',
+                            });
+                            return;
+                          }
+
+                          const { PartNum, PartDescription, OnHandQty, IUM, UOMDesc } = detail.detail
+                          setDataSpareParts([...dataSpareParts, {
+                            id: dataSpareParts.length + 1,
+                            PartNum: PartNum,
+                            name: `${PartNum}<br/>${PartDescription}`,
+                            quantity: '1',
+                            treasury: `${IUM}/${UOMDesc}`,
+                            IUM: IUM,
+                            remaining: OnHandQty,
+                          }])
+                        }
+                      }}
+                      placeholder="ค้นหา"
+                      className="flex-1"
+                      isSearchable={true}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 mb-5">
+                <DataTable
+                  className="w-full text-sm"
+                  id="user-groups-table"
+                  columns={[
+                    { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+                    {
+                      id: 'name',
+                      label: 'ชื่ออุปกรณ์',
+                      align: 'left',
+                      nowrap: true,
+                      sortable: true,
+                      renderCell: (value, row) => (
+                        <div dangerouslySetInnerHTML={{ __html: String(value) }} />
+                      ),
+                    },
+                    {
+                      id: 'quantity',
+                      label: 'จำนวน',
+                      align: 'left',
+                      nowrap: true,
+                      sortable: false,
+                      renderCell: (_, row) => (
+                        <input
+                          type="number"
+                          min="0"
+                          max={row.remaining || 0}
+                          value={row.quantity || ''}
+                          onChange={(e) => {
+                            const value = parseInt(e.target.value) || 0;
+                            const maxValue = parseInt(row.remaining) || 0;
+                            const finalValue = Math.min(value, maxValue);
+                            handleChangeEqu(row.id.toString(), finalValue.toString());
+                          }}
+                          className="w-20 px-2 py-1 border border-gray-300 rounded bg-white text-black"
+                        />
+                      ),
+                    },
+                    {
+                      id: 'treasury',
+                      label: 'หน่วยนับ',
+                      align: 'left',
+                      nowrap: true,
+                      sortable: true,
+                      renderCell: (value) => (
+                        <div dangerouslySetInnerHTML={{ __html: String(value) }} />
+                      ),
+                    },
+                    {
+                      id: 'remaining',
+                      label: 'คงเหลือ',
+                      align: 'center',
+                      nowrap: true,
+                      sortable: true,
+                    },
+                    {
+                      id: 'actions',
+                      label: 'ดำเนินการ',
+                      align: 'center',
+                      nowrap: true,
+                      sortable: false,
+                      renderCell: (_, row) => (
+                        <TableActions id={encryptId(row.id)} onDelete={(id) => handleDelete(id)} />
+                      ),
+                    },
+                  ]}
+                  data={dataSpareParts}
+                  hasPagination={false}
+                  initialPageSize={10}
+                  pageSizeOptions={[10, 25, 50, 100]}
+                />
+              </div>
             </div>
 
-            <div className="mt-5 mb-5">
-              <DataTable
-                className="w-full text-sm"
-                id="user-groups-table"
-                columns={[
-                  { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
-                  {
-                    id: 'name',
-                    label: 'ชื่ออุปกรณ์',
-                    align: 'left',
-                    nowrap: true,
-                    sortable: true,
-                    renderCell: (value, row) => (
-                      <div dangerouslySetInnerHTML={{ __html: String(value) }} />
-                    ),
-                  },
-                  {
-                    id: 'quantity',
-                    label: 'จำนวน',
-                    align: 'left',
-                    nowrap: true,
-                    sortable: false,
-                    renderCell: (_, row) => (
-                      <input
-                        type="number"
-                        min="0"
-                        max={row.remaining || 0}
-                        value={row.quantity || ''}
-                        onChange={(e) => {
-                          const value = parseInt(e.target.value) || 0;
-                          const maxValue = parseInt(row.remaining) || 0;
-                          const finalValue = Math.min(value, maxValue);
-                          handleChangeEqu(row.id.toString(), finalValue.toString());
-                        }}
-                        className="w-20 px-2 py-1 border border-gray-300 rounded bg-white text-black"
-                      />
-                    ),
-                  },
-                  {
-                    id: 'treasury',
-                    label: 'หน่วยนับ',
-                    align: 'left',
-                    nowrap: true,
-                    sortable: true,
-                    renderCell: (value) => (
-                      <div dangerouslySetInnerHTML={{ __html: String(value) }} />
-                    ),
-                  },
-                  {
-                    id: 'remaining',
-                    label: 'คงเหลือ',
-                    align: 'center',
-                    nowrap: true,
-                    sortable: true,
-                  },
-                  {
-                    id: 'actions',
-                    label: 'ดำเนินการ',
-                    align: 'center',
-                    nowrap: true,
-                    sortable: false,
-                    renderCell: (_, row) => (
-                      <TableActions id={encryptId(row.id)} onDelete={(id) => handleDelete(id)} />
-                    ),
-                  },
-                ]}
-                data={dataSpareParts}
-                hasPagination={false}
-                initialPageSize={10}
-                pageSizeOptions={[10, 25, 50, 100]}
-              />
+            <div className="flex justify-end space-x-4 border-t pt-6">
+              <button
+                type="submit"
+                className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+              >
+                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+              >
+                ย้อนกลับ
+              </button>
             </div>
-          </div>
-
-          <div className="flex justify-end space-x-4 border-t pt-6">
-            <button
-              type="submit"
-              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-            >
-              {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-            >
-              ยกเลิก
-            </button>
-          </div>
-        </form>
-      </div>
+          </form>
+        </div>}
 
       {/* Modal สำหรับเพิ่มโครงการใหม่ - แยกออกมาไว้นอก form เพื่อป้องกันปัญหา nested form */}
       <ProjectModal

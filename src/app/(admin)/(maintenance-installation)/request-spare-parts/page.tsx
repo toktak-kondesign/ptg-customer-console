@@ -65,9 +65,9 @@ export default function AssignTaskPage() {
         ...extraFilters
       }: {
         page: number;
-        pageSize: number;
-        sortColumn: string | null;
-        sortDirection: 'asc' | 'desc';
+        pageSize?: number;
+        sortColumn?: string | null;
+        sortDirection?: 'asc' | 'desc';
         [key: string]: any;
       }) => {
         setLoading(true);
@@ -76,8 +76,8 @@ export default function AssignTaskPage() {
           const query = new URLSearchParams({
             page: page.toString(),
             perPage: pageSize.toString(),
-            order: sortColumn || 'create_date',
-            sort: sortDirection || 'desc',
+            order: sortColumn || '',
+            sort: sortDirection,
             search: search,
             ...(merged.searchTerm && { search: merged.searchTerm }),
             ...(merged.statusFilter && { status: merged.statusFilter }),
@@ -98,7 +98,7 @@ export default function AssignTaskPage() {
           );
           const enrichedData = response.data.map((item, idx) => {
             let equ = '';
-            console.log('item', item.Equipments)
+            // console.log('item', item.Equipments)
             if (item?.Equipments) {
               // equ: '82-0145 นศ |<br/>A2-1:รถสิบล้อปากโม่<br /><a href=""><span style="color:#0000FF">JR6806240002-2</span></a>',
               let equList = item.Equipments
@@ -133,16 +133,17 @@ export default function AssignTaskPage() {
         } finally {
           setLoading(false);
         }
-      }, [filters, refetchTrigger]);
+      }, []
+    );
   // Use original data with numeric IDs for display
 
   const onView = (id: string | number) => {
-    console.log(id);
+    // console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
     router.push('/assign-task/form/view');
   };
   const onApprove = (id: string | number) => {
-    console.log(id);
+    // console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
     router.push('/');
   };
@@ -150,12 +151,17 @@ export default function AssignTaskPage() {
   const handleSearch = (newFilters: any) => {
     setFilters(newFilters);
     setRefetchTrigger((prev) => prev + 1);
-    fetchData({ page: 1, pageSize: 10, ...newFilters });
+    // ไม่ต้อง fetchData ตรงนี้
   };
 
+  // 2. useEffect เฝ้า filters
+  useEffect(() => {
+    fetchData({ page: 1, pageSize: 10, ...filters });
+  }, [filters]);
+
   const handleCancel = (id: string | number, row: any) => {
-    console.log('id', id)
-    console.log('data', row)
+    // console.log('id', id)
+    // console.log('data', row)
     // const found = row.find((item) => item.id === Number(id));
     // console.log('found', found)
     Swal.fire({
@@ -267,29 +273,49 @@ export default function AssignTaskPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) =>
-                  row.status === 'รออนุมัติ' ? (
+                renderCell: (_, row) => {
+                  const raw = String(row.ticket_no_assign ?? '');
+                  return (
                     <TableActions
-                      id={row.id} // Encrypt the ID for security in URLs
-                      onCancel={(id) => handleCancel(id, row)}
+                      id={row.serviceReqMaterial_id}
+                      viewHref="/request-spare-parts/form"
+                      viewType={{
+                        type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                      }}
+                      viewNo={raw}
+                      onCancel={
+                        row.status === 'รออนุมัติ'
+                          ? (id) => handleCancel(id, row)
+                          : undefined
+                      }
                     />
-                  ) : (
-                    <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/"
-                    />
-                  ),
+                  )
+                }
+                // serviceReqMaterial_id
+                // renderCell: (_, row) =>{
+                //   row.status === 'รออนุมัติ' ? (
+
+                //     <TableActions
+                //       id={row.id} // Encrypt the ID for security in URLs
+                //       onCancel={(id) => handleCancel(id, row)}
+                //     />
+                //   ) : (
+                //     <TableActions
+                //       id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                //       viewHref="/"
+                //     />
+                //   ),}
               },
             ]}
             data={data}
-            defaultSortColumn="create_date"
-            defaultSortDirection="desc"
             hasPagination={true}
-            onFetchData={fetchData}
             totalCount={totalCount}
             isLoading={loading}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
+            onFetchData={fetchData}
+            defaultSortColumn="create_date"
+            defaultSortDirection="desc"
           />
         </div>
       </div>
