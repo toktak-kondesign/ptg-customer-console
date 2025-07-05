@@ -212,8 +212,10 @@ export default function AssignTaskPage() {
 
 
   return (
+    console.log('isViewModalOpen', viewData),
     <>
            {/* Custom Modal */}
+
       {isViewModalOpen && viewData && (
         <div style={{
           position: 'fixed',
@@ -256,14 +258,17 @@ export default function AssignTaskPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   เลขที่ขอเบิก : {viewData?.serviceReqMaterial_no}
                 </label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment : 
+                  {viewData?.Equipments?.xVehicleID_c } | {viewData?.Equipments?.Description} <a href="#"><span style={{color:'#0000FF'}}>{viewData?.ticket_no_assign}</span></a>
+                </label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">สถานะ : <StatusServiceBadge status={viewData.status as string} /></label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
               </div>
               <div className="flex flex-row gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment</label>
-                  <div className="mt-1 text-sm text-gray-900 dark:text-white"
-                    dangerouslySetInnerHTML={{ __html: viewData.equ }} />
+                  
                 </div>
               </div>
             </div>
