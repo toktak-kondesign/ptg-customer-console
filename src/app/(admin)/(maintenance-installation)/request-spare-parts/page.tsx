@@ -241,7 +241,7 @@ export default function AssignTaskPage() {
           }}>
             <div className="flex items-center justify-between border-b border-gray-200 pb-4 dark:border-gray-700">
               <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                รายละเอียดคำขอเบิกอะไหล่
+                รายละเอียดคำขอเบิกอะไหล่ [เลขที่แจ้งซ่อม : {viewData?.ticket_no_assign}]
               </h2>
               <button
                 onClick={() => setIsViewModalOpen(false)}
@@ -259,13 +259,14 @@ export default function AssignTaskPage() {
                   เลขที่ขอเบิก : {viewData?.serviceReqMaterial_no}
                 </label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment : 
-                  {viewData?.Equipments?.xVehicleID_c } | {viewData?.Equipments?.Description} <a href="#"><span style={{color:'#0000FF'}}>{viewData?.ticket_no_assign}</span></a>
+                  {viewData?.Equipments?.xVehicleID_c } | {viewData?.Equipments?.Description} <a href="#"><span style={{color:'#0000FF'}}></span></a>
                 </label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.PersonName}</label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">สถานะ : <StatusServiceBadge status={viewData.status as string} /></label>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.PersonName}</label>
+                
               </div>
               <div className="flex flex-row gap-4">
                 <div className="md:col-span-2">
