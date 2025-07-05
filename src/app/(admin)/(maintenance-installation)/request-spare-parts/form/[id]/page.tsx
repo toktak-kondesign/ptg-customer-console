@@ -33,7 +33,11 @@ export default function BuildingNConstructionFormPage() {
   const [selectedReasonCode, setSelectedReasonCode] = useState<string>('');
   const [selectedProject, setSelectedProject] = useState<string>('');
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
+
+  const [serviceReqAssignId, setServiceReqAssignId] = useState<string>('');
+  const [selectedEquipmentCode, setSelectedEquipmentCode] = useState<string>('');
   const [dataReasonCode, setDataReasonCode] = useState<any>(null);
+  const [ticketNoAssign, setTicketNoAssign] = useState<string>('');
   const [error, setError] = useState<string | null>(null)
   const [dataSpareParts, setDataSpareParts] = useState<RowData[]>([]);
   const [equipmentDetails, setEquipmentDetails] = useState<any | null>(null);
@@ -162,9 +166,9 @@ export default function BuildingNConstructionFormPage() {
     repairList()
   }, [])
   // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // ตรวจสอบว่าต้องเลือกทั้ง 3 select ก่อน
     if (!selectedEquipment) {
       Swal.fire({
@@ -175,7 +179,7 @@ export default function BuildingNConstructionFormPage() {
       });
       return;
     }
-    
+
     if (!selectedReasonCode) {
       Swal.fire({
         title: 'กรุณาเลือกเหตุผลการเบิก',
@@ -185,7 +189,7 @@ export default function BuildingNConstructionFormPage() {
       });
       return;
     }
-    
+
     if (dataSpareParts.length === 0) {
       Swal.fire({
         title: 'กรุณาเลือกรายการอะไหล่',
@@ -195,17 +199,40 @@ export default function BuildingNConstructionFormPage() {
       });
       return;
     }
-    
-    // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}คำขอเบิกอะไหล่เรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push('/request-spare-parts');
-    });
+    try {
+      let materialList = await dataSpareParts.map((item: any) => {
+        return {
+          PartNum: item.PartNum,
+          Qty: parseInt(item.quantity),
+          IUM: item.IUM,
+        }
+      })
+
+      let dataBody = {
+        serviceReqAssign_id: serviceReqAssignId,
+        EquipID: selectedEquipmentCode,
+        ReasonCode: selectedReasonCode,
+        MaterialList: materialList,
+        ticket_no_assign: ticketNoAssign,
+      }
+      console.log('materialList', materialList)
+      const response = await callApi(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
+      console.log('response', response)
+      if (response) {
+        Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
+        setTimeout(() => {
+          router.push('/request-spare-parts');
+        }, 1000);
+      }
+      return;
+    } catch (error) {
+      console.log('error', error)
+      Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
+      // setTimeout(() => {
+      //   router.push('/request-spare-parts');
+      // }, 5000);
+    }
+
   };
 
   // Handle cancel
@@ -244,8 +271,8 @@ export default function BuildingNConstructionFormPage() {
   const handleGetPart = async () => {
     const result = await depwn2021Service.GetPart({
       company: "PTG24",
-      warehouseCode: "SCG01",
-      binNum: "SCG01-01",
+      warehouseCode: "WH01",
+      binNum: "WH01-01",
       filter: "",
     })
     console.log(result)
@@ -255,6 +282,43 @@ export default function BuildingNConstructionFormPage() {
     }
     // { value: 'M01-0001', label: 'M01-0001:xxxxxxxxxxxxxx' },
     // setProjectOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
+  }
+
+  const rennderEquipmentList = () => {
+    if (equipmentDetails) {
+      return (
+        <div className="mt-2 space-y-2">
+          {equipmentDetails.serviceReq_assignList.map((item: any) => (
+            <div
+              key={item.EquipID}
+              className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors cursor-pointer"
+              onClick={() => setSelectedEquipmentCode(item.EquipID)}
+            >
+              <input
+                type="radio"
+                name="equipment"
+                value={item.EquipID}
+                checked={selectedEquipmentCode === item.EquipID}
+                onChange={(e) => {
+                  setSelectedEquipmentCode(e.target.value)
+                }}
+                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 focus:ring-2"
+              />
+              <label className="flex-1 text-sm font-medium text-gray-700 cursor-pointer">
+                <span className="font-semibold text-blue-600">{item.xVehicleID_c}</span>
+                <span className="mx-2 text-gray-400">|</span>
+                <span>{item.EquipDescription}</span>
+              </label>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    return (
+      <div className="mt-2 text-sm text-gray-500 italic">
+        ไม่มีข้อมูลอุปกรณ์
+      </div>
+    );
   }
   return (
     <div className="p-4">
@@ -280,7 +344,10 @@ export default function BuildingNConstructionFormPage() {
                       let detail = equipmentOptions.find((item: any) => item.value === value)
                       if (detail) {
                         console.log('detail', detail)
+                        setSelectedEquipmentCode(detail?.detail?.serviceReq_assignList[0]?.EquipID)
                         setEquipmentDetails(detail?.detail)
+                        setServiceReqAssignId(detail?.detail?.serviceReqAssign_id)
+                        setTicketNoAssign(detail?.detail?.ticket_no_assign)
                       } else {
                         setEquipmentDetails(null)
                       }
@@ -308,49 +375,56 @@ export default function BuildingNConstructionFormPage() {
 
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-              <div className="mb-2">
-                <label className="mb-2 block text-sm font-medium">
-                  ชื่ออุปกรณ์ : {equipmentDetails && equipmentDetails?.serviceReq_assignList[0]?.xVehicleID_c} | {equipmentDetails && equipmentDetails?.serviceReq_assignList[0]?.EquipDescription}
-                </label>
-                <label className="mb-1 block text-sm font-medium">
-                  ต้องการเบิกสินค้าดังต่อไปนี้
-                </label>
-                <Select2
-                  options={projectOptions}
-                  value={selectedProject}
-                  onChange={(value) => {
-                    let detail = projectOptions.find((item: any) => item.value === value)
-                    console.log('detail', detail)
-                    if (detail) {
-                      // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
-                      const isAlreadySelected = dataSpareParts.some(item =>
-                        item.name.includes(detail.detail.PartNum)
-                      );
+              <div className="mb-4">
+                <div className="mb-3">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    ชื่ออุปกรณ์
+                  </label>
+                  {rennderEquipmentList()}
+                </div>
+                <div className="mt-4">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    ต้องการเบิกสินค้าดังต่อไปนี้
+                  </label>
+                  <Select2
+                    options={projectOptions}
+                    value={selectedProject}
+                    onChange={(value) => {
+                      let detail = projectOptions.find((item: any) => item.value === value)
+                      console.log('detail', detail)
+                      if (detail) {
+                        // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
+                        const isAlreadySelected = dataSpareParts.some(item =>
+                          item.name.includes(detail.detail.PartNum)
+                        );
 
-                      if (isAlreadySelected) {
-                        Swal.fire({
-                          title: 'รายการนี้ถูกเลือกแล้ว',
-                          text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
-                          icon: 'warning',
-                          confirmButtonText: 'ตกลง',
-                        });
-                        return;
+                        if (isAlreadySelected) {
+                          Swal.fire({
+                            title: 'รายการนี้ถูกเลือกแล้ว',
+                            text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
+                            icon: 'warning',
+                            confirmButtonText: 'ตกลง',
+                          });
+                          return;
+                        }
+
+                        const { PartNum, PartDescription, OnHandQty, IUM, UOMDesc } = detail.detail
+                        setDataSpareParts([...dataSpareParts, {
+                          id: dataSpareParts.length + 1,
+                          PartNum: PartNum,
+                          name: `${PartNum}<br/>${PartDescription}`,
+                          quantity: '1',
+                          treasury: `${IUM}/${UOMDesc}`,
+                          IUM: IUM,
+                          remaining: OnHandQty,
+                        }])
                       }
-
-                      const { PartNum, PartDescription, OnHandQty, IUM, UOMDesc } = detail.detail
-                      setDataSpareParts([...dataSpareParts, {
-                        id: dataSpareParts.length + 1,
-                        name: `${PartNum}<br/>${PartDescription}`,
-                        quantity: '1',
-                        treasury: `${IUM}/${UOMDesc}`,
-                        remaining: OnHandQty,
-                      }])
-                    }
-                  }}
-                  placeholder="ค้นหา"
-                  className="flex-1"
-                  isSearchable={true}
-                />
+                    }}
+                    placeholder="ค้นหา"
+                    className="flex-1"
+                    isSearchable={true}
+                  />
+                </div>
               </div>
             </div>
 
