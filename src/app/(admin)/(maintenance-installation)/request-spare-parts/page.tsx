@@ -265,6 +265,7 @@ export default function AssignTaskPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">สถานะ : <StatusServiceBadge status={viewData.status as string} /></label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.PersonName}</label>
               </div>
               <div className="flex flex-row gap-4">
                 <div className="md:col-span-2">
