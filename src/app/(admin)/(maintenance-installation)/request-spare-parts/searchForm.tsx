@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
@@ -11,7 +11,7 @@ import Input from '@/components/form/input/InputField';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
-export default function SearchForm() {
+export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
@@ -94,6 +94,48 @@ export default function SearchForm() {
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
+
+  const handleResetForm = useCallback(() => {
+    const defaultStatus = '0,1';
+    setStatusFilter(defaultStatus);
+    // const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+    // setServiceTypeFilter(allOption?.value || '');
+
+    setServiceTypeFilter('');
+    setSearchTerm('');
+    setStartDate('');
+    setEndDate('');
+
+    onSearch({
+      searchTerm: '',
+      serviceTypeFilter: '',
+      statusFilter: defaultStatus,
+      startDate: '',
+      endDate: '',
+    });
+  }, [onSearch]);
+
+  const handleSubmit = () => {
+    onSearch({
+      searchTerm,
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+    });
+  }
+
+  useEffect(() => {
+    onSearch({
+      searchTerm,
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
@@ -103,8 +145,14 @@ export default function SearchForm() {
             <Input
               placeholder="ระบุเลขที่ขอเบิก"
               type="text"
-              defaultValue={searchTerm || undefined}
+              value={searchTerm || ''}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
             />
           </div>
           <div>
@@ -127,7 +175,7 @@ export default function SearchForm() {
               placeholder="สถานะ"
               defaultValue={statusFilter || undefined}
               options={[
-                { value: '0', label: 'ทั้งหมด' },
+                { value: '0,1', label: 'ทั้งหมด' },
                 { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
               ]}
               onChange={(value) => setStatusFilter(value)}
@@ -150,8 +198,9 @@ export default function SearchForm() {
                 ref={startDateRef}
                 value={startDate}
                 onClick={() => openCalendar('start')}
+                onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
-                readOnly
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -184,8 +233,9 @@ export default function SearchForm() {
                 ref={endDateRef}
                 value={endDate}
                 onClick={() => openCalendar('end')}
+                onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
-                readOnly
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -215,10 +265,11 @@ export default function SearchForm() {
               <DatePickerCalendar onSelect={handleDateSelect} />
             </div>
           )}
-          <div className="flex items-center justify-end pt-4">
+          <div className="flex items-center justify-end pt-4  gap-2">
             <button
               type="button"
               id="search"
+              onClick={handleSubmit}
               className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
@@ -236,6 +287,27 @@ export default function SearchForm() {
                 />
               </svg>
               ค้นหา
+            </button>
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
           </div>
         </div>
@@ -278,16 +350,14 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${
-                          isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }
+                        ${isToday
+              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+              : ''
+            }
+                        ${isSelected
+              ? 'bg-blue-500 text-white'
+              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);

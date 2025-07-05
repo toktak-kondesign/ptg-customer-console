@@ -13,6 +13,10 @@ import SearchForm from './searchForm';
 import Button from '@/components/ui/button/Button';
 import callApi from '@/services/api';
 import Swal from 'sweetalert2';
+import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import 'dayjs/locale/th';
 
 export default function AssignTaskPage() {
   const router = useRouter();
@@ -25,7 +29,18 @@ export default function AssignTaskPage() {
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [search, setSearch] = useState<string>('');
-  
+
+
+  dayjs.extend(buddhistEra);
+  dayjs.extend(customParseFormat);
+  dayjs.locale('th');
+
+  function parseThaiDate(thaiDateString: string, isEndDate = false): string {
+    const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
+    if (!date.isValid()) return '';
+    return date.format(`YYYY-MM-DD ${isEndDate ? '23:59:59' : '00:00:00'}`);
+  }
+
   // Original data from API (with numeric IDs)
   const originalData = [
     {
@@ -40,76 +55,85 @@ export default function AssignTaskPage() {
     }
   ];
 
-  const fetchData = useCallback(async ({
-    page = 1,
-    pageSize = 10,
-    sortColumn = 'create_date',
-    sortDirection = 'desc',
-    ...extraFilters
-  }: {
-    page: number;
-    pageSize: number;
-    sortColumn: string | null;
-    sortDirection: 'asc' | 'desc';
-  }) => {
-    setLoading(true);
-    try {
-      const merged = { ...filters, ...extraFilters };
-      console.log("sortDirection : ", sortDirection)
-      console.log("sortColumn : ", sortColumn)
-      const query = new URLSearchParams({
-        page: page.toString(),
-        perPage: pageSize.toString(),
-        order: sortColumn || 'create_date',
-        sort: sortDirection || 'desc',
-        search: search,
-        ...merged,
-      });
+  const fetchData = useCallback
+    (
+      async ({
+        page = 1,
+        pageSize = 10,
+        sortColumn = 'create_date',
+        sortDirection = 'desc',
+        ...extraFilters
+      }: {
+        page: number;
+        pageSize: number;
+        sortColumn: string | null;
+        sortDirection: 'asc' | 'desc';
+        [key: string]: any;
+      }) => {
+        setLoading(true);
+        try {
+          const merged = { ...filters, ...extraFilters };
+          const query = new URLSearchParams({
+            page: page.toString(),
+            perPage: pageSize.toString(),
+            order: sortColumn || 'create_date',
+            sort: sortDirection || 'desc',
+            search: search,
+            ...(merged.searchTerm && { search: merged.searchTerm }),
+            ...(merged.statusFilter && { status: merged.statusFilter }),
+            ...(merged.serviceTypeFilter && { equipment: merged.serviceTypeFilter }),
+            ...(merged.startDate && {
+              create_date_start: parseThaiDate(merged.startDate),
+            }),
+            ...(merged.endDate && {
+              create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
+            }),
+          });
 
-      const response = await callApi<{
-        data: any[];
-        total: number;
-      }>(
-        `${API_BASE_URL}/v1/material/list?${query.toString()}`,
-      );
-      const enrichedData = response.data.map((item, idx) => {
-        let equ = '';
-        console.log('item', item.Equipments)
-        if(item?.Equipments){
-          // equ: '82-0145 นศ |<br/>A2-1:รถสิบล้อปากโม่<br /><a href=""><span style="color:#0000FF">JR6806240002-2</span></a>',
-          let equList = item.Equipments
-          equ = `${equList?.xVehicleID_c} |<br/>${equList?.Description} <br /><a href="#"><span style="color:#0000FF">${item?.ticket_no_assign}</span></a>`
+          const response = await callApi<{
+            data: any[];
+            total: number;
+          }>(
+            `${API_BASE_URL}/v1/material/list?${query.toString()}`,
+          );
+          const enrichedData = response.data.map((item, idx) => {
+            let equ = '';
+            console.log('item', item.Equipments)
+            if (item?.Equipments) {
+              // equ: '82-0145 นศ |<br/>A2-1:รถสิบล้อปากโม่<br /><a href=""><span style="color:#0000FF">JR6806240002-2</span></a>',
+              let equList = item.Equipments
+              equ = `${equList?.xVehicleID_c} |<br/>${equList?.Description} <br /><a href="#"><span style="color:#0000FF">${item?.ticket_no_assign}</span></a>`
+            }
+            let status = '';
+            if (item?.status_id === 1) {
+              status = 'รออนุมัติ'
+            } else if (item?.status_id === 2) {
+              status = 'ได้รับการอนุมัติแล้ว'
+            } else if (item?.status_id === 3) {
+              status = 'ไม่อนุมัติ'
+            } else if (item?.status_id === 4) {
+              status = 'ยกเลิก'
+            }
+            return {
+              ...item,
+              id: (page - 1) * pageSize + idx + 1,
+              request_no: item.serviceReqMaterial_no,
+              equ: equ,
+              // treasury: item.ObjectiveDesc,
+              for: item.ObjectiveDesc,
+              name: item.create_by_name,
+              date: item.create_date,
+              status: status,
+            }
+          })
+          setData(enrichedData);
+          setTotalCount(response.total);
+        } catch (error) {
+          console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+        } finally {
+          setLoading(false);
         }
-        let status = '';
-        if(item?.status_id === 1){
-          status = 'รออนุมัติ'
-        } else if(item?.status_id === 2){
-          status = 'ได้รับการอนุมัติแล้ว'
-        } else if(item?.status_id === 3){
-          status = 'ไม่อนุมัติ'
-        } else if(item?.status_id === 4){
-          status = 'ยกเลิก'
-        }
-        return {
-          ...item,
-          id: (page - 1) * pageSize + idx + 1,
-          request_no: item.serviceReqMaterial_no,
-          equ: equ,
-          // treasury: item.ObjectiveDesc,
-          for: item.ObjectiveDesc,
-          name: item.create_by_name,
-          date: item.create_date,
-          status: status,
-        }
-      })
-      setData(enrichedData);
-      setTotalCount(response.total);
-    } catch (error) {
-      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [filters, refetchTrigger]);
+      }, [filters, refetchTrigger]);
   // Use original data with numeric IDs for display
 
   const onView = (id: string | number) => {
@@ -123,7 +147,13 @@ export default function AssignTaskPage() {
     router.push('/');
   };
 
-  const handleCancel = (id: string | number,row: any) => {
+  const handleSearch = (newFilters: any) => {
+    setFilters(newFilters);
+    setRefetchTrigger((prev) => prev + 1);
+    fetchData({ page: 1, pageSize: 10, ...newFilters });
+  };
+
+  const handleCancel = (id: string | number, row: any) => {
     console.log('id', id)
     console.log('data', row)
     // const found = row.find((item) => item.id === Number(id));
@@ -152,7 +182,7 @@ export default function AssignTaskPage() {
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
-        <SearchForm />
+        <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
         <div className="flex justify-end">
           <Button
@@ -241,7 +271,7 @@ export default function AssignTaskPage() {
                   row.status === 'รออนุมัติ' ? (
                     <TableActions
                       id={row.id} // Encrypt the ID for security in URLs
-                      onCancel={(id) => handleCancel(id,row)}
+                      onCancel={(id) => handleCancel(id, row)}
                     />
                   ) : (
                     <TableActions
@@ -252,7 +282,7 @@ export default function AssignTaskPage() {
               },
             ]}
             data={data}
-             defaultSortColumn="create_date"
+            defaultSortColumn="create_date"
             defaultSortDirection="desc"
             hasPagination={true}
             onFetchData={fetchData}
