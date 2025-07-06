@@ -207,7 +207,12 @@ export default function UserAccessLogPage() {
 
       <div className="mt-3 bg-white p-8 rounded-md shadow-md text-sm dark:bg-gray-800 dark:text-white/90">
         <div className="bg-gray-50 border border-gray-100 rounded-md p-8 shadow-sm dark:bg-gray-700 dark:border-gray-600">
-          <form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault(); // กัน reload หน้า
+              setRefetchTrigger((prev) => prev + 1); // ทำงานเหมือนปุ่มค้นหา
+            }}
+          >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <label
@@ -339,6 +344,7 @@ export default function UserAccessLogPage() {
               <Button
                 size="sm"
                 className="mr-2 primary-root"
+                type="submit"
                 onClick={() => setRefetchTrigger((prev) => prev + 1)}
               >
                 <svg

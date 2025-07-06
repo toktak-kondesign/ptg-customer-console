@@ -390,7 +390,12 @@ export default function UserStaffPage() {
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
-          <form>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault(); // กัน reload หน้า
+              setRefetchTrigger((prev) => prev + 1); // ทำงานเหมือนปุ่มค้นหา
+            }}
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label
@@ -512,7 +517,6 @@ export default function UserStaffPage() {
                   name="part_id"
                   value={search.part_id}
                   onChange={handleSelectInputChange}
-                  required
                 >
                   <option value="">ทั้งหมด</option>
                   {partOptions &&
@@ -577,6 +581,7 @@ export default function UserStaffPage() {
               <Button
                 size="sm"
                 className="mr-2 primary-root"
+                type="submit"
                 onClick={() => setRefetchTrigger((prev) => prev + 1)}
               >
                 <svg
