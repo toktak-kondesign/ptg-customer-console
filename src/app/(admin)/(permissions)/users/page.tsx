@@ -350,6 +350,7 @@ export default function UserStaffPage() {
     setPartOptions([]);
     setDepartmentOptions([]);
     setSubdepartmentOptions([]);
+    setRefetchTrigger((prev) => prev + 1);
   };
 
   return (
@@ -376,6 +377,7 @@ export default function UserStaffPage() {
                   name="search"
                   className="w-full p-2 border rounded-md"
                   value={search.search}
+                  placeholder="รหัสพนักงาน หรือ ชื่อ-นามสกุล"
                   onChange={handleInputChange}
                 />
               </div>

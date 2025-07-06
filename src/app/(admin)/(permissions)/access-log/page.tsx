@@ -181,26 +181,21 @@ export default function UserAccessLogPage() {
     return date.format("YYYY-MM-DD");
   };
 
-const handleResetForm = () => {
-  const today = dayjs().format("YYYY-MM-DD");
+  const handleResetForm = () => {
+    const today = dayjs().format("YYYY-MM-DD");
 
-  setSearch({
-    keywords: "",
-    system_id: "",
-    module_id: "",
-    company_id: "",
-    user_name: "",
-    start_date: today,
-    end_date: today,
-  });
+    setSearch({
+      keywords: "",
+      system_id: "",
+      module_id: "",
+      company_id: "",
+      user_name: "",
+      start_date: today,
+      end_date: today,
+    });
 
-  fetchData({
-    page: 1,
-    pageSize: pagination.pageSize, // หรือระบุเลขตรง ๆ เช่น 10
-    sortColumn: "create_date",
-    sortDirection: "desc",
-  });
-};
+    setRefetchTrigger((prev) => prev + 1);
+  };
 
   return (
     <div className="p-4">
@@ -341,15 +336,27 @@ const handleResetForm = () => {
               </div>
             </div>
             <div className="flex justify-end mt-4">
-              <button
-                type="button"
-                name="search"
-                id="search"
+              <Button
+                size="sm"
+                className="mr-2 primary-root"
                 onClick={() => setRefetchTrigger((prev) => prev + 1)}
-                className="px-6 mr-2 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
               >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="size-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                  />
+                </svg>
                 ค้นหา
-              </button>
+              </Button>
               <Button
                 size="sm"
                 className=" bg-orange-500 text-white hover:bg-orange-600"
