@@ -11,6 +11,8 @@ import { encryptId, decryptId } from '@/utils/idEncryption';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import { depwn2021Service, ReasonCodeRequest } from '@/services/depwn2021Service'
 import callApi from '@/services/api';
+import { useAuth } from '@/context/auth/AuthContext';
+import { getCompanyCode } from '@/utils/getCompanyCode';
 
 interface EquipmentData {
   registrationNumber: string;
@@ -24,6 +26,7 @@ interface EquipmentData {
 }
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
+  const {  user } = useAuth();
   const params = useParams();
   const searchParams = useSearchParams();
   const id = params.id as string;
@@ -46,6 +49,7 @@ export default function BuildingNConstructionFormPage() {
   const [equipmentDetails, setEquipmentDetails] = useState<any | null>(null);
   const [urlID, setUrlID] = useState<string | null>(null);
   const [data, setData] = useState<any>({});
+  const [companyCode, setCompanyCode] = useState<string>('');
 
   const [reasonCodeOptions, setReasonCodeOptions] = useState<Array<{ value: string; label: string }>>([]);
   // ข้อมูล options สำหรับ โครงการ
@@ -162,9 +166,9 @@ export default function BuildingNConstructionFormPage() {
 
   useEffect(() => {
     if (isEditMode) {
-      fetchData()
+      // fetchData()
     } if (id) {
-      fetchData()
+      // fetchData()
       setUrlID(id)
     }
   }, [isEditMode, id]);
@@ -174,6 +178,25 @@ export default function BuildingNConstructionFormPage() {
     handleGetPart()
     repairList()
   }, [])
+
+  useEffect(() => {
+    if (companyCode === '') {
+      getCompany()
+    }
+  }, [user?.company_id])
+
+  const getCompany = async () => {
+    if (user?.company_id) {
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/companys/view/${user?.company_id}`,
+        'GET',
+      );
+      console.log('response', response)
+      const companyCode = getCompanyCode(response.company_code2) || ''
+      console.log('companyCode', companyCode)
+      setCompanyCode(companyCode || '')
+    }
+  }
 
   const fetchData = async () => {
     const response = await callApi<any>(
@@ -274,7 +297,7 @@ export default function BuildingNConstructionFormPage() {
 
     try {
       let formData = {
-        company: 'PTG',
+        company: companyCode,
         filter: '',
         userID: 'sereephapd'
       }
@@ -298,7 +321,7 @@ export default function BuildingNConstructionFormPage() {
   // GetPart
   const handleGetPart = async () => {
     const result = await depwn2021Service.GetPart({
-      company: "PTG24",
+      company: companyCode,
       warehouseCode: "WH01",
       binNum: "WH01-01",
       filter: "",
