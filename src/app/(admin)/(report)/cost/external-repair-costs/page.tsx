@@ -116,7 +116,7 @@ export default function RepairBuildingConstructPage() {
 
     const fieldAlignMap: Record<string, CellAlignment> = {
       ลำดับ: { horizontal: "center" },
-      "เดือน/ปี": { horizontal: "center" },
+      "เดือน/ปี": { horizontal: "left" },
       จำนวนใบงาน: { horizontal: "center" },
       "ค่าใช้จ่ายรวม (บาท)": { horizontal: "right" },
       "ค่าเฉลี่ย/งาน (บาท)": { horizontal: "right" },
@@ -152,6 +152,20 @@ export default function RepairBuildingConstructPage() {
         }
       }
     }
+
+    // Calculate column widths based on max length of content + headers
+    const colWidths = headers.map((header) => {
+      const maxLength = Math.max(
+        header ? header.toString().length : 10,
+        ...exportData.map((row) => {
+          const val = row[header as keyof typeof row];
+          return val ? val.toString().length : 0;
+        })
+      );
+      return { wch: Math.min(maxLength + 2, 50) };
+    });
+
+    ws["!cols"] = colWidths;
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Summary");
