@@ -256,6 +256,7 @@ export default function SearchForm({
     });
   };
 
+  
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form onSubmit={handleSubmit}>
