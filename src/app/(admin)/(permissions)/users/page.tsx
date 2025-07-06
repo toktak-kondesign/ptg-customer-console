@@ -335,6 +335,23 @@ export default function UserStaffPage() {
     }));
   };
 
+  const handleResetForm = () => {
+    setSearch({
+      search: "",
+      group_id: "",
+      part_id: "",
+      department_id: "",
+      subdepartment_id: "",
+      company_id: "",
+      last_visit_date: "",
+      last_visit_date_end: "",
+      status: "",
+    });
+    setPartOptions([]);
+    setDepartmentOptions([]);
+    setSubdepartmentOptions([]);
+  };
+
   return (
     <div className="p-2">
       <PageBreadCrumb
@@ -406,6 +423,7 @@ export default function UserStaffPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
               <DatepickerSearch
                 label="วันที่เข้าใช้งาน"
+                key={search.last_visit_date || "start"}
                 defaultDate={search.last_visit_date}
                 formatCallback={formatDateToGregorian}
                 onDateChange={(date) => {
@@ -417,7 +435,8 @@ export default function UserStaffPage() {
               />
               <DatepickerSearch
                 label="ถึงวันที่"
-                defaultDate={search.last_visit_date}
+                key={search.last_visit_date_end || "end"}
+                defaultDate={search.last_visit_date_end}
                 formatCallback={formatDateToGregorian}
                 onDateChange={(date) => {
                   setSearch((prevData) => ({
@@ -539,7 +558,7 @@ export default function UserStaffPage() {
               <div className="flex items-center justify-end pt-4">
                 <Button
                   size="sm"
-                  className="w-full mt-6 primary-root"
+                  className="w-full mr-2 primary-root"
                   onClick={() => setRefetchTrigger((prev) => prev + 1)}
                 >
                   <svg
@@ -557,6 +576,27 @@ export default function UserStaffPage() {
                     />
                   </svg>
                   ค้นหา
+                </Button>
+                <Button
+                  size="sm"
+                  className=" bg-orange-500 text-white hover:bg-orange-600"
+                  onClick={handleResetForm}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="w-5 h-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                  <span className="text-sm whitespace-nowrap">ล้างค่า</span>
                 </Button>
               </div>
             </div>

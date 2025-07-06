@@ -51,6 +51,8 @@ export default function UserGroupPage() {
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   // Use original data with numeric IDs for display
 
@@ -133,6 +135,21 @@ export default function UserGroupPage() {
     });
   };
 
+  const handleResetForm = () => {
+    setSearch(""); // รีเซตช่องค้นหา
+    setStatusFilter(""); // รีเซตฟิลเตอร์สถานะ
+    setPage(1); // รีเซตหน้าแรก
+    // หากมี pageSize หรืออื่น ๆ ที่ต้องรีเซตก็ใส่ด้วย
+
+    // เรียก fetchData ใหม่ โดยใช้ค่าพื้นฐาน
+    fetchData({
+      page: 1,
+      pageSize,
+      sortColumn: null,
+      sortDirection: "asc",
+    });
+  };
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -148,6 +165,7 @@ export default function UserGroupPage() {
             <Input
               placeholder="ชื่อกลุ่ม"
               type="text"
+              defaultValue={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
@@ -186,6 +204,29 @@ export default function UserGroupPage() {
                 />
               </svg>
               ค้นหา
+            </Button>
+          </div>
+          <div className="w-1/12">
+            <Button
+              size="sm"
+              className="w-full mt-6 bg-orange-500 text-white hover:bg-orange-600"
+              onClick={handleResetForm}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </Button>
           </div>
         </div>
