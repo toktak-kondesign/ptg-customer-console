@@ -61,7 +61,7 @@ export default function RepairBuildingConstructPage() {
           end_date: beMonthToISO(filters.endMonth),
         }),
         ...(filters.statusFilter && {
-          serviceStatus_id: filters.statusFilter.value,
+          repair_type_id: filters.statusFilter.value,
         }),
         ...(filters.companyFilter && {
           company_id: filters.companyFilter.value,
