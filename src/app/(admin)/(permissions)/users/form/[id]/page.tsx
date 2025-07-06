@@ -223,6 +223,10 @@ export default function UserFormPage() {
   };
 
   const fetchPartData = async (company_id: string) => {
+    if (!company_id) {
+      setPartOptions([]); // reset if company is not selected
+      return;
+    }
     try {
       const responsePart = await callApi<Option>(
         `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
@@ -241,6 +245,10 @@ export default function UserFormPage() {
   };
 
   const fetchDepartmentData = async (part_id: string) => {
+    if (!part_id) {
+      setDepartmentOptions([]); // reset if company is not selected
+      return;
+    }
     try {
       const responseDepartment = await callApi<Option>(
         `${API_BASE_URL}/v1/select/departmentsBypart/${part_id}`,
@@ -265,6 +273,10 @@ export default function UserFormPage() {
   };
 
   const fetchSubdepartmentData = async (department_id: string) => {
+    if (!department_id) {
+      setSubdepartmentOptions([]); // reset if company is not selected
+      return;
+    }
     try {
       const responseSubdepartment = await callApi<Option>(
         `${API_BASE_URL}/v1/select/subdepartmentsBydepartment/${department_id}`,

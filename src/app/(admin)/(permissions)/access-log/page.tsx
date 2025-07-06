@@ -359,7 +359,7 @@ export default function UserAccessLogPage() {
               </Button>
               <Button
                 size="sm"
-                className=" bg-orange-500 text-white hover:bg-orange-600"
+                className="bg-orange-500 text-white hover:bg-orange-600"
                 onClick={handleResetForm}
               >
                 <svg

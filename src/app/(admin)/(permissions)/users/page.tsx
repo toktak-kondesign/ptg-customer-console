@@ -544,63 +544,50 @@ export default function UserStaffPage() {
                 </select>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-              <div>
-                <label
-                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-                  htmlFor="inputType"
-                ></label>
-              </div>
-              <div>
-                <label
-                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-                  htmlFor="inputType"
-                ></label>
-              </div>
-              <div className="flex items-center justify-end pt-4">
-                <Button
-                  size="sm"
-                  className="w-full mr-2 primary-root"
-                  onClick={() => setRefetchTrigger((prev) => prev + 1)}
+
+            <div className="flex justify-end mt-4">
+              <Button
+                size="sm"
+                className="mr-2 primary-root"
+                onClick={() => setRefetchTrigger((prev) => prev + 1)}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="size-5"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={1.5}
-                    stroke="currentColor"
-                    className="size-5"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                    />
-                  </svg>
-                  ค้นหา
-                </Button>
-                <Button
-                  size="sm"
-                  className=" bg-orange-500 text-white hover:bg-orange-600"
-                  onClick={handleResetForm}
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                  />
+                </svg>
+                ค้นหา
+              </Button>
+              <Button
+                size="sm"
+                className=" bg-orange-500 text-white hover:bg-orange-600"
+                onClick={handleResetForm}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-5 h-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                  <span className="text-sm whitespace-nowrap">ล้างค่า</span>
-                </Button>
-              </div>
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+                <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+              </Button>
             </div>
           </form>
         </div>
