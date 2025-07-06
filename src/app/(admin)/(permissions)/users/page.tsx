@@ -111,18 +111,6 @@ export default function UserStaffPage() {
     status: "",
   });
 
-  const fetchSearchData = async () => {
-    try {
-      const [groupData] = await Promise.all([
-        callApi<Option[]>(`${API_BASE_URL}/v1/select/groups`, "POST"),
-      ]);
-
-      setGroupData(groupData);
-    } catch (error) {
-      console.error("Error loading search data:", error);
-    }
-  };
-
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
@@ -152,10 +140,6 @@ export default function UserStaffPage() {
       return [];
     }
   };
-
-  useEffect(() => {
-    fetchSearchData();
-  }, []);
 
   const fetchData = useCallback(
     async ({
@@ -239,6 +223,10 @@ export default function UserStaffPage() {
   };
 
   const fetchPartData = async (company_id: string) => {
+    if (!company_id) {
+      setPartOptions([]); // reset if company is not selected
+      return;
+    }
     try {
       const responsePart = await callApi<Option>(
         `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
@@ -257,6 +245,10 @@ export default function UserStaffPage() {
   };
 
   const fetchDepartmentData = async (part_id: string) => {
+    if (!part_id) {
+      setDepartmentOptions([]); // reset if company is not selected
+      return;
+    }
     try {
       const responseDepartment = await callApi<Option>(
         `${API_BASE_URL}/v1/select/departmentsBypart/${part_id}`,
@@ -281,6 +273,10 @@ export default function UserStaffPage() {
   };
 
   const fetchSubdepartmentData = async (department_id: string) => {
+    if (!department_id) {
+      setSubdepartmentOptions([]); // reset if company is not selected
+      return;
+    }
     try {
       const responseSubdepartment = await callApi<Option>(
         `${API_BASE_URL}/v1/select/subdepartmentsBydepartment/${department_id}`,
@@ -347,10 +343,41 @@ export default function UserStaffPage() {
       last_visit_date_end: "",
       status: "",
     });
+    setGroupData([]);
     setPartOptions([]);
     setDepartmentOptions([]);
     setSubdepartmentOptions([]);
     setRefetchTrigger((prev) => prev + 1);
+  };
+
+  const fetchGroupDataByCompany = async (company_id: string) => {
+    console.log("group", company_id);
+    if (!company_id) {
+      setGroupData([]); // reset if company is not selected
+      return;
+    }
+    try {
+      const responseGroup = await callApi<Option[]>(
+        `${API_BASE_URL}/v1/select/groupsBylogin`,
+        "POST",
+        {
+          search: "",
+          company_id: company_id,
+          is_loginonly: 0,
+        }
+      );
+
+      console.log("responseGroup", responseGroup);
+      setGroupData(responseGroup ?? []);
+    } catch (error: any) {
+      console.error("Error fetching group data:", error);
+
+      if (error?.response?.status === 404) {
+        setGroupData([]); // reset on 404
+      }
+
+      // Optionally handle or rethrow
+    }
   };
 
   return (
@@ -463,6 +490,7 @@ export default function UserStaffPage() {
                       part_id: "",
                     }));
                     fetchPartData(value);
+                    fetchGroupDataByCompany(value);
                   }}
                   className="w-full p-0"
                   fetchOptions={fetchCompaniesData}
