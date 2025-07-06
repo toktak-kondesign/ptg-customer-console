@@ -33,6 +33,7 @@ export default function BuildingNConstructionFormPage() {
 
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
   const [selectedReasonCode, setSelectedReasonCode] = useState<string>('');
+  const [selectedReasonCodeName, setSelectedReasonCodeName] = useState<string>('');
   const [selectedProject, setSelectedProject] = useState<string>('');
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
 
@@ -238,6 +239,7 @@ export default function BuildingNConstructionFormPage() {
         serviceReqAssign_id: serviceReqAssignId,
         EquipID: selectedEquipmentCode,
         ReasonCode: selectedReasonCode,
+        PersonName: selectedReasonCodeName,
         MaterialList: materialList,
         ticket_no_assign: ticketNoAssign,
       }
@@ -560,7 +562,10 @@ export default function BuildingNConstructionFormPage() {
                   <Select2
                     options={reasonCodeOptions}
                     value={selectedReasonCode}
-                    onChange={(value) => setSelectedReasonCode(value)}
+                    onChange={(value) => {
+                      setSelectedReasonCode(value)
+                      setSelectedReasonCodeName(reasonCodeOptions.find((item: any) => item.value === value)?.label || '')
+                    }}
                     placeholder="ค้นหา"
                     className="flex-1"
                     isSearchable={true}

@@ -29,6 +29,9 @@ export default function AssignTaskPage() {
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [search, setSearch] = useState<string>('');
+  const [isViewModalOpen, setIsViewModalOpen] = useState<boolean>(false);
+  const [viewData, setViewData] = useState<any>(null);
+  const [materialList, setMaterialList] = useState<any>([]);
 
 
   dayjs.extend(buddhistEra);
@@ -73,7 +76,7 @@ export default function AssignTaskPage() {
         setLoading(true);
         try {
           const merged = { ...filters, ...extraFilters };
-          if (sortColumn ==='date') {
+          if (sortColumn === 'date') {
             sortColumn = 'create_date'
           }
           const query = new URLSearchParams({
@@ -140,11 +143,31 @@ export default function AssignTaskPage() {
     );
   // Use original data with numeric IDs for display
 
-  const onView = (id: string | number) => {
+  const onView = async (id: string | number) => {
     // console.log(id);
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    router.push('/assign-task/form/view');
+    // ไม่เปลี่ยนหน้า - แสดงข้อมูลใน modal แทน
+    const record = data.find(item => item.serviceReqMaterial_id === id);
+    if (record) {
+      console.log('record', record)
+      setViewData(record);
+      fetchMaterialList(record?.serviceReqMaterial_id)
+      setIsViewModalOpen(true);
+    }
   };
+
+  const fetchMaterialList = async (id: string | number) => {
+    const response: any = await callApi(`${API_BASE_URL}/v1/material/view/${id}`, 'GET');
+    if (response.MaterialList) {
+      const materialListWithOrder = (response.MaterialList || []).map((item: any, idx: any) => ({
+        ...item,
+        id: item.id || `${item.PartNum}-${idx}`, // ใช้ id ที่มีอยู่หรือสร้างจาก PartNum + index
+        order: idx + 1,
+      }));
+      // console.log('response', response.MaterialList)
+      setMaterialList(materialListWithOrder);
+    }
+
+  }
   const onApprove = (id: string | number) => {
     // console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
@@ -182,12 +205,133 @@ export default function AssignTaskPage() {
       }
     });
     // setSelectedRecord(found || null);
-    
+
     setIsOpenCancel(true);
   };
 
+
+
   return (
+    console.log('isViewModalOpen', viewData),
+    <>
+           {/* Custom Modal */}
+
+      {isViewModalOpen && viewData && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 99999,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: 'rgba(0, 0, 0, 0.3)'
+        }}>
+          <div style={{
+            width: '100%',
+            maxWidth: '1024px',
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            borderRadius: '8px',
+            backgroundColor: 'white',
+            padding: '20px 32px',
+            boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)'
+          }}>
+            <div className="flex items-center justify-between border-b border-gray-200 pb-4 dark:border-gray-700">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                รายละเอียดคำขอเบิกอะไหล่ [เลขที่แจ้งซ่อม : {viewData?.ticket_no_assign}]
+              </h2>
+              <button
+                onClick={() => setIsViewModalOpen(false)}
+                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700"
+              >
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className='flex flex-row gap-4 mt-4'>
+              <div className="flex flex-col gap-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  เลขที่ขอเบิก : {viewData?.serviceReqMaterial_no}
+                </label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment : 
+                  {viewData?.Equipments?.xVehicleID_c } | {viewData?.Equipments?.Description} <a href="#"><span style={{color:'#0000FF'}}></span></a>
+                </label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.PersonName}</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">สถานะ : <StatusServiceBadge status={viewData.status as string} /></label>
+                
+              </div>
+              <div className="flex flex-row gap-4">
+                <div className="md:col-span-2">
+                  
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <DataTable
+                className="w-full text-sm"
+                id="material-list-table"
+                columns={[
+                  {
+                    id: 'order',
+                    label: 'ลำดับ',
+                    align: 'center',
+                    sortable: false,
+                  },
+                  {
+                    id: 'PartNum',
+                    label: 'ชื่ออุปกรณ์',
+                    align: 'left',
+                    sortable: true,
+                    renderCell: (value, row) => {
+                      if (row.PartDescription) {
+                        return (
+                          <div key={`${row.PartNum}-${row.order}`}>
+                            <div>{row.PartNum}</div>
+                            <div className="text-gray-500">{row.PartDescription}</div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div key={`${row.PartNum}-${row.order}`}>
+                          <div>{row.PartNum}</div>
+                        </div>
+                      );
+                    },
+                  },
+                  {
+                    id: 'Qty',
+                    label: 'จำนวน',
+                    align: 'left',
+                    sortable: false,
+                  },
+                  {
+                    id: 'IUM',
+                    label: 'หน่วยนับ',
+                    align: 'left',
+                    sortable: true,
+                  },
+                ]}
+                data={materialList}
+                hasPagination={false}
+                initialPageSize={10}
+                pageSizeOptions={[10, 25, 50, 100]}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     <div className="p-4">
+      {/* View Modal */}
+     
       <PageBreadCrumb
         pageTitle="บันทึกเบิกอะไหล่"
         pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกเบิกอะไหล่']}
@@ -238,14 +382,6 @@ export default function AssignTaskPage() {
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
-              // {
-              //   id: 'treasury',
-              //   label: 'คลังที่เบิก',
-              //   align: 'left',
-              //   nowrap: true,
-              //   sortable: true,
-              //   renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-              // },
               {
                 id: 'for',
                 label: 'เพื่อ',
@@ -285,11 +421,15 @@ export default function AssignTaskPage() {
                   return (
                     <TableActions
                       id={row.serviceReqMaterial_id}
-                      viewHref="/request-spare-parts/form"
-                      viewType={{
-                        type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                      // viewHref="#"
+                      // viewType={{
+                      //   type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                      // }}
+                      onView={(id) => {
+                        console.log('id', id)
+                        onView(id);
                       }}
-                      viewNo={raw}
+                      // viewNo={raw}
                       onCancel={
                         row.status === 'รออนุมัติ'
                           ? (id) => handleCancel(id, row)
@@ -326,6 +466,9 @@ export default function AssignTaskPage() {
           />
         </div>
       </div>
+
+
     </div>
+    </>
   );
 }
