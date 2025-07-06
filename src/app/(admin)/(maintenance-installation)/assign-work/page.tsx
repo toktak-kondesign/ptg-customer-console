@@ -120,7 +120,7 @@ export default function ExternalRepairListPage() {
 
   useEffect(() => {
     if (user?.running_no) {
-      setFilters({}); // กำหนด filters เริ่มต้นว่าง
+      setFilters({ statusFilter: '3,4,6,7,8,9,11,12' }); // กำหนด filters เริ่มต้นว่าง
       setRefetchTrigger((prev) => prev + 1);
       fetchServiceList({ page: 1, pageSize: 10 });
     }
@@ -213,7 +213,7 @@ export default function ExternalRepairListPage() {
   // }, []);
 
   const handleSearch = (newFilters: any) => {
-    setFilters(newFilters);
+    setFilters((prev: any) => ({ ...prev, ...newFilters }));
     setRefetchTrigger((prev) => prev + 1);
     fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
   };
