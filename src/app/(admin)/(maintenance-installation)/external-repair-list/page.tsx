@@ -560,6 +560,7 @@ export default function ExternalRepairListPage() {
         onClose={() => setIsOpenPrint(false)}
         data={{
           section1: {
+            id: selectedRecord?.serviceReq_id,
             create_date: selectedRecord?.create_date
               ? selectedRecord.create_date.split(' ')[0]
               : '-',

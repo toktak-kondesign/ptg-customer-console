@@ -34,6 +34,7 @@
     "clsx": "^2.1.1",
     "daisyui": "^5.0.12",
     "dayjs": "^1.11.13",
+    "dom-to-image-more": "^3.6.0",
     "file-saver": "^2.0.5",
     "flatpickr": "^4.6.13",
     "highcharts": "^12.2.0",
