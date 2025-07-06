@@ -171,9 +171,18 @@ export default function SearchForm({
   }, [calendarOpen, activeCalendar]);
 
   // Loaders
-  const loadOptions = async (url: string, inputValue: string) => {
+  const loadOptions = async (
+    url: string,
+    inputValue: string,
+    extraParams: Record<string, any> = {}
+  ) => {
     try {
-      const res = await callApi<any[]>(url, "POST", { search: inputValue });
+      const payload = {
+        search: inputValue,
+        ...extraParams, // merge additional parameters
+      };
+
+      const res = await callApi<any[]>(url, "POST", payload);
       return res.map((item) => ({ value: item.id, label: item.text }));
     } catch (err) {
       console.error("Failed to load options:", err);
@@ -182,7 +191,9 @@ export default function SearchForm({
   };
 
   const loadStatusOptions = (inputValue: string) =>
-    loadOptions(`${API_BASE_URL}/v1/select/serviceStatus`, inputValue);
+    loadOptions(`${API_BASE_URL}/v1/select/serviceStatus`, inputValue, {
+      status: "1,2,3,4,8,10",
+    });
 
   const loadCompanyOptions = (inputValue: string) =>
     loadOptions(`${API_BASE_URL}/v1/select/companysByLogin`, inputValue);
@@ -256,7 +267,6 @@ export default function SearchForm({
     });
   };
 
-  
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form onSubmit={handleSubmit}>
