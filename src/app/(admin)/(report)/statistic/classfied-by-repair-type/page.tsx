@@ -19,18 +19,6 @@ dayjs.extend(buddhistEra);
 dayjs.extend(customParseFormat);
 dayjs.locale("th");
 
-type ServiceStatus = {
-  serviceStatus_name: string;
-  running_no: number;
-  request_count: number;
-};
-
-type RepairType = {
-  type_name: string;
-  running_no: number;
-  request_count: number;
-};
-
 const BarChart = ({
   title,
   categories,
