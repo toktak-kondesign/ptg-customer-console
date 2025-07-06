@@ -74,7 +74,6 @@ export default function Dashboard() {
 
   const buildQueryString = () => {
     if (!filters) return "";
-
     const q = new URLSearchParams({
       ...(filters.startDate && {
         start_date: parseThaiDate(filters.startDate),
