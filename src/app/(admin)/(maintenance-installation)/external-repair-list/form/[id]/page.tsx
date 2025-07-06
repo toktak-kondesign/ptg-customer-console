@@ -519,7 +519,8 @@ export default function UserGroupFormPage() {
   const fetchData = async () => {
     const res = await callApi<any>(
       // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
-      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
+      // `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${id}`,
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?ticket_no_assign=${assignNoFromQuery}`,
       'GET',
     );
     const list = res?.data ?? [];
@@ -966,7 +967,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={companyData?.company_name || ""}
+                    value={userData?.company_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -975,7 +976,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={partData?.part_name || ""}
+                    value={userData?.part_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -984,7 +985,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">แผนก:</label>
                   <input
                     type="text"
-                    value={departmentData?.department_name || ""}
+                    value={userData?.department_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -993,7 +994,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={subDepartmentData?.subdepartment_name || ""}
+                    value={userData?.subdepartment_name || ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />

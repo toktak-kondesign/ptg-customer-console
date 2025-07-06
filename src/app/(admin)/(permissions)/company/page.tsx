@@ -60,6 +60,8 @@ export default function CompanyPage() {
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [search, setSearch] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const fetchData = useCallback(
@@ -125,6 +127,18 @@ export default function CompanyPage() {
       }
     });
   };
+  const handleResetForm = () => {
+    setSearch("");
+    setStatusFilter("");
+    setPage(1);
+
+    fetchData({
+      page: 1,
+      pageSize: pageSize,
+      sortColumn: null,
+      sortDirection: "asc",
+    });
+  };
 
   return (
     <div className="w-full p-4">
@@ -181,6 +195,29 @@ export default function CompanyPage() {
                 />
               </svg>
               ค้นหา
+            </Button>
+          </div>
+          <div className="w-1/12">
+            <Button
+              size="sm"
+              className="w-full mt-6 bg-orange-500 text-white hover:bg-orange-600"
+              onClick={handleResetForm}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </Button>
           </div>
         </div>

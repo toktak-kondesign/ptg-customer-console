@@ -74,6 +74,87 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const endDateRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
 
+  const [summary, setSummary] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchSummary = async () => {
+      setIsLoading(true);
+      const response = await callApi<any[]>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/group-by-service-status-id`,
+        "GET"
+      );
+      setSummary(response);
+      setIsLoading(false);
+    };
+    fetchSummary();
+  }, [API_BASE_URL]);
+
+  function StatusSummaryBar() {
+    // กำหนดสีแต่ละ status
+    const statusColor = (id: number) => {
+      switch (id) {
+        case 2: return 'bg-orange-500'; // รอมอบหมายงานช่าง
+        case 3: return 'bg-blue-500';   // อยู่ระหว่างดำเนินการ
+        case 4: return 'bg-green-500';  // ดำเนินการเสร็จแล้ว
+        case 6: return 'bg-yellow-500'; // พักใบงาน
+        case 7: return 'bg-pink-500';   // รออนุมัติพักใบงาน
+        case 8: return 'bg-cyan-500';   // ส่งซ่อมภายนอก
+        case 9: return 'bg-purple-500'; // รออนุมัติคืนงาน
+        case 11: return 'bg-gray-500';  // รออนุมัติปิดงาน
+        case 12: return 'bg-teal-500';  // คืนงาน
+        default: return 'bg-gray-400';
+      }
+    };
+
+    // onClick: setStatusFilter และ handleSubmit เพื่อฟิลเตอร์จริง
+    const handleStatusClick = (id: number) => {
+      setStatusFilter(String(id));
+      // เรียก handleSubmit หลัง setStatusFilter
+      setTimeout(() => {
+        handleSubmitWithStatus(String(id));
+      }, 0);
+    };
+
+    // ฟังก์ชันช่วยเพื่อให้ handleSubmit ใช้ status ที่เลือก
+    const handleSubmitWithStatus = (status: string) => {
+      onSearch({
+        searchTerm,
+        serviceTypeFilter,
+        statusFilter: status,
+        startDate,
+        endDate,
+        ...insertData,
+      });
+    };
+
+    // Filter เฉพาะ status ที่อยู่ใน statusFilter
+    const statusIds = '3,4,5,6,7,8,9,11,12'.split(',').map(Number);
+    const filteredSummary = summary.filter(item => statusIds.includes(item.serviceStatus_id));
+
+    return (
+      <div className="flex flex-wrap items-center gap-4 py-2 w-full justify-end min-h-[32px]">
+        {filteredSummary.map((item, idx) => (
+          <React.Fragment key={item.serviceStatus_id}>
+            <div
+              className="flex items-center gap-1 whitespace-nowrap text-xs min-w-max cursor-pointer"
+              onClick={() => handleStatusClick(item.serviceStatus_id)}
+              style={{ userSelect: 'none' }}
+            >
+              <span>{item.serviceStatus_name}</span>
+              <span className={`ml-1 ${statusColor(item.serviceStatus_id)} text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold`}>
+                {item.count}
+              </span>
+            </div>
+            {idx < filteredSummary.length - 1 && (
+              <span className="mx-2 text-gray-300">|</span>
+            )}
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  }
+
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
     if (!date) return '';
@@ -304,6 +385,37 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }));
   };
 
+  const handleResetForm = useCallback(() => {
+    const defaultStatus = '3,4,5,6,7,8,9,11,12';
+    setStatusFilter(defaultStatus);
+    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+    setServiceTypeFilter(allOption?.value || '');
+
+    setSearchTerm('');
+    setStartDate('');
+    setEndDate('');
+    setInsertData({
+      company_id: '',
+      part_id: '',
+      department_id: '',
+      subdepartment_id: '',
+    });
+    setPartOptions([]);
+    setDepartmentOptions([]);
+    setSubdepartmentOptions([]);
+    onSearch({
+      searchTerm: '',
+      serviceTypeFilter: '',
+      statusFilter: defaultStatus,
+      startDate: '',
+      endDate: '',
+      company_id: '',
+      part_id: '',
+      department_id: '',
+      subdepartment_id: '',
+    });
+  }, [repairTypeOptions, onSearch]);
+
   const handleSubmit = () => {
     onSearch({
       searchTerm,
@@ -341,24 +453,22 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Input
               placeholder="เลขที่แจ้งซ่อม"
               type="text"
-              defaultValue={searchTerm || undefined}
+              value={searchTerm || ''}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
             />
           </div>
           <div>
             <Label>ประเภทงานซ่อม</Label>
             <Select
               placeholder="เลือกประเภทงานซ่อม"
-              defaultValue={serviceTypeFilter || undefined}
+              value={serviceTypeFilter || undefined}
               options={repairTypeOptions}
-              // options={[
-              //   { value: '0', label: 'ทั้งหมด' },
-              //   { value: '1', label: 'ยานพาหนะ' },
-              //   { value: '2', label: 'เครื่องจักรโรงงาน' },
-              //   { value: '3', label: 'ระบบไฟฟ้า & แอร์สำนักงาน' },
-              //   { value: '4', label: 'เครื่องคอมพิวเตอร์' },
-              //   { value: '5', label: 'งานซ่อมอาคาร & ก่อสร้าง' },
-              // ]}
               onChange={(value) => setServiceTypeFilter(value)}
             />
           </div>
@@ -366,7 +476,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              defaultValue={statusFilter || undefined}
+              value={statusFilter || undefined}
               options={[
                 { value: '3,4,5,6,7,8,9,11,12', label: 'ทั้งหมด' },
                 { value: '8', label: 'ส่งซ่อมภายนอก' },
@@ -538,7 +648,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               <DatePickerCalendar onSelect={handleDateSelect} />
             </div>
           )}
-          <div className="flex items-center justify-end pt-4">
+          <div className="flex items-center justify-end pt-4 gap-2">
             <button
               type="button"
               id="search"
@@ -561,6 +671,31 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               </svg>
               <span className="text-sm whitespace-nowrap">ค้นหา</span>
             </button>
+
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+            </button>
+          </div>
+          <div className="mt-4 col-span-3 w-full">
+            <StatusSummaryBar />
           </div>
         </div>
       </form>

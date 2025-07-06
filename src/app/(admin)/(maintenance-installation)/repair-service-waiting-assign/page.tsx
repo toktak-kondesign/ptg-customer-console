@@ -16,15 +16,21 @@ import 'dayjs/locale/th';
 import Swal from 'sweetalert2';
 import { useAuth } from '@/context/auth/AuthContext';
 import Star from "@/components/ui/badges/StarDisplay";
+import PrintModal from '@/components/pdf/PrintModal';
+import { create } from 'domain';
 
 export default function ServiceTypePage() {
+  dayjs.extend(buddhistEra);
+  dayjs.extend(customParseFormat);
+  dayjs.locale('th');
+
   const [filters, setFilters] = useState<any>({});
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
+  const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [isOpenReturn, setIsOpenReturn] = useState<boolean>(false);
-  // const [comment, setComment] = useState('');
   const [commentCancel, setCommentCancel] = useState('');
   const [commentReturn, setCommentReturn] = useState('');
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -50,9 +56,6 @@ export default function ServiceTypePage() {
       }>(
         `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}`
       );
-      console.log('response', response);
-
-
       // setData(response.data || []);
     } catch (error) {
       console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
@@ -81,8 +84,8 @@ export default function ServiceTypePage() {
   const fetchServiceList = useCallback(async ({
     page = 1,
     pageSize = 10,
-    sortColumn = null,
-    sortDirection = 'asc',
+    sortColumn = 'create_date',
+    sortDirection = 'desc',
     ...extraFilters
   }: {
     page?: number;
@@ -101,7 +104,7 @@ export default function ServiceTypePage() {
         sort: sortDirection,
         ...(merged.searchTerm && { search: merged.searchTerm }),
         // ...(merged.statusFilter && { serviceStatus_id: merged.statusFilter }),
-        ...(merged.serviceTypeFilter && { type: merged.serviceTypeFilter }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
         ...(merged.startDate && {
           create_date_start: parseThaiDate(merged.startDate),
         }),
@@ -190,11 +193,9 @@ export default function ServiceTypePage() {
 
   // Handler for print
   const handlePrint = (id: string | number) => {
-    if (typeof window !== 'undefined') {
-      window.print();
-    } else {
-      console.error('window is undefined, cannot print.');
-    }
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
+    setIsOpenPrint(true);
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
@@ -276,6 +277,36 @@ export default function ServiceTypePage() {
   };
   return (
     <div className="p-4">
+      <PrintModal
+        isOpen={isOpenPrint}
+        onClose={() => setIsOpenPrint(false)}
+        data={{
+          section1: {
+            ticket_no: selectedRecord?.ticket_no || '-',
+            create_date: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[0]
+              : '-',
+            create_time: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[1] || '-'
+              : '-',
+            username: selectedRecord?.action_name
+              ? (() => {
+                const raw = selectedRecord.action_name.trim();
+                const cleaned = raw.replace(/\n/g, '').replace(/\s\s+/g, ' ').trim();
+                const nameMatch = cleaned.match(/^(.*?)<br\s*\/?/i);
+                return nameMatch?.[1]?.trim() || '-';
+              })()
+              : '-',
+            user_code: selectedRecord?.empCode || '-',
+            position: selectedRecord?.positions || '-',
+            part_name: selectedRecord?.part_name || '-',
+            department: selectedRecord?.department_name || '-',
+            phone: selectedRecord?.user_phone || '-',
+          },
+          section2: data,
+        }}
+      />
+
       <Modal
         isOpen={isOpenCancel}
         // onClose={() => setIsOpenCancel(false)}

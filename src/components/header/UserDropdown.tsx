@@ -51,7 +51,11 @@ export default function UserDropdown() {
           />
         </span>
 
-        <span className="block mr-1 font-medium text-theme-sm">{user ? user.group_name : ''}</span>
+        <span className="block mr-1 font-medium text-theme-sm text-left">
+          {user ? user.name : ''}
+          <br />
+          {user ? user.group_name : ''}
+        </span>
 
         <svg
           className={`stroke-gray-500 dark:stroke-gray-400 transition-transform duration-200 ${
@@ -186,7 +190,7 @@ export default function UserDropdown() {
               fill=""
             />
           </svg>
-          Sign out
+          ออกจากระบบ
         </div>
       </Dropdown>
     </div>

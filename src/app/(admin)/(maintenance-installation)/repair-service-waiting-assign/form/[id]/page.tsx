@@ -260,8 +260,13 @@ export default function UserGroupFormPage() {
 
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<string>(dayjs().format('YYYY-MM-DD'));
   const [selectedTime, setSelectedTime] = useState<string>('');
+  const [startTime, setStartTime] = useState<string>('');
+  const [usedHour, setUsedHour] = useState<string>('00');
+  const [usedMinute, setUsedMinute] = useState<string>('00');
+  const [startHour, setStartHour] = useState<string>('00');
+  const [startMinute, setStartMinute] = useState<string>('00');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
   const [companyData, setCompanyData] = useState<Company>();
   const [partData, setPartData] = useState<Part>();
@@ -283,8 +288,6 @@ export default function UserGroupFormPage() {
   const [assignments, setAssignments] = useState<any>({});
   const [isTimeManuallySet, setIsTimeManuallySet] = useState(false);
   const [urlID, setUrlID] = useState<string | null>(null);
-  const [hourInput, setHourInput] = useState<string>('00');
-  const [minuteInput, setMinuteInput] = useState<string>('00');
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
     null
   );
@@ -461,7 +464,7 @@ export default function UserGroupFormPage() {
   const fetchUnderTakerList = async () => {
     try {
       const response = await callApi<User[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}`,
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}&group_position=1`,
         "GET"
       );
       const formattedOptions = response.map(user => ({
@@ -516,7 +519,7 @@ export default function UserGroupFormPage() {
     // console.log('fetchUserData user_id', company_id);
     try {
       const responseData = await callApi<User[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}`,
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}&group_position=1`,
         "GET"
       );
       const formattedOptions = responseData
@@ -557,8 +560,10 @@ export default function UserGroupFormPage() {
       selectedOptions.length === 0 ||
       diagnosis.trim() === '' ||
       repairOrder.trim() === '' ||
-      // selectedDate.trim() === '' ||
-      selectedTime.trim() === ''
+      startHour.trim() === '' ||
+      startMinute.trim() === '' ||
+      usedHour.trim() === '' ||
+      usedMinute.trim() === ''
     ) {
       Swal.fire({
         icon: 'warning',
@@ -569,11 +574,16 @@ export default function UserGroupFormPage() {
     }
 
     try {
-      const [hour, minute] = selectedTime.split(':').map(Number);
+      const hour = parseInt(usedHour) || 0;
+      const minute = parseInt(usedMinute) || 0;
       const due_time = parseFloat(`${hour}.${minute.toString().padStart(2, '0')}`);
-      const due_date = dayjs().add(hour, 'hour').add(minute, 'minute').format('YYYY-MM-DD HH:mm');
-
-
+      // รวมวันที่และเวลาเริ่มงาน
+      // วันเวลาที่คาดการณ์จะเสร็จงาน : selectedDate + startHour/startMinute + usedHour/usedMinute
+      const due_date = dayjs(`${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`)
+        .add(Number(usedHour) || 0, 'hour')
+        .add(Number(usedMinute) || 0, 'minute')
+        .format('YYYY-MM-DD HH:mm');
+      const assigned_date = dayjs(`${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`).format('YYYY-MM-DD HH:mm');
       const payload = {
         diagnosis,
         due_time,
@@ -582,6 +592,7 @@ export default function UserGroupFormPage() {
         serviceReq_id: id,
         serviceReqList: selectedProblems,
         staff_id: selectedOptions.map(opt => opt.running_no).join(','),
+        assigned_date: assigned_date
       };
       const response = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-waiting-records/assign`,
@@ -651,8 +662,8 @@ export default function UserGroupFormPage() {
 
     // ถ้าไม่เลือกปัญหาเลย ให้ reset เป็น 00:00
     if (selectedProblems.length === 0) {
-      setHourInput('00');
-      setMinuteInput('00');
+      setUsedHour('00');
+      setUsedMinute('00');
       setSelectedTime('00:00');
       return;
     }
@@ -672,8 +683,8 @@ export default function UserGroupFormPage() {
       const hours = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
       const minutes = (totalMinutes % 60).toString().padStart(2, '0');
 
-      setHourInput(hours);
-      setMinuteInput(minutes);
+      setUsedHour(hours);
+      setUsedMinute(minutes);
       setSelectedTime(`${hours}:${minutes}`);
     }
   }, [selectedProblems, serviceReqList, isTimeManuallySet]);
@@ -758,6 +769,11 @@ export default function UserGroupFormPage() {
     }
   };
 
+  useEffect(() => {
+    const now = dayjs();
+    setStartHour(now.format('HH'));
+    setStartMinute(now.format('mm'));
+  }, []);
 
   return (
     <div className="p-6">
@@ -961,7 +977,7 @@ export default function UserGroupFormPage() {
               <div className="rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>
                 <div className="mt-4">
-                  <div className="mb-2">
+                  <div className="mb-2 relative z-100">
                     <label className="mb-1 block text-sm font-medium">กำหนดผู้รับผิดชอบ:</label>
                     {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
                     <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
@@ -1009,40 +1025,29 @@ export default function UserGroupFormPage() {
                       required
                     />
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 relative z-50">
-                    {/* <div className="mb-2 md:col-span-2">
+                  <div className="mb-2 md:col-span-2 flex gap-2 relative z-50">
+                    <div>
                       <label className="mb-1 block text-sm font-medium">
-                        เสร็จสิ้นภายในวันที่ <span className="text-red-500">*</span>
+                        กำหนดวันเริ่มงาน <span className="text-red-500">*</span>
                       </label>
                       <DateThaiPicker
                         key={selectedDate || 'empty-date'}
                         selectedDate={selectedDate}
                         onDateChange={setSelectedDate}
-                        // onDateChange={(christDate: string) => setSelectedDate(christDate)}
+                        clearable={false}
                         isRequired
                       />
-                    </div> */}
-                    <div className="mb-2 md:col-span-2 relative z-50">
+                    </div>
+                    <div>
                       <label className="mb-1 block text-sm font-medium">
-                        เวลาที่ใช้ <span className="text-red-500">*</span>
+                        เวลาเริ่มงาน <span className="text-red-500">*</span>
                       </label>
-                      {/* <input
-                        type="time"
-                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                        value={selectedTime}
-                        onChange={(e) => {
-                          setSelectedTime(e.target.value);
-                          setIsTimeManuallySet(true);
-                        }}
-                        placeholder="เลือกเวลา"
-                        required
-                      /> */}
                       <div className="flex gap-2 items-center">
                         <input
                           type="text"
                           inputMode="numeric"
                           maxLength={2}
-                          value={hourInput}
+                          value={startHour}
                           onKeyDown={(e) => {
                             if (
                               ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
@@ -1053,14 +1058,81 @@ export default function UserGroupFormPage() {
                           }}
                           onChange={(e) => {
                             const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                            setHourInput(raw);
-                            setSelectedTime(`${raw || '00'}:${minuteInput || '00'}`);
-                            setIsTimeManuallySet(true);
+                            setStartHour(raw);
                           }}
                           onBlur={() => {
-                            const padded = hourInput.padStart(2, '0');
-                            setHourInput(padded);
-                            setSelectedTime(`${padded}:${minuteInput.padStart(2, '0')}`);
+                            const padded = startHour.padStart(2, '0');
+                            setStartHour(padded);
+                          }}
+                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                        />
+                        <span>:</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={startMinute}
+                          onKeyDown={(e) => {
+                            if (
+                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                              (e.key.length === 1 && !/[0-9]/.test(e.key))
+                            ) {
+                              e.preventDefault();
+                            }
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                            setStartMinute(raw);
+                          }}
+                          onBlur={() => {
+                            const padded = startMinute.padStart(2, '0');
+                            setStartMinute(padded);
+                          }}
+                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                        />
+                        <span>น.</span>
+                        <button
+                          type="button"
+                          className="ml-2 rounded bg-blue-500 hover:bg-blue-600 px-3 py-1 text-xs text-white"
+                          onClick={() => {
+                            const now = dayjs();
+                            setStartHour(now.format('HH'));
+                            setStartMinute(now.format('mm'));
+                            setSelectedDate(now.format('YYYY-MM-DD'));
+                          }}
+                          title="เลือกวันและเวลาปัจจุบัน"
+                        >
+                          ปัจจุบัน
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 relative ">
+                    <div className="mb-2 md:col-span-2 relative ">
+                      <label className="mb-1 block text-sm font-medium">
+                        เวลาที่ใช้ <span className="text-red-500">*</span>
+                      </label>
+                      <div className="flex gap-2 items-center">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={usedHour}
+                          onKeyDown={(e) => {
+                            if (
+                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                              (e.key.length === 1 && !/[0-9]/.test(e.key))
+                            ) {
+                              e.preventDefault();
+                            }
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                            setUsedHour(raw);
+                          }}
+                          onBlur={() => {
+                            const padded = usedHour.padStart(2, '0');
+                            setUsedHour(padded);
                           }}
                           className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
                         />
@@ -1069,7 +1141,7 @@ export default function UserGroupFormPage() {
                           type="text"
                           inputMode="numeric"
                           maxLength={2}
-                          value={minuteInput}
+                          value={usedMinute}
                           onKeyDown={(e) => {
                             if (
                               ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
@@ -1080,31 +1152,27 @@ export default function UserGroupFormPage() {
                           }}
                           onChange={(e) => {
                             const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                            setMinuteInput(raw);
-                            setSelectedTime(`${hourInput || '00'}:${raw || '00'}`);
-                            setIsTimeManuallySet(true);
+                            setUsedMinute(raw);
                           }}
                           onBlur={() => {
-                            const padded = minuteInput.padStart(2, '0');
-                            setMinuteInput(padded);
-                            setSelectedTime(`${hourInput.padStart(2, '0')}:${padded}`);
+                            const padded = usedMinute.padStart(2, '0');
+                            setUsedMinute(padded);
                           }}
                           className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
                         />
                         <span>นาที</span>
                       </div>
-                      {/* <TimeOnlyPicker
-                        key={selectedTime || 'empty-time'}
-                        name="appointment_time"
-                        selectedTime={selectedTime}
-                        onTimeChange={setSelectedTime}
-                        isRequired
-                        // isRequired={true}
-                        isInvalid={false}
-                        placeholderText="เลือกเวลา"
-                      /> */}
-
                     </div>
+                  </div>
+                  <div>
+                    {selectedProblems.length > 0 && (
+                      <div>
+                        วันเวลาที่คาดการณ์จะเสร็จงาน : {dayjs(`${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`)
+                          .add(Number(usedHour) || 0, 'hour')
+                          .add(Number(usedMinute) || 0, 'minute')
+                          .format('DD/MM/YYYY HH:mm')}
+                      </div>
+                    )}
                   </div>
                   {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
                   <button

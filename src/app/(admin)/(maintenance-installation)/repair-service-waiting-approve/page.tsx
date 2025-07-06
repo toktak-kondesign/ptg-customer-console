@@ -19,6 +19,7 @@ import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { useAuth } from '@/context/auth/AuthContext';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
+import PrintModal from '@/components/pdf/PrintModal';
 dayjs.extend(buddhistEra);
 dayjs.extend(customParseFormat);
 dayjs.locale('th');
@@ -34,10 +35,12 @@ export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
   // const [filters, setFilters] = useState<any>(null);
   const [filters, setFilters] = useState<any>({ status: '9,11,7' })
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
+  const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [now, setNow] = useState(dayjs());
   const { user } = useAuth();
   //   const router = useRouter();
@@ -146,8 +149,8 @@ export default function ExternalRepairListPage() {
   const fetchServiceList = useCallback(async ({
     page = 1,
     pageSize = 10,
-    sortColumn = null,
-    sortDirection = 'asc',
+    sortColumn = 'create_date',
+    sortDirection = 'desc',
     ...extraFilters
   }: {
     page?: number;
@@ -165,7 +168,7 @@ export default function ExternalRepairListPage() {
         order: sortColumn || '',
         sort: sortDirection,
         ...(merged.searchTerm && { search: merged.searchTerm }),
-        // ...(merged.serviceTypeFilter && { type: merged.serviceTypeFilter }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
         ...(merged.status && { status: merged.status }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
         ...(merged.startDate && {
@@ -238,9 +241,9 @@ export default function ExternalRepairListPage() {
   };
 
   const handlePrint = (id: string | number) => {
-    if (typeof window !== 'undefined') {
-      window.print();
-    }
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
+    setIsOpenPrint(true);
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
@@ -464,9 +467,9 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
+                renderCell: (_, row) => (
                   <ProgressBar
-                    value={typeof value === 'number' && !isNaN(value) ? value : 0}
+                    value={row.status === 'ดำเนินการเสร็จแล้ว' ? 100 : 0}
                     height="6"
                     displayText={true}
                   />
@@ -515,6 +518,40 @@ export default function ExternalRepairListPage() {
           />
         </div>
       </div>
+      <PrintModal
+        isOpen={isOpenPrint}
+        onClose={() => setIsOpenPrint(false)}
+        data={{
+          section1: {
+            create_date: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[0]
+              : '-',
+            create_time: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[1] || '-'
+              : '-',
+            username: selectedRecord?.create_by_name || '-',
+            user_code: selectedRecord?.empCode || '-',
+            position: selectedRecord?.positions || '-',
+            part_name: selectedRecord?.part_name || '-',
+            department: selectedRecord?.department_name || '-',
+            phone: selectedRecord?.user_phone || '-',
+            ticket_no: selectedRecord?.ticket_no || '-',
+            ticket_no_assign: selectedRecord?.ticket_no_assign || '-',
+            assigned_date: selectedRecord?.assigned_date || '-',
+            estimate_date: selectedRecord?.estimate_date || '-',
+            status: selectedRecord?.status || '-',
+            serviceReq_assignList: selectedRecord?.serviceReq_assignList || [],
+            diagnosis: selectedRecord?.diagnosis || '-',
+            carry_out_repairs: selectedRecord?.carry_out_repairs || '-',
+            serviceReq_date: selectedRecord?.serviceReq_date || '-',
+            staff_list: Array.isArray(selectedRecord?.staff_list)
+              ? selectedRecord.staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+              : [],
+
+          },
+          section2: data,
+        }}
+      />
     </div>
   );
 }
