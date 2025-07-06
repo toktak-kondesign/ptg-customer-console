@@ -311,7 +311,7 @@ export default function UserGroupFormPage() {
 
       return res.map((item) => ({
         value: item.code,
-        label: item.text,
+        label: `[${item.code}] ${item.text}`,
       }));
     } catch (error: any) {
       if (error?.response?.status === 404) {
@@ -383,8 +383,7 @@ export default function UserGroupFormPage() {
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${
-          user?.is_admin ? "company" : "companysByLogin"
+        `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
         }`,
         "POST",
         { length: "-1", search: query }
@@ -466,10 +465,10 @@ export default function UserGroupFormPage() {
           type === "radio"
             ? parseInt(value)
             : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+              ? checked
+                ? 1
+                : 0
+              : value,
       }));
     }
   };
@@ -1094,9 +1093,8 @@ export default function UserGroupFormPage() {
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   placeholder="ชื่อ"
-                  value={`${
-                    selectedOptionEmployee?.option?.firstName_th ?? ""
-                  }`}
+                  value={`${selectedOptionEmployee?.option?.firstName_th ?? ""
+                    }`}
                   // value={`${selectedOptionEmployee?.option?.firstName_en} ${selectedOptionEmployee?.option?.lastName_th}` }
                   disabled
                 />
@@ -1132,9 +1130,8 @@ export default function UserGroupFormPage() {
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  value={`${
-                    selectedOptionEmployee?.option?.department_name ?? ""
-                  }`}
+                  value={`${selectedOptionEmployee?.option?.department_name ?? ""
+                    }`}
                   disabled
                 />
               </div>
@@ -1165,8 +1162,8 @@ export default function UserGroupFormPage() {
                 {isLoading
                   ? "กำลังบันทึก..."
                   : isEditMode
-                  ? "บันทึกการแก้ไข"
-                  : "บันทึกข้อมูล"}
+                    ? "บันทึกการแก้ไข"
+                    : "บันทึกข้อมูล"}
               </Button>
               <Button
                 type="button"
