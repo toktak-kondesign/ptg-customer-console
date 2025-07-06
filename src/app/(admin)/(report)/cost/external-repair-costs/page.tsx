@@ -7,7 +7,7 @@ import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import SearchForm from "./searchForm";
 import callApi from "@/services/api";
-import * as XLSX from "xlsx";
+import * as XLSX from "sheetjs-style";
 import { saveAs } from "file-saver";
 
 dayjs.extend(buddhistEra);
@@ -97,6 +97,7 @@ export default function RepairBuildingConstructPage() {
 
   const exportToExcel = async () => {
     if (data.length === 0) return;
+
     const exportData = data.map((r) => ({
       ลำดับ: r.id,
       "เดือน/ปี": r.month,
@@ -106,9 +107,61 @@ export default function RepairBuildingConstructPage() {
     }));
 
     const ws = XLSX.utils.json_to_sheet(exportData);
+
+    type CellAlignment = {
+      horizontal?: "left" | "center" | "right";
+      vertical?: "top" | "center" | "bottom";
+      wrapText?: boolean;
+    };
+
+    const fieldAlignMap: Record<string, CellAlignment> = {
+      ลำดับ: { horizontal: "center" },
+      "เดือน/ปี": { horizontal: "center" },
+      จำนวนใบงาน: { horizontal: "center" },
+      "ค่าใช้จ่ายรวม (บาท)": { horizontal: "right" },
+      "ค่าเฉลี่ย/งาน (บาท)": { horizontal: "right" },
+    };
+
+    const range = XLSX.utils.decode_range(ws["!ref"]!);
+    const headers: string[] = [];
+
+    // Get headers (assume first row is header)
+    for (let C = range.s.c; C <= range.e.c; ++C) {
+      const cellRef = XLSX.utils.encode_cell({ c: C, r: range.s.r });
+      const cell = ws[cellRef];
+      headers.push(cell?.v);
+    }
+
+    // Apply alignment based on header
+    for (let R = range.s.r; R <= range.e.r; ++R) {
+      for (let C = range.s.c; C <= range.e.c; ++C) {
+        const cellRef = XLSX.utils.encode_cell({ c: C, r: R });
+        const cell = ws[cellRef];
+        if (!cell) continue;
+
+        const header = headers[C];
+        const alignStyle = fieldAlignMap[header];
+
+        if (alignStyle) {
+          cell.s = {
+            alignment: {
+              ...alignStyle,
+              vertical: "center",
+            },
+          };
+        }
+      }
+    }
+
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Summary");
-    const excelBuffer = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+
+    const excelBuffer = XLSX.write(wb, {
+      bookType: "xlsx",
+      type: "array",
+      cellStyles: true,
+    });
+
     const blob = new Blob([excelBuffer], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     });

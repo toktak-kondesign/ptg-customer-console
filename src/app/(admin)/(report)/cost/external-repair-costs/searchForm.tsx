@@ -588,7 +588,7 @@ export default function SearchForm({
   };
 
   const loadStatusOptions = (inputValue: string) =>
-    loadOptions(`${API_BASE_URL}/v1/select/serviceStatus`, inputValue);
+    loadOptions(`${API_BASE_URL}/v1/select/repair_type`, inputValue);
 
   const loadCompanyOptions = (inputValue: string) =>
     loadOptions(`${API_BASE_URL}/v1/select/companysByLogin`, inputValue);
@@ -667,7 +667,7 @@ export default function SearchForm({
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <Label>สถานะ</Label>
+            <Label>ประเภทงานซ่อม</Label>
             <AsyncSelect<ReactSelectOption, false>
               key={resetKey}
               instanceId="status-select"
