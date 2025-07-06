@@ -7,6 +7,7 @@ import DatepickerSearch from "@/components/form/DatepickerSearch";
 import dayjs from "dayjs";
 import Input from "@/components/form/input/InputField";
 import { usePermissions } from "@/context/PermissionContext";
+import Button from "@/components/ui/button/Button";
 export interface ResponseAccessLog {
   data: AccessLog[];
   total: number;
@@ -66,6 +67,7 @@ export default function UserAccessLogPage() {
   const [totalCount, setTotalCount] = useState<number>(0);
   const [systemData, setSystemData] = useState<Option[]>();
   const [moduleData, setModuleData] = useState<module[]>();
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 10 });
   const [search, setSearch] = useState<Search>({
     keywords: "",
     system_id: "",
@@ -178,6 +180,27 @@ export default function UserAccessLogPage() {
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
     return date.format("YYYY-MM-DD");
   };
+
+const handleResetForm = () => {
+  const today = dayjs().format("YYYY-MM-DD");
+
+  setSearch({
+    keywords: "",
+    system_id: "",
+    module_id: "",
+    company_id: "",
+    user_name: "",
+    start_date: today,
+    end_date: today,
+  });
+
+  fetchData({
+    page: 1,
+    pageSize: pagination.pageSize, // หรือระบุเลขตรง ๆ เช่น 10
+    sortColumn: "create_date",
+    sortDirection: "desc",
+  });
+};
 
   return (
     <div className="p-4">
@@ -323,10 +346,31 @@ export default function UserAccessLogPage() {
                 name="search"
                 id="search"
                 onClick={() => setRefetchTrigger((prev) => prev + 1)}
-                className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                className="px-6 mr-2 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
               >
                 ค้นหา
               </button>
+              <Button
+                size="sm"
+                className=" bg-orange-500 text-white hover:bg-orange-600"
+                onClick={handleResetForm}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+                <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+              </Button>
             </div>
           </form>
         </div>
