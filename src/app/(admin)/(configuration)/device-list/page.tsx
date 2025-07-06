@@ -65,7 +65,9 @@ export default function DeviceListPage() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [deviceType, setDeviceType] = useState<DeviceType[]>([]);
 
-  const fetchDeviceTypeData = async (query: string): Promise<SelectOption[]> => {
+  const fetchDeviceTypeData = async (
+    query: string
+  ): Promise<SelectOption[]> => {
     try {
       const res = await callApi<DeviceTypeApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/equipType`,
@@ -190,71 +192,78 @@ export default function DeviceListPage() {
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
-        <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-          <div className="relative w-6/12">
-            <Label>ค้นหา</Label>
-            <Input
-              name="search"
-              placeholder="ชื่อรถ/เครื่องจักร/อุปกรณ์ หรือ ทะเบียน"
-              type="text"
-              onChange={handleInputChange}
-            />
-          </div>
-          <div className="w-4/12">
-            <Label>ประเภทอุปกรณ์</Label>
-            <Select2
-              value={search.equipType_code}
-              onChange={(value) => {
-                setSearch((prevData) => ({
-                  ...prevData,
-                  equipType_code: value,
-                }));
-              }}
-              fetchOptions={fetchDeviceTypeData}
-              isSearchable={true}
-              placeholder="ทั้งหมด"
-              required={false}
-            />
-          </div>
-          <div className="w-4/12">
-            <label>สถานะ</label>
-            <select
-              id="StatusID-text"
-              name="StatusID-text"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
-            >
-              <option value="">ทั้งหมด</option>
-              <option value="PTG1">สถานะปกติ</option>
-              <option value="PTG2">อยู่ระหว่างซ่อมแซม</option>
-              <option value="PTG3">ยกเลิกการใช้งาน</option>
-            </select>
-          </div>
-          <div className="w-2/12">
-            <Button
-              size="sm"
-              className="w-full mt-6 primary-root"
-              onClick={() => setRefetchTrigger((prev) => prev + 1)}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="size-5"
+        <form
+          onSubmit={(e) => {
+            e.preventDefault(); // ป้องกันการ reload หน้า
+            setRefetchTrigger((prev) => prev + 1);
+          }}
+        >
+          <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
+            <div className="relative w-6/12">
+              <Label>ค้นหา</Label>
+              <Input
+                name="search"
+                placeholder="ชื่อรถ/เครื่องจักร/อุปกรณ์ หรือ ทะเบียน"
+                type="text"
+                onChange={handleInputChange}
+              />
+            </div>
+            <div className="w-4/12">
+              <Label>ประเภทอุปกรณ์</Label>
+              <Select2
+                value={search.equipType_code}
+                onChange={(value) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    equipType_code: value,
+                  }));
+                }}
+                fetchOptions={fetchDeviceTypeData}
+                isSearchable={true}
+                placeholder="ทั้งหมด"
+                required={false}
+              />
+            </div>
+            <div className="w-4/12">
+              <label>สถานะ</label>
+              <select
+                id="StatusID-text"
+                name="StatusID-text"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                />
-              </svg>
-              ค้นหา
-            </Button>
+                <option value="">ทั้งหมด</option>
+                <option value="PTG1">สถานะปกติ</option>
+                <option value="PTG2">อยู่ระหว่างซ่อมแซม</option>
+                <option value="PTG3">ยกเลิกการใช้งาน</option>
+              </select>
+            </div>
+            <div className="w-2/12">
+              <Button
+                size="sm"
+                className="w-full mt-6 primary-root"
+                onClick={() => setRefetchTrigger((prev) => prev + 1)}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="size-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                  />
+                </svg>
+                ค้นหา
+              </Button>
+            </div>
           </div>
-        </div>
+        </form>
         {/* Search and Filter */}
 
         <div className="flex justify-end">
@@ -318,7 +327,13 @@ export default function DeviceListPage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: "id", label: "ลำดับ", align: "center", sortable: true, sortField: "Id" },
+              {
+                id: "id",
+                label: "ลำดับ",
+                align: "center",
+                sortable: true,
+                sortField: "Id",
+              },
               {
                 id: "EquipID",
                 label: "EquioID",
