@@ -127,7 +127,6 @@ export default function CompanyPage() {
       }
     });
   };
-
   const handleResetForm = () => {
     setSearch("");
     setStatusFilter("");
@@ -150,192 +149,188 @@ export default function CompanyPage() {
       />
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
-        <form>
-          {/* Search and Filter */}
-          <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-            <div className="relative w-6/12">
-              <Label>ค้นหา</Label>
-              <Input
-                placeholder="ระบุชื่อบริษัท หรือ เลขผู้เสียภาษี"
-                type="text"
-                defaultValue={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="w-4/12">
-              <Label>สถานะ</Label>
-              <select
-                id="seach_status"
-                name="seach_status"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+        {/* Search and Filter */}
+        <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
+          <div className="relative w-6/12">
+            <Label>ค้นหา</Label>
+            <Input
+              placeholder="ระบุชื่อบริษัท หรือ เลขผู้เสียภาษี"
+              type="text"
+              defaultValue={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="w-4/12">
+            <Label>สถานะ</Label>
+            <select
+              id="seach_status"
+              name="seach_status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+            >
+              <option value="">ทั้งหมด</option>
+              <option value="0">ใช้งาน</option>
+              <option value="1">ปิด</option>
+            </select>
+          </div>
+          <div className="w-2/12">
+            <Button
+              size="sm"
+              className="w-full mt-6 primary-root"
+              onClick={() => setRefetchTrigger((prev) => prev + 1)}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-5"
               >
-                <option value="">ทั้งหมด</option>
-                <option value="0">ใช้งาน</option>
-                <option value="1">ปิด</option>
-              </select>
-            </div>
-            <div className="w-2/12">
-              <Button
-                size="sm"
-                className="w-full mt-6 primary-root"
-                onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                />
+              </svg>
+              ค้นหา
+            </Button>
+          </div>
+          <div className="w-1/12">
+            <Button
+              size="sm"
+              className="w-full mt-6 bg-orange-500 text-white hover:bg-orange-600"
+              onClick={handleResetForm}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="size-5"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                  />
-                </svg>
-                ค้นหา
-              </Button>
-            </div>
-            <div className="w-1/12">
-              <Button
-                size="sm"
-                className="w-full mt-6 bg-orange-500 text-white hover:bg-orange-600"
-                onClick={handleResetForm}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="w-5 h-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-                <span className="text-sm whitespace-nowrap">ล้างค่า</span>
-              </Button>
-            </div>
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+            </Button>
           </div>
-          {/* Search and Filter */}
-          <div className="flex justify-end mb-2 mt-6">
-            {add_p === 1 && (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="primary-root text-white"
-                onClick={() => router.push("/company/form/new")}
-              >
-                <AddIcon />
-                เพิ่มข้อมูล
-              </Button>
-            )}
-          </div>
+        </div>
+        {/* Search and Filter */}
+        <div className="flex justify-end mb-2 mt-6">
+          {add_p === 1 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="primary-root text-white"
+              onClick={() => router.push("/company/form/new")}
+            >
+              <AddIcon />
+              เพิ่มข้อมูล
+            </Button>
+          )}
+        </div>
 
-          <DataTable
-            key={refetchTrigger}
-            className="w-full text-sm"
-            id="company-table"
-            columns={[
-              {
-                id: "id",
-                label: "ลำดับ",
-                align: "center",
-                sortable: true,
-                sortField: "running_no",
+        <DataTable
+          key={refetchTrigger}
+          className="w-full text-sm"
+          id="company-table"
+          columns={[
+            {
+              id: "id",
+              label: "ลำดับ",
+              align: "center",
+              sortable: true,
+              sortField: "running_no",
+            },
+            {
+              id: "company_name",
+              label: "ชื่อบริษัท",
+              align: "left" as const,
+              nowrap: true,
+              sortable: true,
+            },
+            {
+              id: "address",
+              label: "ที่อยู่",
+              align: "left",
+              sortable: true,
+              renderCell: (_: unknown, row: RowData) => (
+                <p>{`${row.address ?? ""} ${row.SubDistrict ?? ""} ${
+                  row.District ?? ""
+                } ${row.ProvinceName ?? ""} ${row.zipcode ?? ""}`}</p>
+              ),
+            },
+            {
+              id: "part",
+              label: "ฝ่าย",
+              align: "center" as const,
+              renderCell: (_: unknown, row: RowData) => (
+                <Tooltip content="จัดการข้อมูลฝ่าย">
+                  <button
+                    onClick={() =>
+                      router.push(`/company/part/${row.company_id}`)
+                    }
+                    className="text-blue-600 hover:text-blue-800"
+                  >
+                    <PartIcon />
+                  </button>
+                </Tooltip>
+              ),
+              sortable: false,
+            },
+            {
+              id: "phone",
+              label: "โทรศัพท์",
+              align: "left" as const,
+              nowrap: true,
+              sortable: true,
+            },
+            { id: "email", label: "อีเมล", align: "left", sortable: true },
+            {
+              id: "status",
+              label: "สถานะ",
+              align: "center" as const,
+              sortable: true,
+              nowrap: true,
+              renderCell: (value: string | number) => (
+                <StatusBadge status={value.toString()} />
+              ),
+            },
+            {
+              id: "actions",
+              label: "ดำเนินการ",
+              align: "center" as const,
+              renderCell: (_: unknown, row: RowData) => {
+                if (!update_p && !delete_p) return null;
+                return (
+                  <TableActions
+                    id={row.company_id}
+                    editHref={update_p ? `/company/form` : undefined}
+                    onDelete={
+                      delete_p ? () => handleDelete(row.company_id) : undefined
+                    }
+                  />
+                );
               },
-              {
-                id: "company_name",
-                label: "ชื่อบริษัท",
-                align: "left" as const,
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "address",
-                label: "ที่อยู่",
-                align: "left",
-                sortable: true,
-                renderCell: (_: unknown, row: RowData) => (
-                  <p>{`${row.address ?? ""} ${row.SubDistrict ?? ""} ${
-                    row.District ?? ""
-                  } ${row.ProvinceName ?? ""} ${row.zipcode ?? ""}`}</p>
-                ),
-              },
-              {
-                id: "part",
-                label: "ฝ่าย",
-                align: "center" as const,
-                renderCell: (_: unknown, row: RowData) => (
-                  <Tooltip content="จัดการข้อมูลฝ่าย">
-                    <button
-                      onClick={() =>
-                        router.push(`/company/part/${row.company_id}`)
-                      }
-                      className="text-blue-600 hover:text-blue-800"
-                    >
-                      <PartIcon />
-                    </button>
-                  </Tooltip>
-                ),
-                sortable: false,
-              },
-              {
-                id: "phone",
-                label: "โทรศัพท์",
-                align: "left" as const,
-                nowrap: true,
-                sortable: true,
-              },
-              { id: "email", label: "อีเมล", align: "left", sortable: true },
-              {
-                id: "status",
-                label: "สถานะ",
-                align: "center" as const,
-                sortable: true,
-                nowrap: true,
-                renderCell: (value: string | number) => (
-                  <StatusBadge status={value.toString()} />
-                ),
-              },
-              {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center" as const,
-                renderCell: (_: unknown, row: RowData) => {
-                  if (!update_p && !delete_p) return null;
-                  return (
-                    <TableActions
-                      id={row.company_id}
-                      editHref={update_p ? `/company/form` : undefined}
-                      onDelete={
-                        delete_p
-                          ? () => handleDelete(row.company_id)
-                          : undefined
-                      }
-                    />
-                  );
-                },
-                nowrap: true,
-                sortable: false,
-              },
-            ]}
-            data={companyData}
-            hasPagination={true}
-            onFetchData={fetchData}
-            totalCount={totalCount}
-            isLoading={loading}
-            pageSizeOptions={[10, 25, 50, 100]}
-            defaultSortColumn="id"
-            defaultSortDirection="desc"
-          />
-        </form>
+              nowrap: true,
+              sortable: false,
+            },
+          ]}
+          data={companyData}
+          hasPagination={true}
+          onFetchData={fetchData}
+          totalCount={totalCount}
+          isLoading={loading}
+          pageSizeOptions={[10, 25, 50, 100]}
+          defaultSortColumn="id"
+          defaultSortDirection="desc"
+        />
       </div>
     </div>
   );
