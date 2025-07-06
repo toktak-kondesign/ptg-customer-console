@@ -1,22 +1,31 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import AsyncSelect from "react-select/async";
+import { SingleValue } from "react-select";
 import dayjs from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
-import Select from "@/components/form/Select";
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
-import Button from "@/components/ui/button/Button";
 
-// Configure dayjs
+import Label from "@/components/form/Label";
+import callApi, { API_BASE_URL } from "@/services/api";
+
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
 
+interface ReactSelectOption {
+  value: string;
+  label: string;
+}
+
 export default function SearchForm({
   onSearch,
+  onReset,
 }: {
-  onSearch?: (filters: any) => void;
+  onSearch?: (f: any) => void;
+  onReset?: () => void;
 }) {
+  // State
   // States for date values
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
@@ -24,13 +33,16 @@ export default function SearchForm({
   const [activeCalendar, setActiveCalendar] = useState<"start" | "end" | null>(
     null
   );
-  const [serviceTypeFilter, setServiceTypeFilter] = useState<
-    string | null | undefined
-  >(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(
-    null
-  );
-  const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
+  const [resetKey, setResetKey] = useState(0);
+
+  const [statusFilter, setStatusFilter] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [companyFilter, setCompanyFilter] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [partFilter, setPartFilter] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [departmentFilter, setDepartmentFilter] =
+    useState<SingleValue<ReactSelectOption>>(null);
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -108,60 +120,231 @@ export default function SearchForm({
       window.removeEventListener("resize", positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
+  // Close calendar when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      // Check if the click was on a calendar button
+      const target = event.target as HTMLElement;
+      const isPrevNextBtn = target.closest("button[data-calendar-nav]");
 
-  // ฟังก์ชัน handle submit filter
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (onSearch) {
-      onSearch({
-        startDate,
-        endDate,
-        serviceTypeFilter,
-        statusFilter,
-        searchTerm,
-        // เพิ่ม field อื่นๆ ตามที่ต้องการ
-      });
+      if (isPrevNextBtn) {
+        // Don't close if clicking on prev/next buttons
+        return;
+      }
+
+      if (
+        calendarRef.current &&
+        !calendarRef.current.contains(event.target as Node)
+      ) {
+        setCalendarOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  // Position the calendar popup based on the active input
+  useEffect(() => {
+    if (!calendarOpen || !activeCalendar) return;
+    const positionCalendar = () => {
+      const inputRef = activeCalendar === "start" ? startDateRef : endDateRef;
+      const calendarElement = calendarRef.current;
+      const inputElement = inputRef.current;
+
+      if (calendarElement && inputElement) {
+        const inputRect = inputElement.getBoundingClientRect();
+        calendarElement.style.top = `${inputRect.bottom + window.scrollY}px`;
+        calendarElement.style.left = `${inputRect.left + window.scrollX}px`;
+        calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
+      }
+    };
+
+    positionCalendar();
+    window.addEventListener("resize", positionCalendar);
+
+    return () => {
+      window.removeEventListener("resize", positionCalendar);
+    };
+  }, [calendarOpen, activeCalendar]);
+
+  // Loaders
+  const loadOptions = async (url: string, inputValue: string) => {
+    try {
+      const res = await callApi<any[]>(url, "POST", { search: inputValue });
+      return res.map((item) => ({ value: item.id, label: item.text }));
+    } catch (err) {
+      console.error("Failed to load options:", err);
+      return [];
     }
   };
 
+  const loadStatusOptions = (inputValue: string) =>
+    loadOptions(`${API_BASE_URL}/v1/select/serviceStatus`, inputValue);
+
+  const loadCompanyOptions = (inputValue: string) =>
+    loadOptions(`${API_BASE_URL}/v1/select/companysByLogin`, inputValue);
+
+  const loadPartOptions = useCallback(
+    (inputValue: string) => {
+      if (!companyFilter) return Promise.resolve([]);
+      return loadOptions(
+        `${API_BASE_URL}/v1/select/partsBycompany/${companyFilter.value}`,
+        inputValue
+      );
+    },
+    [companyFilter]
+  );
+
+  const loadDepartmentOptions = useCallback(
+    (inputValue: string) => {
+      if (!partFilter) return Promise.resolve([]);
+      return loadOptions(
+        `${API_BASE_URL}/v1/select/departmentsBypart/${partFilter.value}`,
+        inputValue
+      );
+    },
+    [partFilter]
+  );
+
+  useEffect(() => {
+    setPartFilter(null);
+    setDepartmentFilter(null);
+  }, [companyFilter]);
+
+  useEffect(() => {
+    setDepartmentFilter(null);
+  }, [partFilter]);
+
+  // Submit
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSearch?.({
+      startDate,
+      endDate,
+      statusFilter,
+      companyFilter,
+      partFilter,
+      departmentFilter,
+    });
+  };
+
+  const handleResetForm = () => {
+    setStartDate("");
+    setEndDate("");
+    setCompanyFilter(null);
+    setPartFilter(null);
+    setStatusFilter(null);
+    setDepartmentFilter(null);
+    setResetKey((k) => k + 1);
+
+    if (onReset) {
+      onReset(); // Optional: notify parent
+    }
+
+    // ✅ Explicitly call onSearch with cleared values
+    onSearch?.({
+      startDate: "",
+      endDate: "",
+      statusFilter: null,
+      companyFilter: null,
+      partFilter: null,
+      departmentFilter: null,
+      searchTerm: "",
+    });
+  };
+
+  
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <Label>สถานะ</Label>
-            <Select
-              placeholder="เลือกสถานะ"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: "0", label: "ทั้งหมด" }]}
-              onChange={(value) => setServiceTypeFilter(value)}
+            <AsyncSelect<ReactSelectOption, false>
+              key={resetKey}
+              instanceId="status-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={loadStatusOptions}
+              onChange={(v) => setStatusFilter(v)}
+              value={statusFilter ?? undefined}
+              placeholder="ทั้งหมด"
+              isClearable
+              menuPortalTarget={
+                typeof window !== "undefined" ? document.body : null
+              }
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
           <div>
             <Label>บริษัท</Label>
-            <Select
-              placeholder="เลือกบริษัท"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: "0", label: "ทั้งหมด" }]}
-              onChange={(value) => setServiceTypeFilter(value)}
+            <AsyncSelect<ReactSelectOption, false>
+              key={resetKey}
+              instanceId="company-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={loadCompanyOptions}
+              onChange={(v) => setCompanyFilter(v)}
+              value={companyFilter ?? undefined}
+              placeholder="ทั้งหมด"
+              isClearable
+              menuPortalTarget={
+                typeof window !== "undefined" ? document.body : null
+              }
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
           <div>
             <Label>ฝ่าย</Label>
-            <Select
-              placeholder="เลือกบริษัท"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: "0", label: "ทั้งหมด" }]}
-              onChange={(value) => setServiceTypeFilter(value)}
+            <AsyncSelect<ReactSelectOption, false>
+              key={companyFilter?.value || resetKey}
+              instanceId="part-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={loadPartOptions}
+              onChange={(v) => setPartFilter(v)}
+              value={partFilter ?? undefined}
+              isClearable
+              isDisabled={!companyFilter}
+              placeholder="ทั้งหมด"
+              menuPortalTarget={
+                typeof window !== "undefined" ? document.body : null
+              }
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
           <div>
             <Label>แผนก</Label>
-            <Select
-              placeholder="เลือกแผนก"
-              defaultValue={serviceTypeFilter || undefined}
-              options={[{ value: "0", label: "ทั้งหมด" }]}
-              onChange={(value) => setServiceTypeFilter(value)}
+            <AsyncSelect<ReactSelectOption, false>
+              key={partFilter?.value || resetKey}
+              instanceId="part-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={loadDepartmentOptions}
+              onChange={(v) => setDepartmentFilter(v)}
+              value={departmentFilter ?? undefined}
+              isClearable
+              isDisabled={!partFilter}
+              placeholder="ทั้งหมด"
+              menuPortalTarget={
+                typeof window !== "undefined" ? document.body : null
+              }
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
         </div>
@@ -235,61 +418,32 @@ export default function SearchForm({
               </div>
             </div>
           </div>
-          <div className="flex items-center justify-end pt-4">
+          <div></div>
+          <div className="flex items-end justify-end gap-2">
             <button
               type="submit"
-              id="search"
-              className="flex primary-root text-white mr-2 px-4 py-2 rounded-md hover:bg-blue-600 transition"
+              className="primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="size-6 me-2"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                />
-              </svg>
               ค้นหา
             </button>
             <button
               type="button"
-              // onClick={handleResetForm}
-              className="flex items-center justify-center gap-2 bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+              onClick={handleResetForm}
+              className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-md transition"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="size-6 me-2"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+              ล้างค่า
             </button>
           </div>
-          {/* Calendar Popup */}
-          {calendarOpen && (
-            <div
-              ref={calendarRef}
-              className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
-              style={{ position: "fixed" }}
-            >
-              <DatePickerCalendar onSelect={handleDateSelect} />
-            </div>
-          )}
         </div>
+        {calendarOpen && (
+          <div
+            ref={calendarRef}
+            className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
+            style={{ position: "fixed" }}
+          >
+            <DatePickerCalendar onSelect={handleDateSelect} />
+          </div>
+        )}
       </form>
     </div>
   );
