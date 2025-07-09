@@ -8,6 +8,8 @@ interface ModalProps {
   children: React.ReactNode;
   showCloseButton?: boolean; // New prop to control close button visibility
   isFullscreen?: boolean; // Default to false for backwards compatibility
+  disableBackdropClose?: boolean; // ป้องกันปิดจาก backdrop
+  disableEscClose?: boolean; // ป้องกันปิดจาก ESC
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -17,12 +19,14 @@ export const Modal: React.FC<ModalProps> = ({
   className,
   showCloseButton = true, // Default to true for backwards compatibility
   isFullscreen = false,
+  disableBackdropClose = false,
+  disableEscClose = false,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !disableEscClose) {
         onClose();
       }
     };
@@ -38,7 +42,7 @@ export const Modal: React.FC<ModalProps> = ({
       // Remove modal-open class from body
       document.body.classList.remove("modal-open");
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, disableEscClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -63,7 +67,7 @@ export const Modal: React.FC<ModalProps> = ({
       {!isFullscreen && (
         <div
           className="fixed inset-0 h-full w-full bg-gray-800/50 backdrop-blur-[3px]"
-          onClick={onClose}
+          onClick={disableBackdropClose ? undefined : onClose}
         ></div>
       )}
       <div
