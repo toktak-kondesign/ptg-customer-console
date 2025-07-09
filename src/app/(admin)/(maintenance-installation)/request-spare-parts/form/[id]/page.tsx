@@ -174,10 +174,12 @@ export default function BuildingNConstructionFormPage() {
   }, [isEditMode, id]);
 
   useEffect(() => {
+    if (companyCode !== '') {
     handleGetByQuery()
     handleGetPart()
     repairList()
-  }, [])
+    }
+  }, [companyCode])
 
   useEffect(() => {
     if (companyCode === '') {

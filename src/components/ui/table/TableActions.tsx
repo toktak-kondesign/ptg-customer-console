@@ -29,6 +29,7 @@ interface TableActionProps {
   onStopWork?: (id: string | number) => void;
   onAssign?: (id: string | number) => void;
   onCheck?: (id: string | number) => void;
+  onRequestSpareParts?: (id: string | number) => void;
   editHref?: string;
   permissionsHref?: string;
   listHref?: string;
@@ -50,6 +51,7 @@ interface TableActionProps {
   stopWorkHref?: string;
   assignHref?: string;
   checkHref?: string;
+  requestSparePartsHref?: string;
   viewType?: Record<string, string | undefined>;
   viewNo?: string;
   closeType?: Record<string, string | undefined>;
@@ -80,6 +82,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onStopWork,
   onAssign,
   onCheck,
+  onRequestSpareParts,
   editHref,
   permissionsHref,
   listHref,
@@ -100,6 +103,7 @@ const TableActions: React.FC<TableActionProps> = ({
   stopWorkHref,
   assignHref,
   checkHref,
+  requestSparePartsHref,
   className = '',
   viewType = {},
   viewNo = '',
@@ -261,6 +265,12 @@ const TableActions: React.FC<TableActionProps> = ({
     }
   };
 
+  const handleRequestSparePartsClick = (e: React.MouseEvent) => {
+    if (!requestSparePartsHref && onRequestSpareParts) {
+      e.preventDefault();
+      onRequestSpareParts(id);
+    }
+  };
 
   return (
     <div className={`flex justify-center gap-1 ${className}`}>
@@ -744,6 +754,55 @@ const TableActions: React.FC<TableActionProps> = ({
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {/* Request Spare Parts Button */}
+      {(onRequestSpareParts || requestSparePartsHref) &&
+        (requestSparePartsHref ? (
+          <Tooltip content="เบิกอะไหล่">
+            <Link
+              href={`${requestSparePartsHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleRequestSparePartsClick}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="เบิกอะไหล่">
+            <button
+              onClick={handleRequestSparePartsClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"
                 />
               </svg>
             </button>
