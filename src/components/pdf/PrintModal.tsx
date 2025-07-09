@@ -4,9 +4,10 @@ import * as React from 'react';
 import { useState, useEffect } from 'react';
 import { Modal } from '@/components/ui/modal';
 import jsPDF from 'jspdf';
-import domtoimage from 'dom-to-image-more';
 import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
+import html2canvas from 'html2canvas';
+import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 
 interface PrintModalProps {
   isOpen: boolean;
@@ -30,11 +31,13 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   const page2Ref = React.useRef<HTMLDivElement>(null);
   const { section1, section2 } = data;
   const [assignList, setAssignList] = useState<any>({});
+  const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false); // New loading state
 
 
   useEffect(() => {
     fetchData();
   }, [section1?.id]);
+  const [isPdfMode, setIsPdfMode] = useState(false);
 
   const fetchData = async () => {
     let res;
@@ -56,27 +59,371 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     setAssignList(matchedRow || list[0] || {});
   };
 
+  // const handleDownloadPdf = async () => {
+  //   if (!page1Ref.current || !page2Ref.current) return;
+
+  //   const pdf = new jsPDF({ unit: 'px', format: 'a4' });
+
+  //   const img1 = await domtoimage.toPng(page1Ref.current, { pixelRatio: 2 });
+  //   const { width: imgW1, height: imgH1 } = pdf.getImageProperties(img1);
+  //   const pdfW = pdf.internal.pageSize.getWidth();
+  //   const pdfH1 = (imgH1 * pdfW) / imgW1;
+  //   pdf.addImage(img1, 'PNG', 0, 0, pdfW, pdfH1);
+
+  //   pdf.addPage();
+
+  //   const img2 = await domtoimage.toPng(page2Ref.current, { pixelRatio: 2 });
+  //   const { width: imgW2, height: imgH2 } = pdf.getImageProperties(img2);
+  //   const pdfH2 = (imgH2 * pdfW) / imgW2;
+  //   pdf.addImage(img2, 'PNG', 0, 0, pdfW, pdfH2);
+
+  //   const blob = pdf.output('blob');
+  //   const blobURL = URL.createObjectURL(blob);
+  //   window.open(blobURL, '_blank');
+  // };
+
+  const EstimateWorkTimeCard: React.FC<{
+    assignList: any;
+    getEstimateHourColumnIndex: (v?: any) => number;
+    calculateElapsedTimeWithOverdue: (v?: any) => { label: string };
+    pdf?: boolean;
+  }> = ({ assignList, getEstimateHourColumnIndex, calculateElapsedTimeWithOverdue, pdf }) => {
+
+    const FZ12 = pdf ? { fontSize: 13 } : undefined;
+    const H36 = pdf ? 38 : undefined;
+    const border = '1px solid #333';
+    const headerBg = '#f2f2f2';
+
+    const Cell: React.FC<{
+      w: string;
+      center?: boolean;
+      bold?: boolean;
+      h?: number;
+      style?: React.CSSProperties;
+      children?: React.ReactNode;
+    }> = ({ w, center, bold, h, style, children }) => (
+      <div
+        style={{
+          flex: `0 0 ${w}`,
+          border,
+          padding: 2,
+          textAlign: center ? 'center' : undefined,
+          fontWeight: bold ? 'bold' : undefined,
+          height: h,
+          ...style,
+        }}
+      >
+        {children}
+      </div>
+    );
+
+    return (
+      <div style={{ width: '100%', border, margin: '16px 0', display: 'flex', flexDirection: 'column' }}>
+        {/* แถวหัวข้อใหญ่ */}
+        <div style={{ display: 'flex' }}>
+          <Cell w="76%" center bold h={50} style={{ background: headerBg, padding: "8px" }}>
+            ประมาณการเวลาการซ่อม [ ทำเครื่องหมาย ○ ระยะเวลาประมาณการ ]
+          </Cell>
+          <Cell w="24%" center bold h={50} style={{ background: headerBg, padding: "8px" }}>
+            ผลการปฏิบัติงาน
+          </Cell>
+        </div>
+
+        {/* แถวเวลา (ชั่วโมง) */}
+        <div style={{ display: 'flex' }}>
+          <Cell w="20%" center h={H36} style={FZ12}>เวลา (ชั่วโมง)</Cell>
+          {['<1', '1', '2', '4', '8', '12', '16'].map((lab, i) =>
+            <Cell key={lab} w="8%" center style={FZ12}>
+              {getEstimateHourColumnIndex(assignList?.estimate_work_time) === i + 1 ? (
+                <span
+                  style={{
+                    position: 'relative',
+                    display: 'inline-block',
+                    width: 24,
+                    height: 24,
+                  }}
+                >
+                  {/* ① ตัวเลข – ยึดกลางจริง ๆ ไม่โดน shift */}
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      fontSize: pdf ? 12 : undefined,
+                      lineHeight: 1,
+                      margin: 0,
+                    }}
+                  >
+                    {lab}
+                  </span>
+
+                  {/* ② ขอบวงกลม – ขยับลงได้ตาม need */}
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: `calc(50% + ${pdf ? 5 : 0}px)`,
+                      left: '50%',
+                      width: '100%',
+                      height: '100%',
+                      transform: 'translate(-50%, -50%)',
+                      border: '2px solid #333',
+                      borderRadius: '50%',
+                      boxSizing: 'border-box',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                </span>
+              ) : (
+                lab
+              )}
+            </Cell>
+          )}
+          <Cell w="12%" center style={FZ12}>เวลา (ชม.)</Cell>
+          <Cell w="12%" center style={{ fontSize: "12px" }}>
+            {calculateElapsedTimeWithOverdue(assignList).label}
+          </Cell>
+        </div>
+
+        {/* แถวระดับคะแนน */}
+        <div style={{ display: 'flex' }}>
+          <Cell w="20%" center h={H36} style={FZ12}>ระดับคะแนน</Cell>
+          {['1', '2', '3', '5', '10', '15', '20'].map(pt => <Cell key={pt} w="8%" center style={FZ12}>{pt}</Cell>)}
+          <Cell w="12%" center style={FZ12}>คะแนนที่ได้</Cell>
+          <Cell w="12%" />
+        </div>
+
+        {/* แถวผู้ดำเนินการซ่อม */}
+        <div style={{ display: 'flex' }}>
+          <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>ผู้ดำเนินการซ่อม</Cell>
+          <Cell h={H36} w="80%" style={{ paddingLeft: 10 }}>
+            {Array.isArray(assignList?.staff_list) && assignList.staff_list.length
+              ? assignList.staff_list.map((s: any) => `${s.firstName_th || ''} ${s.lastName_th || ''}`.trim()).filter(Boolean).join(', ')
+              : Array.isArray(assignList?.supplier_list) && assignList.supplier_list.length
+                ? assignList.supplier_list.map((sup: any) => sup.supplier_name).filter(Boolean).join(', ')
+                : ''}
+          </Cell>
+        </div>
+
+        {/* แถววันที่ / รวมเวลา / รายละเอียด */}
+        <div style={{ display: 'flex', background: headerBg, fontWeight: 600 }}>
+          <Cell h={H36} w="20%" center>วันที่เริ่มงาน</Cell>
+          <Cell w="20%" center>เสร็จสิ้นวันที่</Cell>
+          <Cell w="20%" center>รวมเวลา</Cell>
+          <Cell w="40%" center>รายละเอียดการดำเนินการ</Cell>
+        </div>
+        <div style={{ display: 'flex' }}>
+          <Cell h={H36} w="20%" center>{assignList?.assigned_date || ''}</Cell>
+          <Cell w="20%" center>{assignList?.finish_date ? assignList.finish_date : assignList?.estimate_date ?? ''}</Cell>
+          <Cell w="20%" center>{calculateElapsedTimeWithOverdue(assignList).label}</Cell>
+          <Cell w="40%" >{assignList?.solution_detail}</Cell>
+        </div>
+      </div>
+    );
+  };
+
+  const CheckBox: React.FC<{ checked?: boolean; pdf?: boolean }> = ({
+    checked,
+    pdf,
+  }) => {
+    const shift = pdf ? 8 : 0;
+
+    return (
+      <span
+        style={{
+          display: 'inline-block',
+          width: 14,
+          height: 14,
+          border: '2px solid #666',
+          borderRadius: 3,
+          background: checked ? '#000' : '#fff',
+          color: '#fff',
+          fontSize: 12,
+          lineHeight: '12px',
+          textAlign: 'center',
+          boxSizing: 'border-box',
+          marginRight: 6,
+
+          /* 👇 เลื่อนลงเฉพาะ pdf */
+          transform: `translateY(${shift}px)`,
+        }}
+      >
+        {checked ? '✓' : ''}
+      </span>
+    );
+  };
+
+  const PartListCard: React.FC<{ rows?: number; pdf?: boolean }> = ({
+    rows = 7,
+    pdf,
+  }) => {
+    const H38 = pdf ? 38 : undefined;
+    const H80 = pdf ? 80 : undefined;
+    const border = '1px solid #333';
+    const bgMain = '#f5f5f5';
+    const Cell: React.FC<{
+      col: string;
+      row: string;
+      bold?: boolean;
+      bg?: string;
+      h?: number;
+      children?: React.ReactNode;
+    }> = ({ col, row, bold, bg, h, children }) => (
+      <div
+        style={{
+          gridColumn: col,
+          gridRow: row,
+          border,
+          background: bg,
+          fontWeight: bold ? 'bold' : undefined,
+          fontSize: pdf ? 13 : 14,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: h,
+          padding: 4,
+          boxSizing: 'border-box',
+          textAlign: 'center',
+        }}
+      >
+        {children}
+      </div>
+    );
+
+    /* layout grid: 7 คอลัมน์ */
+    const cols = '12% 25% 10% 14% 13% 13% 13%';
+
+    const headerMainH = 42;
+    const headerSubH = 42;
+    const bodyH = 100;
+
+    return (
+      <div
+        style={{
+          border,
+          display: 'grid',
+          gridTemplateColumns: cols,
+          gridAutoRows: 'max-content',
+          width: '100%',
+        }}
+      >
+        {/* ── 1) Title ───────────────────────────── */}
+        <Cell col="1 / -1" row="1" bg="#f2f2f2" bold h={H38}>
+          รายการอะไหล่ที่ทำการซ่อม / เปลี่ยนใหม่
+        </Cell>
+
+        {/* ── 2) Header Row-Main (row 2) ────────── */}
+        <Cell col="1" row={`2 / span 2`} bg={bgMain} bold h={H80}>
+          ว/ด/ป
+        </Cell>
+        <Cell col="2" row={`2 / span 2`} bg={bgMain} bold>
+          รายการอะไหล่
+        </Cell>
+        <Cell col="3" row={`2 / span 2`} bg={bgMain} bold>
+          จำนวน
+        </Cell>
+        <Cell col="4" row={`2 / span 2`} bg={bgMain} bold>
+          บาร์โค้ด
+        </Cell>
+
+        {/* “ลงชื่อ” (ครอบ 2 คอลัมน์, สูง 1 แถว) */}
+        <Cell col="5 / 7" row="2" bg={bgMain} bold>
+          ลงชื่อ
+        </Cell>
+
+        {/* “หมายเหตุ” rowspan 2 */}
+        <Cell col="7" row={`2 / span 2`} bg={bgMain} bold>
+          หมายเหตุ
+        </Cell>
+
+        {/* ── 3) Header Row-Sub (row 3) ─────────── */}
+        <Cell col="5" row="3" bg={bgMain} bold>
+          ผู้อนุมัติการเบิก
+        </Cell>
+        <Cell col="6" row="3" bg={bgMain} bold>
+          ผู้เบิก/ผู้รับอะไหล่
+        </Cell>
+
+        {/* ── 4) Body (rows) เริ่ม row 4 ────────── */}
+        {Array.from({ length: rows }).map((_, i) => {
+          const r = 4 + i; // row index ใน grid
+          return (
+            <React.Fragment key={i}>
+              <Cell col="1" row={`${r}`} h={bodyH} />
+              <Cell col="2" row={`${r}`} h={bodyH} />
+              <Cell col="3" row={`${r}`} h={bodyH} />
+              <Cell col="4" row={`${r}`} h={bodyH} />
+              <Cell col="5" row={`${r}`} h={bodyH} />
+              <Cell col="6" row={`${r}`} h={bodyH} />
+              <Cell col="7" row={`${r}`} h={bodyH} />
+            </React.Fragment>
+          );
+        })}
+      </div>
+    );
+  };
+
   const handleDownloadPdf = async () => {
     if (!page1Ref.current || !page2Ref.current) return;
+    setIsPdfMode(true);
+    await new Promise(r => setTimeout(r, 0));
 
-    const pdf = new jsPDF({ unit: 'px', format: 'a4' });
+    setIsLoadingPdf(true); // Set loading to true when download starts
 
-    const img1 = await domtoimage.toPng(page1Ref.current, { pixelRatio: 2 });
-    const { width: imgW1, height: imgH1 } = pdf.getImageProperties(img1);
-    const pdfW = pdf.internal.pageSize.getWidth();
-    const pdfH1 = (imgH1 * pdfW) / imgW1;
-    pdf.addImage(img1, 'PNG', 0, 0, pdfW, pdfH1);
+    /* ---------- ใหม่: รอทุกฟอนต์โหลด ---------- */
+    if ((document as any).fonts && (document as any).fonts.ready) {
+      await (document as any).fonts.ready;   // <— สำคัญ
+    }
 
+    const pdf = new jsPDF({ unit: 'px', format: 'a4', compress: true });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+
+    /* ---------- helper ---------- */
+    const capture = async (el: HTMLElement) => {
+      let dataUrl: string;
+      let imgType: 'PNG' | 'JPEG';
+
+      // Use html2canvas for all browsers for better compatibility
+      if ((document as any).fonts?.ready) {
+        await (document as any).fonts.ready;
+      }
+
+      const canvas = await html2canvas(el, {
+        backgroundColor: '#ffffff',
+        scale: 2, // Increased scale for better quality
+        useCORS: true,
+        allowTaint: true,
+      });
+
+      dataUrl = canvas.toDataURL('image/png');
+      imgType = 'PNG';
+
+      /* scale ไม่ให้เกินหน้า */
+      const img = await new Promise<HTMLImageElement>(r => { const i = new Image(); i.onload = () => r(i); i.src = dataUrl; });
+      const ratio = Math.min((pageW - 1) / img.width, (pageH - 1) / img.height);
+      const w = Math.floor(img.width * ratio);
+      const h = Math.floor(img.height * ratio);
+
+      return { dataUrl, imgType, w, h, x: (pageW - w) / 2, y: 0 };
+    };
+    /* -------------------------------- */
+
+    /* หน้า 1 */
+    const p1 = await capture(page1Ref.current);
+    pdf.addImage(p1.dataUrl, p1.imgType, p1.x, p1.y, p1.w, p1.h);
+
+    /* หน้า 2 */
     pdf.addPage();
+    const p2 = await capture(page2Ref.current);
+    pdf.addImage(p2.dataUrl, p2.imgType, p2.x, p2.y, p2.w, p2.h);
 
-    const img2 = await domtoimage.toPng(page2Ref.current, { pixelRatio: 2 });
-    const { width: imgW2, height: imgH2 } = pdf.getImageProperties(img2);
-    const pdfH2 = (imgH2 * pdfW) / imgW2;
-    pdf.addImage(img2, 'PNG', 0, 0, pdfW, pdfH2);
-
-    const blob = pdf.output('blob');
-    const blobURL = URL.createObjectURL(blob);
-    window.open(blobURL, '_blank');
+    try {
+      window.open(URL.createObjectURL(pdf.output('blob')), '_blank');
+    } finally {
+      setIsLoadingPdf(false); // Set loading to false when download finishes (success or error)
+      setIsPdfMode(false);
+    }
   };
 
   const UnderlineField: React.FC<UnderlineFieldProps> = ({ label, value, last_value, afterLabel, width = '100%', align = 'left', }) => (
@@ -123,7 +470,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     afterLabel,
     width = '100%',
     align = 'left',
-    maxCharsPerLine = 35, // ถ้าไม่ส่งมาก็ใช้ 38 เป็นค่าเริ่มต้น
+    maxCharsPerLine = 32, // ถ้าไม่ส่งมาก็ใช้ 38 เป็นค่าเริ่มต้น
   }) => {
     const lines: string[] = [];
     let currentLine = '';
@@ -215,17 +562,28 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[1200px] p-2 lg:p-4" showCloseButton={false}>
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[1200px] p-2 lg:p-4" showCloseButton={false} disableBackdropClose={true} disableEscClose={true}>
       <div className="modal-body" style={{ overflowY: 'auto', maxHeight: '80vh' }}>
+
         {/* ปุ่ม Print */}
-        <div style={{ marginInline: '35px', textAlign: 'center' }}>
+        <div style={{ marginInline: '35px', marginTop: 20, textAlign: 'center', display: 'flex', justifyContent: 'center', gap: 12 }}>
           <button
             className="bg-blue-500 text-white px-4 py-2 rounded-md"
             onClick={handleDownloadPdf}
+            disabled={isLoadingPdf} // Disable button when loading
           >
-            Print
+            {isLoadingPdf ? 'Generating PDF...' : 'Print'}
+          </button>
+
+          <button
+            className="bg-gray-300 text-gray-800 px-4 py-2 rounded-md"
+            onClick={onClose}
+            disabled={isLoadingPdf} // Disable close button when loading
+          >
+            ปิด
           </button>
         </div>
+
 
         {/* เนื้อหาเอกสาร */}
         <div
@@ -267,7 +625,22 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
                   <UnderlineField label="เล่มที่" value="" />
                 </div>
-                <div style={{ width: '50%', textAlign: 'center', fontWeight: 'bold', fontSize: 18, border: 'none', boxShadow: 'none', }}>
+                <div
+                  style={{
+                    width: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 'bold',
+                    fontSize: 18,
+                    height: 40,
+                    border: 'none',
+                    boxShadow: 'none',
+                    paddingTop: 4,
+                    paddingBottom: 10,
+                    // หรือ padding: '4px 0',
+                  }}
+                >
                   ใบแจ้งซ่อมและบำรุงรักษา / ติดตั้งอุปกรณ์
                 </div>
                 <div style={{ width: '30%', border: 'none', boxShadow: 'none', }}>
@@ -290,6 +663,8 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                         fontWeight: 'bold',
                         width: '300px',
                         height: '40px',
+                        paddingTop: 4,
+                        paddingBottom: 10,
                       }}
                     >
                       ส่วนที่ 1 : สำหรับหน่วยงานที่แจ้งซ่อม
@@ -351,17 +726,21 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                     boxShadow: 'none'
                   }}
                 >
-                  <b style={{ border: 'none', boxShadow: 'none' }}>ระบุรายละเอียดการแจ้งซ่อมและบำรุงรักษา/ติดตั้งอุปกรณ์</b>
+                  <b style={{
+                    border: 'none', boxShadow: 'none', paddingTop: 4,
+                    paddingBottom: 10,
+                  }}>ระบุรายละเอียดการแจ้งซ่อมและบำรุงรักษา/ติดตั้งอุปกรณ์</b>
                 </div>
                 {Array.isArray(assignList?.serviceReq_assignList) && assignList.serviceReq_assignList.length > 0 ? (
                   assignList.serviceReq_assignList.map((item: any, idx: number) => (
                     <React.Fragment key={idx}>
                       <div style={{ padding: '4px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>ประเภท:
-                        &nbsp;<span style={{ border: 'none', boxShadow: 'none' }}>
+                        &nbsp;{assignList?.repair_type_name}
+                        {/* <span style={{ border: 'none', boxShadow: 'none' }}>
                           {Array.isArray(item.repair_list) && item.repair_list.length > 0
-                            ? item.repair_list.map((r: any) => r.repair_list_name).filter(Boolean).join(', ')
+                            ? item.repair_list.map((r: any) => r.repair_type_name).filter(Boolean).join(', ')
                             : ''}
-                        </span>
+                        </span> */}
                       </div>
                       <div style={{ display: 'flex', padding: '2px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>
                         <div style={{ width: '55%', border: 'none', boxShadow: 'none' }}>
@@ -463,110 +842,12 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 </div>
               </div>
 
-              <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 8, border: '1px solid #333' }}>
-                <thead style={{ border: '1px solid #333' }}>
-                  <tr>
-                    <td style={{ background: '#f2f2f2', border: '1px solid #333', padding: 1, width: "80%", textAlign: 'center' }} colSpan={8}>
-                      ประมาณการเวลาการซ่อม [ ทำเครื่องหมาย ○ ระยะเวลาประมาณการ ]
-                    </td>
-                    <td style={{ background: '#f2f2f2', border: '1px solid #333', padding: 1, width: "20%", textAlign: 'center' }} colSpan={2}>
-                      ผลการปฏิบัติงาน
-                    </td>
-                  </tr>
-                </thead>
-
-
-                <thead style={{ border: '1px solid #333', }}>
-                  <tr style={{ background: '#ffffff' }}>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '24%', textAlign: 'center', }}>เวลา (ชั่วโมง)</td>
-                    {["<1", "1", "2", "4", "8", "12", "16"].map((label, idx) => (
-                      <td
-                        key={label}
-                        style={{
-                          border: '1px solid #333',
-                          padding: 1,
-                          width: '8%',
-                          textAlign: 'center',
-                        }}
-                      >
-                        {getEstimateHourColumnIndex(assignList?.estimate_work_time) === idx + 1 ? (
-                          <span style={{
-                            display: 'inline-block',
-                            width: 24,
-                            height: 24,
-                            lineHeight: '24px',
-                            borderRadius: '50%',
-                            border: '2px solid #333',
-                            textAlign: 'center',
-                            verticalAlign: 'middle',
-                          }}>{label}</span>
-                        ) : label}
-                      </td>
-                    ))}
-                    <td style={{ border: '1px solid #333', padding: 1, width: '10%', textAlign: 'center', }}>เวลา (ชม.)</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '10%', textAlign: 'center', fontSize: "12px" }}>{calculateElapsedTime(assignList?.assigned_date)}</td>
-                  </tr>
-                </thead>
-                <thead style={{ border: '1px solid #333', }}>
-                  <tr style={{ background: '#ffffff' }}>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '24%', textAlign: 'center', }}>ระดับคะแนน</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '8%', textAlign: 'center', }}>1</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '8%', textAlign: 'center', }}>2</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '8%', textAlign: 'center', }}>3</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '8%', textAlign: 'center', }}>5</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '8%', textAlign: 'center', }}>10</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '8%', textAlign: 'center', }}>15</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '8%', textAlign: 'center', }}>20</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '10%', textAlign: 'center', }}>คะแนนที่ได้</td>
-                    <td style={{ border: '1px solid #333', padding: 1, width: '10%', textAlign: 'center', }}></td>
-                  </tr>
-                </thead>
-
-                <thead style={{ border: '1px solid #333', }}>
-                  <tr>
-                    <td style={{ background: '#f2f2f2', border: '1px solid #333', padding: 1, width: "20%", textAlign: 'center' }} colSpan={1}>ผู้ดำเนินการซ่อม</td>
-                    <td style={{ border: '1px solid #333', padding: 2, width: "80%", textAlign: "start", paddingLeft: "10px" }} colSpan={9}>
-                      ผู้ดำเนินการซ่อม :
-                      &nbsp;<span style={{ border: 'none', boxShadow: 'none' }}>
-                        {Array.isArray(assignList?.staff_list) && assignList.staff_list.length > 0
-                          ? assignList.staff_list
-                            .map((staff: any) => `${staff.firstName_th || ''} ${staff.lastName_th || ''}`.trim())
-                            .filter(Boolean)
-                            .join(', ')
-                          : (Array.isArray(assignList?.supplier_list) && assignList.supplier_list.length > 0
-                            ? assignList.supplier_list
-                              .map((supplier: any) => supplier.supplier_name)
-                              .filter(Boolean)
-                              .join(', ')
-                            : '')}
-                      </span>
-                    </td>
-                  </tr>
-                </thead>
-
-                <thead style={{ border: '1px solid #333', textAlign: "center", }}>
-                  <tr style={{ background: '#f2f2f2' }}>
-                    <td style={{ background: '#f2f2f2', border: '1px solid #333', padding: 2 }} colSpan={1}>วันที่เริ่มงาน</td>
-                    <td style={{ background: '#f2f2f2', border: '1px solid #333', padding: 2 }} colSpan={3}>เสร็จสิ้นวันที่</td>
-                    <td style={{ background: '#f2f2f2', border: '1px solid #333', padding: 2 }} colSpan={2}>รวมเวลา</td>
-                    <td style={{ background: '#f2f2f2', border: '1px solid #333', padding: 2 }} colSpan={4}>รายละเอียดการดำเนินการ</td>
-                  </tr>
-                </thead>
-
-                <tbody style={{ border: '1px solid #333', }}>
-                  <tr>
-                    <td style={{ border: '1px solid #333', padding: 2, height: 32, textAlign: "center", }} colSpan={1}>
-                      {assignList?.assigned_date || ''}
-                    </td>
-                    <td style={{ border: '1px solid #333', padding: 2, textAlign: "center", }} colSpan={3}>
-                      {assignList?.estimate_date || ''}
-                    </td>
-                    <td style={{ border: '1px solid #333', padding: 2, textAlign: "center", }} colSpan={2}>{calculateElapsedTime(assignList?.assigned_date)}</td>
-                    <td style={{ border: '1px solid #333', padding: 2, paddingLeft: "10px" }} colSpan={4}>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <EstimateWorkTimeCard
+                assignList={assignList}
+                getEstimateHourColumnIndex={getEstimateHourColumnIndex}
+                calculateElapsedTimeWithOverdue={calculateElapsedTimeWithOverdue}
+                pdf={isPdfMode}
+              />
 
               <div style={{ marginTop: 16, marginRight: 10, marginBottom: 10, display: 'flex', justifyContent: 'end', border: 'none', boxShadow: 'none' }}>
                 <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: "end", minWidth: '100%', width: "auto", border: 'none', boxShadow: 'none' }}>
@@ -606,17 +887,19 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 >
                   ส่วนที่ 3 : สำหรับหัวหน้าฯ ตรวจรับงาน
                 </div>
-                <div style={{ marginBottom: 4, border: 'none', boxShadow: 'none' }}>
-                  <input type="checkbox" style={{ marginRight: 4 }} />
-                  ยอมรับ ดำเนินการเสร็จสมบูรณ์
+                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+                  <CheckBox pdf={isPdfMode} />
+                  <span>ยอมรับ ดำเนินการเสร็จสมบูรณ์</span>
                 </div>
-                <div style={{ marginBottom: 4, border: 'none', boxShadow: 'none' }}>
-                  <input type="checkbox" style={{ marginRight: 4 }} />
-                  ยอมรับ แต่ยังไม่สมบูรณ์
+
+                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+                  <CheckBox pdf={isPdfMode} />
+                  <span>ยอมรับ แต่ยังไม่สมบูรณ์</span>
                 </div>
-                <div style={{ marginBottom: 4, border: 'none', boxShadow: 'none' }}>
-                  <input type="checkbox" style={{ marginRight: 4 }} />
-                  ไม่ยอมรับ ควรแก้ไขใหม่
+
+                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+                  <CheckBox pdf={isPdfMode} />
+                  <span>ไม่ยอมรับ ควรแก้ไขใหม่</span>
                 </div>
                 <div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
                   <MultilineField
@@ -652,7 +935,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 />
                 <UnderlineField
                   label="("
-                  value={getOperatorNames(assignList).split(',')[0] || ''}
+                  value={assignList?.create_by_name}
                   align="center"
                   afterLabel=")"
                 />
@@ -720,57 +1003,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             />
           </div>
 
-          <div style={{ border: '1px solid #333' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-
-              <thead style={{ border: '1px solid #333' }}>
-                <tr>
-                  <td style={{ background: '#f2f2f2', border: '1px solid #333', padding: 10, width: "80%", fontWeight: 'bold', textAlign: 'center' }} colSpan={8}>
-                    รายการอะไหล่ที่ทำการซ่อม / เปลี่ยนใหม่
-                  </td>
-                </tr>
-              </thead>
-
-              <thead style={{ border: '1px solid #333', }}>
-                {/* แถวบนสุด ------------------------------------------------------------ */}
-                <tr>
-                  <td rowSpan={2} style={{ background: '#f5f5f5', border: '1px solid #333', padding: 4, textAlign: 'center' }}>ว/ด/ป</td>
-                  <td rowSpan={2} style={{ background: '#f5f5f5', border: '1px solid #333', padding: 4, textAlign: 'center', }}>รายการอะไหล่</td>
-                  <td rowSpan={2} style={{ background: '#f5f5f5', border: '1px solid #333', padding: 4, textAlign: 'center', }}>จำนวน</td>
-                  <td rowSpan={2} style={{ background: '#f5f5f5', border: '1px solid #333', padding: 4, textAlign: 'center', }}>บาร์โค้ด</td>
-
-                  {/* ช่อง “ลงชื่อ” แบ่งย่อย 2 คอลัมน์ */}
-                  <td colSpan={2} style={{ background: '#f5f5f5', border: '1px solid #333', padding: 4, textAlign: 'center', }}>ลงชื่อ</td>
-
-                  <td rowSpan={2} style={{ background: '#f5f5f5', border: '1px solid #333', padding: 4, textAlign: 'center', }}>หมายเหตุ</td>
-                </tr>
-
-                {/* แถวย่อย (เฉพาะคอลัมน์ “ลงชื่อ”) ----------------------------------- */}
-                <tr>
-                  <td style={{ background: '#f5f5f5', border: '1px solid #333', padding: 4, textAlign: 'center', }}>ผู้อนุมัติการเบิก</td>
-                  <td style={{ background: '#f5f5f5', border: '1px solid #333', padding: 4, textAlign: 'center', }}>ผู้เบิก/ผู้รับอะไหล่</td>
-                </tr>
-              </thead>
-              <tbody style={{ border: '1px solid #333', }}>
-                {[...Array(7)].map((_, i) => (
-                  <tr key={i}>
-                    {[...Array(7)].map((_, j) => (
-                      <td
-                        key={j}
-                        style={{
-                          border: '1px solid #333',
-                          padding: '4px',
-                          height: '100px',
-                        }}
-                      >
-                        &nbsp;
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PartListCard rows={7} pdf={isPdfMode} />
 
           <div style={{ fontSize: 12, marginTop: 12, background: '#eeece1', border: 'none', boxShadow: 'none', padding: "10px " }}>
             <p style={{ fontWeight: "bold", textDecorationLine: "underline", border: 'none', boxShadow: 'none' }}>คำชี้แจง</p>
