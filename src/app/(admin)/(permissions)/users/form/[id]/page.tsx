@@ -200,12 +200,11 @@ export default function UserFormPage() {
     }
     try {
       const responseGroup = await callApi<Option[]>(
-        `${API_BASE_URL}/v1/select/groupsBylogin`,
+        `${API_BASE_URL}/v1/select/groupsByCompany`,
         "POST",
         {
           search: "",
           company_id: company_id,
-          is_loginonly: 0,
         }
       );
 
