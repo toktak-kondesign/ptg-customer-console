@@ -1,0 +1,740 @@
+'use client';
+import * as React from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb'
+import callApi from '@/services/api';
+import { useParams } from 'next/navigation';
+import Select2 from '@/components/ui/select/Select2';
+import { depwn2021Service, ReasonCodeRequest } from '@/services/depwn2021Service'
+import { useAuth } from '@/context/auth/AuthContext';
+import { getCompanyCode } from '@/utils/getCompanyCode';
+import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import Swal from 'sweetalert2';
+import TableActions from '@/components/ui/table/TableActions';
+import { encryptId, decryptId } from '@/utils/idEncryption';
+import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
+
+interface PageProps {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ ticket_no_assign?: string }>
+}
+
+export default function SparePartsPage() {
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const params = useParams();
+  const id = params.id as string;
+  const { user } = useAuth();
+  const [repairDetail, setRepairDetail] = useState<any>();
+  const [selectedReasonCode, setSelectedReasonCode] = useState<string>('');
+  const [selectedReasonCodeName, setSelectedReasonCodeName] = useState<string>('');
+  const [reasonCodeOptions, setReasonCodeOptions] = useState<Array<{ value: string; label: string }>>([]);
+  const [companyCode, setCompanyCode] = useState<string>('');
+
+  const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string; detail?: any }>>([]);
+  const [selectedProject, setSelectedProject] = useState<string>('');
+  const [dataSpareParts, setDataSpareParts] = useState<RowData[]>([]);
+  const [selectedEquipment, setSelectedEquipment] = useState<string>('');
+  const [equipmentDetails, setEquipmentDetails] = useState<any | null>(null);
+  const [selectedEquipmentCode, setSelectedEquipmentCode] = useState<string>('');
+  
+  const [loading, setLoading] = useState<boolean>(false);
+  const [dataMaterial, setDataMaterial] = useState<RowData[]>([]);
+  const [totalCountMaterial, setTotalCountMaterial] = useState<number>(0);
+  const [filterDefault, setFilterDefault] = useState<any>({
+    page: 1,
+    pageSize: 10,
+    sortColumn: 'create_date',
+    sortDirection: 'desc',
+    include_list:1,
+    ticket_no_assign: id,
+  })
+  useEffect(() => {
+    if (id) {
+      getRepairDetail(id)
+      fetchData(filterDefault)
+      setFilterDefault({
+        ...filterDefault,
+        ticket_no_assign: id,
+      })
+    }
+    getCompany();
+  }, [id]);
+
+  useEffect(() => {
+    if (companyCode === '') {
+      getCompany()
+    }
+  }, [user?.company_id])
+
+  useEffect(() => {
+    if (companyCode !== '') {
+      handleGetByQuery()
+      handleGetPart()
+      
+    }
+  }, [companyCode])
+
+  const getCompany = async () => {
+    if (user?.company_id) {
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/companys/view/${user?.company_id}`,
+        'GET',
+      );
+      console.log('response', response)
+      const companyCode = getCompanyCode(response.company_code2) || ''
+      console.log('companyCode', companyCode)
+      setCompanyCode(companyCode || '')
+    }
+  }
+
+  const getRepairDetail = async (ticket_no_assign: string) => {
+    const query = new URLSearchParams({
+      ticket_no_assign: ticket_no_assign,
+    })
+    const response = await callApi<{ data: any[] }>(`${API_BASE_URL}/v1/repair-service-assign-records/list?${query}`)
+    console.log('response', response)
+    if (response.data.length > 0) {
+      setRepairDetail(response.data[0])
+      console.log('response.data[0].serviceReq_assignList', response.data[0].serviceReq_assignList)
+      setEquipmentDetails(response.data[0])
+      setSelectedEquipmentCode(response.data[0].serviceReq_assignList[0].EquipID)
+    }
+  }
+
+  const handleGetByQuery = async () => {
+    // setLoading(true)
+    // setError(null)
+
+    try {
+      let formData = {
+        company: companyCode,
+        filter: '',
+        userID: 'sereephapd'
+      }
+      const result = await depwn2021Service.getReasonCodeByQuery(formData)
+      // const response = await result.json()
+      const { data, status } = result
+      // console.log(result)
+      if (status) {
+        // console.log(result.data)
+        // setDataReasonCode(result.data)
+        setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
+
+      }
+    } catch (err: any) {
+      // setError(err.message || 'เกิดข้อผิดพลาดในการเรียก API')
+    } finally {
+      // setLoading(false)
+    }
+  }
+
+  const handleGetPart = async () => {
+    const result = await depwn2021Service.GetPart({
+      company: companyCode,
+      warehouseCode: "WH01",
+      binNum: "WH01-01",
+      filter: "",
+    })
+    // console.log(result)
+    const { data, status } = result
+    if (status) {
+      setProjectOptions(data.map((item: any) => ({ detail: item, value: item.PartNum, label: `${item.PartNum}:${item.PartDescription}` })))
+    }
+    // { value: 'M01-0001', label: 'M01-0001:xxxxxxxxxxxxxx' },
+    // setProjectOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
+  }
+
+  const handleAddNewProject = (projectData: { name: string; code: string }) => {
+    // สร้าง project ใหม่และเพิ่มลงใน options
+    const newProjectValue = `project-${Date.now()}`;
+    const newOption = {
+      value: newProjectValue,
+      label: `${projectData.name} (${projectData.code})`,
+      detail: projectData,
+    };
+
+    // Update projectOptions และ select โครงการใหม่
+    // หมายเหตุ: ในการพัฒนาจริงคุณควรใช้ API เพื่อบันทึกข้อมูลลงฐานข้อมูล
+    // จากนั้นค่อยดึงข้อมูลมาแสดงใหม่
+    setProjectOptions([...projectOptions, newOption]);
+    setSelectedProject(newProjectValue);
+
+    // แสดงข้อความแจ้งเตือนการเพิ่มโครงการสำเร็จ
+    Swal.fire({
+      title: 'เพิ่มโครงการสำเร็จ',
+      text: `เพิ่มโครงการ ${projectData.name} เรียบร้อยแล้ว`,
+      icon: 'success',
+      confirmButtonText: 'ตกลง',
+    });
+  };
+
+
+  const handleChangeEqu = (id: string | number, value: string) => {
+    // console.log('id', id)
+    // console.log('value', value)
+    const idStr = id.toString(); // แปลงก่อนใช้
+    setDataSpareParts((prev) =>
+      prev.map((row) => (row.id.toString() === idStr ? { ...row, quantity: value } : row)),
+    );
+  };
+
+  const handleDelete = (id: string | number) => {
+    Swal.fire({
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการลบรายการนี้ใช่หรือไม่?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ใช่, ลบเลย!',
+      cancelButtonText: 'ยกเลิก',
+    }).then((result) => {
+      if (result.isConfirmed) {
+        // ลบข้อมูลใน local state
+        const decryptedId = decryptId(id.toString());
+        setDataSpareParts((prevData) => prevData.filter((item) => item.id.toString() !== decryptedId.toString()));
+
+        Swal.fire('ลบแล้ว!', 'รายการถูกลบเรียบร้อยแล้ว', 'success');
+      }
+    });
+  };
+
+  const rennderEquipmentList = () => {
+    if (equipmentDetails) {
+      return (
+        <div className="mt-2 space-y-2">
+          {equipmentDetails.serviceReq_assignList.map((item: any) => (
+            <div
+              key={item.EquipID}
+              className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors cursor-pointer"
+              onClick={() => setSelectedEquipmentCode(item.EquipID)}
+            >
+              <input
+                type="radio"
+                name="equipment"
+                value={item.EquipID}
+                checked={selectedEquipmentCode === item.EquipID}
+                onChange={(e) => {
+                  setSelectedEquipmentCode(e.target.value)
+                }}
+                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 focus:ring-2"
+              />
+              <label className="flex-1 text-sm font-medium text-gray-700 cursor-pointer">
+                <span className="font-semibold text-blue-600">{item.xVehicleID_c}</span>
+                <span className="mx-2 text-gray-400">|</span>
+                <span>{item.EquipDescription}</span>
+              </label>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    return (
+      <div className="mt-2 text-sm text-gray-500 italic">
+        ไม่มีข้อมูลอุปกรณ์
+      </div>
+    );
+  }
+
+
+  const clearForm = () => {
+    setSelectedReasonCode('');
+    setSelectedReasonCodeName('');
+    setSelectedProject('');
+    setDataSpareParts([]);
+    // setSelectedEquipment('');
+    // setSelectedEquipmentCode('');
+  };
+
+  const handleCancel = () => {
+    clearForm();
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    // ตรวจสอบว่าต้องเลือกทั้ง 3 select ก่อน
+    // if (!selectedEquipment) {
+    //   Swal.fire({
+    //     title: 'กรุณาเลือกรายการแจ้งซ่อม',
+    //     text: 'กรุณาเลือกรายการแจ้งซ่อมก่อน',
+    //     icon: 'warning',
+    //     confirmButtonText: 'ตกลง',
+    //   });
+    //   return;
+    // }
+
+    if (!selectedReasonCode) {
+      Swal.fire({
+        title: 'กรุณาเลือกเหตุผลการเบิก',
+        text: 'กรุณาเลือกเหตุผลการเบิกก่อน',
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      return;
+    }
+
+    if (dataSpareParts.length === 0) {
+      Swal.fire({
+        title: 'กรุณาเลือกรายการอะไหล่',
+        text: 'กรุณาเลือกรายการอะไหล่อย่างน้อย 1 รายการ',
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      return;
+    }
+
+    try {
+      let materialList = await dataSpareParts.map((item: any) => {
+        return {
+          PartNum: item.PartNum,
+          Qty: parseInt(item.quantity),
+          IUM: item.IUM,
+        }
+      })
+      let dataBody = {
+        serviceReqAssign_id: repairDetail.serviceReqAssign_id,
+        EquipID: selectedEquipmentCode,
+        ReasonCode: selectedReasonCode,
+        PersonName: selectedReasonCodeName,
+        MaterialList: materialList,
+        ticket_no_assign: id,
+      }
+      const response = await callApi(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
+      if (response) {
+        Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
+        clearForm();
+        setTimeout(() => {
+          fetchData(filterDefault)
+        }, 500)
+      }
+    } catch (error) {
+      Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
+    }
+  }
+
+  const fetchData = useCallback
+  (
+    async ({
+      page = 1,
+      pageSize = 10,
+      sortColumn = 'create_date',
+      sortDirection = 'desc',
+      ...extraFilters
+    }: {
+      page: number;
+      pageSize?: number;
+      sortColumn?: string | null;
+      sortDirection?: 'asc' | 'desc';
+      [key: string]: any;
+    }) => {
+      setLoading(true);
+      const filters:any = {
+        page: 1,
+        pageSize: 10,
+        sortColumn: 'create_date',
+        sortDirection: 'desc',
+      }
+      try {
+        const merged = { ...filters, ...extraFilters };
+        if (sortColumn === 'date') {
+          sortColumn = 'create_date'
+        }
+        const query = new URLSearchParams({
+          page: page.toString(),
+          perPage: pageSize.toString(),
+          order: sortColumn || '',
+          sort: sortDirection,
+          ...(merged.ticket_no_assign && { ticket_no_assign: merged.ticket_no_assign }),
+          ...(merged.include_list && { include_list: merged.include_list }),
+          
+        });
+
+        const response = await callApi<{
+          data: any[];
+          total: number;
+        }>(
+          `${API_BASE_URL}/v1/material/list?${query.toString()}`,
+        );
+        const enrichedData = response.data.map((item, idx) => {
+          let equ = '';
+          // console.log('item', item.Equipments)
+          if (item?.Equipments) {
+            // equ: '82-0145 นศ |<br/>A2-1:รถสิบล้อปากโม่<br /><a href=""><span style="color:#0000FF">JR6806240002-2</span></a>',
+            let equList = item.Equipments
+            equ = `${equList?.xVehicleID_c} |<br/>${equList?.Description} <br /><a href="#"><span style="color:#0000FF">${item?.ticket_no_assign}</span></a>`
+          }
+          let status = '';
+          if (item?.status_id === 1) {
+            status = 'รออนุมัติ'
+          } else if (item?.status_id === 2) {
+            status = 'ได้รับการอนุมัติแล้ว'
+          } else if (item?.status_id === 3) {
+            status = 'ไม่อนุมัติ'
+          } else if (item?.status_id === 4) {
+            status = 'ยกเลิก'
+          }
+          return {
+            ...item,
+            id: (page - 1) * pageSize + idx + 1,
+            request_no: item.serviceReqMaterial_no,
+            equ: equ,
+            // treasury: item.ObjectiveDesc,
+            for: item.ObjectiveDesc,
+            name: item.create_by_name,
+            date: item.create_date,
+            status: status,
+          }
+        })
+        setDataMaterial(enrichedData);
+        setTotalCountMaterial(response.total);
+      } catch (error) {
+        console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+      } finally {
+        setLoading(false);
+      }
+    }, []
+  );
+
+  const handlerCancel = async (id: string) => {
+    console.log('id', id)
+    Swal.fire({
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการยกเลิกคำขอเบิกอะไหล่นี้ใช่หรือไม่?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'ใช่, ยกเลิก!',
+    }).then(async (result) => { 
+      if (result.isConfirmed) {
+        // material/update-status-cancel
+        const response = await callApi(`${API_BASE_URL}/v1/material/update-status-cancel/${id}`, 'PUT', {
+          status_id: 4,
+        })
+        if (response) {
+          // Swal.fire('ยกเลิกคำขอเบิกอะไหล่นี้ใช่หรือไม่?', 'ยกเลิกคำขอเบิกอะไหล่นี้ใช่หรือไม่?', 'success')
+          fetchData(filterDefault)
+        }
+      }
+    })
+  }
+
+  const CardMaterial = (item: any) => {
+    console.log('viewData', item.data)
+    const viewData = item.data
+    return (
+    
+        <div style={{
+          width: '100%',
+          maxWidth: '1024px',
+          maxHeight: '90vh',
+          overflowY: 'auto',
+          borderRadius: '8px',
+          backgroundColor: 'white',
+          padding: '20px 32px',
+          boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)'
+        }}>
+          <div className="flex items-center justify-between border-b border-gray-200 pb-4 dark:border-gray-700">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+              รายละเอียดคำขอเบิกอะไหล่ [เลขที่แจ้งซ่อม : {viewData?.ticket_no_assign}]
+            </h2>
+            <button
+              onClick={() => handlerCancel(viewData.serviceReqMaterial_id)}
+              type="button"
+              className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700"
+            >
+              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div className='flex flex-row gap-4 mt-4'>
+            <div className="flex flex-col gap-1">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                เลขที่ขอเบิก : {viewData?.serviceReqMaterial_no}
+              </label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment : 
+                {viewData?.Equipments?.xVehicleID_c } | {viewData?.Equipments?.Description} <a href="#"><span style={{color:'#0000FF'}}></span></a>
+              </label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.PersonName}</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">สถานะ : <StatusServiceBadge status={viewData.status as string} /></label>
+              
+            </div>
+            <div className="flex flex-row gap-4">
+              <div className="md:col-span-2">
+                
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <DataTable
+              className="w-full text-sm"
+              id="material-list-table"
+              columns={[
+                {
+                  id: 'order',
+                  label: 'ลำดับ',
+                  align: 'center',
+                  sortable: false,
+                },
+                {
+                  id: 'PartNum',
+                  label: 'ชื่ออุปกรณ์',
+                  align: 'left',
+                  sortable: true,
+                  renderCell: (value, row) => {
+                    if (row.PartDescription) {
+                      return (
+                        <div key={`${row.PartNum}-${row.order}`}>
+                          <div>{row.PartNum}</div>
+                          <div className="text-gray-500">{row.PartDescription}</div>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div key={`${row.PartNum}-${row.order}`}>
+                        <div>{row.PartNum}</div>
+                      </div>
+                    );
+                  },
+                },
+                {
+                  id: 'Qty',
+                  label: 'จำนวน',
+                  align: 'left',
+                  sortable: false,
+                },
+                {
+                  id: 'IUM',
+                  label: 'หน่วยนับ',
+                  align: 'left',
+                  sortable: true,
+                },
+              ]}
+              data={viewData.MaterialList}
+              hasPagination={false}
+              initialPageSize={10}
+              pageSizeOptions={[10, 25, 50, 100]}
+            />
+          </div>
+        </div>
+    )
+  }
+
+  return (
+    <>
+      <div className="p-4">
+        <PageBreadCrumb
+          pageTitle={`บันทึกเบิกอะไหล่ ${id}`}
+          pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'งานที่ได้รับมอบหมาย', 'บันทึกเบิกอะไหล่']}
+          paths={['', '/repair-spare-parts', '']}
+        />
+
+        <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
+          <form onSubmit={handleSubmit}>
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium">เลขที่แจ้งซ่อม : </label>
+                  <span className="text-sm text-gray-700">{repairDetail?.ticket_no_assign || '-'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium">ผู้ขอรับบริการ : </label>
+                  <span className="text-sm text-gray-700">{repairDetail?.create_by_name || '-'}</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium">วันที่แจ้ง : </label>
+                  <span className="text-sm text-gray-700">{repairDetail?.create_date || '-'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium">วันที่เข้ารับบริการ : </label>
+                  <span className="text-sm text-gray-700">{repairDetail?.serviceReq_date || '-'}</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                <div className="mb-1">
+                  <div className="mb-1">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      ชื่ออุปกรณ์
+                    </label>
+                    {rennderEquipmentList()}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                <div className="">
+                  <label className="mb-1 block text-sm font-medium">
+                    เหตุผลการเบิก
+                  </label>
+                  <Select2
+                    options={reasonCodeOptions}
+                    value={selectedReasonCode}
+                    onChange={(value) => {
+                      setSelectedReasonCode(value)
+                      setSelectedReasonCodeName(reasonCodeOptions.find((item: any) => item.value === value)?.label || '')
+                    }}
+                    placeholder="ค้นหา"
+                    className="flex-1"
+                    isSearchable={true}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                <div className="">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    ต้องการเบิกสินค้าดังต่อไปนี้
+                  </label>
+                  <Select2
+                    options={projectOptions}
+                    value={selectedProject}
+                    onChange={(value) => {
+                      let detail = projectOptions.find((item: any) => item.value === value)
+                      // console.log('detail', detail)
+                      if (detail) {
+                        // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
+                        const isAlreadySelected = dataSpareParts.some(item =>
+                          item.name.includes(detail.detail.PartNum)
+                        );
+
+                        if (isAlreadySelected) {
+                          Swal.fire({
+                            title: 'รายการนี้ถูกเลือกแล้ว',
+                            text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
+                            icon: 'warning',
+                            confirmButtonText: 'ตกลง',
+                          });
+                          return;
+                        }
+
+                        const { PartNum, PartDescription, OnHandQty, IUM, UOMDesc } = detail.detail
+                        setDataSpareParts([...dataSpareParts, {
+                          id: dataSpareParts.length + 1,
+                          PartNum: PartNum,
+                          name: `${PartNum}<br/>${PartDescription}`,
+                          quantity: '1',
+                          treasury: `${IUM}/${UOMDesc}`,
+                          IUM: IUM,
+                          remaining: OnHandQty,
+                        }])
+                      }
+                    }}
+                    placeholder="ค้นหา"
+                    className="flex-1"
+                    isSearchable={true}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                <DataTable
+                  className="w-full text-sm"
+                  id="user-groups-table"
+                  columns={[
+                    { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+                    {
+                      id: 'name',
+                      label: 'ชื่ออุปกรณ์',
+                      align: 'left',
+                      nowrap: true,
+                      sortable: true,
+                      renderCell: (value, row) => (
+                        <div dangerouslySetInnerHTML={{ __html: String(value) }} />
+                      ),
+                    },
+                    {
+                      id: 'quantity',
+                      label: 'จำนวน',
+                      align: 'left',
+                      nowrap: true,
+                      sortable: false,
+                      renderCell: (_, row) => (
+                        <input
+                          type="number"
+                          min="0"
+                          max={row.remaining || 0}
+                          value={row.quantity || ''}
+                          onChange={(e) => {
+                            const value = parseInt(e.target.value) || 0;
+                            const maxValue = parseInt(row.remaining) || 0;
+                            const finalValue = Math.min(value, maxValue);
+                            handleChangeEqu(row.id.toString(), finalValue.toString());
+                          }}
+                          className="w-20 px-2 py-1 border border-gray-300 rounded bg-white text-black"
+                        />
+                      ),
+                    },
+                    {
+                      id: 'treasury',
+                      label: 'หน่วยนับ',
+                      align: 'left',
+                      nowrap: true,
+                      sortable: true,
+                      renderCell: (value) => (
+                        <div dangerouslySetInnerHTML={{ __html: String(value) }} />
+                      ),
+                    },
+                    {
+                      id: 'remaining',
+                      label: 'คงเหลือ',
+                      align: 'center',
+                      nowrap: true,
+                      sortable: true,
+                    },
+                    {
+                      id: 'actions',
+                      label: 'ดำเนินการ',
+                      align: 'center',
+                      nowrap: true,
+                      sortable: false,
+                      renderCell: (_, row) => (
+                        <TableActions id={encryptId(row.id)} onDelete={(id) => handleDelete(id)} />
+                      ),
+                    },
+                  ]}
+                  data={dataSpareParts}
+                  hasPagination={false}
+                  initialPageSize={10}
+                  pageSizeOptions={[10, 25, 50, 100]}
+                />
+              </div>
+
+              <div className="flex justify-end space-x-4 border-t pt-6">
+                <button
+                  type="submit"
+                  className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                >
+                  {`บันทึก`}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+                >
+                  เคลียร์ข้อมูล
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                {dataMaterial && dataMaterial.map((item: any, index: number) => (
+                  <CardMaterial key={index} data={item} />
+                ))}
+                </div>
+                
+            </div>
+          </form>
+        </div>
+      </div>
+    </>
+  )
+}
+
