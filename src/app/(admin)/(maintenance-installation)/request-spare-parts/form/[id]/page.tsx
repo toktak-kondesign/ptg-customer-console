@@ -70,7 +70,6 @@ export default function BuildingNConstructionFormPage() {
     const response = await callApi<{ data: any[]; total: number }>(
       `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
     );
-    // console.log('response', response)
     if (response?.data) {
       setEquipmentOptions(response.data.map((item: any) => ({ detail: item, value: item.running_no, label: `${item.ticket_no_assign} [ ${item?.serviceReq_assignList[0]?.xVehicleID_c} | ${item?.serviceReq_assignList[0]?.EquipDescription} ]` })))
     }
@@ -124,8 +123,6 @@ export default function BuildingNConstructionFormPage() {
 
 
   const handleChangeEqu = (id: string | number, value: string) => {
-    // console.log('id', id)
-    // console.log('value', value)
     const idStr = id.toString(); // แปลงก่อนใช้
     setDataSpareParts((prev) =>
       prev.map((row) => (row.id.toString() === idStr ? { ...row, quantity: value } : row)),
@@ -193,9 +190,7 @@ export default function BuildingNConstructionFormPage() {
         `${API_BASE_URL}/v1/companys/view/${user?.company_id}`,
         'GET',
       );
-      console.log('response', response)
       const companyCode = getCompanyCode(response.company_code2) || ''
-      console.log('companyCode', companyCode)
       setCompanyCode(companyCode || '')
     }
   }
@@ -216,7 +211,6 @@ export default function BuildingNConstructionFormPage() {
     ...item,
     order: idx + 1,
   }));
-  // console.log(data, "aaaa");
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -257,6 +251,7 @@ export default function BuildingNConstructionFormPage() {
           PartNum: item.PartNum,
           Qty: parseInt(item.quantity),
           IUM: item.IUM,
+          PartDescription: item.PartDescription,
         }
       })
 
@@ -268,9 +263,8 @@ export default function BuildingNConstructionFormPage() {
         MaterialList: materialList,
         ticket_no_assign: ticketNoAssign,
       }
-      // console.log('materialList', materialList)
       const response = await callApi(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
-      // console.log('response', response)
+      
       if (response) {
         Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
         setTimeout(() => {
@@ -279,11 +273,8 @@ export default function BuildingNConstructionFormPage() {
       }
       return;
     } catch (error) {
-      // console.log('error', error)
+      
       Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
-      // setTimeout(() => {
-      //   router.push('/request-spare-parts');
-      // }, 5000);
     }
 
   };
@@ -294,7 +285,6 @@ export default function BuildingNConstructionFormPage() {
   };
 
   const handleGetByQuery = async () => {
-    // setLoading(true)
     setError(null)
 
     try {
@@ -306,9 +296,7 @@ export default function BuildingNConstructionFormPage() {
       const result = await depwn2021Service.getReasonCodeByQuery(formData)
       // const response = await result.json()
       const { data, status } = result
-      // console.log(result)
       if (status) {
-        // console.log(result.data)
         setDataReasonCode(result.data)
         setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
 
@@ -328,13 +316,10 @@ export default function BuildingNConstructionFormPage() {
       binNum: "WH01-01",
       filter: "",
     })
-    // console.log(result)
     const { data, status } = result
     if (status) {
       setProjectOptions(data.map((item: any) => ({ detail: item, value: item.PartNum, label: `${item.PartNum}:${item.PartDescription}` })))
     }
-    // { value: 'M01-0001', label: 'M01-0001:xxxxxxxxxxxxxx' },
-    // setProjectOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
   }
 
   const rennderEquipmentList = () => {
@@ -565,7 +550,6 @@ export default function BuildingNConstructionFormPage() {
                         setSelectedEquipment(value)
                         let detail = equipmentOptions.find((item: any) => item.value === value)
                         if (detail) {
-                          // console.log('detail', detail)
                           setSelectedEquipmentCode(detail?.detail?.serviceReq_assignList[0]?.EquipID)
                           setEquipmentDetails(detail?.detail)
                           setServiceReqAssignId(detail?.detail?.serviceReqAssign_id)
@@ -616,7 +600,6 @@ export default function BuildingNConstructionFormPage() {
                       value={selectedProject}
                       onChange={(value) => {
                         let detail = projectOptions.find((item: any) => item.value === value)
-                        // console.log('detail', detail)
                         if (detail) {
                           // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
                           const isAlreadySelected = dataSpareParts.some(item =>
@@ -637,6 +620,7 @@ export default function BuildingNConstructionFormPage() {
                           setDataSpareParts([...dataSpareParts, {
                             id: dataSpareParts.length + 1,
                             PartNum: PartNum,
+                            PartDescription: PartDescription,
                             name: `${PartNum}<br/>${PartDescription}`,
                             quantity: '1',
                             treasury: `${IUM}/${UOMDesc}`,

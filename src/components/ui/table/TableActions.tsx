@@ -30,6 +30,7 @@ interface TableActionProps {
   onAssign?: (id: string | number) => void;
   onCheck?: (id: string | number) => void;
   onRequestSpareParts?: (id: string | number) => void;
+  isShowRequestSparePart?: boolean; // เพิ่ม prop สำหรับควบคุมการแสดงปุ่มเบิกอะไหล่
   editHref?: string;
   permissionsHref?: string;
   listHref?: string;
@@ -83,6 +84,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onAssign,
   onCheck,
   onRequestSpareParts,
+  isShowRequestSparePart,
   editHref,
   permissionsHref,
   listHref,
@@ -761,7 +763,7 @@ const TableActions: React.FC<TableActionProps> = ({
         ))}
 
       {/* Request Spare Parts Button */}
-      {(onRequestSpareParts || requestSparePartsHref) &&
+      {(onRequestSpareParts || requestSparePartsHref) && isShowRequestSparePart &&
         (requestSparePartsHref ? (
           <Tooltip content="เบิกอะไหล่">
             <Link

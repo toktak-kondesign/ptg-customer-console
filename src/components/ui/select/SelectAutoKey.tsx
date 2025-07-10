@@ -17,6 +17,7 @@ interface Select2Props {
   isSearchable?: boolean;
   required?: boolean;
   hint?: string; // Optional feedback/hint
+  onInputChange?: (inputValue: string) => void; // Callback for search input changes
 }
 
 const SelectAutoKey: React.FC<Select2Props> = ({
@@ -29,6 +30,7 @@ const SelectAutoKey: React.FC<Select2Props> = ({
   isSearchable = true,
   required = false,
   hint,
+  onInputChange,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
@@ -118,7 +120,13 @@ const SelectAutoKey: React.FC<Select2Props> = ({
                 ref={inputRef}
                 type="text"
                 value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
+                onChange={(e) => {
+                  const newValue = e.target.value;
+                  setSearchValue(newValue);
+                  if (onInputChange) {
+                    onInputChange(newValue);
+                  }
+                }}
                 className="w-full border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="ค้นหา..."
                 onClick={(e) => e.stopPropagation()}

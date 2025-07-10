@@ -80,9 +80,8 @@ export default function SparePartsPage() {
         `${API_BASE_URL}/v1/companys/view/${user?.company_id}`,
         'GET',
       );
-      console.log('response', response)
+      
       const companyCode = getCompanyCode(response.company_code2) || ''
-      console.log('companyCode', companyCode)
       setCompanyCode(companyCode || '')
     }
   }
@@ -92,10 +91,9 @@ export default function SparePartsPage() {
       ticket_no_assign: ticket_no_assign,
     })
     const response = await callApi<{ data: any[] }>(`${API_BASE_URL}/v1/repair-service-assign-records/list?${query}`)
-    console.log('response', response)
+    
     if (response.data.length > 0) {
       setRepairDetail(response.data[0])
-      console.log('response.data[0].serviceReq_assignList', response.data[0].serviceReq_assignList)
       setEquipmentDetails(response.data[0])
       setSelectedEquipmentCode(response.data[0].serviceReq_assignList[0].EquipID)
     }
@@ -114,9 +112,7 @@ export default function SparePartsPage() {
       const result = await depwn2021Service.getReasonCodeByQuery(formData)
       // const response = await result.json()
       const { data, status } = result
-      // console.log(result)
       if (status) {
-        // console.log(result.data)
         // setDataReasonCode(result.data)
         setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
 
@@ -135,7 +131,6 @@ export default function SparePartsPage() {
       binNum: "WH01-01",
       filter: "",
     })
-    // console.log(result)
     const { data, status } = result
     if (status) {
       setProjectOptions(data.map((item: any) => ({ detail: item, value: item.PartNum, label: `${item.PartNum}:${item.PartDescription}` })))
@@ -170,8 +165,6 @@ export default function SparePartsPage() {
 
 
   const handleChangeEqu = (id: string | number, value: string) => {
-    // console.log('id', id)
-    // console.log('value', value)
     const idStr = id.toString(); // แปลงก่อนใช้
     setDataSpareParts((prev) =>
       prev.map((row) => (row.id.toString() === idStr ? { ...row, quantity: value } : row)),
@@ -287,6 +280,7 @@ export default function SparePartsPage() {
       let materialList = await dataSpareParts.map((item: any) => {
         return {
           PartNum: item.PartNum,
+          PartDescription: item.PartDescription,
           Qty: parseInt(item.quantity),
           IUM: item.IUM,
         }
@@ -329,10 +323,10 @@ export default function SparePartsPage() {
     }) => {
       setLoading(true);
       const filters:any = {
-        page: 1,
-        pageSize: 10,
-        sortColumn: 'create_date',
-        sortDirection: 'desc',
+        page: page,
+        pageSize: pageSize || 10,
+        sortColumn: sortColumn || 'create_date',
+        sortDirection: sortDirection || 'desc',
       }
       try {
         const merged = { ...filters, ...extraFilters };
@@ -357,9 +351,7 @@ export default function SparePartsPage() {
         );
         const enrichedData = response.data.map((item, idx) => {
           let equ = '';
-          // console.log('item', item.Equipments)
           if (item?.Equipments) {
-            // equ: '82-0145 นศ |<br/>A2-1:รถสิบล้อปากโม่<br /><a href=""><span style="color:#0000FF">JR6806240002-2</span></a>',
             let equList = item.Equipments
             equ = `${equList?.xVehicleID_c} |<br/>${equList?.Description} <br /><a href="#"><span style="color:#0000FF">${item?.ticket_no_assign}</span></a>`
           }
@@ -375,7 +367,7 @@ export default function SparePartsPage() {
           }
           return {
             ...item,
-            id: (page - 1) * pageSize + idx + 1,
+            id: (page - 1) * (pageSize || 10) + idx + 1,
             request_no: item.serviceReqMaterial_no,
             equ: equ,
             // treasury: item.ObjectiveDesc,
@@ -396,7 +388,7 @@ export default function SparePartsPage() {
   );
 
   const handlerCancel = async (id: string) => {
-    console.log('id', id)
+    
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
       text: 'คุณต้องการยกเลิกคำขอเบิกอะไหล่นี้ใช่หรือไม่?',
@@ -418,8 +410,14 @@ export default function SparePartsPage() {
   }
 
   const CardMaterial = (item: any) => {
-    console.log('viewData', item.data)
+    
     const viewData = item.data
+    // สร้างข้อมูลใหม่ที่มี order และ unique id
+    const materialListWithOrder = viewData.MaterialList?.map((item: any, index: number) => ({
+      ...item,
+      order: index + 1,
+      uniqueId: `${viewData.serviceReqMaterial_id}-${index}`
+    })) || []
     return (
     
         <div style={{
@@ -436,6 +434,7 @@ export default function SparePartsPage() {
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
               รายละเอียดคำขอเบิกอะไหล่ [เลขที่แจ้งซ่อม : {viewData?.ticket_no_assign}]
             </h2>
+            {viewData.status_id === 1 && (
             <button
               onClick={() => handlerCancel(viewData.serviceReqMaterial_id)}
               type="button"
@@ -445,6 +444,7 @@ export default function SparePartsPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
+            )}
           </div>
 
           <div className='flex flex-row gap-4 mt-4'>
@@ -514,7 +514,7 @@ export default function SparePartsPage() {
                   sortable: true,
                 },
               ]}
-              data={viewData.MaterialList}
+              data={materialListWithOrder}
               hasPagination={false}
               initialPageSize={10}
               pageSizeOptions={[10, 25, 50, 100]}
@@ -530,7 +530,7 @@ export default function SparePartsPage() {
         <PageBreadCrumb
           pageTitle={`บันทึกเบิกอะไหล่ ${id}`}
           pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'งานที่ได้รับมอบหมาย', 'บันทึกเบิกอะไหล่']}
-          paths={['', '/repair-spare-parts', '']}
+          paths={['', '/assign-work', '']}
         />
 
         <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
@@ -554,7 +554,12 @@ export default function SparePartsPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-sm font-medium">วันที่เข้ารับบริการ : </label>
-                  <span className="text-sm text-gray-700">{repairDetail?.serviceReq_date || '-'}</span>
+                  <span className="text-sm text-gray-700">
+                    {repairDetail?.serviceReq_date ? 
+                      repairDetail.serviceReq_date.split(' ')[0] : 
+                      '-'
+                    }
+                  </span>
                 </div>
               </div>
 
@@ -598,7 +603,7 @@ export default function SparePartsPage() {
                     value={selectedProject}
                     onChange={(value) => {
                       let detail = projectOptions.find((item: any) => item.value === value)
-                      // console.log('detail', detail)
+                      
                       if (detail) {
                         // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
                         const isAlreadySelected = dataSpareParts.some(item =>
@@ -619,6 +624,7 @@ export default function SparePartsPage() {
                         setDataSpareParts([...dataSpareParts, {
                           id: dataSpareParts.length + 1,
                           PartNum: PartNum,
+                          PartDescription: PartDescription,
                           name: `${PartNum}<br/>${PartDescription}`,
                           quantity: '1',
                           treasury: `${IUM}/${UOMDesc}`,

@@ -161,15 +161,15 @@ const DataTable: React.FC<DataTableProps> = ({
             // Apply pagination to sorted data
             sortedData
               .slice((currentPage - 1) * pageSize, currentPage * pageSize)
-              .map((row) => (
+              .map((row, rowIndex) => (
                 <tr
-                  key={row.id}
+                  key={row.uniqueId || row.id || rowIndex}
                   className={onRowClick ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700' : ''}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >
-                  {columns.map((column) => (
+                  {columns.map((column, colIndex) => (
                     <td
-                      key={`${row.id}-${column.id}`}
+                      key={`${row.uniqueId || row.id || rowIndex}-${column.id}-${colIndex}`}
                       className={`text-${column.align || 'center'} ${column.id === 'id' ? 'dt-type-numeric sorting_1' : ''}`}
                       {...(column.nowrap ? { nowrap: '' } : {})}
                     >

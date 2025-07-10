@@ -40,23 +40,36 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   const [isPdfMode, setIsPdfMode] = useState(false);
 
   const fetchData = async () => {
-    let res;
-    if (section1?.type === 1) {
-      res = await callApi<any>(
-        `${API_BASE_URL}/v1/repair-service-records/listData?serviceReq_id=${section1?.id}`,
-        'GET',
-      );
-    } else {
-      res = await callApi<any>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${section1?.id}`,
-        'GET',
-      );
+    try {
+      // ตรวจสอบว่ามี section1?.id หรือไม่
+      if (!section1?.id) {
+        console.warn('No section1.id provided');
+        setAssignList({});
+        return;
+      }
+
+      let res;
+      if (section1?.type === 1) {
+        res = await callApi<any>(
+          `${API_BASE_URL}/v1/repair-service-records/listData?serviceReq_id=${section1.id}`,
+          'GET',
+        );
+      } else {
+        res = await callApi<any>(
+          `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${section1.id}`,
+          'GET',
+        );
+      }
+      
+      const list = res?.data ?? [];
+      const matchedRow = section1?.ticket_no_assign
+        ? list.find((item: any) => item.ticket_no_assign === section1?.ticket_no_assign)
+        : null;
+      setAssignList(matchedRow || list[0] || {});
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      setAssignList({});
     }
-    const list = res?.data ?? [];
-    const matchedRow = section1?.ticket_no_assign
-      ? list.find((item: any) => item.ticket_no_assign === section1?.ticket_no_assign)
-      : null;
-    setAssignList(matchedRow || list[0] || {});
   };
 
   // const handleDownloadPdf = async () => {

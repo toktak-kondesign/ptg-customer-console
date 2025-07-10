@@ -55,15 +55,12 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           value: item.id, 
           label: `${item.text} [ ${item.option?.xVehicleID_c || ''} | ${item.option?.equipType_name || ''} ]` 
         }));
-        // console.log('optionsoptionsoptions', options);
-        // Add "ทั้งหมด" option at the beginning
         const allOptions = [
           { value: '0', label: 'ทั้งหมด' },
           ...options
         ];
         
         setEquipmentOptions(allOptions);
-        // console.log('Mapped equipment options:', allOptions);
       }
     } catch (error) {
       console.error('Error loading equipment options:', error);
@@ -79,9 +76,17 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       clearTimeout(debounceTimerRef.current);
     }
     
-    debounceTimerRef.current = setTimeout(() => {
-      loadEquipmentOptions(searchValue);
-    }, 3000); // 3 seconds debounce
+    // Only search if input has at least 2 characters
+    if (searchValue.length >= 2) {
+      debounceTimerRef.current = setTimeout(() => {
+        loadEquipmentOptions(searchValue);
+      }, 500); // 500ms debounce
+    } else if (searchValue.length === 0) {
+      // If empty, load all options
+      debounceTimerRef.current = setTimeout(() => {
+        loadEquipmentOptions('');
+      }, 500);
+    }
   }, [loadEquipmentOptions]);
 
   // Refs for calendar positioning
@@ -243,6 +248,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 value={serviceTypeFilter || ''}
                 options={equipmentOptions}
                 onChange={(value: string) => setServiceTypeFilter(value)}
+                onInputChange={(inputValue: string) => debouncedSearch(inputValue)}
                 disabled={isLoadingEquipment}
                 isSearchable={true}
                 className="flex-1"
@@ -253,7 +259,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 </div>
               )}
             </div>
-           
           </div>
           <div>
             <Label>สถานะ</Label>

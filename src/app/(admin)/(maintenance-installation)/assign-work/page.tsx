@@ -808,9 +808,9 @@ export default function ExternalRepairListPage() {
                       onPrint={(id) => handlePrint(row.serviceReq_id)}
                       // requestSparePartsHref="/assign-work/spare-parts"
                       onRequestSpareParts={(id) => {
-                       
                         router.push(`/assign-work/spare-parts/${row.ticket_no_assign}`)
                       }}
+                      isShowRequestSparePart={row.serviceStatus_id === 3}
                     />
                   )
                 }
