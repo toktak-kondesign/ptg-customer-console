@@ -60,7 +60,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           'GET',
         );
       }
-      
+
       const list = res?.data ?? [];
       const matchedRow = section1?.ticket_no_assign
         ? list.find((item: any) => item.ticket_no_assign === section1?.ticket_no_assign)
@@ -227,7 +227,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         </div>
         <div style={{ display: 'flex' }}>
           <Cell h={H36} w="20%" center>{assignList?.assigned_date || ''}</Cell>
-          <Cell w="20%" center>{assignList?.finish_date ? assignList.finish_date : assignList?.estimate_date ?? ''}</Cell>
+          <Cell w="20%" center>{assignList?.finish_date ? assignList.finish_date : '-'}</Cell>
           <Cell w="20%" center>{calculateElapsedTimeWithOverdue(assignList).label}</Cell>
           <Cell w="40%" >{assignList?.solution_detail}</Cell>
         </div>
@@ -657,7 +657,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                   ใบแจ้งซ่อมและบำรุงรักษา / ติดตั้งอุปกรณ์
                 </div>
                 <div style={{ width: '30%', border: 'none', boxShadow: 'none', }}>
-                  <UnderlineField label="เลขที่" value={section1?.type === 1 ? section1?.ticket_no : assignList?.ticket_no_assign} />
+                  <UnderlineField label="เลขที่" value={(section1?.type === 1 && assignList?.ticket_no_assign) ? assignList?.ticket_no_assign : section1?.ticket_no} />
                 </div>
               </div>
             </div>
