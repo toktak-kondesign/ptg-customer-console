@@ -29,8 +29,9 @@ interface UnderlineFieldProps {
 export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalProps) {
   const page1Ref = React.useRef<HTMLDivElement>(null);
   const page2Ref = React.useRef<HTMLDivElement>(null);
-  const { section1, section2 } = data;
+  const { section1 } = data;
   const [assignList, setAssignList] = useState<any>({});
+  const [section2Data, setSection2Data] = useState<any>({}); // เปลี่ยนชื่อ state สำหรับ section2
   const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false); // New loading state
 
 
@@ -38,6 +39,10 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     fetchData();
   }, [section1?.id]);
   const [isPdfMode, setIsPdfMode] = useState(false);
+  const isAccepted = assignList?.status === 'ดำเนินการเสร็จแล้ว';
+  const isRejected =
+    assignList?.status !== 'ดำเนินการเสร็จแล้ว' &&
+    Number(assignList?.is_close) === 3;
 
   const fetchData = async () => {
     try {
@@ -45,13 +50,14 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       if (!section1?.id) {
         console.warn('No section1.id provided');
         setAssignList({});
+        setSection2Data({});
         return;
       }
 
       let res;
       if (section1?.type === 1) {
         res = await callApi<any>(
-          `${API_BASE_URL}/v1/repair-service-records/listData?serviceReq_id=${section1.id}`,
+          `${API_BASE_URL}/v1/repair-service-records/listData?search=${section1?.ticket_no}&includes_services=1`,
           'GET',
         );
       } else {
@@ -66,9 +72,35 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         ? list.find((item: any) => item.ticket_no_assign === section1?.ticket_no_assign)
         : null;
       setAssignList(matchedRow || list[0] || {});
+
+      const materialRes = await callApi<any>(
+        `${API_BASE_URL}/v1/material/list?page=1&perPage=10&ticket_no_assign=${section1?.ticket_no_assign}&include_list=1&status=2`,
+        'GET',
+      );
+      type MaterialRow = {
+        create_date: string;        // 09/07/2568 22:55
+        PartDescription: string;    // จารบีทาก้าน TEX-76
+        Qty: number;                // 1
+        approver_name: string;
+        requester_name: string;
+      };
+
+      const flattened: MaterialRow[] =
+        (materialRes?.data ?? []).flatMap((m: any) =>
+          (m.MaterialList ?? []).map((item: any) => ({
+            create_date: m.create_date,
+            PartDescription: item.PartDescription,
+            Qty: item.Qty,
+            approver_name: m.create_by_name ?? m.approver_name ?? '',
+            requester_name: m.create_by_name ?? m.requester_name ?? '',
+          })),
+        );
+
+      setSection2Data(flattened);
     } catch (error) {
       console.error('Error fetching data:', error);
       setAssignList({});
+      setSection2Data({});
     }
   };
 
@@ -235,41 +267,58 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     );
   };
 
+  /** CheckBox: กล่อง 14×14 px, ✓ สีดำ, กล่องขาว
+ *  - boxShift  : ขยับทั้งกล่องลง (เฉพาะ pdf)
+ *  - tickShift : ขยับสัญลักษณ์ ✓ ภายในกล่อง (เฉพาะ pdf)
+ */
   const CheckBox: React.FC<{ checked?: boolean; pdf?: boolean }> = ({
-    checked,
-    pdf,
+    checked = false,
+    pdf = false,
   }) => {
-    const shift = pdf ? 8 : 0;
+    const boxShift = pdf ? 8 : 0;
+    const tickShift = pdf ? -7 : 0;
 
     return (
       <span
         style={{
+          position: 'relative',
           display: 'inline-block',
           width: 14,
           height: 14,
           border: '2px solid #666',
           borderRadius: 3,
-          background: checked ? '#000' : '#fff',
-          color: '#fff',
-          fontSize: 12,
-          lineHeight: '12px',
-          textAlign: 'center',
+          background: '#fff',
           boxSizing: 'border-box',
           marginRight: 6,
-
-          /* 👇 เลื่อนลงเฉพาะ pdf */
-          transform: `translateY(${shift}px)`,
+          transform: `translateY(${boxShift}px)`,
         }}
       >
-        {checked ? '✓' : ''}
+        {checked && (
+          <span
+            style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: `translate(-50%, calc(-50% + ${tickShift}px))`,
+              fontSize: 12,
+              lineHeight: 1,
+              color: '#000',
+              userSelect: 'none',
+            }}
+          >
+            ✓
+          </span>
+        )}
       </span>
     );
   };
 
-  const PartListCard: React.FC<{ rows?: number; pdf?: boolean }> = ({
+  const PartListCard: React.FC<{ rows?: number; pdf?: boolean; rowsData?: any[] }> = ({
     rows = 7,
     pdf,
+    rowsData = [],
   }) => {
+    const displayRows = Math.max(rows, rowsData.length);
     const H38 = pdf ? 38 : undefined;
     const H80 = pdf ? 80 : undefined;
     const border = '1px solid #333';
@@ -281,7 +330,8 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       bg?: string;
       h?: number;
       children?: React.ReactNode;
-    }> = ({ col, row, bold, bg, h, children }) => (
+      align?: 'left' | 'center' | 'right';
+    }> = ({ col, row, bold, bg, h, children, align = 'center' }) => (
       <div
         style={{
           gridColumn: col,
@@ -292,11 +342,14 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           fontSize: pdf ? 13 : 14,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center',
-          height: h,
+          justifyContent:
+            align === 'left' ? 'flex-start' :
+              align === 'right' ? 'flex-end' : 'center',
           padding: 4,
+          paddingLeft: align === 'left' ? 8 : 4,
           boxSizing: 'border-box',
-          textAlign: 'center',
+          height: h,
+          textAlign: align,
         }}
       >
         {children}
@@ -309,7 +362,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     const headerMainH = 42;
     const headerSubH = 42;
     const bodyH = 100;
-
     return (
       <div
         style={{
@@ -320,36 +372,34 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           width: '100%',
         }}
       >
-        {/* ── 1) Title ───────────────────────────── */}
+        {/* ① Title */}
         <Cell col="1 / -1" row="1" bg="#f2f2f2" bold h={H38}>
           รายการอะไหล่ที่ทำการซ่อม / เปลี่ยนใหม่
         </Cell>
 
-        {/* ── 2) Header Row-Main (row 2) ────────── */}
-        <Cell col="1" row={`2 / span 2`} bg={bgMain} bold h={H80}>
+        {/* ② Header Main (row 2) */}
+        <Cell col="1" row="2 / span 2" bg={bgMain} bold h={H80}>
           ว/ด/ป
         </Cell>
-        <Cell col="2" row={`2 / span 2`} bg={bgMain} bold>
+        <Cell col="2" row="2 / span 2" bg={bgMain} bold>
           รายการอะไหล่
         </Cell>
-        <Cell col="3" row={`2 / span 2`} bg={bgMain} bold>
+        <Cell col="3" row="2 / span 2" bg={bgMain} bold>
           จำนวน
         </Cell>
-        <Cell col="4" row={`2 / span 2`} bg={bgMain} bold>
+        <Cell col="4" row="2 / span 2" bg={bgMain} bold>
           บาร์โค้ด
         </Cell>
-
-        {/* “ลงชื่อ” (ครอบ 2 คอลัมน์, สูง 1 แถว) */}
+        {/* “ลงชื่อ” ครอบ 2 คอลัมน์ */}
         <Cell col="5 / 7" row="2" bg={bgMain} bold>
           ลงชื่อ
         </Cell>
-
-        {/* “หมายเหตุ” rowspan 2 */}
-        <Cell col="7" row={`2 / span 2`} bg={bgMain} bold>
+        {/* “หมายเหตุ” */}
+        <Cell col="7" row="2 / span 2" bg={bgMain} bold>
           หมายเหตุ
         </Cell>
 
-        {/* ── 3) Header Row-Sub (row 3) ─────────── */}
+        {/* ③ Header Sub (row 3) */}
         <Cell col="5" row="3" bg={bgMain} bold>
           ผู้อนุมัติการเบิก
         </Cell>
@@ -357,16 +407,26 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           ผู้เบิก/ผู้รับอะไหล่
         </Cell>
 
-        {/* ── 4) Body (rows) เริ่ม row 4 ────────── */}
-        {Array.from({ length: rows }).map((_, i) => {
-          const r = 4 + i; // row index ใน grid
+        {/* ④ Rows (เริ่ม row 4) */}
+        {Array.from({ length: displayRows }).map((_, idx) => {
+          const row = rowsData[idx];            // มีข้อมูล = object; ถ้าเกิน index = undefined
+          const r = 4 + idx;                  // row index ใน grid
+
           return (
-            <React.Fragment key={i}>
-              <Cell col="1" row={`${r}`} h={bodyH} />
-              <Cell col="2" row={`${r}`} h={bodyH} />
-              <Cell col="3" row={`${r}`} h={bodyH} />
+            <React.Fragment key={idx}>
+              <Cell col="1" row={`${r}`} h={bodyH}>
+                {row?.create_date ? row.create_date.split(' ')[0] : ''}
+              </Cell>
+              <Cell col="2" row={`${r}`} h={bodyH} align="left">
+                {row?.PartDescription || ''}
+              </Cell>
+              <Cell col="3" row={`${r}`} h={bodyH}>
+                {row?.Qty ?? ''}
+              </Cell>
               <Cell col="4" row={`${r}`} h={bodyH} />
-              <Cell col="5" row={`${r}`} h={bodyH} />
+              <Cell col="5" row={`${r}`} h={bodyH}>
+                {row?.approver_name || ''}
+              </Cell>
               <Cell col="6" row={`${r}`} h={bodyH} />
               <Cell col="7" row={`${r}`} h={bodyH} />
             </React.Fragment>
@@ -748,12 +808,9 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                   assignList.serviceReq_assignList.map((item: any, idx: number) => (
                     <React.Fragment key={idx}>
                       <div style={{ padding: '4px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>ประเภท:
-                        &nbsp;{assignList?.repair_type_name}
-                        {/* <span style={{ border: 'none', boxShadow: 'none' }}>
-                          {Array.isArray(item.repair_list) && item.repair_list.length > 0
-                            ? item.repair_list.map((r: any) => r.repair_type_name).filter(Boolean).join(', ')
-                            : ''}
-                        </span> */}
+                        &nbsp;<span style={{ border: 'none', boxShadow: 'none' }}>
+                          {item.repair_type_name}
+                        </span>
                       </div>
                       <div style={{ display: 'flex', padding: '2px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>
                         <div style={{ width: '55%', border: 'none', boxShadow: 'none' }}>
@@ -779,38 +836,71 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                       </div>
                     </React.Fragment>
                   ))
-                ) : (
-                  <>
-                    <div style={{ padding: 8, border: 'none', boxShadow: 'none' }}>ระบุประเภท</div>
-                    <div style={{ display: 'flex', padding: 8, border: 'none', boxShadow: 'none' }}>
-                      <div style={{ width: '55%', border: 'none', boxShadow: 'none' }}>
+                ) : Array.isArray(assignList?.serviceReqList) && assignList.serviceReqList.length > 0 ? (
+                  assignList.serviceReqList.map((item: any, idx: number) => (
+                    <React.Fragment key={idx}>
+                      <div style={{ padding: '4px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>ประเภท:
+                        &nbsp;<span style={{ border: 'none', boxShadow: 'none' }}>
+                          {item.repair_type_name}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', padding: '2px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>
+                        <div style={{ width: '55%', border: 'none', boxShadow: 'none' }}>
+                          <UnderlineField label="หมายเลขทะเบียน" value={item.xVehicleID_c || ''} />
+                        </div>
+                        <div style={{ width: '45%', border: 'none', boxShadow: 'none' }}>
+                          <UnderlineField label="เบอร์ :" value={item.EquipDescription || ''} />
+                        </div>
+                      </div>
+                      <div style={{ padding: '2px 8px 8px 8px', display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 0, border: 'none', boxShadow: 'none' }}>
+                        <MultilineField label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม" value={
+                          (() => {
+                            const repairNames = Array.isArray(item.repair_list)
+                              ? item.repair_list.map((r: any) => r.repair_list_name).filter(Boolean).join(', ')
+                              : '';
+                            if (item.problem_detail && repairNames) {
+                              return `${item.problem_detail} (${repairNames})`;
+                            }
+                            if (item.problem_detail) return item.problem_detail;
+                            return repairNames;
+                          })()
+                        } maxCharsPerLine={62} />
+                      </div>
+                    </React.Fragment>
+                  ))
+                ) :
+                  (
+                    <>
+                      <div style={{ padding: 8, border: 'none', boxShadow: 'none' }}>ระบุประเภท</div>
+                      <div style={{ display: 'flex', padding: 8, border: 'none', boxShadow: 'none' }}>
+                        <div style={{ width: '55%', border: 'none', boxShadow: 'none' }}>
+                          <UnderlineField
+                            label="หมายเลขทะเบียน"
+                            value={
+                              ""
+                            }
+                          />
+                        </div>
+                        <div style={{ width: '45%', border: 'none', boxShadow: 'none' }}>
+                          <UnderlineField
+                            label="เบอร์ :"
+                            value={
+                              ""
+                            }
+                          />
+                        </div>
+                      </div>
+                      <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 8, border: 'none', boxShadow: 'none' }}>
                         <UnderlineField
-                          label="หมายเลขทะเบียน"
+                          label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม"
                           value={
                             ""
                           }
                         />
+                        <UnderlineField label="" value=" " />
                       </div>
-                      <div style={{ width: '45%', border: 'none', boxShadow: 'none' }}>
-                        <UnderlineField
-                          label="เบอร์ :"
-                          value={
-                            ""
-                          }
-                        />
-                      </div>
-                    </div>
-                    <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 8, border: 'none', boxShadow: 'none' }}>
-                      <UnderlineField
-                        label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม"
-                        value={
-                          ""
-                        }
-                      />
-                      <UnderlineField label="" value=" " />
-                    </div>
-                  </>
-                )}
+                    </>
+                  )}
               </div>
             </div>
 
@@ -900,8 +990,9 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 >
                   ส่วนที่ 3 : สำหรับหัวหน้าฯ ตรวจรับงาน
                 </div>
+
                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
-                  <CheckBox pdf={isPdfMode} />
+                  <CheckBox checked={isAccepted} pdf={isPdfMode} />
                   <span>ยอมรับ ดำเนินการเสร็จสมบูรณ์</span>
                 </div>
 
@@ -911,31 +1002,22 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
-                  <CheckBox pdf={isPdfMode} />
+                  <CheckBox checked={isRejected} pdf={isPdfMode} />
                   <span>ไม่ยอมรับ ควรแก้ไขใหม่</span>
                 </div>
-                <div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
+                {(isRejected) ? (
+                  <div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
+                    <MultilineField
+                      label="Comment"
+                      value={assignList?.rejectClose_reson}
+                    />
+                  </div>
+                ) : (<div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
                   <MultilineField
                     label="Comment"
-                    value={
-                      Array.isArray(assignList?.serviceReq_assignList)
-                        ? assignList.serviceReq_assignList
-                          .map((item: any) => {
-                            const repairNames = Array.isArray(item.repair_list)
-                              ? item.repair_list.map((r: any) => r.repair_list_name).filter(Boolean).join(', ')
-                              : '';
-                            if (item.problem_detail && repairNames) {
-                              return `${item.problem_detail} (${repairNames})`;
-                            }
-                            if (item.problem_detail) return item.problem_detail;
-                            return repairNames;
-                          })
-                          .filter(Boolean)
-                          .join(', ')
-                        : ''
-                    }
+                    value={""}
                   />
-                </div>
+                </div>)}
               </div>
 
               {/* ช่องที่ 2: ตรงกลาง */}
@@ -1016,7 +1098,11 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             />
           </div>
 
-          <PartListCard rows={7} pdf={isPdfMode} />
+          <PartListCard
+            rows={7}
+            pdf={isPdfMode}
+            rowsData={section2Data}
+          />
 
           <div style={{ fontSize: 12, marginTop: 12, background: '#eeece1', border: 'none', boxShadow: 'none', padding: "10px " }}>
             <p style={{ fontWeight: "bold", textDecorationLine: "underline", border: 'none', boxShadow: 'none' }}>คำชี้แจง</p>
