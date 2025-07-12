@@ -91,8 +91,8 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             create_date: m.create_date,
             PartDescription: item.PartDescription,
             Qty: item.Qty,
-            approver_name: m.create_by_name ?? m.approver_name ?? '',
-            requester_name: m.create_by_name ?? m.requester_name ?? '',
+            approver_name: m.approver_name ? m.approver_name : '',
+            requester_name: m.create_by_name ? m.create_by_name : '',
           })),
         );
 
@@ -427,7 +427,9 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               <Cell col="5" row={`${r}`} h={bodyH}>
                 {row?.approver_name || ''}
               </Cell>
-              <Cell col="6" row={`${r}`} h={bodyH} />
+              <Cell col="6" row={`${r}`} h={bodyH} >
+                {row?.requester_name || ''}
+              </Cell>
               <Cell col="7" row={`${r}`} h={bodyH} />
             </React.Fragment>
           );
