@@ -349,7 +349,7 @@ export default function ExternalRepairListPage() {
                 id: 'detail',
                 label: 'รายละเอียดของปัญหาที่แจ้งซ่อม',
                 align: 'left',
-                nowrap: true,
+                width: '200px',
                 sortable: true,
                 renderCell: (_, row) => {
                   const assignList = row.serviceReq_assignList;
@@ -359,7 +359,7 @@ export default function ExternalRepairListPage() {
                   }
 
                   return (
-                    <div>
+                    <div style={{ minWidth: 200, maxWidth: 360, width: 360 }}>
                       {assignList.map((assign: any, idx: number) => (
                         <div key={idx} className="mb-2">
                           <div className="font-medium text-gray-900">{assign.xVehicleID_c} | {assign.EquipDescription}</div>
@@ -387,10 +387,10 @@ export default function ExternalRepairListPage() {
                 id: 'solution_detail',
                 label: 'ผลการดำเนินงาน',
                 align: 'left',
-                nowrap: true,
+                width: '200px',
                 sortable: true,
                 renderCell: (value) => (
-                  <div
+                  <div style={{ minWidth: 200, maxWidth: 360, width: 360 }}
                     dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
                   />
                 ),

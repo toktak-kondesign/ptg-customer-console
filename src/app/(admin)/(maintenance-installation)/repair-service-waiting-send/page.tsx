@@ -700,7 +700,7 @@ export default function ExternalRepairListPage() {
                 id: 'detail',
                 label: 'รายละเอียดของปัญหาที่แจ้งซ่อม',
                 align: 'left',
-                nowrap: true,
+                width: '200px',
                 sortable: true,
                 renderCell: (_, row) => {
                   const assignList = row.serviceReq_assignList;
@@ -710,15 +710,15 @@ export default function ExternalRepairListPage() {
                   }
 
                   return (
-                    <div>
+                    <div style={{ minWidth: 200, maxWidth: 360, width: 360 }} className="whitespace-normal break-words">
                       {assignList.map((assign: any, idx: number) => (
                         <div key={idx} className="mb-2">
-                          <div className="font-medium text-gray-900">{assign.xVehicleID_c} | {assign.EquipDescription}</div>
-                          <div className=" text-gray-900">{assign.problem_detail}</div>
+                          <div className="font-medium text-gray-900 whitespace-normal break-words">{assign.xVehicleID_c} | {assign.EquipDescription}</div>
+                          <div className=" text-gray-900 whitespace-normal break-words">{assign.problem_detail}</div>
 
                           {/* bullet repair list */}
                           {Array.isArray(assign.repair_list) && assign.repair_list.length > 0 && (
-                            <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                            <ul className="list-disc pl-5 mt-1 text-sm text-gray-700 whitespace-normal break-words">
                               {assign.repair_list.map((r: any, i: number) => (
                                 <li key={i}>{r.repair_list_name}</li>
                               ))}
@@ -739,10 +739,10 @@ export default function ExternalRepairListPage() {
                 id: 'solution_detail',
                 label: 'ผลการดำเนินงาน',
                 align: 'left',
-                nowrap: true,
+                width: '200px',
                 sortable: true,
                 renderCell: (value) => (
-                  <div
+                  <div style={{ minWidth: 200, maxWidth: 360, width: 360 }}
                     dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
                   />
                 ),

@@ -370,6 +370,20 @@ export default function UserGroupFormPage() {
     if (response) {
       const res_main = response
       const res_sub = response?.serviceReq_assignList[0]
+
+      if (res_main?.serviceReq_date) {
+        const [thaiDate, time] = res_main.serviceReq_date.split(' ');
+        const [day, month, year] = thaiDate.split('/');
+        const isoDate = `${+year - 543}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+        setSelectedDate(isoDate);
+
+        if (time) {
+          const [hour, minute] = time.split(':');
+          setStartHour(hour.padStart(2, '0'));
+          setStartMinute(minute.padStart(2, '0'));
+        }
+      }
+
       // console.log('response', response);
       // setFormattedCurrentDate(formatDateThai(response?.create_date));
       // setFormattedRequestDate(formatDateThai(response?.serviceReq_date));

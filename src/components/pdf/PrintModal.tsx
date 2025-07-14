@@ -834,7 +834,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                             if (item.problem_detail) return item.problem_detail;
                             return repairNames;
                           })()
-                        } maxCharsPerLine={62} />
+                        } maxCharsPerLine={110} />
                       </div>
                     </React.Fragment>
                   ))
