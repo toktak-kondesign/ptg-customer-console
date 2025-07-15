@@ -43,23 +43,23 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         search: searchValue || '',
         page: '1',
       });
-      
-      const response:any = await callApi<{ data: any[]; total: number }>(
+
+      const response: any = await callApi<{ data: any[]; total: number }>(
         `${API_BASE_URL}/v1/select/EquipmentsByRepair_list?${query.toString()}`, 'GET'
       );
-      
+
       if (response) {
-        
-        const options = response.map((item: any) => ({ 
-          detail: item, 
-          value: item.id, 
-          label: `${item.text} [ ${item.option?.xVehicleID_c || ''} | ${item.option?.equipType_name || ''} ]` 
+
+        const options = response.map((item: any) => ({
+          detail: item,
+          value: item.id,
+          label: `${item.text} [ ${item.option?.xVehicleID_c || ''} | ${item.option?.equipType_name || ''} ]`
         }));
         const allOptions = [
           { value: '0', label: 'ทั้งหมด' },
           ...options
         ];
-        
+
         setEquipmentOptions(allOptions);
       }
     } catch (error) {
@@ -75,7 +75,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
-    
+
     // Only search if input has at least 2 characters
     if (searchValue.length >= 2) {
       debounceTimerRef.current = setTimeout(() => {
@@ -187,7 +187,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     setSearchTerm('');
     setStartDate('');
     setEndDate('');
-    
+
     // Reset equipment options to initial state
     loadEquipmentOptions();
 
@@ -226,7 +226,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       <form>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <Label>ค้นหา</Label>
+            <Label>เลขที่ขอเบิก</Label>
             <Input
               placeholder="ระบุเลขที่ขอเบิก"
               type="text"
