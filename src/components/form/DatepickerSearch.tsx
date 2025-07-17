@@ -94,9 +94,26 @@ function DatepickerSearch({
 
       if (calendarElement && inputElement) {
         const inputRect = inputElement.getBoundingClientRect();
-        calendarElement.style.top = `${inputRect.bottom + window.scrollY}px`;
-        calendarElement.style.left = `${inputRect.left + window.scrollX}px`;
-        calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
+        const windowHeight = window.innerHeight;
+        const calendarHeight = 320; // Approximate height of calendar
+
+        // For mobile screens (width less than 768px)
+        if (window.innerWidth < 768) {
+          // Center vertically in the viewport
+          const centeredTop = Math.max(10, (windowHeight - calendarHeight) / 2);
+          calendarElement.style.top = `${window.scrollY + centeredTop}px`;
+
+          // Center horizontally as well on small screens
+          const viewportWidth = window.innerWidth;
+          const calendarWidth = Math.min(viewportWidth - 20, 320); // Keep some margin
+          calendarElement.style.left = `${(viewportWidth - calendarWidth) / 2}px`;
+          calendarElement.style.width = `${calendarWidth}px`;
+        } else {
+          // Desktop behavior: position below the input
+          calendarElement.style.top = `${inputRect.bottom + window.scrollY}px`;
+          calendarElement.style.left = `${inputRect.left + window.scrollX}px`;
+          calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
+        }
       }
     };
 
