@@ -54,7 +54,6 @@ export default function ServiceTypePage() {
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [search, setSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
-
   function ImagePreview({ value }: { value: ImageValue }) {
     const [src, setSrc] = useState<string>('/images/no-image.png');
 
@@ -63,20 +62,22 @@ export default function ServiceTypePage() {
         const url = URL.createObjectURL(value);
         setSrc(url);
         return () => URL.revokeObjectURL(url);
-      } else if (typeof value === 'string' && value.length > 0 && isValidUrl(value.trim())) {
-        setSrc(API_BASE_URL + '/api/' + value.trim());
+      } else if (typeof value === 'string' && value.trim().length > 0) {
+        const trimmedValue = value.trim();
+
+        if (isValidUrl(trimmedValue)) {
+          setSrc(trimmedValue); // URL เต็ม
+        } else {
+          const encodedPath = trimmedValue.split('/').map(encodeURIComponent).join('/');
+          setSrc(`${API_BASE_URL}/${encodedPath}`); // path ในระบบ
+        }
       } else {
         setSrc('/images/no-image.png');
       }
     }, [value]);
 
     function isValidUrl(str: string): boolean {
-      try {
-        new URL(str, window.location.origin); // provide base for relative URLs
-        return true;
-      } catch {
-        return false;
-      }
+      return /^https?:\/\//i.test(str);
     }
 
     console.log('src', src);
@@ -117,6 +118,8 @@ export default function ServiceTypePage() {
       const response = await callApi<ResponseServiceType>(
         `${API_BASE_URL}/v1/servicetype/list?${query.toString()}`,
       );
+      console.log(`response`, response);
+
       const enrichedData = response.data.map((servicetype, index) => ({
         ...servicetype,
         id: (page - 1) * pageSize + index + 1,
