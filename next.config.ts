@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
   // หากยังมีปัญหา ให้ลองเพิ่ม
   reactStrictMode: false,
   images: {
+    unoptimized: true, // Skip image optimization to prevent timeouts
     remotePatterns: [
       {
         protocol: 'http',
@@ -58,6 +59,11 @@ const nextConfig: NextConfig = {
         hostname: 'www.ptgpms.com',
       },
     ],
+    // Increase timeouts to prevent upstream timeout issues
+    minimumCacheTTL: 60, // Cache images for at least 60 seconds
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840], // Responsive image sizes
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384], // Image sizes for srcset
+    formats: ['image/webp'], // Serve images in WebP format where supported
   },
 };
 
