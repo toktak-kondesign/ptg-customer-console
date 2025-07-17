@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
   // หากยังมีปัญหา ให้ลองเพิ่ม
   reactStrictMode: false,
   images: {
-    domains: ["203.151.136.128"],
+    domains: ["203.151.136.128","ptgpms.com"],
   },
 };
 
