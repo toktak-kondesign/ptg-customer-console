@@ -292,11 +292,14 @@ export default function UserGroupFormPage() {
       return;
     }
 
-    if (!repairItems || repairItems.length === 0) {
+    if (
+      (!repairItems || repairItems.length === 0) &&
+      (!description || description.trim() === "")
+    ) {
       Swal.fire({
         icon: "warning",
-        title: "กรุณาเลือกรายละเอียดของปัญหาที่แจ้งซ่อม",
-        text: "โปรดรายละเอียดของปัญหาที่แจ้งซ่อมก่อนเพิ่มรายการ",
+        title: "กรุณาใส่รายละเอียดของปัญหาที่แจ้งซ่อม",
+        text: "โปรดเลือกรายการหรือกรอกรายละเอียดของปัญหาก่อนเพิ่มรายการ",
       });
       return;
     }
