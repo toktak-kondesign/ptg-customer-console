@@ -245,13 +245,27 @@ background-color: var(--color-gray-200) !important;
     @apply relative font-normal font-outfit z-1 bg-gray-50;
   }
 
-  body.loginPage{
+  body.loginPage {
     background-image: url('/images/login-bg.webp');
     background-repeat: no-repeat;
     background-size: cover;
+    background-position: center;
+    min-height: 100vh;
+  }
+
+  /* Mobile-specific styles for login page */
+  @media screen and (max-width: 768px) {
+    body.loginPage {
+        background-image: url(/images/login-bg.webp);
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-position-x: -150px;
+        background-position-y: -130px;
+    }
   }
 }
 
+/* Utility classes */
 @utility menu-item {
   @apply relative flex items-center w-full gap-3 px-3 py-2 font-medium rounded-lg text-theme-sm;
 }
@@ -339,7 +353,7 @@ background-color: var(--color-gray-200) !important;
   background-color: #344054;
 }
 
-
+/* End of previous layer base */
 
 @layer utilities {
   /* For Remove Date Icon */

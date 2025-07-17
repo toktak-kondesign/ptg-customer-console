@@ -13,6 +13,7 @@ interface DatePickerProps {
   onDateChange?: (date: string) => void;
   formatCallback?: (date: dayjs.Dayjs) => string; // Custom format for callback
   defaultDate?: string; // Allow setting a default date
+  readonly?: boolean; // Control if the input is readonly, defaults to false
 }
 
 function DatepickerSearch({
@@ -20,6 +21,7 @@ function DatepickerSearch({
   onDateChange,
   formatCallback,
   defaultDate,
+  readonly = false, // Default to false, can be overridden with true for specific cases
 }: DatePickerProps) {
   // States for date values
   const initialDayjsDate = defaultDate ? dayjs(defaultDate) : null;
@@ -52,8 +54,11 @@ function DatepickerSearch({
 
   // Open calendar
   const openCalendar = useCallback(() => {
-    setCalendarOpen(true);
-  }, []);
+    // Don't open calendar if component is readonly
+    if (!readonly) {
+      setCalendarOpen(true);
+    }
+  }, [readonly]);
 
   // Close calendar when clicking outside
   useEffect(() => {
@@ -119,8 +124,8 @@ function DatepickerSearch({
           value={selectedDate ? formatToBuddhistDate(selectedDate) : ''}
           onClick={openCalendar}
           placeholder="วัน/เดือน/ปี"
-          readOnly
-          className="w-full p-2 border rounded-md cursor-pointer"
+          readOnly={readonly}
+          className="w-full p-2 border rounded-md cursor-pointer bg-white"
         />
         <div
           className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -196,16 +201,14 @@ function DatePickerCalendar({ onSelect, initialDate }: DatePickerCalendarProps) 
           key={`day-${day}`}
           className={`
                             flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                            ${
-                              isToday
-                                ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                                : ''
-                            }
-                            ${
-                              isSelected
-                                ? 'bg-blue-500 text-white'
-                                : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                            }
+                            ${isToday
+              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+              : ''
+            }
+                            ${isSelected
+              ? 'bg-blue-500 text-white'
+              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+            }
                           `}
           onClick={() => {
             setSelectedDate(date);

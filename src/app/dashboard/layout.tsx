@@ -33,7 +33,7 @@ export default function DashboardLayout({
                 {/* Header */}
                 <AppHeader />
                 {/* Page Content */}
-                <div className="p-4 mx-auto max-w-[calc(100vw-290px)] md:p-4">{children}</div>
+                <div className="p-4 mx-auto md:max-w-[calc(100vw-290px)] md:p-4">{children}</div>
             </div>
         </div>
     );

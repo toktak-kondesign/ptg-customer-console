@@ -23,7 +23,7 @@ const PageBreadCrumb: React.FC<BreadcrumbProps> = ({ pageTitle, pageName, paths 
         <ol className="flex items-center gap-1.5">
           <li>
             <Link
-              className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+              className="inline-flex items-center gap-1.5 text-[10px] sm:text-sm text-gray-500 dark:text-gray-400"
               href="/"
             >
               Home
@@ -31,7 +31,7 @@ const PageBreadCrumb: React.FC<BreadcrumbProps> = ({ pageTitle, pageName, paths 
             </Link>
           </li>
           {pageName.map((name, index) => (
-            <li key={index} className="inline-flex items-center gap-1.5 text-sm text-gray-800 dark:text-white/90">
+            <li key={index} className="inline-flex items-center gap-1.5 text-[10px] sm:text-sm text-gray-800 dark:text-white/90">
               {index < pageName.length - 1 && safeLinks[index] && safeLinks[index] !== '' ? (
                 <Link
                   href={safeLinks[index]}

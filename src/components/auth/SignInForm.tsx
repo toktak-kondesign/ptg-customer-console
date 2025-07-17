@@ -35,8 +35,8 @@ export default function SignInForm() {
   };
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-end p-4 sm:p-6 md:p-10">
-      <div className="flex flex-col rounded-xl bg-white/9 border-white/10 border backdrop-blur-sm shadow-lg p-8 max-w-md w-full me-20">
+    <div className="block sm:flex min-h-screen w-full md:items-center sm:justify-end p-4 sm:p-6 md:p-10 lg:justify-center">
+      <div className="flex flex-col rounded-xl bg-white/9 border-white/10 border backdrop-blur-sm shadow-lg p-8 max-w-md w-full me-20 lg:ms-140">
         <div>
           <div className="mb-5 sm:mb-8">
             <h1 className="mb-2 font-semibold text-white text-title-sm dark:text-white sm:text-title-md">

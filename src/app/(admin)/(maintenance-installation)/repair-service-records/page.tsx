@@ -353,7 +353,7 @@ export default function Page() {
   };
 
   return (
-    <div className="p-4">
+    <div className="p-2 md:p-4">
       <PrintModal
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
@@ -497,7 +497,7 @@ export default function Page() {
         pageName={["แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์", "บันทึกรายการแจ้งซ่อม"]}
         paths={["", ""]}
       />
-      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
+      <div className="rounded-lg bg-white p-2 md:p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
         {/* <SearchForm /> */}
 
@@ -515,6 +515,7 @@ export default function Page() {
                   placeholder="ระบุเลขที่แจ้งซ่อม"
                   type="text"
                   name="search"
+                  className="bg-white"
                   defaultValue={search.search || undefined}
                   onChange={handleInputChange}
                 />
@@ -576,7 +577,7 @@ export default function Page() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
               <DatepickerSearch
                 key={`start-${resetKey}`}
-                label="ถึงวันที่"
+                label="จากวันที่"
                 defaultDate={search.start_date}
                 formatCallback={formatDateToGregorian}
                 onDateChange={(date) => {
