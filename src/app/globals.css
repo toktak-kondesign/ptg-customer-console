@@ -260,7 +260,7 @@ background-color: var(--color-gray-200) !important;
         background-repeat: no-repeat;
         background-size: cover;
         background-position-x: -150px;
-        background-position-y: -130px;
+        background-position-y: 0px;
     }
   }
 }
