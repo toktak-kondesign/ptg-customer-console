@@ -36,7 +36,28 @@ const nextConfig: NextConfig = {
   // หากยังมีปัญหา ให้ลองเพิ่ม
   reactStrictMode: false,
   images: {
-    domains: ["203.151.136.128","ptgpms.com"],
+    remotePatterns: [
+      {
+        protocol: 'http',
+        hostname: '203.151.136.128',
+      },
+      {
+        protocol: 'http',
+        hostname: 'ptgpms.com',
+      },
+      {
+        protocol: 'http',
+        hostname: 'www.ptgpms.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'ptgpms.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.ptgpms.com',
+      },
+    ],
   },
 };
 
