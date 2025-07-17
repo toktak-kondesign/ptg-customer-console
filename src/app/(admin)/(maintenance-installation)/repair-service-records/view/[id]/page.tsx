@@ -278,7 +278,7 @@ export default function UserGroupFormPage() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-2 md:p-6">
       <PageBreadCrumb
         pageTitle="บันทึกรายการแจ้งซ่อม"
         pageName={[
@@ -288,7 +288,7 @@ export default function UserGroupFormPage() {
         ]}
         paths={['', '/repair-service-records']}
       />
-      <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
+      <div className="rounded-lg bg-white p-2 md:p-8 shadow dark:bg-gray-800">
         <form>
           <div className="space-y-6">
             <div className="rounded-md border p-4">
@@ -436,16 +436,16 @@ export default function UserGroupFormPage() {
                             <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
-                                    <a
-                                      key={idx}
-                                      href={att?.linkFile}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                    >
-                                      {att.file_name}
-                                    </a>
-                                  ))
+                                  <a
+                                    key={idx}
+                                    href={att?.linkFile}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                  >
+                                    {att.file_name}
+                                  </a>
+                                ))
                                 : ''}
                             </td>
                           </tr>

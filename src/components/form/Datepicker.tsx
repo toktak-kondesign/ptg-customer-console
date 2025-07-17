@@ -13,6 +13,7 @@ interface DatePickerProps {
   onDateChange?: (date: string) => void;
   formatCallback?: (date: dayjs.Dayjs) => string; // Custom format for callback
   defaultDate?: string; // Allow setting a default date
+  readonly?: boolean; // Control if the input is readonly, defaults to false
 }
 
 function Datepicker({
@@ -20,6 +21,7 @@ function Datepicker({
   onDateChange,
   formatCallback,
   defaultDate,
+  readonly = false, // Default to false, can be overridden with true for specific cases
 }: DatePickerProps) {
   // States for date values
   const initialDayjsDate = defaultDate ? dayjs(defaultDate) : null;
@@ -64,8 +66,11 @@ function Datepicker({
 
   // Open calendar
   const openCalendar = useCallback(() => {
-    setCalendarOpen(true);
-  }, []);
+    // Don't open calendar if component is readonly
+    if (!readonly) {
+      setCalendarOpen(true);
+    }
+  }, [readonly]);
 
   // Close calendar when clicking outside
   useEffect(() => {
@@ -128,8 +133,8 @@ function Datepicker({
           value={selectedDate ? formatToBuddhistDate(selectedDate) : ""}
           onClick={openCalendar}
           placeholder="วัน/เดือน/ปี"
-          readOnly
-          className="w-full p-2 border rounded-md cursor-pointer"
+          readOnly={readonly} // Always readOnly for date selection, but controlled by readonly prop
+          className="w-full p-2 border rounded-md cursor-pointer bg-white"
         />
         <div
           className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
