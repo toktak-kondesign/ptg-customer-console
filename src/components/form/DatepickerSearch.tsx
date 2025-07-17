@@ -139,9 +139,10 @@ function DatepickerSearch({
           id="dateInput"
           ref={inputRef}
           value={selectedDate ? formatToBuddhistDate(selectedDate) : ''}
+          onChange={() => { }} // Empty onChange handler to prevent React warning
           onClick={openCalendar}
           placeholder="วัน/เดือน/ปี"
-          readOnly={readonly}
+          readOnly={readonly} // Always readOnly - date selection happens through the calendar
           className="w-full p-2 border rounded-md cursor-pointer bg-white"
         />
         <div
