@@ -52,6 +52,7 @@ export default function ExternalRepairListPage() {
   const [commentStartWork, setCommentStartWork] = useState('');
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
+  const [isReady, setIsReady] = useState(false);
   useEffect(() => {
     const interval = setInterval(() => {
       setNow(dayjs());
@@ -122,7 +123,8 @@ export default function ExternalRepairListPage() {
     if (user?.running_no) {
       setFilters({ statusFilter: '3,4,6,7,8,9,11,12' }); // กำหนด filters เริ่มต้นว่าง
       setRefetchTrigger((prev) => prev + 1);
-      fetchServiceList({ page: 1, pageSize: 10 });
+      // fetchServiceList({ page: 1, pageSize: 10 });
+
     }
   }, [user?.running_no]);
 
@@ -162,6 +164,7 @@ export default function ExternalRepairListPage() {
         ...(merged.department_id && { department_id: merged.department_id }),
         ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
         staff_id: user.running_no.toString(),
+        is_assign_work: 1,
       });
 
       const response = await callApi<{ data: any[]; total: number }>(
@@ -823,7 +826,7 @@ export default function ExternalRepairListPage() {
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
-            onFetchData={fetchServiceList}
+            // onFetchData={fetchServiceList}
             defaultSortColumn="create_date"
             defaultSortDirection="desc"
           />
