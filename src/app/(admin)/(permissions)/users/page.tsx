@@ -114,8 +114,7 @@ export default function UserStaffPage() {
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${
-          user?.is_admin ? "company" : "companysByLogin"
+        `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
         }`,
         "POST",
         { length: "-1", search: query }
@@ -406,54 +405,12 @@ export default function UserStaffPage() {
                 <input
                   id="search"
                   name="search"
-                  className="w-full p-2 border rounded-md"
+                  className="w-full p-2 border rounded-md bg-white"
                   value={search.search}
                   placeholder="รหัสพนักงาน หรือ ชื่อ-นามสกุล"
                   onChange={handleInputChange}
                 />
               </div>
-              <div>
-                <label
-                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-                  htmlFor="inputType"
-                >
-                  กลุ่มผู้ใช้งานระบบ
-                </label>
-                <select
-                  id="group_id"
-                  name="group_id"
-                  value={search.group_id}
-                  onChange={handleSelectInputChange}
-                  className="w-full p-2 border rounded-md"
-                >
-                  <option value="">ทั้งหมด</option>
-                  {groupData &&
-                    groupData.map((group: Option) => {
-                      return (
-                        <option key={group.id} value={group.id}>
-                          {group.text}
-                        </option>
-                      );
-                    })}
-                </select>
-              </div>
-              <div>
-                <Label>สถานะ</Label>
-                <select
-                  id="status"
-                  name="status"
-                  value={search.status}
-                  onChange={handleSelectInputChange}
-                  className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
-                >
-                  <option value="">ทั้งหมด</option>
-                  <option value="0">ใช้งาน</option>
-                  <option value="1">ปิด</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
               <DatepickerSearch
                 label="วันที่เข้าใช้งาน"
                 key={search.last_visit_date || "start"}
@@ -478,9 +435,26 @@ export default function UserStaffPage() {
                   }));
                 }}
               />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+              <div>
+                <Label>สถานะ</Label>
+                <select
+                  id="status"
+                  name="status"
+                  value={search.status}
+                  onChange={handleSelectInputChange}
+                  className="w-full bg-white rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                >
+                  <option value="">ทั้งหมด</option>
+                  <option value="0">ใช้งาน</option>
+                  <option value="1">ปิด</option>
+                </select>
+              </div>
               <div>
                 <label
-                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  className="block text-sm font-medium text-gray-700 dark:text-gray-400"
                   htmlFor="inputStatus"
                 >
                   บริษัท
@@ -496,11 +470,36 @@ export default function UserStaffPage() {
                     fetchPartData(value);
                     fetchGroupDataByCompany(value);
                   }}
-                  className="w-full p-0"
+                  className="w-full p-2"
                   fetchOptions={fetchCompaniesData}
                   isSearchable={true}
                   placeholder="เลือกบริษัท"
                 />
+              </div>
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  htmlFor="inputType"
+                >
+                  กลุ่มผู้ใช้งานระบบ
+                </label>
+                <select
+                  id="group_id"
+                  name="group_id"
+                  value={search.group_id}
+                  onChange={handleSelectInputChange}
+                  className="w-full p-2 border rounded-md bg-white"
+                >
+                  <option value="">ทั้งหมด</option>
+                  {groupData &&
+                    groupData.map((group: Option) => {
+                      return (
+                        <option key={group.id} value={group.id}>
+                          {group.text}
+                        </option>
+                      );
+                    })}
+                </select>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
@@ -512,7 +511,7 @@ export default function UserStaffPage() {
                   ฝ่าย
                 </label>
                 <select
-                  className="w-full p-2 border rounded-md"
+                  className="w-full p-2 border rounded-md bg-white"
                   name="part_id"
                   value={search.part_id}
                   onChange={handleSelectInputChange}
@@ -534,7 +533,7 @@ export default function UserStaffPage() {
                   แผนก
                 </label>
                 <select
-                  className="w-full p-2 border rounded-md"
+                  className="w-full p-2 border rounded-md bg-white"
                   name="department_id"
                   value={search.department_id}
                   onChange={handleSelectInputChange}
@@ -558,7 +557,7 @@ export default function UserStaffPage() {
                   หน่วยงาน
                 </label>
                 <select
-                  className="w-full p-2 border rounded-md"
+                  className="w-full p-2 border rounded-md bg-white"
                   name="subdepartment_id"
                   value={search.subdepartment_id}
                   onChange={handleSelectInputChange}
