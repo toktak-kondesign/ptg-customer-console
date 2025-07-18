@@ -288,7 +288,7 @@ export default function repairServiceApproveForm() {
     const fetchEditData = async () => {
       try {
         const responseEditData = await callApi<ServiceReqData>(
-          `${API_BASE_URL}/v1/repair-service-records/view/${id}`,
+          `${API_BASE_URL}/v1/repair-service-approve/view/${id}`,
           "GET"
         );
         setMainData(responseEditData);
