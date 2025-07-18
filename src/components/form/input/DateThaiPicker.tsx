@@ -13,6 +13,7 @@ interface DateThaiPickerProps {
   placeholderText?: string;
   defaultToCurrentDate?: boolean;
   clearable?: boolean;
+  minDate?: string | Date; // เพิ่ม minDate เพื่อกำหนดวันต่ำสุด
 }
 
 const DateThaiPicker = ({
@@ -26,6 +27,7 @@ const DateThaiPicker = ({
   clearable = true,
   placeholderText = 'เลือกวันที่',
   defaultToCurrentDate = false,
+  minDate, // รับ minDate จาก props
 }: DateThaiPickerProps) => {
   const getCurrentDate = () => {
     const today = new Date();
@@ -57,6 +59,7 @@ const DateThaiPicker = ({
       <ThaiDatePicker
         value={startDate}
         onChange={handleDateChange}
+        minDate={minDate || getCurrentDate()} // ป้องกันเลือกวันย้อนหลัง
         reactDatePickerProps={{
           name,
           placeholderText,

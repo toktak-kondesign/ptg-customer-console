@@ -576,8 +576,8 @@ export default function UserGroupFormPage() {
       repairOrder.trim() === '' ||
       startHour.trim() === '' ||
       startMinute.trim() === '' ||
-      usedHour.trim() === '' ||
-      usedMinute.trim() === ''
+      (usedHour.trim() === '' && usedMinute.trim() === '') ||
+      (parseInt(usedHour) === 0 && parseInt(usedMinute) === 0)
     ) {
       Swal.fire({
         icon: 'warning',
@@ -1050,6 +1050,7 @@ export default function UserGroupFormPage() {
                         onDateChange={setSelectedDate}
                         clearable={false}
                         isRequired
+                        minDate={dayjs().format('YYYY-MM-DD')}
                       />
                     </div>
                     <div>
@@ -1191,13 +1192,15 @@ export default function UserGroupFormPage() {
                   {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
                   <button
                     type="submit"
-                    className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 && selectedOptions.length > 0 && diagnosis && repairOrder && selectedTime ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-400 cursor-not-allowed'}`}
+                    className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 && selectedOptions.length > 0 && diagnosis && repairOrder && selectedTime && ((usedHour && parseInt(usedHour) > 0) || (usedMinute && parseInt(usedMinute) > 0)) ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-400 cursor-not-allowed'}`}
                     disabled={
                       selectedProblems.length === 0 ||
                       selectedOptions.length === 0 ||
                       !diagnosis ||
                       !repairOrder ||
-                      !selectedTime
+                      !selectedTime ||
+                      (usedHour.trim() === '' && usedMinute.trim() === '') ||
+                      (parseInt(usedHour) === 0 && parseInt(usedMinute) === 0)
                     }
                   >
                     [+] บันทึก
