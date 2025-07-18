@@ -305,9 +305,9 @@ export default function repairServiceApproveForm() {
         if (isValid(responseEditData.department_id)) {
           fetchDepartmentData(responseEditData.department_id);
         }
-        // if (isValid(responseEditData.subdepartment_id)) {
-        //   fetchSubDepartmentData(responseEditData.subdepartment_id);
-        // }
+        if (isValid(responseEditData.subdepartment_id)) {
+          fetchSubDepartmentData(responseEditData.subdepartment_id);
+        }
       } catch (error) {
         console.error("Error loading user data:", error);
       }
