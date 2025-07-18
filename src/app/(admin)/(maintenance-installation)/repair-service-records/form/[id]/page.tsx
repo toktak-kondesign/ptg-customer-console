@@ -927,6 +927,9 @@ export default function UserGroupFormPage() {
                         รายละเอียดของปัญหาที่แจ้งซ่อม
                       </th>
                       <th className="border bg-gray-200 p-2 text-center">
+                        เอกสารแนบ
+                      </th>
+                      <th className="border bg-gray-200 p-2 text-center">
                         ดำเนินการ
                       </th>
                     </tr>
@@ -966,6 +969,27 @@ export default function UserGroupFormPage() {
                                 <strong>รายละเอียดเพิ่มเติม:</strong>{" "}
                                 {problem?.problem_detail || "-"}
                               </div>
+                            </td>
+                            <td className="border p-2">
+                              {problem.FileData &&
+                              problem.FileData.length > 0 ? (
+                                <ul className="list-disc pl-4">
+                                  {problem.FileData.map((file, fileIndex) => (
+                                    <li key={fileIndex}>
+                                      <a
+                                        href={URL.createObjectURL(file)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="ms-2 text-blue-600 underline"
+                                      >
+                                        {file.name}
+                                      </a>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span>-</span>
+                              )}
                             </td>
                             <td className="border p-2 text-center">
                               <TableActions
