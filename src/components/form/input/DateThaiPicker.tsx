@@ -49,8 +49,9 @@ const DateThaiPicker = ({
 
   const handleDateChange = (christDate: string, buddhistDate: string) => {
     if (!isReadOnly && !isDisabled) {
-      setStartDate(christDate || '');
-      onDateChange?.(christDate || '');
+      if (!christDate) return; // ป้องกันการลบวัน
+      setStartDate(christDate);
+      onDateChange?.(christDate);
     }
   };
 
@@ -73,7 +74,7 @@ const DateThaiPicker = ({
         inputProps={{
           displayFormat: 'DD/MM/YYYY',
         }}
-        clearable={clearable}
+        clearable={false} // ไม่ให้ลบวันออกได้เลย
         readOnly={isReadOnly}
         disabled={isDisabled}
       />
