@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
-import Select, { MultiValue } from 'react-select';
+import { AsyncPaginate, type LoadOptions } from 'react-select-async-paginate';
+import { MultiValue } from 'react-select';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
 import TableActions from '@/components/ui/table/TableActions';
 import { useAuth } from '@/context/auth/AuthContext';
@@ -428,7 +429,7 @@ export default function UserGroupFormPage() {
   const fetchUserDataInCompanyAndParent = async (company_id: string) => {
     try {
       const response = await callApi<{ data: any[] }>(
-        `${API_BASE_URL}/v1/supplier/list?page=1&perPage=10&order=running_no&sort=asc&search&provinceCode`,
+        `${API_BASE_URL}/v1/supplier/list?page=1&perPage=100&order=running_no&sort=asc&search&provinceCode`,
         "GET"
       );
 
@@ -656,6 +657,31 @@ export default function UserGroupFormPage() {
   const handleMultiAssignChange = (newValue: MultiValue<UndertakerMultiSelect>) => {
     // Create a new array from the readonly MultiValue to avoid type errors
     setSelectedOptions([...newValue]);
+  };
+
+  // ฟังก์ชันโหลด options supplier แบบ async paginate
+  const loadSupplierOptions: LoadOptions<UndertakerMultiSelect, never, { page: number } | undefined> = async (
+    inputValue: string,
+    loadedOptions: readonly UndertakerMultiSelect[],
+    additional: { page: number } | undefined
+  ) => {
+    const page = additional?.page ?? 1;
+    const res = await callApi<any>(
+      `${API_BASE_URL}/v1/supplier/list?page=${page}&perPage=100&order=running_no&sort=asc&search=${encodeURIComponent(inputValue)}`,
+      'GET'
+    );
+    const options: UndertakerMultiSelect[] = (res?.data ?? []).map((item: any) => ({
+      value: item?.supplier_id ?? '',
+      label: `[${item?.supplier_code || '—'}] ${item?.supplier_name?.trim() || ''}`,
+      running_no: item?.running_no,
+    }));
+    return {
+      options,
+      hasMore: (res?.data?.length ?? 0) === 100,
+      additional: {
+        page: page + 1,
+      },
+    };
   };
 
   return (
@@ -963,15 +989,16 @@ export default function UserGroupFormPage() {
                   </select> */}
 
                   {isClient && (
-                    <Select
+                    <AsyncPaginate
                       isMulti
-                      options={options}
                       value={selectedOptions}
+                      loadOptions={loadSupplierOptions}
                       onChange={handleMultiAssignChange}
                       classNamePrefix="select"
                       placeholder="เลือกบริษัท/ร้านซ่อม..."
                       noOptionsMessage={() => 'ไม่พบข้อมูลบริษัท/ร้านซ่อม'}
                       className="basic-multi-select"
+                      additional={{ page: 1 }}
                     />
                   )}
 
@@ -1095,7 +1122,7 @@ export default function UserGroupFormPage() {
                           //   <td className="border p-2">{item.additionalDetails}</td>
                           //   <td className="border p-2">{item.diagnosis}</td>
                           //   <td className="border p-2">{item.repairOrder}</td>
-                          //   <td className="border p-2">{item.undertakers}</td>
+                          //   <td className="border p-2">XXXXXXXXXXXXXXXXXXX</td>
                           //   <td className="border p-2">
                           //     <TableActions
                           //       id={item.id}
