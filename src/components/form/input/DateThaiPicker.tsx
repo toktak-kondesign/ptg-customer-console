@@ -60,7 +60,8 @@ const DateThaiPicker = ({
       <ThaiDatePicker
         value={startDate}
         onChange={handleDateChange}
-        minDate={minDate || getCurrentDate()} // ป้องกันเลือกวันย้อนหลัง
+        // minDate={minDate || getCurrentDate()} // ป้องกันเลือกวันย้อนหลัง
+        minDate={minDate}
         reactDatePickerProps={{
           name,
           placeholderText,

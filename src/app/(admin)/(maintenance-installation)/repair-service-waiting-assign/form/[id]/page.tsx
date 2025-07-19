@@ -23,7 +23,6 @@ interface EmployeeInfo {
   department: string;
   section: string;
   division: string;
-  company: string;
   departmentGroup: string;
 }
 
@@ -255,7 +254,7 @@ export default function UserGroupFormPage() {
     section: 'Development',
     division: 'Software',
     departmentGroup: '',
-    company: 'บริษัท ผาทองทุ่งสง จำกัด',
+    // company: 'บริษัท ผาทองทุ่งสง จำกัด',
   });
 
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
@@ -292,6 +291,12 @@ export default function UserGroupFormPage() {
     null
   );
   const [mainData, setMainData] = useState<ServiceReqData>();
+
+  // 1. เพิ่ม state
+  const [defaultStartDate, setDefaultStartDate] = useState<string>('');
+  const [defaultStartHour, setDefaultStartHour] = useState<string>('00');
+  const [defaultStartMinute, setDefaultStartMinute] = useState<string>('00');
+  const [isBackdate, setIsBackdate] = useState(false);
 
   useEffect(() => {
     if (user?.company_id) {
@@ -371,16 +376,20 @@ export default function UserGroupFormPage() {
       const res_main = response
       const res_sub = response?.serviceReq_assignList[0]
 
+      // 2. ตอน fetchData (หลังจากได้ res_main?.serviceReq_date)
       if (res_main?.serviceReq_date) {
         const [thaiDate, time] = res_main.serviceReq_date.split(' ');
         const [day, month, year] = thaiDate.split('/');
         const isoDate = `${+year - 543}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
         setSelectedDate(isoDate);
+        setDefaultStartDate(isoDate); // <--- เพิ่มบรรทัดนี้
 
         if (time) {
           const [hour, minute] = time.split(':');
           setStartHour(hour.padStart(2, '0'));
           setStartMinute(minute.padStart(2, '0'));
+          setDefaultStartHour(hour.padStart(2, '0')); // <--- เพิ่ม
+          setDefaultStartMinute(minute.padStart(2, '0')); // <--- เพิ่ม
         }
       }
 
@@ -627,10 +636,12 @@ export default function UserGroupFormPage() {
           setSelectedProblems([]);
           setDiagnosis('');
           setRepairOrder('');
-          setSelectedDate('');
-          setSelectedTime('');
+          setSelectedDate(defaultStartDate);
+          setStartHour(defaultStartHour);
+          setStartMinute(defaultStartMinute);
           setSelectedOptions([]);
           setIsTimeManuallySet(false);
+          setIsBackdate(false);
         });
       } else {
         throw new Error('บันทึกไม่สำเร็จ');
@@ -1039,6 +1050,18 @@ export default function UserGroupFormPage() {
                       required
                     />
                   </div>
+                  <div className="mb-2 md:col-span-2" >
+                    <label className="inline-flex items-center font-medium" style={{ cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={isBackdate}
+                        onChange={e => setIsBackdate(e.target.checked)}
+                        className="mr-2"
+                        style={{ cursor: "pointer" }}
+                      />
+                      แจ้งซ่อมย้อนหลัง
+                    </label>
+                  </div>
                   <div className="mb-2 md:col-span-2 flex gap-2 relative z-50">
                     <div>
                       <label className="mb-1 block text-sm font-medium">
@@ -1050,7 +1073,7 @@ export default function UserGroupFormPage() {
                         onDateChange={setSelectedDate}
                         clearable={false}
                         isRequired
-                        minDate={dayjs().format('YYYY-MM-DD')}
+                        minDate={isBackdate ? undefined : dayjs().format('YYYY-MM-DD')}
                       />
                     </div>
                     <div>

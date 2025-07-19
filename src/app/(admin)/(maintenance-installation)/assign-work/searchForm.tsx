@@ -70,7 +70,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     part_id: '',
     subdepartment_id: '',
     department_id: '',
-    // is_assign_work: 1,
+    is_assign_work: 1,
   });
 
 
