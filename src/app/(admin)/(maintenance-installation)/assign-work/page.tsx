@@ -164,7 +164,7 @@ export default function ExternalRepairListPage() {
         ...(merged.department_id && { department_id: merged.department_id }),
         ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
         staff_id: user.running_no.toString(),
-        is_assign_work: 1,
+        // is_assign_work: 1,
       });
 
       const response = await callApi<{ data: any[]; total: number }>(
