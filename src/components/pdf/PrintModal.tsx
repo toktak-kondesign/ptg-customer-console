@@ -162,6 +162,11 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       </div>
     );
 
+    // สมมติว่าข้อมูลในอนาคตจะเป็น assignList.workDetails (array) ถ้ายังไม่มีใช้ array เปล่า
+    const workDetails = assignList?.workDetails ?? Array(7).fill({});
+
+    const HRow = pdf ? 40 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
+
     return (
       <div style={{ width: '100%', border, margin: '16px 0', display: 'flex', flexDirection: 'column' }}>
         {/* แถวหัวข้อใหญ่ */}
@@ -249,20 +254,30 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 : ''}
           </Cell>
         </div>
+        <div style={{ display: 'flex' }}>
+          <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>Comment (อธิบายเพิ่มเติม)</Cell>
+          <Cell h={H36} w="80%" style={{ paddingLeft: 10 }}>
+            { }
+          </Cell>
+        </div>
 
         {/* แถววันที่ / รวมเวลา / รายละเอียด */}
         <div style={{ display: 'flex', background: headerBg, fontWeight: 600 }}>
-          <Cell h={H36} w="20%" center>วันที่เริ่มงาน</Cell>
-          <Cell w="20%" center>เสร็จสิ้นวันที่</Cell>
+          <Cell h={H36} w="15%" center>ว/ด/ป</Cell>
+          <Cell w="20%" center>เวลา(จาก-ถึง)</Cell>
           <Cell w="20%" center>รวมเวลา</Cell>
-          <Cell w="40%" center>รายละเอียดการดำเนินการ</Cell>
+          <Cell w="30%" center>รายละเอียดการดำเนินการ</Cell>
+          <Cell w="15%" center>หมายเหตุ</Cell>
         </div>
-        <div style={{ display: 'flex' }}>
-          <Cell h={H36} w="20%" center>{assignList?.assigned_date || ''}</Cell>
-          <Cell w="20%" center>{assignList?.finish_date ? assignList.finish_date : '-'}</Cell>
-          <Cell w="20%" center>{calculateElapsedTimeWithOverdue(assignList).label}</Cell>
-          <Cell w="40%" >{assignList?.solution_detail}</Cell>
-        </div>
+        {workDetails.slice(0, 7).map((row: any, idx: any) => (
+          <div style={{ display: 'flex' }} key={idx}>
+            <Cell h={HRow} w="15%" center>{row?.assigned_date?.split?.(' ')[0] || ''}</Cell>
+            <Cell h={HRow} w="20%" center>{row?.finish_date || ''}</Cell>
+            <Cell h={HRow} w="20%" center>{row && row.assigned_date ? calculateElapsedTimeWithOverdue(row).label : ''}</Cell>
+            <Cell h={HRow} w="30%" >{row?.solution_detail || ''}</Cell>
+            <Cell h={HRow} w="15%" >{row?.remark || ''}</Cell>
+          </div>
+        ))}
       </div>
     );
   };
@@ -314,7 +329,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   };
 
   const PartListCard: React.FC<{ rows?: number; pdf?: boolean; rowsData?: any[] }> = ({
-    rows = 7,
+    rows = 9,
     pdf,
     rowsData = [],
   }) => {
@@ -973,96 +988,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               </div>
 
             </div>
-
-            {/* ──────────────────────────────── ส่วนที่ 3 และท้ายกระดาษ ──────────────────────────────── */}
-            <div style={{ border: '1px solid #333', display: 'flex', marginBottom: 0 }}>
-              {/* ช่องที่ 1: ฝั่งซ้าย */}
-              <div style={{ width: '33.33%', borderRight: '1px solid #333', padding: 8 }}>
-                <div
-                  style={{
-                    background: '#a5a5a5',
-                    border: '1px solid #333',
-                    padding: 4,
-                    fontWeight: 'bold',
-                    marginBottom: 8,
-                    textAlign: 'center',
-                    width: '300px',
-                    height: '40px',
-                  }}
-                >
-                  ส่วนที่ 3 : สำหรับหัวหน้าฯ ตรวจรับงาน
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
-                  <CheckBox checked={isAccepted} pdf={isPdfMode} />
-                  <span>ยอมรับ ดำเนินการเสร็จสมบูรณ์</span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
-                  <CheckBox pdf={isPdfMode} />
-                  <span>ยอมรับ แต่ยังไม่สมบูรณ์</span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
-                  <CheckBox checked={isRejected} pdf={isPdfMode} />
-                  <span>ไม่ยอมรับ ควรแก้ไขใหม่</span>
-                </div>
-                {(isRejected) ? (
-                  <div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
-                    <MultilineField
-                      label="Comment"
-                      value={assignList?.rejectClose_reson}
-                    />
-                  </div>
-                ) : (<div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
-                  <MultilineField
-                    label="Comment"
-                    value={""}
-                  />
-                </div>)}
-              </div>
-
-              {/* ช่องที่ 2: ตรงกลาง */}
-              <div style={{ width: '33.33%', borderRight: '1px solid #333', padding: 8, alignContent: "end" }}>
-                <UnderlineField
-                  label="ลงชื่อ"
-                  value={""}
-                  afterLabel="ผู้ตรวจรับงาน"
-
-                />
-                <UnderlineField
-                  label="("
-                  value={assignList?.create_by_name}
-                  align="center"
-                  afterLabel=")"
-                />
-                <UnderlineField
-                  label="วันที่"
-                  value={assignList?.reqClose_date ? assignList.reqClose_date.split(' ')[0] : ''}
-                  align='center'
-                />
-              </div>
-
-              {/* ช่องที่ 3: ขวาสุด */}
-              <div style={{ width: '33.33%', padding: 8, alignContent: "end" }}>
-                <UnderlineField
-                  label="ลงชื่อ"
-                  value={""}
-                  afterLabel="ผู้ส่งมอบงาน"
-                />
-                <UnderlineField
-                  label="("
-                  value={getOperatorNames(assignList).split(',')[0] || ''}
-                  align="center"
-                  afterLabel=")"
-                />
-                <UnderlineField
-                  label="วันที่"
-                  value={assignList?.finish_date ? assignList.finish_date.split(' ')[0] : ''}
-                  align='center'
-                />
-              </div>
-            </div>
           </div>
           <div style={{ fontSize: 12, marginTop: 8, border: 'none', boxShadow: 'none' }}>
             FM-MR-31, Rev.04, 31/08/60
@@ -1101,7 +1026,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           </div>
 
           <PartListCard
-            rows={7}
+            rows={9}
             pdf={isPdfMode}
             rowsData={section2Data}
           />
@@ -1116,6 +1041,96 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               <li style={{ border: 'none', boxShadow: 'none' }}>4. ใบแจ้งซ่อม 1 ใบต้องปิดจบงานให้ได้ภายใน 2วัน (นับจากวันที่พิจารณาในส่วนที่ 2) <span style={{ textDecorationLine: "underline", border: 'none', boxShadow: 'none' }}>ยกเว้นงานประเภทโครงการ</span></li>
               <li style={{ border: 'none', boxShadow: 'none' }}>5. เกณฑ์การให้คะแนนพิจารณา จาก คุณภาพของงาน (40%), เวลาดำเนินงาน (40%), และการเอาใจใส่งาน (20%)</li>
             </ol>
+          </div>
+
+          {/* ──────────────────────────────── ส่วนที่ 3 และท้ายกระดาษ ──────────────────────────────── */}
+          <div style={{ border: '1px solid #333', display: 'flex', marginBottom: 0, marginTop: 10 }}>
+            {/* ช่องที่ 1: ฝั่งซ้าย */}
+            <div style={{ width: '33.33%', borderRight: '1px solid #333', padding: 8 }}>
+              <div
+                style={{
+                  background: '#a5a5a5',
+                  border: '1px solid #333',
+                  padding: 4,
+                  fontWeight: 'bold',
+                  marginBottom: 8,
+                  textAlign: 'center',
+                  width: '300px',
+                  height: '40px',
+                }}
+              >
+                ส่วนที่ 3 : สำหรับหัวหน้าฯ ตรวจรับงาน
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+                <CheckBox checked={isAccepted} pdf={isPdfMode} />
+                <span>ยอมรับ ดำเนินการเสร็จสมบูรณ์</span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+                <CheckBox pdf={isPdfMode} />
+                <span>ยอมรับ แต่ยังไม่สมบูรณ์</span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+                <CheckBox checked={isRejected} pdf={isPdfMode} />
+                <span>ไม่ยอมรับ ควรแก้ไขใหม่</span>
+              </div>
+              {(isRejected) ? (
+                <div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
+                  <MultilineField
+                    label="Comment"
+                    value={assignList?.rejectClose_reson}
+                  />
+                </div>
+              ) : (<div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
+                <MultilineField
+                  label="Comment"
+                  value={""}
+                />
+              </div>)}
+            </div>
+
+            {/* ช่องที่ 2: ตรงกลาง */}
+            <div style={{ width: '33.33%', borderRight: '1px solid #333', padding: 8, alignContent: "end" }}>
+              <UnderlineField
+                label="ลงชื่อ"
+                value={""}
+                afterLabel="ผู้ตรวจรับงาน"
+
+              />
+              <UnderlineField
+                label="("
+                value={assignList?.create_by_name}
+                align="center"
+                afterLabel=")"
+              />
+              <UnderlineField
+                label="วันที่"
+                value={assignList?.reqClose_date ? assignList.reqClose_date.split(' ')[0] : ''}
+                align='center'
+              />
+            </div>
+
+            {/* ช่องที่ 3: ขวาสุด */}
+            <div style={{ width: '33.33%', padding: 8, alignContent: "end" }}>
+              <UnderlineField
+                label="ลงชื่อ"
+                value={""}
+                afterLabel="ผู้ส่งมอบงาน"
+              />
+              <UnderlineField
+                label="("
+                value={getOperatorNames(assignList).split(',')[0] || ''}
+                align="center"
+                afterLabel=")"
+              />
+              <UnderlineField
+                label="วันที่"
+                value={assignList?.finish_date ? assignList.finish_date.split(' ')[0] : ''}
+                align='center'
+              />
+            </div>
           </div>
 
           <div style={{ fontSize: 12, marginTop: 8, border: 'none', boxShadow: 'none' }}>
