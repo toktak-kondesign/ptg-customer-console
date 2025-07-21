@@ -705,62 +705,63 @@ export default function UserGroupFormPage() {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="mt-4">
                   {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr>
-                        <th className="border bg-gray-200 p-2">ลำดับ</th>
-                        <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
-                        <th className="border bg-gray-200 p-2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
-                        <th className="border bg-gray-200 p-2">เอกสารแนบ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {assignList?.serviceReq_assignList?.length > 0 ? (
-                        assignList.serviceReq_assignList.map((problem: any, index: number) => (
-                          <tr key={problem.serviceReq_assignList_id || `assign-${index}`}>
-                            <td className="border p-2 text-center">{index + 1}</td>
-                            <td className="border p-2">
-                              {problem?.xVehicleID_c}<br />
-                              {problem?.EquipDescription}<br />
-                              {problem?.EquipEmpCode}
-                            </td>
-                            <td className="border p-2">
-                              {problem.problem_detail}
-                              <br />
-                              {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
-                                <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
-                                  {problem.repair_list.map((item: any, idx: number) => (
-                                    <li key={idx}>{item.repair_list_name}</li>
-                                  ))}
-                                </ul>
-                              )}
-                            </td>
-                            <td className="border border-gray-300 p-2 ">
-                              {problem.FileData?.length > 0
-                                ? problem.FileData.map((att: any, idx: number) => (
-                                  <a
-                                    key={idx}
-                                    href={att?.linkFile}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                  >
-                                    {att.file_name}
-                                  </a>
-                                ))
-                                : ""}
+                  <div className="overflow-x-auto">
+                    <table className="w-max min-w-full text-sm table-fixed">
+                      <thead>
+                        <tr>
+                          <th className="border bg-gray-200 p-2 w-8">ลำดับ</th>
+                          <th className="border bg-gray-200 p-2 max-w-[200px] w-[300px]">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
+                          <th className="border bg-gray-200 p-2 max-w-[500px] w-[500px]">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                          <th className="border bg-gray-200 p-2">เอกสารแนบ</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {assignList?.serviceReq_assignList?.length > 0 ? (
+                          assignList.serviceReq_assignList.map((problem: any, index: number) => (
+                            <tr key={problem.serviceReq_assignList_id || `assign-${index}`}>
+                              <td className="border p-2 text-center">{index + 1}</td>
+                              <td className="border p-2">
+                                {problem?.xVehicleID_c}<br />
+                                {problem?.EquipDescription}<br />
+                                {problem?.EquipEmpCode}
+                              </td>
+                              <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
+                                {problem.problem_detail}
+                                <br />
+                                {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
+                                  <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                    {problem.repair_list.map((item: any, idx: number) => (
+                                      <li key={idx}>{item.repair_list_name}</li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </td>
+                              <td className="border border-gray-300 p-2 ">
+                                {problem.FileData?.length > 0
+                                  ? problem.FileData.map((att: any, idx: number) => (
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  ))
+                                  : ""}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={7} className="border p-4 text-center text-gray-500">
+                              ไม่พบข้อมูล
                             </td>
                           </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan={7} className="border p-4 text-center text-gray-500">
-                            ไม่พบข้อมูล
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                    {/* <tbody>
+                        )}
+                      </tbody>
+                      {/* <tbody>
                       {serviceReqList.length > 0 ? (
                         serviceReqList.map((problem: any, index) => (
                           <tr key={problem.running_no}>
@@ -783,7 +784,7 @@ export default function UserGroupFormPage() {
                         </tr>
                       )}
                     </tbody> */}
-                    {/* <tbody>
+                      {/* <tbody>
                       {problemDetails.length > 0 &&
                         problemDetails.map((problem) => (
                           <tr key={problem.id}>
@@ -799,7 +800,8 @@ export default function UserGroupFormPage() {
                           </tr>
                         ))}
                     </tbody> */}
-                  </table>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
@@ -981,7 +983,7 @@ export default function UserGroupFormPage() {
                                 </p>
                               )}
                               {log.log_description && (
-                                <p className="text-sm mt-1 text-slate-600">
+                                <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
                                   {log.log_description}
                                 </p>
                               )}

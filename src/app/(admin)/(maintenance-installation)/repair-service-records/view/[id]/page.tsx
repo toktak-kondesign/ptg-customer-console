@@ -507,7 +507,7 @@ export default function UserGroupFormPage() {
                               <p className="text-sm text-slate-500">โดย: {log.log_by_name}</p>
                             )}
                             {log.log_description && (
-                              <p className="text-sm mt-1 text-slate-600">{log.log_description}</p>
+                              <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">{log.log_description}</p>
                             )}
                           </div>
                         </li>
