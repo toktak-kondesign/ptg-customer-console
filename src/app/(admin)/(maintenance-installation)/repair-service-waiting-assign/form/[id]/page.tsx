@@ -615,7 +615,8 @@ export default function UserGroupFormPage() {
         serviceReq_id: id,
         serviceReqList: selectedProblems,
         staff_id: selectedOptions.map(opt => opt.running_no).join(','),
-        assigned_date: assigned_date
+        assigned_date: assigned_date,
+        is_retroact: isBackdate ? 1 : 0,
       };
       const response = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-waiting-records/assign`,
@@ -912,61 +913,62 @@ export default function UserGroupFormPage() {
               <h2 className="mb-4 text-lg font-semibold">รายการที่ขอรับบริการ</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="mt-4">
-                  {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
-                  <table className="w-full text-sm border border-collapse border-gray-300 table-fixed">
-                    <thead>
-                      <tr>
-                        {!isViewMode && (
-                          <th className="border bg-gray-200 p-2 w-10"></th>
-                        )}
-                        <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
-                        <th className="border bg-gray-200 p-2 text-center max-w-[120px] w-[140px]">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
-                        <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
-                        <th className="border bg-gray-200 p-2 text-center w-32">เอกสารแนบ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {serviceReqList.length > 0 &&
-                        serviceReqList.map((problem: any, index: number) => (
-                          <tr key={problem.running_no}>
-                            {!isViewMode && (
-                              <td className="border p-2 text-center">
-                                <input
-                                  type="checkbox"
-                                  value={problem.running_no}
-                                  checked={selectedProblems.includes(problem.running_no)}
-                                  onChange={(e) => {
-                                    const val = Number(e.target.value);
-                                    setSelectedProblems((prev) =>
-                                      e.target.checked ? [...prev, val] : prev.filter((id) => id !== val)
-                                    );
-                                  }}
-                                // disabled={problem.is_assign === 1}
-                                />
-                              </td>
-                            )}
-                            {/* <td className="border p-2 text-center">{problem.running_no}</td> */}
-                            <td className="border p-2 text-center w-8">{index + 1}</td>
-                            <td className="border p-2 align-top max-w-[120px] w-[140px] break-all break-words whitespace-pre-line">
-                              {problem?.xVehicleID_c}
-                              <br />
-                              {problem?.EquipDescription}
-                              <br />
-                              {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
-                            </td>
-                            <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
-                              {problem.problem_detail}
-                              <br />
-                              {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
-                                <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
-                                  {problem.repair_list.map((item: any, idx: number) => (
-                                    <li key={idx}>{item.repair_list_name}</li>
-                                  ))}
-                                </ul>
+                  <div className="overflow-x-auto">
+                    {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
+                    <table className="w-full text-sm border border-collapse border-gray-300 table-fixed">
+                      <thead>
+                        <tr>
+                          {!isViewMode && (
+                            <th className="border bg-gray-200 p-2 w-10"></th>
+                          )}
+                          <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
+                          <th className="border bg-gray-200 p-2 text-center max-w-[120px] w-[140px]">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
+                          <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                          <th className="border bg-gray-200 p-2 text-center w-32">เอกสารแนบ</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {serviceReqList.length > 0 &&
+                          serviceReqList.map((problem: any, index: number) => (
+                            <tr key={problem.running_no}>
+                              {!isViewMode && (
+                                <td className="border p-2 text-center">
+                                  <input
+                                    type="checkbox"
+                                    value={problem.running_no}
+                                    checked={selectedProblems.includes(problem.running_no)}
+                                    onChange={(e) => {
+                                      const val = Number(e.target.value);
+                                      setSelectedProblems((prev) =>
+                                        e.target.checked ? [...prev, val] : prev.filter((id) => id !== val)
+                                      );
+                                    }}
+                                  // disabled={problem.is_assign === 1}
+                                  />
+                                </td>
                               )}
-                            </td>
+                              {/* <td className="border p-2 text-center">{problem.running_no}</td> */}
+                              <td className="border p-2 text-center w-8">{index + 1}</td>
+                              <td className="border p-2 align-top max-w-[120px] w-[140px] break-all break-words whitespace-pre-line">
+                                {problem?.xVehicleID_c}
+                                <br />
+                                {problem?.EquipDescription}
+                                <br />
+                                {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
+                              </td>
+                              <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
+                                {problem.problem_detail}
+                                <br />
+                                {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
+                                  <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                    {problem.repair_list.map((item: any, idx: number) => (
+                                      <li key={idx}>{item.repair_list_name}</li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </td>
 
-                            {/* <td className="border border-gray-300 p-2 ">
+                              {/* <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
                                   <span key={idx} className="block">
@@ -975,25 +977,26 @@ export default function UserGroupFormPage() {
                                 ))
                                 : ""}
                             </td> */}
-                            <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
-                              {problem.FileData?.length > 0
-                                ? problem.FileData.map((att: any, idx: number) => (
-                                  <a
-                                    key={idx}
-                                    href={att?.linkFile}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                  >
-                                    {att.file_name}
-                                  </a>
-                                ))
-                                : ""}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
+                              <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
+                                {problem.FileData?.length > 0
+                                  ? problem.FileData.map((att: any, idx: number) => (
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  ))
+                                  : ""}
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1406,7 +1409,7 @@ export default function UserGroupFormPage() {
                                 </p>
                               )}
                               {log.log_description && (
-                                <p className="text-sm mt-1 text-slate-600">
+                                <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
                                   {log.log_description}
                                 </p>
                               )}

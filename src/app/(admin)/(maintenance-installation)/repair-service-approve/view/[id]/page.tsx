@@ -652,7 +652,7 @@ export default function UserGroupFormPage() {
                               </p>
                             )}
                             {log.log_description && (
-                              <p className="text-sm mt-1 text-slate-600">
+                              <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
                                 {log.log_description}
                               </p>
                             )}

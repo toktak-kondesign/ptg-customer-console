@@ -648,7 +648,7 @@ export default function ExternalRepairListPage() {
                   }
 
                   return (
-                    <div style={{ minWidth: 200, maxWidth: 360, width: 360 }}>
+                    <div style={{ minWidth: 200, maxWidth: 360, width: 360 }} className="whitespace-normal break-words">
                       {assignList.map((assign: any, idx: number) => (
                         <div key={idx} className="mb-2">
                           <div className="font-medium text-gray-900">{assign.xVehicleID_c} | {assign.EquipDescription}</div>
@@ -680,7 +680,7 @@ export default function ExternalRepairListPage() {
                 width: '200px',
                 sortable: true,
                 renderCell: (value) => (
-                  <div style={{ minWidth: 200, maxWidth: 360, width: 360 }}
+                  <div style={{ minWidth: 200, maxWidth: 360, width: 360 }} className="whitespace-normal break-words"
                     dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
                   />
                 ),

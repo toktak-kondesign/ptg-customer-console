@@ -1114,8 +1114,8 @@ export default function UserGroupFormPage() {
                       <div className="w-20 flex-none p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
                       <div className="w-20 flex-none p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
                       <div className="w-30 flex-none p-2 border-r text-center">{item.duration}</div>
-                      <div className="flex-1 p-2 border-r">{item.detail}</div>
-                      <div className="w-40 flex-none p-2">{item.remark}</div>
+                      <div className="flex-1 p-2 border-r break-words whitespace-pre-line">{item.detail}</div>
+                      <div className="w-40 flex-none p-2 break-words whitespace-pre-line">{item.remark}</div>
                     </div>
                   ))}
                 </div>

@@ -830,7 +830,7 @@ export default function UserGroupFormPage() {
                                       e.target.checked ? [...prev, val] : prev.filter((id) => id !== val)
                                     );
                                   }}
-                                // disabled={problem.is_assign === 1}
+                                  disabled={problem.is_assign === 1}
                                 />
                               </td>
                               <td className="border p-2 text-center w-8">{index + 1}</td>

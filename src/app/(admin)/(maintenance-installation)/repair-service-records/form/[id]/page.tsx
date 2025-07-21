@@ -953,7 +953,7 @@ export default function UserGroupFormPage() {
                               <strong>ผู้รับผิดชอบ:</strong>{" "}
                               {problem?.empName || "-"}
                             </td>
-                            <td className="border p-2">
+                            <td className="border p-2 max-w-xl align-top">
                               {item?.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {item.map((repair) => (
@@ -965,14 +965,13 @@ export default function UserGroupFormPage() {
                               ) : (
                                 <span>-</span>
                               )}
-                              <div>
+                              <div className="break-words whitespace-pre-line">
                                 <strong>รายละเอียดเพิ่มเติม:</strong>{" "}
                                 {problem?.problem_detail || "-"}
                               </div>
                             </td>
-                            <td className="border p-2">
-                              {problem.FileData &&
-                              problem.FileData.length > 0 ? (
+                            <td className="border p-2 max-w-xs overflow-x-auto break-words whitespace-pre-line">
+                              {problem.FileData && problem.FileData.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {problem.FileData.map((file, fileIndex) => (
                                     <li key={fileIndex}>
@@ -980,7 +979,7 @@ export default function UserGroupFormPage() {
                                         href={URL.createObjectURL(file)}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="ms-2 text-blue-600 underline"
+                                        className="ms-2 text-blue-600 underline break-all"
                                       >
                                         {file.name}
                                       </a>
@@ -991,7 +990,7 @@ export default function UserGroupFormPage() {
                                 <span>-</span>
                               )}
                             </td>
-                            <td className="border p-2 text-center">
+                            <td className="border p-2 text-center sticky right-0 bg-white z-10 min-w-[80px]">
                               <TableActions
                                 id={problem.running_no}
                                 onDelete={(id) => handleDeleteProblem(id)}
