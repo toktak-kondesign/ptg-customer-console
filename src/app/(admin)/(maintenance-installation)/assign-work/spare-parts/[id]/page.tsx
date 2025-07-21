@@ -36,7 +36,7 @@ export default function SparePartsPage() {
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
   const [equipmentDetails, setEquipmentDetails] = useState<any | null>(null);
   const [selectedEquipmentCode, setSelectedEquipmentCode] = useState<string>('');
-  
+
   const [loading, setLoading] = useState<boolean>(false);
   const [dataMaterial, setDataMaterial] = useState<RowData[]>([]);
   const [totalCountMaterial, setTotalCountMaterial] = useState<number>(0);
@@ -45,7 +45,7 @@ export default function SparePartsPage() {
     pageSize: 10,
     sortColumn: 'create_date',
     sortDirection: 'desc',
-    include_list:1,
+    include_list: 1,
     ticket_no_assign: id,
   })
   useEffect(() => {
@@ -70,7 +70,7 @@ export default function SparePartsPage() {
     if (companyCode !== '') {
       handleGetByQuery()
       handleGetPart()
-      
+
     }
   }, [companyCode])
 
@@ -80,7 +80,7 @@ export default function SparePartsPage() {
         `${API_BASE_URL}/v1/companys/view/${user?.company_id}`,
         'GET',
       );
-      
+
       const companyCode = getCompanyCode(response.company_code2) || ''
       setCompanyCode(companyCode || '')
     }
@@ -90,8 +90,8 @@ export default function SparePartsPage() {
     const query = new URLSearchParams({
       ticket_no_assign: ticket_no_assign,
     })
-    const response = await callApi<{ data: any[] }>(`${API_BASE_URL}/v1/repair-service-assign-records/list?${query}`)
-    
+    const response = await callApi<{ data: any[] }>(`${API_BASE_URL}/v1/repair-service-assign-records/list?${query}&is_assign_work=1`)
+
     if (response.data.length > 0) {
       setRepairDetail(response.data[0])
       setEquipmentDetails(response.data[0])
@@ -307,95 +307,95 @@ export default function SparePartsPage() {
   }
 
   const fetchData = useCallback
-  (
-    async ({
-      page = 1,
-      pageSize = 10,
-      sortColumn = 'create_date',
-      sortDirection = 'desc',
-      ...extraFilters
-    }: {
-      page: number;
-      pageSize?: number;
-      sortColumn?: string | null;
-      sortDirection?: 'asc' | 'desc';
-      [key: string]: any;
-    }) => {
-      setLoading(true);
-      const filters:any = {
-        page: page,
-        pageSize: pageSize || 10,
-        sortColumn: sortColumn || 'create_date',
-        sortDirection: sortDirection || 'desc',
-      }
-      try {
-        const merged = { ...filters, ...extraFilters };
-        if (sortColumn === 'date') {
-          sortColumn = 'create_date'
+    (
+      async ({
+        page = 1,
+        pageSize = 10,
+        sortColumn = 'create_date',
+        sortDirection = 'desc',
+        ...extraFilters
+      }: {
+        page: number;
+        pageSize?: number;
+        sortColumn?: string | null;
+        sortDirection?: 'asc' | 'desc';
+        [key: string]: any;
+      }) => {
+        setLoading(true);
+        const filters: any = {
+          page: page,
+          pageSize: pageSize || 10,
+          sortColumn: sortColumn || 'create_date',
+          sortDirection: sortDirection || 'desc',
         }
-        const query = new URLSearchParams({
-          page: page.toString(),
-          perPage: pageSize.toString(),
-          order: sortColumn || '',
-          sort: sortDirection,
-          ...(merged.ticket_no_assign && { ticket_no_assign: merged.ticket_no_assign }),
-          ...(merged.include_list && { include_list: merged.include_list }),
-          
-        });
+        try {
+          const merged = { ...filters, ...extraFilters };
+          if (sortColumn === 'date') {
+            sortColumn = 'create_date'
+          }
+          const query = new URLSearchParams({
+            page: page.toString(),
+            perPage: pageSize.toString(),
+            order: sortColumn || '',
+            sort: sortDirection,
+            ...(merged.ticket_no_assign && { ticket_no_assign: merged.ticket_no_assign }),
+            ...(merged.include_list && { include_list: merged.include_list }),
 
-        const response = await callApi<{
-          data: any[];
-          total: number;
-        }>(
-          `${API_BASE_URL}/v1/material/list?${query.toString()}`,
-        );
-        const enrichedData = response.data.map((item, idx) => {
-          let equ = '';
-          if (item?.Equipments) {
-            let equList = item.Equipments
-            equ = `${equList?.xVehicleID_c} |<br/>${equList?.Description} <br /><a href="#"><span style="color:#0000FF">${item?.ticket_no_assign}</span></a>`
-          }
-          let status = '';
-          if (item?.status_id === 1) {
-            status = 'รออนุมัติ'
-          } else if (item?.status_id === 2) {
-            status = 'ได้รับการอนุมัติแล้ว'
-          } else if (item?.status_id === 3) {
-            status = 'ไม่อนุมัติ'
-          } else if (item?.status_id === 4) {
-            status = 'ยกเลิก'
-          }
-          return {
-            ...item,
-            id: (page - 1) * (pageSize || 10) + idx + 1,
-            request_no: item.serviceReqMaterial_no,
-            equ: equ,
-            // treasury: item.ObjectiveDesc,
-            for: item.ObjectiveDesc,
-            name: item.create_by_name,
-            date: item.create_date,
-            status: status,
-          }
-        })
-        setDataMaterial(enrichedData);
-        setTotalCountMaterial(response.total);
-      } catch (error) {
-        console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
-      } finally {
-        setLoading(false);
-      }
-    }, []
-  );
+          });
+
+          const response = await callApi<{
+            data: any[];
+            total: number;
+          }>(
+            `${API_BASE_URL}/v1/material/list?${query.toString()}`,
+          );
+          const enrichedData = response.data.map((item, idx) => {
+            let equ = '';
+            if (item?.Equipments) {
+              let equList = item.Equipments
+              equ = `${equList?.xVehicleID_c} |<br/>${equList?.Description} <br /><a href="#"><span style="color:#0000FF">${item?.ticket_no_assign}</span></a>`
+            }
+            let status = '';
+            if (item?.status_id === 1) {
+              status = 'รออนุมัติ'
+            } else if (item?.status_id === 2) {
+              status = 'ได้รับการอนุมัติแล้ว'
+            } else if (item?.status_id === 3) {
+              status = 'ไม่อนุมัติ'
+            } else if (item?.status_id === 4) {
+              status = 'ยกเลิก'
+            }
+            return {
+              ...item,
+              id: (page - 1) * (pageSize || 10) + idx + 1,
+              request_no: item.serviceReqMaterial_no,
+              equ: equ,
+              // treasury: item.ObjectiveDesc,
+              for: item.ObjectiveDesc,
+              name: item.create_by_name,
+              date: item.create_date,
+              status: status,
+            }
+          })
+          setDataMaterial(enrichedData);
+          setTotalCountMaterial(response.total);
+        } catch (error) {
+          console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+        } finally {
+          setLoading(false);
+        }
+      }, []
+    );
 
   const handlerCancel = async (id: string) => {
-    
+
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
       text: 'คุณต้องการยกเลิกคำขอเบิกอะไหล่นี้ใช่หรือไม่?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'ใช่, ยกเลิก!',
-    }).then(async (result) => { 
+    }).then(async (result) => {
       if (result.isConfirmed) {
         // material/update-status-cancel
         const response = await callApi(`${API_BASE_URL}/v1/material/update-status-cancel/${id}`, 'PUT', {
@@ -410,7 +410,7 @@ export default function SparePartsPage() {
   }
 
   const CardMaterial = (item: any) => {
-    
+
     const viewData = item.data
     // สร้างข้อมูลใหม่ที่มี order และ unique id
     const materialListWithOrder = viewData.MaterialList?.map((item: any, index: number) => ({
@@ -419,22 +419,22 @@ export default function SparePartsPage() {
       uniqueId: `${viewData.serviceReqMaterial_id}-${index}`
     })) || []
     return (
-    
-        <div style={{
-          width: '100%',
-          maxWidth: '1024px',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          borderRadius: '8px',
-          backgroundColor: 'white',
-          padding: '20px 32px',
-          boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)'
-        }}>
-          <div className="flex items-center justify-between border-b border-gray-200 pb-4 dark:border-gray-700">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-              รายละเอียดคำขอเบิกอะไหล่ [เลขที่แจ้งซ่อม : {viewData?.ticket_no_assign}]
-            </h2>
-            {viewData.status_id === 1 && (
+
+      <div style={{
+        width: '100%',
+        maxWidth: '1024px',
+        maxHeight: '90vh',
+        overflowY: 'auto',
+        borderRadius: '8px',
+        backgroundColor: 'white',
+        padding: '20px 32px',
+        boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)'
+      }}>
+        <div className="flex items-center justify-between border-b border-gray-200 pb-4 dark:border-gray-700">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+            รายละเอียดคำขอเบิกอะไหล่ [เลขที่แจ้งซ่อม : {viewData?.ticket_no_assign}]
+          </h2>
+          {viewData.status_id === 1 && (
             <button
               onClick={() => handlerCancel(viewData.serviceReqMaterial_id)}
               type="button"
@@ -444,83 +444,83 @@ export default function SparePartsPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
-            )}
-          </div>
+          )}
+        </div>
 
-          <div className='flex flex-row gap-4 mt-4'>
-            <div className="flex flex-col gap-1">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                เลขที่ขอเบิก : {viewData?.serviceReqMaterial_no}
-              </label>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment : 
-                {viewData?.Equipments?.xVehicleID_c } | {viewData?.Equipments?.Description} <a href="#"><span style={{color:'#0000FF'}}></span></a>
-              </label>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.PersonName}</label>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">สถานะ : <StatusServiceBadge status={viewData.status as string} /></label>
-              
-            </div>
-            <div className="flex flex-row gap-4">
-              <div className="md:col-span-2">
-                
-              </div>
+        <div className='flex flex-row gap-4 mt-4'>
+          <div className="flex flex-col gap-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              เลขที่ขอเบิก : {viewData?.serviceReqMaterial_no}
+            </label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment :
+              {viewData?.Equipments?.xVehicleID_c} | {viewData?.Equipments?.Description} <a href="#"><span style={{ color: '#0000FF' }}></span></a>
+            </label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.PersonName}</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">สถานะ : <StatusServiceBadge status={viewData.status as string} /></label>
+
+          </div>
+          <div className="flex flex-row gap-4">
+            <div className="md:col-span-2">
+
             </div>
           </div>
+        </div>
 
-          <div className="mt-6">
-            <DataTable
-              className="w-full text-sm"
-              id="material-list-table"
-              columns={[
-                {
-                  id: 'order',
-                  label: 'ลำดับ',
-                  align: 'center',
-                  sortable: false,
-                },
-                {
-                  id: 'PartNum',
-                  label: 'ชื่ออุปกรณ์',
-                  align: 'left',
-                  sortable: true,
-                  renderCell: (value, row) => {
-                    if (row.PartDescription) {
-                      return (
-                        <div key={`${row.PartNum}-${row.order}`}>
-                          <div>{row.PartNum}</div>
-                          <div className="text-gray-500">{row.PartDescription}</div>
-                        </div>
-                      );
-                    }
+        <div className="mt-6">
+          <DataTable
+            className="w-full text-sm"
+            id="material-list-table"
+            columns={[
+              {
+                id: 'order',
+                label: 'ลำดับ',
+                align: 'center',
+                sortable: false,
+              },
+              {
+                id: 'PartNum',
+                label: 'ชื่ออุปกรณ์',
+                align: 'left',
+                sortable: true,
+                renderCell: (value, row) => {
+                  if (row.PartDescription) {
                     return (
                       <div key={`${row.PartNum}-${row.order}`}>
                         <div>{row.PartNum}</div>
+                        <div className="text-gray-500">{row.PartDescription}</div>
                       </div>
                     );
-                  },
+                  }
+                  return (
+                    <div key={`${row.PartNum}-${row.order}`}>
+                      <div>{row.PartNum}</div>
+                    </div>
+                  );
                 },
-                {
-                  id: 'Qty',
-                  label: 'จำนวน',
-                  align: 'left',
-                  sortable: false,
-                },
-                {
-                  id: 'IUM',
-                  label: 'หน่วยนับ',
-                  align: 'left',
-                  sortable: true,
-                },
-              ]}
-              data={materialListWithOrder}
-              hasPagination={false}
-              initialPageSize={10}
-              pageSizeOptions={[10, 25, 50, 100]}
-            />
-          </div>
+              },
+              {
+                id: 'Qty',
+                label: 'จำนวน',
+                align: 'left',
+                sortable: false,
+              },
+              {
+                id: 'IUM',
+                label: 'หน่วยนับ',
+                align: 'left',
+                sortable: true,
+              },
+            ]}
+            data={materialListWithOrder}
+            hasPagination={false}
+            initialPageSize={10}
+            pageSizeOptions={[10, 25, 50, 100]}
+          />
         </div>
+      </div>
     )
   }
 
@@ -555,8 +555,8 @@ export default function SparePartsPage() {
                 <div className="flex items-center gap-2">
                   <label className="text-sm font-medium">วันที่เข้ารับบริการ : </label>
                   <span className="text-sm text-gray-700">
-                    {repairDetail?.serviceReq_date ? 
-                      repairDetail.serviceReq_date.split(' ')[0] : 
+                    {repairDetail?.serviceReq_date ?
+                      repairDetail.serviceReq_date.split(' ')[0] :
                       '-'
                     }
                   </span>
@@ -603,7 +603,7 @@ export default function SparePartsPage() {
                     value={selectedProject}
                     onChange={(value) => {
                       let detail = projectOptions.find((item: any) => item.value === value)
-                      
+
                       if (detail) {
                         // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
                         const isAlreadySelected = dataSpareParts.some(item =>
@@ -734,8 +734,8 @@ export default function SparePartsPage() {
                 {dataMaterial && dataMaterial.map((item: any, index: number) => (
                   <CardMaterial key={index} data={item} />
                 ))}
-                </div>
-                
+              </div>
+
             </div>
           </form>
         </div>
