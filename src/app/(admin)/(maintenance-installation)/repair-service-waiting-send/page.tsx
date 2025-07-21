@@ -742,7 +742,7 @@ export default function ExternalRepairListPage() {
                 width: '200px',
                 sortable: true,
                 renderCell: (value) => (
-                  <div style={{ minWidth: 200, maxWidth: 360, width: 360 }}
+                  <div style={{ minWidth: 200, maxWidth: 360, width: 360, wordBreak: 'break-all' }}
                     dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
                   />
                 ),
@@ -778,6 +778,12 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                width: '200px',
+                renderCell: (value) => (
+                  <div style={{ minWidth: 200, maxWidth: 360, width: 360 }} className="whitespace-normal break-words"
+                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                  />
+                ),
               },
               {
                 id: 'carry_out_repairs',
@@ -785,6 +791,12 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                width: '200px',
+                renderCell: (value) => (
+                  <div style={{ minWidth: 200, maxWidth: 360, width: 360 }} className="whitespace-normal break-words"
+                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                  />
+                ),
               },
               {
                 id: 'action_name',
@@ -857,6 +869,7 @@ export default function ExternalRepairListPage() {
                   />
                 ),
               },
+
               {
                 id: 'actions',
                 label: 'ดำเนินการ',

@@ -518,21 +518,13 @@ export default function UserGroupFormPage() {
                 <h3 className="text-md mb-2 font-semibold">
                   รายการที่แจ้งซ่อม
                 </h3>
-                <table className="w-full text-sm border-collapse">
+                <table className="w-full text-sm border-collapse table-fixed">
                   <thead>
                     <tr>
-                      <th className="border bg-gray-200 p-2 text-center">
-                        ลำดับ
-                      </th>
-                      <th className="border bg-gray-200 p-2 text-center">
-                        เลขทะเบียนรถ / รายละเอียดอุปกรณ์
-                      </th>
-                      <th className="border bg-gray-200 p-2 text-center">
-                        รายละเอียดของปัญหาที่แจ้งซ่อม
-                      </th>
-                      <th className="border bg-gray-200 p-2 text-center">
-                        เอกสารแนบ
-                      </th>
+                      <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
+                      <th className="border bg-gray-200 p-2 text-center min-w-[180px] w-1/4">เลขทะเบียนรถ / รายละเอียดอุปกรณ์</th>
+                      <th className="border bg-gray-200 p-2 text-center max-w-[500px] w-1/2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                      <th className="border bg-gray-200 p-2 text-center w-32">เอกสารแนบ</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -541,10 +533,10 @@ export default function UserGroupFormPage() {
                         const item = problem.repair_list; // เพราะเป็น array
                         return (
                           <tr key={problem.running_no}>
-                            <td className="border p-2 text-center">
+                            <td className="border p-2 text-center w-8">
                               {index + 1}
                             </td>
-                            <td className="border p-2">
+                            <td className="border p-2 align-top min-w-[180px] w-1/4">
                               <strong>ทะเบียน:</strong>{" "}
                               {problem?.xVehicleID_c ?? "-"}
                               <br />
@@ -554,7 +546,7 @@ export default function UserGroupFormPage() {
                               <strong>ผู้รับผิดชอบ:</strong>{" "}
                               {problem?.empName || "-"}
                             </td>
-                            <td className="border p-2">
+                            <td className="border p-2 align-top max-w-[500px] w-1/2 break-words whitespace-pre-line">
                               {item?.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {item.map((repair) => (
@@ -571,21 +563,21 @@ export default function UserGroupFormPage() {
                                 {problem?.problem_detail || "-"}
                               </div>
                             </td>
-                            <td className="border border-gray-300 p-2 ">
+                            <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map(
-                                    (att: any, idx: number) => (
-                                      <a
-                                        key={idx}
-                                        href={att?.linkFile}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                      >
-                                        {att.file_name}
-                                      </a>
-                                    )
+                                  (att: any, idx: number) => (
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
                                   )
+                                )
                                 : ""}
                             </td>
                           </tr>
