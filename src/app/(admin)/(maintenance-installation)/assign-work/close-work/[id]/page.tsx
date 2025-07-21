@@ -416,7 +416,7 @@ export default function UserGroupFormPage() {
   const fetchData = async () => {
     const res = await callApi<any>(
       // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
-      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReqAssign_id=${id}`,
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReqAssign_id=${id}&is_assign_work=1`,
       'GET',
     );
     const list = res?.data ?? [];
