@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Radio from '@/components/form/input/Radio';
@@ -11,6 +11,7 @@ import Star from "@/components/ui/badges/StarDisplay";
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Select, { MultiValue } from 'react-select';
+import { Modal } from '@/components/ui/modal';
 
 
 interface User {
@@ -303,6 +304,19 @@ export default function UserGroupFormPage() {
   // })) || [];
 
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
+  const [workNotes, setWorkNotes] = useState<
+    Array<{
+      date: string;
+      startHour: string;
+      startMinute: string;
+      endHour: string;
+      endMinute: string;
+      duration: string;
+      detail: string;
+      remark: string;
+    }>
+  >([]);
+  const workNotesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (assignList?.staff_list) {
@@ -627,8 +641,119 @@ export default function UserGroupFormPage() {
   const handleCancel = () => {
     router.push('/assign-work');
   };
+
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  // เพิ่ม useState สำหรับ modal
+  const [noteDate, setNoteDate] = useState(() => {
+    // แสดงวันที่ปัจจุบันในรูปแบบ dd/MM/yyyy+543
+    const now = new Date();
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const year = now.getFullYear() + 543;
+    return `${day}/${month}/${year}`;
+  });
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [workNote, setWorkNote] = useState('');
+  const [noteRemark, setNoteRemark] = useState('');
+  const [duration, setDuration] = useState('');
+  const [durationError, setDurationError] = useState('');
+
+  const [startHour, setStartHour] = useState('00');
+  const [startMinute, setStartMinute] = useState('00');
+  const [endHour, setEndHour] = useState('00');
+  const [endMinute, setEndMinute] = useState('00');
+  const [timeTouched, setTimeTouched] = useState(false);
+
+  // ฟังก์ชันเคลียร์ค่าทั้งหมดใน modal
+  function clearNoteModalState() {
+    setStartHour('00');
+    setStartMinute('00');
+    setEndHour('00');
+    setEndMinute('00');
+    setWorkNote('');
+    setNoteRemark('');
+    setDuration('');
+    setDurationError('');
+    setTimeTouched(false);
+  }
+
+  // ฟังก์ชันคำนวณเวลารวม
+  useEffect(() => {
+    if (!timeTouched) {
+      setDuration('');
+      setDurationError('');
+      return;
+    }
+    if (startHour && startMinute && endHour && endMinute) {
+      const sh = parseInt(startHour, 10);
+      const sm = parseInt(startMinute, 10);
+      const eh = parseInt(endHour, 10);
+      const em = parseInt(endMinute, 10);
+
+      if (
+        !isNaN(sh) && !isNaN(sm) &&
+        !isNaN(eh) && !isNaN(em)
+      ) {
+        let start = sh * 60 + sm;
+        let end = eh * 60 + em;
+        if (end <= start) {
+          setDuration('');
+          setDurationError('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่ม');
+        } else {
+          let diff = end - start;
+          const h = Math.floor(diff / 60);
+          const m = diff % 60;
+          setDuration(`${h} ชั่วโมง ${m} นาที`);
+          setDurationError('');
+        }
+      } else {
+        setDuration('');
+        setDurationError('');
+      }
+    } else {
+      setDuration('');
+      setDurationError('');
+    }
+  }, [startHour, startMinute, endHour, endMinute, timeTouched]);
+  const openNoteModal = () => setIsNoteModalOpen(true);
+  const closeNoteModal = () => {
+    setIsNoteModalOpen(false);
+    clearNoteModalState();
+  };
+  const handleSaveWorkNote = () => {
+    setWorkNotes(prev => [
+      ...prev,
+      {
+        date: noteDate,
+        startHour,
+        startMinute,
+        endHour,
+        endMinute,
+        duration,
+        detail: workNote,
+        remark: noteRemark,
+      }
+    ]);
+    setIsNoteModalOpen(false);
+    clearNoteModalState();
+    setTimeout(() => {
+      workNotesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 100); // รอให้ render เสร็จก่อน
+  };
+
+  function isValidTime(h: string, m: string, isEnd = false) {
+    if (h === '' || m === '') return false;
+    const hh = parseInt(h, 10);
+    const mm = parseInt(m, 10);
+    if (isNaN(hh) || isNaN(mm)) return false;
+    if (hh < 0 || hh > 23) return false;
+    if (mm < 0 || mm > 59) return false;
+    return true;
+  }
+
   return (
-    <div className="p-6">
+    <div className="p-6 bg-gray-100 min-h-screen">
       <PageBreadCrumb
         pageTitle="ปิดงานซ่อม"
         pageName={[
@@ -967,10 +1092,48 @@ export default function UserGroupFormPage() {
                 </div>
               </div>
             </div>
+
+            {workNotes.length > 0 && (
+              <div className="mt-6 rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">บันทึกการปฏิบัติงาน</h2>
+                {/* แทนที่ตารางด้วย div + flex */}
+                <div className="w-full text-sm border rounded overflow-hidden">
+                  {/* หัวตาราง */}
+                  <div className="flex bg-gray-100 font-medium border-b">
+                    <div className="w-28 flex-none p-2 border-r text-center">วันที่</div>
+                    <div className="w-20 flex-none p-2 border-r text-center">เวลาเริ่ม</div>
+                    <div className="w-20 flex-none p-2 border-r text-center">เวลาสิ้นสุด</div>
+                    <div className="w-30 flex-none p-2 border-r text-center">รวมเวลา</div>
+                    <div className="flex-1 p-2 border-r text-center">รายละเอียด</div>
+                    <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
+                  </div>
+                  {/* ข้อมูลแต่ละแถว */}
+                  {workNotes.map((item, idx) => (
+                    <div className="flex border-b last:border-b-0" key={idx}>
+                      <div className="w-28 flex-none p-2 border-r text-center">{item.date}</div>
+                      <div className="w-20 flex-none p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
+                      <div className="w-20 flex-none p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
+                      <div className="w-30 flex-none p-2 border-r text-center">{item.duration}</div>
+                      <div className="flex-1 p-2 border-r">{item.detail}</div>
+                      <div className="w-40 flex-none p-2">{item.remark}</div>
+                    </div>
+                  ))}
+                </div>
+                <div ref={workNotesEndRef}></div>
+              </div>
+            )}
           </div>
 
           {!isViewMode && (
             <div className="flex justify-end space-x-4 border-t pt-6">
+              <button
+                type="button"
+                onClick={openNoteModal}
+                className="flex items-center rounded-lg border border-gray-300 bg-green-500 px-3 py-2 text-sm font-medium text-white transition hover:bg-green-400"
+              >
+                บันทึกการปฏิบัติงาน
+              </button>
+
               <button
                 type="submit"
                 disabled={!canSave}
@@ -1000,6 +1163,207 @@ export default function UserGroupFormPage() {
           )}
         </form>
       </div>
+      <Modal
+        isOpen={isNoteModalOpen}
+        onClose={closeNoteModal}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          บันทึกการปฏิบัติงาน
+        </h4>
+        <div className="mb-2">
+          <label className="block text-sm font-medium">วันที่ :</label>
+          <input
+            type="text"
+            value={noteDate}
+            readOnly
+            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100"
+          />
+        </div>
+        <div className="mb-2 grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-sm font-medium">เวลาที่เริ่ม : <span className="text-red-500">*</span></label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={startHour}
+                onKeyDown={(e) => {
+                  if (
+                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setStartHour(raw);
+                  setTimeTouched(true);
+                }}
+                onBlur={() => {
+                  let val = startHour.padStart(2, '0');
+                  let num = parseInt(val, 10);
+                  if (isNaN(num) || num < 0) num = 0;
+                  if (num > 23) num = 23;
+                  setStartHour(num.toString().padStart(2, '0'));
+                }}
+                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+              />
+              <span>:</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={startMinute}
+                onKeyDown={(e) => {
+                  if (
+                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setStartMinute(raw);
+                  setTimeTouched(true);
+                }}
+                onBlur={() => {
+                  let val = startMinute.padStart(2, '0');
+                  let num = parseInt(val, 10);
+                  if (isNaN(num) || num < 0) num = 0;
+                  if (num > 59) num = 59;
+                  setStartMinute(num.toString().padStart(2, '0'));
+                }}
+                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+              />
+              <span>น.</span>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium">เวลาที่สิ้นสุด : <span className="text-red-500">*</span> </label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={endHour}
+                onKeyDown={(e) => {
+                  if (
+                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setEndHour(raw);
+                  setTimeTouched(true);
+                }}
+                onBlur={() => {
+                  let val = endHour.padStart(2, '0');
+                  let num = parseInt(val, 10);
+                  if (isNaN(num) || num < 0) num = 0;
+                  if (num > 23) num = 23;
+                  setEndHour(num.toString().padStart(2, '0'));
+                }}
+                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+              />
+              <span>:</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={endMinute}
+                onKeyDown={(e) => {
+                  if (
+                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setEndMinute(raw);
+                  setTimeTouched(true);
+                }}
+                onBlur={() => {
+                  let val = endMinute.padStart(2, '0');
+                  let num = parseInt(val, 10);
+                  if (isNaN(num) || num < 0) num = 0;
+                  if (num > 59) num = 59;
+                  setEndMinute(num.toString().padStart(2, '0'));
+                }}
+                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+              />
+              <span>น.</span>
+            </div>
+          </div>
+        </div>
+        <div className="mb-2">
+          <label className="block text-sm font-medium">รวมเวลา :</label>
+          <input
+            type="text"
+            value={durationError ? durationError : duration}
+            readOnly
+            className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 ${durationError ? 'text-red-600 border-red-400' : ''}`}
+          />
+        </div>
+        <div className="mb-2">
+          <label className="block text-sm font-medium">รายละเอียดการดำเนินการ : <span className="text-red-500">*</span></label>
+          <textarea
+            className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+            rows={4}
+            placeholder="กรอกรายละเอียดการดำเนินการ..."
+            value={workNote}
+            onChange={e => setWorkNote(e.target.value)}
+          />
+        </div>
+        <div className="mb-2">
+          <label className="block text-sm font-medium">หมายเหตุ :</label>
+          <textarea
+            className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+            rows={2}
+            placeholder="กรอกหมายเหตุ..."
+            value={noteRemark}
+            onChange={e => setNoteRemark(e.target.value)}
+          />
+        </div>
+        <div className="flex justify-end gap-2 mt-4">
+          <button
+            type="button"
+            onClick={closeNoteModal}
+            className="flex items-center rounded-lg border border-gray-300 bg-gray-400 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveWorkNote}
+            disabled={
+              !workNote.trim() ||
+              !timeTouched ||
+              !!durationError ||
+              !isValidTime(startHour, startMinute) ||
+              !isValidTime(endHour, endMinute)
+            }
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition  ${!workNote.trim() ||
+              !timeTouched ||
+              !!durationError ||
+              !isValidTime(startHour, startMinute) ||
+              !isValidTime(endHour, endMinute)
+              ? 'bg-gray-400 cursor-not-allowed text-white'
+              : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'
+              }`}
+          >
+            บันทึก
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

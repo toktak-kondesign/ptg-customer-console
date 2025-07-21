@@ -36,6 +36,7 @@ interface InsertItem {
   part_id?: string;
   subdepartment_id?: string;
   department_id?: string;
+  is_assign_work?: number;
 }
 interface ReactSelectOption {
   value: string;
@@ -69,6 +70,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     part_id: '',
     subdepartment_id: '',
     department_id: '',
+    is_assign_work: 1,
   });
 
 
@@ -308,6 +310,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
         setAllRepairTypeValue(allValue);
         setRepairTypeOptions([allOption, ...formattedOptions]);
+        setServiceTypeFilter(allValue);
       } else {
         console.warn("Unexpected response format", response);
       }
@@ -448,16 +451,18 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   }
 
   useEffect(() => {
-    onSearch({
-      searchTerm,
-      serviceTypeFilter,
-      statusFilter,
-      startDate,
-      endDate,
-      ...insertData,
-    });
+    if (serviceTypeFilter) {
+      onSearch({
+        searchTerm,
+        serviceTypeFilter,
+        statusFilter,
+        startDate,
+        endDate,
+        ...insertData,
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [serviceTypeFilter]);
 
   useEffect(() => {
     fetchRepairType();

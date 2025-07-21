@@ -1,13 +1,12 @@
-'use client';
-import * as React from 'react';
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import { formatDateTime, formatDate } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
-import callApi, { API_BASE_URL } from '@/services/api';
-import { useAuth } from '@/context/auth/AuthContext';
-import Star from '@/components/ui/badges/StarDisplay';
-import { showApiErrorAlert } from '@/utils/errorHandler';
+"use client";
+import * as React from "react";
+import { useState, useEffect } from "react";
+import { useRouter, useParams } from "next/navigation";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import { formatDateTime, formatDate } from "@/utils/dateUtils"; // นำเข้าฟังก์ชัน
+import callApi, { API_BASE_URL } from "@/services/api";
+import Star from "@/components/ui/badges/StarDisplay";
+import { showApiErrorAlert } from "@/utils/errorHandler";
 
 interface ServiceReqData {
   running_no: number;
@@ -22,6 +21,7 @@ interface ServiceReqData {
   company_id: string;
   part_id: string;
   department_id: string;
+  subdepartment_id: string;
   update_date: string;
   update_by: any;
   cancel_date_date: any;
@@ -197,61 +197,170 @@ interface SearchResultItem {
   equipInfo: string;
 }
 
+interface Company {
+  parent_company_id: string;
+  company_code: string;
+  company_name: string;
+  tax_id: string;
+  contact_name: string;
+  email: string;
+  phone: string;
+  fax: string;
+  address: string;
+  province_id: string;
+  district_id: string;
+  subdistrict_id: string;
+  zipcode: string | null;
+  status: number;
+  is_mainCompany: number;
+}
+
+interface Part {
+  id: number;
+  running_no: number;
+  part_id: string;
+  company_id: string;
+  part_code: string;
+  part_name: string;
+  status: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+  ref_OrgUnitID: any;
+}
+
+interface Department {
+  id: number;
+  running_no: number;
+  department_id: string;
+  part_id: string;
+  department_code: string;
+  department_name: string;
+  status: number;
+  create_date: any;
+  create_by: any;
+  update_date: any;
+  update_by: any;
+}
+
+interface SubDepartment {
+  id: number;
+  running_no: number;
+  subdepartment_id: string;
+  department_id: string;
+  subdepartment_code: string;
+  subdepartment_name: string;
+  status: number;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: any;
+}
+
 export default function UserGroupFormPage() {
-  const { user } = useAuth();
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
-  const isEditMode = id !== 'new';
+  const isEditMode = id !== "new";
   const [createdDate, setCreatedDate] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
   const [requestDate, setRequestDate] = useState<Date>(new Date());
-  const [userData, setUserData] = useState<User>();
   const [mainData, setMainData] = useState<ServiceReqData>();
-  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
-  const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>([]);
+  const [companyData, setCompanyData] = useState<Company>();
+  const [partData, setPartData] = useState<Part>();
+  const [departmentData, setDepartmentData] = useState<Department>();
+  const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
+  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
+    null
+  );
+  const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>(
+    []
+  );
 
-  useEffect(() => {
-    if (!user) return;
-    const fetchUserData = async () => {
-      try {
-        const responseEditData = await callApi<User>(
-          `${API_BASE_URL}/v1/users/view/${user.user_id}`,
-          'GET',
-        );
-        setUserData({
-          ...responseEditData,
-          password: '',
-          department_id: responseEditData.department_id ?? '',
-          subdepartment_id: responseEditData.subdepartment_id ?? '',
-        });
-      } catch (error) {
-        console.error('Error loading user data:', error);
-      }
-    };
-    fetchUserData();
-  }, [user]);
-
+  const isValid = (val: any) => val !== null && val !== "" && val !== undefined;
   useEffect(() => {
     const fetchEditData = async () => {
-      if (isEditMode && id !== 'new') {
+      if (isEditMode && id !== "new") {
         try {
           const responseEditData = await callApi<ServiceReqData>(
-            `${API_BASE_URL}/v1/repair-service-records/view/${id}`,
-            'GET',
+            `${API_BASE_URL}/v1/repair-service-approve/view/${id}`,
+            "GET"
           );
           setMainData(responseEditData);
           handleSelectResult(responseEditData.ticket_no);
           setCreatedDate(responseEditData.create_date);
+
+          if (isValid(responseEditData.part_id)) {
+            fetchPartData(responseEditData.part_id);
+          }
+          if (isValid(responseEditData.company_id)) {
+            fetchCompanyData(responseEditData.company_id);
+          }
+          if (isValid(responseEditData.department_id)) {
+            fetchDepartmentData(responseEditData.department_id);
+          }
+          if (isValid(responseEditData.subdepartment_id)) {
+            fetchSubDepartmentData(responseEditData.subdepartment_id);
+          }
+
           setRequestDate(new Date(responseEditData.serviceReq_date));
           setProblemDetails(responseEditData.serviceReqListData);
         } catch (error) {
-          console.error('Error loading user data:', error);
+          console.error("Error loading user data:", error);
         }
       }
     };
     fetchEditData();
   }, [id, isEditMode, router]);
+
+  const fetchCompanyData = async (id: string) => {
+    try {
+      const responseEditData = await callApi<Company>(
+        `${API_BASE_URL}/v1/companys/view/${id}`,
+        "GET"
+      );
+      setCompanyData(responseEditData);
+    } catch (error) {
+      console.error("Error loading data:", error);
+    }
+  };
+
+  const fetchPartData = async (id: string) => {
+    try {
+      const responseEditData = await callApi<Part>(
+        `${API_BASE_URL}/v1/parts/view/${id}`,
+        "GET"
+      );
+      setPartData(responseEditData);
+    } catch (error) {
+      console.error("Error loading data:", error);
+    }
+  };
+
+  const fetchDepartmentData = async (id: string) => {
+    try {
+      const responseDepartmentData = await callApi<Department>(
+        `${API_BASE_URL}/v1/departments/view/${id}`,
+        "GET"
+      );
+      setDepartmentData(responseDepartmentData);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+    }
+  };
+
+  const fetchSubDepartmentData = async (id: string) => {
+    try {
+      const responseDepartmentData = await callApi<SubDepartment>(
+        `${API_BASE_URL}/v1/subdepartment/view/${id}`,
+        "GET"
+      );
+      setSubDepartmentData(responseDepartmentData);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+    }
+  };
 
   useEffect(() => {
     if (isEditMode && createdDate) {
@@ -268,7 +377,7 @@ export default function UserGroupFormPage() {
     try {
       const data = await callApi<TicketDetails>(
         `${API_BASE_URL}/v1/track-repair-status/view/${ticket_no}`,
-        'GET',
+        "GET"
       );
       setTicketDetails(data);
     } catch (err: any) {
@@ -282,11 +391,11 @@ export default function UserGroupFormPage() {
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)"
         pageName={[
-          'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
-          'อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)',
-          'อนุมัติใบแจ้งซ่อม',
+          "แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์",
+          "อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)",
+          "อนุมัติใบแจ้งซ่อม",
         ]}
-        paths={['', '/repair-service-approve', '']}
+        paths={["", "/repair-service-approve", ""]}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form>
@@ -294,7 +403,9 @@ export default function UserGroupFormPage() {
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    วันที่แจ้งซ่อม:
+                  </label>
                   <input
                     type="text"
                     value={formatDateTime(currentTime)}
@@ -321,66 +432,80 @@ export default function UserGroupFormPage() {
               <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ชื่อผู้แจ้งซ่อม:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    ชื่อผู้แจ้งซ่อม:
+                  </label>
                   <input
                     type="text"
-                    value={user?.user_name ?? ''}
+                    value={mainData?.create_by_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2 flex gap-4 grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                    <label className="mb-1 block text-sm font-medium">
+                      รหัสพนักงาน:
+                    </label>
                     <input
                       type="text"
-                      value={userData?.empCode ?? ''}
+                      value={mainData?.empCode ?? ""}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2"
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
+                    <label className="mb-1 block text-sm font-medium">
+                      ตำแหน่ง :
+                    </label>
                     <input
                       type="text"
-                      value={userData?.positions ?? ''}
+                      value={mainData?.positions ?? ""}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2"
                     />
                   </div>
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">บริษัท:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    บริษัท:
+                  </label>
                   <input
                     type="text"
-                    value={userData?.company_name ?? ''}
+                    value={companyData?.company_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    ฝ่าย:
+                  </label>
                   <input
                     type="text"
-                    value={userData?.part_name ?? ''}
+                    value={partData?.part_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">แผนก:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    แผนก:
+                  </label>
                   <input
                     type="text"
-                    value={userData?.department_name ?? ''}
+                    value={departmentData?.department_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    หน่วยงาน:
+                  </label>
                   <input
                     type="text"
-                    value={userData?.subdepartment_name ?? ''}
+                    value={subDepartmentData?.subdepartment_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
@@ -390,18 +515,24 @@ export default function UserGroupFormPage() {
 
             <div className="rounded-md border p-4">
               <div className="mt-4">
-                <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3>
+                <h3 className="text-md mb-2 font-semibold">
+                  รายการที่แจ้งซ่อม
+                </h3>
                 <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr>
-                      <th className="border bg-gray-200 p-2 text-center">ลำดับ</th>
+                      <th className="border bg-gray-200 p-2 text-center">
+                        ลำดับ
+                      </th>
                       <th className="border bg-gray-200 p-2 text-center">
                         เลขทะเบียนรถ / รายละเอียดอุปกรณ์
                       </th>
                       <th className="border bg-gray-200 p-2 text-center">
                         รายละเอียดของปัญหาที่แจ้งซ่อม
                       </th>
-                      <th className="border bg-gray-200 p-2 text-center">เอกสารแนบ</th>
+                      <th className="border bg-gray-200 p-2 text-center">
+                        เอกสารแนบ
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -410,50 +541,62 @@ export default function UserGroupFormPage() {
                         const item = problem.repair_list; // เพราะเป็น array
                         return (
                           <tr key={problem.running_no}>
-                            <td className="border p-2 text-center">{index + 1}</td>
+                            <td className="border p-2 text-center">
+                              {index + 1}
+                            </td>
                             <td className="border p-2">
-                              <strong>ทะเบียน:</strong> {problem?.xVehicleID_c ?? '-'}
+                              <strong>ทะเบียน:</strong>{" "}
+                              {problem?.xVehicleID_c ?? "-"}
                               <br />
-                              <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
+                              <strong>อุปกรณ์:</strong>{" "}
+                              {problem?.EquipDescription ?? "-"}
                               <br />
-                              <strong>ผู้รับผิดชอบ:</strong> {problem?.empName || '-'}
+                              <strong>ผู้รับผิดชอบ:</strong>{" "}
+                              {problem?.empName || "-"}
                             </td>
                             <td className="border p-2">
                               {item?.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {item.map((repair) => (
-                                    <li key={repair.repair_list_id}>{repair.repair_list_name}</li>
+                                    <li key={repair.repair_list_id}>
+                                      {repair.repair_list_name}
+                                    </li>
                                   ))}
                                 </ul>
                               ) : (
                                 <span>-</span>
                               )}
                               <div>
-                                <strong>รายละเอียดเพิ่มเติม:</strong>{' '}
-                                {problem?.problem_detail || '-'}
+                                <strong>รายละเอียดเพิ่มเติม:</strong>{" "}
+                                {problem?.problem_detail || "-"}
                               </div>
                             </td>
                             <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
-                                ? problem.FileData.map((att: any, idx: number) => (
-                                    <a
-                                      key={idx}
-                                      href={att?.linkFile}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                    >
-                                      {att.file_name}
-                                    </a>
-                                  ))
-                                : ''}
+                                ? problem.FileData.map(
+                                    (att: any, idx: number) => (
+                                      <a
+                                        key={idx}
+                                        href={att?.linkFile}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                      >
+                                        {att.file_name}
+                                      </a>
+                                    )
+                                  )
+                                : ""}
                             </td>
                           </tr>
                         );
                       })
                     ) : (
                       <tr>
-                        <td colSpan={4} className="border p-4 text-center text-gray-500">
+                        <td
+                          colSpan={4}
+                          className="border p-4 text-center text-gray-500"
+                        >
                           ไม่พบรายการ
                         </td>
                       </tr>
@@ -465,14 +608,19 @@ export default function UserGroupFormPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-md border p-4">
                 <div className="mt-4">
-                  <h3 className="text-md mb-2 font-semibold">ติดตามสถานะแจ้งซ่อม</h3>
+                  <h3 className="text-md mb-2 font-semibold">
+                    ติดตามสถานะแจ้งซ่อม
+                  </h3>
                   {ticketDetails?.reqLog && ticketDetails.reqLog.length > 0 ? (
                     <ul
                       aria-label="Activity feed"
                       className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
                     >
                       {ticketDetails.reqLog.map((log) => (
-                        <li key={log.serviceReqLog_id} className="relative pl-8">
+                        <li
+                          key={log.serviceReqLog_id}
+                          className="relative pl-8"
+                        >
                           <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
@@ -494,35 +642,49 @@ export default function UserGroupFormPage() {
                             <h4 className="text-base font-medium text-blue-500">
                               {log.log_title}
                               <span className="text-base text-green-500 ms-2">
-                                {new Date(log.log_date).toLocaleDateString('th-TH', {
-                                  year: 'numeric',
-                                  month: '2-digit',
-                                  day: '2-digit',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
+                                {new Date(log.log_date).toLocaleDateString(
+                                  "th-TH",
+                                  {
+                                    year: "numeric",
+                                    month: "2-digit",
+                                    day: "2-digit",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  }
+                                )}
                               </span>
                             </h4>
                             {log.log_by_name && (
-                              <p className="text-sm text-slate-500">โดย: {log.log_by_name}</p>
+                              <p className="text-sm text-slate-500">
+                                โดย: {log.log_by_name}
+                              </p>
                             )}
                             {log.log_description && (
-                              <p className="text-sm mt-1 text-slate-600">{log.log_description}</p>
+                              <p className="text-sm mt-1 text-slate-600">
+                                {log.log_description}
+                              </p>
                             )}
                           </div>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <div className="py-12 text-center text-gray-500">ไม่พบข้อมูลการดำเนินการ</div>
+                    <div className="py-12 text-center text-gray-500">
+                      ไม่พบข้อมูลการดำเนินการ
+                    </div>
                   )}
                 </div>
               </div>
               <div className="rounded-md border p-4">
                 <div className="mt-4">
-                  <h3 className="text-md mb-2 font-semibold">การประเมินความพึงพอใจ</h3>
+                  <h3 className="text-md mb-2 font-semibold">
+                    การประเมินความพึงพอใจ
+                  </h3>
                   <Star rating={mainData?.assessment_star ?? 0} />
-                  <p>ความเห็นของผู้รับบริการ : {mainData?.assessment_remark ?? '-'}</p>
+                  <p>
+                    ความเห็นของผู้รับบริการ :{" "}
+                    {mainData?.assessment_remark ?? "-"}
+                  </p>
                 </div>
               </div>
             </div>

@@ -13,6 +13,7 @@ interface DateThaiPickerProps {
   placeholderText?: string;
   defaultToCurrentDate?: boolean;
   clearable?: boolean;
+  minDate?: string | Date; // เพิ่ม minDate เพื่อกำหนดวันต่ำสุด
 }
 
 const DateThaiPicker = ({
@@ -26,6 +27,7 @@ const DateThaiPicker = ({
   clearable = true,
   placeholderText = 'เลือกวันที่',
   defaultToCurrentDate = false,
+  minDate, // รับ minDate จาก props
 }: DateThaiPickerProps) => {
   const getCurrentDate = () => {
     const today = new Date();
@@ -47,8 +49,9 @@ const DateThaiPicker = ({
 
   const handleDateChange = (christDate: string, buddhistDate: string) => {
     if (!isReadOnly && !isDisabled) {
-      setStartDate(christDate || '');
-      onDateChange?.(christDate || '');
+      if (!christDate) return; // ป้องกันการลบวัน
+      setStartDate(christDate);
+      onDateChange?.(christDate);
     }
   };
 
@@ -57,6 +60,8 @@ const DateThaiPicker = ({
       <ThaiDatePicker
         value={startDate}
         onChange={handleDateChange}
+        // minDate={minDate || getCurrentDate()} // ป้องกันเลือกวันย้อนหลัง
+        minDate={minDate}
         reactDatePickerProps={{
           name,
           placeholderText,
@@ -70,7 +75,7 @@ const DateThaiPicker = ({
         inputProps={{
           displayFormat: 'DD/MM/YYYY',
         }}
-        clearable={clearable}
+        clearable={false} // ไม่ให้ลบวันออกได้เลย
         readOnly={isReadOnly}
         disabled={isDisabled}
       />
