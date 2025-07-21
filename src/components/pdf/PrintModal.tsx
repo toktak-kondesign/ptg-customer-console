@@ -62,7 +62,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         );
       } else {
         res = await callApi<any>(
-          `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${section1.id}`,
+          `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${section1.id}&is_assign_work=1`,
           'GET',
         );
       }
