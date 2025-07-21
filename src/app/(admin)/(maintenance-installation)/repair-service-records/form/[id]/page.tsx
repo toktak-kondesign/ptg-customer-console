@@ -914,22 +914,22 @@ export default function UserGroupFormPage() {
                 <h3 className="text-md mb-2 font-semibold">
                   รายการที่แจ้งซ่อม
                 </h3>
-                <table className="w-full text-sm border-collapse">
+                <table className="w-full text-sm border-collapse  table-fixed">
                   <thead>
                     <tr>
-                      <th className="border bg-gray-200 p-2 text-center">
+                      <th className="border bg-gray-200 p-2 text-center w-[5%]">
                         ลำดับ
                       </th>
-                      <th className="border bg-gray-200 p-2 text-center">
+                      <th className="border bg-gray-200 p-2 text-center w-[20%]">
                         เลขทะเบียนรถ / รายละเอียดอุปกรณ์
                       </th>
-                      <th className="border bg-gray-200 p-2 text-center">
+                      <th className="border bg-gray-200 p-2 text-center w-[55%]">
                         รายละเอียดของปัญหาที่แจ้งซ่อม
                       </th>
-                      <th className="border bg-gray-200 p-2 text-center">
+                      <th className="border bg-gray-200 p-2 text-center w-[15%]">
                         เอกสารแนบ
                       </th>
-                      <th className="border bg-gray-200 p-2 text-center">
+                      <th className="border bg-gray-200 p-2 text-center w-[10%]">
                         ดำเนินการ
                       </th>
                     </tr>
@@ -953,7 +953,7 @@ export default function UserGroupFormPage() {
                               <strong>ผู้รับผิดชอบ:</strong>{" "}
                               {problem?.empName || "-"}
                             </td>
-                            <td className="border p-2">
+                            <td className="border p-2 break-words whitespace-pre-wrap">
                               {item?.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {item.map((repair) => (
