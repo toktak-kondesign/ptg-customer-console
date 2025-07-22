@@ -387,7 +387,7 @@ export default function UserGroupFormPage() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-2 md:p-6">
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)"
         pageName={[
@@ -397,7 +397,7 @@ export default function UserGroupFormPage() {
         ]}
         paths={["", "/repair-service-approve", ""]}
       />
-      <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
+      <div className="rounded-lg bg-white p-0 md:p-8 shadow dark:bg-gray-800">
         <form>
           <div className="space-y-6">
             <div className="rounded-md border p-4">

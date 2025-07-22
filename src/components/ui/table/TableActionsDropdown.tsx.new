@@ -1,0 +1,94 @@
+'use client';
+import React, { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faEdit,
+  faTrash,
+  faEye,
+  faLock,
+  faList,
+  faCheck,
+  faTools,
+  faEllipsisVertical,
+  faPrint,
+  faStar,
+  faRotateLeft,
+  faHandPointLeft,
+  faPause,
+  faPlay,
+  faStop,
+  faUserPlus,
+  faClipboardCheck,
+  faBoxesPacking
+} from '@fortawesome/free-solid-svg-icons';
+import { faFloppyDisk } from '@fortawesome/free-regular-svg-icons';
+import { encryptId } from '@/utils/idEncryption';
+
+type CloseType = {
+  type?: string;
+};
+
+interface TableActionsDropdownProps {
+  id: string | number;
+  // Action callbacks
+  onEdit?: (id: string | number) => void;
+  onDelete?: (id: string | number) => void;
+  onView?: (id: string | number) => void;
+  onPermissions?: (id: string | number) => void;
+  onList?: (id: string | number) => void;
+  onRepairOutside?: (id: string | number) => void;
+  onClose?: (id: string | number) => void;
+  onCancel?: (id: string | number) => void;
+  onApprove?: (id: string | number) => void;
+  onApproveBOQ?: (id: string | number) => void;
+  onAccept?: (id: string | number) => void;
+  onSave?: (id: string | number) => void;
+  onPrint?: (id: string | number) => void;
+  onRate?: (id: string | number) => void;
+  onReturn?: (id: string | number) => void;
+  onReturnWork?: (id: string | number) => void;
+  onBreakWork?: (id: string | number) => void;
+  onStartWork?: (id: string | number) => void;
+  onStopWork?: (id: string | number) => void;
+  onAssign?: (id: string | number) => void;
+  onCheck?: (id: string | number) => void;
+  onRequestSpareParts?: (id: string | number) => void;
+  isShowRequestSparePart?: boolean;
+  
+  // URL hrefs
+  editHref?: string;
+  viewHref?: string;
+  permissionsHref?: string;
+  listHref?: string;
+  repairOutsideHref?: string;
+  closeHref?: string;
+  approveHref?: string;
+  approveBOQHref?: string;
+  acceptHref?: string;
+  saveHref?: string;
+  cancelHref?: string;
+  printHref?: string;
+  rateHref?: string;
+  returnHref?: string;
+  returnWorkHref?: string;
+  breakWorkHref?: string;
+  startWorkHref?: string;
+  stopWorkHref?: string;
+  assignHref?: string;
+  checkHref?: string;
+  requestSparePartsHref?: string;
+  
+  // Styling and positioning
+  className?: string;
+  style?: React.CSSProperties;
+  
+  // Additional parameters
+  viewType?: Record<string, string | undefined>;
+  viewNo?: string;
+  closeType?: CloseType;
+  closeNo?: string;
+  approveNo?: string;
+  buttonPosition?: 'left' | 'right';
+  status?: string;
+}
