@@ -362,8 +362,8 @@ export default function Page() {
         ]}
         paths={["", ""]}
       />
-      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-        <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
+      <div className="rounded-lg bg-white p-0 md:p-6 shadow dark:bg-gray-800">
+        <div className="p-2 md:px-6 md:py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
           <form
             onSubmit={(e) => {
               e.preventDefault();
