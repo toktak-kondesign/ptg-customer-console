@@ -12,7 +12,9 @@ import { showApiErrorAlert } from '@/utils/errorHandler';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Select, { MultiValue } from 'react-select';
 import { Modal } from '@/components/ui/modal';
-
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+dayjs.extend(customParseFormat)
 
 interface User {
   running_no: number;
@@ -413,6 +415,12 @@ export default function UserGroupFormPage() {
     }
   }, [isEditMode, id]);
 
+  useEffect(() => {
+    if (isEditMode && assignList?.serviceReqAssign_id) {
+      fetchWorkNotes();
+    }
+  }, [isEditMode, assignList?.serviceReqAssign_id]);
+
   const fetchData = async () => {
     const res = await callApi<any>(
       // `${API_BASE_URL}/v1/repair-service-waiting-records/view/${id}`,
@@ -721,25 +729,103 @@ export default function UserGroupFormPage() {
     setIsNoteModalOpen(false);
     clearNoteModalState();
   };
-  const handleSaveWorkNote = () => {
-    setWorkNotes(prev => [
-      ...prev,
-      {
-        date: noteDate,
-        startHour,
-        startMinute,
-        endHour,
-        endMinute,
-        duration,
-        detail: workNote,
-        remark: noteRemark,
-      }
-    ]);
-    setIsNoteModalOpen(false);
-    clearNoteModalState();
-    setTimeout(() => {
-      workNotesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 100); // รอให้ render เสร็จก่อน
+  // const handleSaveWorkNote = () => {
+  //   setWorkNotes(prev => [
+  //     ...prev,
+  //     {
+  //       date: noteDate,
+  //       startHour,
+  //       startMinute,
+  //       endHour,
+  //       endMinute,
+  //       duration,
+  //       detail: workNote,
+  //       remark: noteRemark,
+  //     }
+  //   ]);
+  //   setIsNoteModalOpen(false);
+  //   clearNoteModalState();
+  //   setTimeout(() => {
+  //     workNotesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  //   }, 100); // รอให้ render เสร็จก่อน
+  // };
+  const handleSaveWorkNote = async () => {
+    const workingDate = dayjs(noteDate, 'DD/MM/YYYY').subtract(543, 'year').format('YYYY-MM-DD');
+    const timesStart = `${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}:00`;
+    const timesEnd = `${endHour.padStart(2, '0')}:${endMinute.padStart(2, '0')}:00`;
+
+    const diffMinutes =
+      (parseInt(endHour) * 60 + parseInt(endMinute)) -
+      (parseInt(startHour) * 60 + parseInt(startMinute));
+
+    const hours = Math.floor(diffMinutes / 60);
+    const minutes = diffMinutes % 60;
+    const totalTimes = parseFloat(`${hours}.${minutes.toString().padStart(2, '0')}`);
+
+    const payload = {
+      serviceReq_assign: assignList?.serviceReqAssign_id,
+      working_date: workingDate,
+      times_start: timesStart,
+      times_end: timesEnd,
+      total_times: totalTimes,
+      descriptions: workNote.trim(),
+      remark: noteRemark.trim(),
+      serviceReq_id: assignList?.serviceReq_id
+    };
+
+    try {
+      await callApi<any>(`${API_BASE_URL}/v1/assign-task/insert`, 'POST', payload);
+      await fetchWorkNotes();
+      closeNoteModal();
+      setTimeout(() => {
+        workNotesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: 'ไม่สามารถบันทึกบันทึกการปฏิบัติงานได้',
+      });
+      console.error(err);
+    }
+  };
+
+  const fetchWorkNotes = async () => {
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=10&serviceReq_assign=${assignList?.serviceReqAssign_id}`,
+        'GET'
+      );
+      const rows = res?.data || [];
+
+      const formattedRows = rows.map((item: any) => {
+        const formattedDate = item.working_date
+          ? dayjs(item.working_date).add(543, 'year').format('DD/MM/YYYY')
+          : '';
+
+        const [sh, sm] = item.times_start?.split(':') || ['00', '00'];
+        const [eh, em] = item.times_end?.split(':') || ['00', '00'];
+
+        const h = Math.floor(item.total_times);
+        const m = Math.round((item.total_times - h) * 100);
+        const durationText = `${h} ชั่วโมง ${m} นาที`;
+
+        return {
+          date: formattedDate,
+          startHour: sh,
+          startMinute: sm,
+          endHour: eh,
+          endMinute: em,
+          duration: durationText,
+          detail: item.descriptions,
+          remark: item.remark,
+        };
+      });
+
+      setWorkNotes(formattedRows);
+    } catch (error) {
+      console.error('Error fetching work notes:', error);
+    }
   };
 
   function isValidTime(h: string, m: string, isEnd = false) {
