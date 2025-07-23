@@ -123,7 +123,7 @@ export default function Page() {
     const found = data.find((item) => item.serviceReq_id === id);
     setSelectedRecord(found || null);
     setIsOpenPrint(true);
-    console.log('HANDLE PRINT CLICKED :::', id);
+    console.log("HANDLE PRINT CLICKED :::", id);
   };
 
   const onCancel = (rowData: RowData) => {
@@ -160,10 +160,10 @@ export default function Page() {
         type === "radio"
           ? parseInt(value)
           : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+          ? checked
+            ? 1
+            : 0
+          : value,
     }));
   };
 
@@ -192,6 +192,7 @@ export default function Page() {
   ) => {
     callApi<any[]>(`${API_BASE_URL}/v1/select/serviceStatus`, "POST", {
       search: inputValue,
+      status: "1,2,3,4,5,8,10",
     }).then((data) => {
       const options = data.map((item) => ({
         value: item.id,
@@ -284,30 +285,31 @@ export default function Page() {
             type: 1,
             id: selectedRecord?.serviceReq_id,
             create_date: selectedRecord?.create_date
-              ? selectedRecord.create_date.split(' ')[0]
-              : '-',
+              ? selectedRecord.create_date.split(" ")[0]
+              : "-",
             create_time: selectedRecord?.create_date
-              ? selectedRecord.create_date.split(' ')[1] || '-'
-              : '-',
-            username: selectedRecord?.create_by_name || '-',
-            user_code: selectedRecord?.empCode || '-',
-            position: selectedRecord?.positions || '-',
-            part_name: selectedRecord?.part_name || '-',
-            department: selectedRecord?.department_name || '-',
-            phone: selectedRecord?.user_phone || '-',
-            ticket_no: selectedRecord?.ticket_no || '-',
-            ticket_no_assign: selectedRecord?.ticket_no_assign || '-',
-            assigned_date: selectedRecord?.assigned_date || '-',
-            estimate_date: selectedRecord?.estimate_date || '-',
-            status: selectedRecord?.status || '-',
+              ? selectedRecord.create_date.split(" ")[1] || "-"
+              : "-",
+            username: selectedRecord?.create_by_name || "-",
+            user_code: selectedRecord?.empCode || "-",
+            position: selectedRecord?.positions || "-",
+            part_name: selectedRecord?.part_name || "-",
+            department: selectedRecord?.department_name || "-",
+            phone: selectedRecord?.user_phone || "-",
+            ticket_no: selectedRecord?.ticket_no || "-",
+            ticket_no_assign: selectedRecord?.ticket_no_assign || "-",
+            assigned_date: selectedRecord?.assigned_date || "-",
+            estimate_date: selectedRecord?.estimate_date || "-",
+            status: selectedRecord?.status || "-",
             serviceReq_assignList: selectedRecord?.serviceReq_assignList || [],
-            diagnosis: selectedRecord?.diagnosis || '-',
-            carry_out_repairs: selectedRecord?.carry_out_repairs || '-',
-            serviceReq_date: selectedRecord?.serviceReq_date || '-',
+            diagnosis: selectedRecord?.diagnosis || "-",
+            carry_out_repairs: selectedRecord?.carry_out_repairs || "-",
+            serviceReq_date: selectedRecord?.serviceReq_date || "-",
             staff_list: Array.isArray(selectedRecord?.staff_list)
-              ? selectedRecord.staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+              ? selectedRecord.staff_list.map(
+                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+                )
               : [],
-
           },
           section2: data,
         }}
@@ -547,10 +549,12 @@ export default function Page() {
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
                           ตำแหน่ง ${row.positions || "-"}<br />
-                          <span style="color:#858585">แผนก ${row.department_name || "-"
-                    }</span><br />
-                          <span style="color:#858585">โทร. ${row.user_phone || "-"
-                    }</span>`;
+                          <span style="color:#858585">แผนก ${
+                            row.department_name || "-"
+                          }</span><br />
+                          <span style="color:#858585">โทร. ${
+                            row.user_phone || "-"
+                          }</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
               },
@@ -583,16 +587,16 @@ export default function Page() {
                             row.serviceStatus_id === 5
                               ? row.cancel_reason ?? ""
                               : row.serviceStatus_id === 1
-                                ? row.send_back_reason ?? ""
-                                : row.serviceStatus_id === 10
-                                  ? row.approve_remark ?? ""
-                                  : "",
+                              ? row.send_back_reason ?? ""
+                              : row.serviceStatus_id === 10
+                              ? row.approve_remark ?? ""
+                              : "",
                         }}
                       />
 
                       {(row.serviceStatus_id === 5 && row.cancel_reason) ||
-                        (row.serviceStatus_id === 1 && row.send_back_reason) ||
-                        (row.serviceStatus_id === 10 && row.approve_remark) ? (
+                      (row.serviceStatus_id === 1 && row.send_back_reason) ||
+                      (row.serviceStatus_id === 10 && row.approve_remark) ? (
                         <div
                           className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2"
                           dangerouslySetInnerHTML={{
@@ -600,10 +604,10 @@ export default function Page() {
                               row.serviceStatus_id === 5
                                 ? row.cancel_reason
                                 : row.serviceStatus_id === 1
-                                  ? row.send_back_reason
-                                  : row.serviceStatus_id === 10
-                                    ? row.approve_remark
-                                    : "",
+                                ? row.send_back_reason
+                                : row.serviceStatus_id === 10
+                                ? row.approve_remark
+                                : "",
                           }}
                         />
                       ) : null}
