@@ -24,6 +24,10 @@ interface UnderlineFieldProps {
   align?: 'left' | 'center' | 'right';
   multiline?: boolean;
   maxCharsPerLine?: number;
+  lineHeightPx?: number;
+  minLines?: number;
+  firstLineLimit?: number;
+  otherLineLimit?: number;
 }
 
 export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalProps) {
@@ -33,7 +37,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   const [assignList, setAssignList] = useState<any>({});
   const [section2Data, setSection2Data] = useState<any>({}); // เปลี่ยนชื่อ state สำหรับ section2
   const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false); // New loading state
-
+  const [workNotes, setWorkNotes] = useState<any[]>([]);
 
   useEffect(() => {
     fetchData();
@@ -97,6 +101,9 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         );
 
       setSection2Data(flattened);
+      const current = matchedRow || list[0] || {};
+      setAssignList(current);
+      fetchWorkNotes(current?.serviceReqAssign_id);
     } catch (error) {
       console.error('Error fetching data:', error);
       setAssignList({});
@@ -104,6 +111,49 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     }
   };
 
+  const fetchWorkNotes = async (serviceReqAssignId: string) => {
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=10&serviceReq_assign=${serviceReqAssignId}`,
+        'GET'
+      );
+      console.log(res, "ggg");
+
+      const rows = res?.data ?? [];
+      const formattedRows = rows.map((item: any) => {
+        // ── วันที่ (แปลงเป็น พ.ศ.) ───────────────────────────
+        const dObj = dayjs(item.working_date);
+        const dateBuddhist = dObj.isValid()
+          ? dObj.add(543, 'year').format('DD/MM/YYYY')
+          : '';
+
+        // ── เวลา ──────────────────────────────────────────────
+        const [sh = '00', sm = '00'] = (item.times_start ?? '').split(':');
+        const [eh = '00', em = '00'] = (item.times_end ?? '').split(':');
+        const timeRange = `${sh}:${sm}-${eh}:${em}`;
+        const h = Math.floor(item.total_times);
+        const m = Math.round((item.total_times - h) * 100);
+        const duration = `${h} ชั่วโมง ${m} นาที`;
+
+        return {
+          date: dateBuddhist,
+          time_range: timeRange,
+          duration,
+          solution_detail: item.descriptions,
+          remark: item.remark,
+        };
+      });
+
+      /* เก็บไว้ใน state แยก (ถ้าต้องใช้ที่อื่น) */
+      setWorkNotes(formattedRows);
+
+      /* --- สำคัญที่สุด ---  
+         ฝังเข้าไปใน assignList เพื่อให้ตาราง EstimateWorkTimeCard ใช้ได้เลย */
+      setAssignList((prev: any) => ({ ...prev, workDetails: formattedRows }));
+    } catch (err) {
+      console.error('Error fetching work notes:', err);
+    }
+  };
   // const handleDownloadPdf = async () => {
   //   if (!page1Ref.current || !page2Ref.current) return;
 
@@ -143,6 +193,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       w: string;
       center?: boolean;
       bold?: boolean;
+      top?: boolean;
       h?: number;
       style?: React.CSSProperties;
       children?: React.ReactNode;
@@ -152,20 +203,27 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           flex: `0 0 ${w}`,
           border,
           padding: 2,
-          textAlign: center ? 'center' : undefined,
+          // textAlign: center ? 'center' : undefined,
           fontWeight: bold ? 'bold' : undefined,
-          height: h,
+          // height: h,
+          textAlign: center ? 'center' : 'left',
+          display: 'flex',
+          justifyContent: center ? 'center' : 'flex-start',
+          alignItems: top ? 'flex-start' : center ? 'center' : 'flex-start',
+          minHeight: h,
+          whiteSpace: 'pre-wrap',
+          paddingBottom: pdf ? "18px" : "2px",
           ...style,
         }}
       >
         {children}
       </div>
     );
+    const workDetails = assignList?.workDetails ?? [];
 
-    // สมมติว่าข้อมูลในอนาคตจะเป็น assignList.workDetails (array) ถ้ายังไม่มีใช้ array เปล่า
-    const workDetails = assignList?.workDetails ?? Array(7).fill({});
+    const rows = workDetails.length ? workDetails : Array(7).fill({});
 
-    const HRow = pdf ? 40 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
+    const HRow = pdf ? 42 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
 
     return (
       <div style={{ width: '100%', border, margin: '16px 0', display: 'flex', flexDirection: 'column' }}>
@@ -263,19 +321,19 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
         {/* แถววันที่ / รวมเวลา / รายละเอียด */}
         <div style={{ display: 'flex', background: headerBg, fontWeight: 600 }}>
-          <Cell h={H36} w="15%" center>ว/ด/ป</Cell>
-          <Cell w="20%" center>เวลา(จาก-ถึง)</Cell>
-          <Cell w="20%" center>รวมเวลา</Cell>
-          <Cell w="30%" center>รายละเอียดการดำเนินการ</Cell>
-          <Cell w="15%" center>หมายเหตุ</Cell>
+          <Cell h={H36} w="10%" center>ว/ด/ป</Cell>
+          <Cell w="10%" center>เวลา(จาก-ถึง)</Cell>
+          <Cell w="15%" center>รวมเวลา</Cell>
+          <Cell w="40%" center>รายละเอียดการดำเนินการ</Cell>
+          <Cell w="25%" center>หมายเหตุ</Cell>
         </div>
-        {workDetails.slice(0, 7).map((row: any, idx: any) => (
+        {rows.map((row: any, idx: any) => (
           <div style={{ display: 'flex' }} key={idx}>
-            <Cell h={HRow} w="15%" center>{row?.assigned_date?.split?.(' ')[0] || ''}</Cell>
-            <Cell h={HRow} w="20%" center>{row?.finish_date || ''}</Cell>
-            <Cell h={HRow} w="20%" center>{row && row.assigned_date ? calculateElapsedTimeWithOverdue(row).label : ''}</Cell>
-            <Cell h={HRow} w="30%" >{row?.solution_detail || ''}</Cell>
-            <Cell h={HRow} w="15%" >{row?.remark || ''}</Cell>
+            <Cell h={HRow} w="10%" center>{row.date ?? ''}</Cell>
+            <Cell h={HRow} w="10%" center>{row.time_range ?? ''}</Cell>
+            <Cell h={HRow} w="15%" center>{row.duration ?? ''}</Cell>
+            <Cell h={HRow} w="40%"       >{row.solution_detail ?? ''}</Cell>
+            <Cell h={HRow} w="25%"       >{row.remark ?? ''}</Cell>
           </div>
         ))}
       </div>
@@ -516,42 +574,148 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     }
   };
 
-  const UnderlineField: React.FC<UnderlineFieldProps> = ({ label, value, last_value, afterLabel, width = '100%', align = 'left', }) => (
-    <>
-      <style jsx>{`
-    .noborder {
-      border: none !important;
-      background: none !important;
-      box-shadow: none !important;
-    }
-  `}</style>
-      <div className='noborder' style={{
-        display: 'flex', alignItems: 'center', width, justifyContent:
-          align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start',
-        textAlignLast: align,
+  // const UnderlineField: React.FC<UnderlineFieldProps> = ({ label, value, last_value, afterLabel, width = '100%', align = 'left', }) => (
+  //   <>
+  //     <style jsx>{`
+  //   .noborder {
+  //     border: none !important;
+  //     background: none !important;
+  //     box-shadow: none !important;
+  //   }
+  // `}</style>
+  //     <div className='noborder' style={{
+  //       display: 'flex', alignItems: 'center', width, justifyContent:
+  //         align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start',
+  //       textAlignLast: align,
+  //     }}>
+  //       <span className='noborder' style={{ flex: 'none', whiteSpace: 'nowrap' }}>{label}</span>
+  //       <span
+  //         style={{
+  //           border: 'none',
+  //           borderBottom: '2px dotted #333',
+  //           flex: 1,
+  //           marginInline: 8,
+  //           minHeight: 30,
+  //           padding: '0 4px',
+  //           textAlign: 'left',
+  //           display: 'inline-block',
+  //         }}
+  //       >
+  //         {value || <>&nbsp;</>}
+  //       </span>
+  //       {afterLabel && (
+  //         <span className="noborder" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{afterLabel}</span>
+  //       )}
+  //       {last_value && <span className='noborder'>{last_value}</span>}
+  //     </div>
+  //   </>
+  // );
+  const UnderlineField: React.FC<UnderlineFieldProps> = ({
+    label, value, last_value, afterLabel,
+    width = '100%', align = 'left',
+  }) => (
+    <div style={{
+      display: 'flex',
+      alignItems: 'baseline',
+      width,
+      justifyContent:
+        align === 'center' ? 'center'
+          : align === 'right' ? 'flex-end'
+            : 'flex-start',
+      gap: 8,
+    }}>
+      {label && <span style={{ whiteSpace: 'nowrap' }}>{label}</span>}
+      <span style={{
+        flex: 1,
+        minHeight: 30,
+        lineHeight: '24px',
+        padding: '0 4px 4px',
+        borderBottom: '2px dotted #333',
+        whiteSpace: 'pre-wrap',
+        overflowWrap: 'break-word',
+        display: 'inline-block',
+        textAlign: align,
       }}>
-        <span className='noborder' style={{ flex: 'none', whiteSpace: 'nowrap' }}>{label}</span>
-        <span
-          style={{
-            border: 'none',
-            borderBottom: '2px dotted #333',
-            flex: 1,
-            marginInline: 8,
-            minHeight: 30,
-            padding: '0 4px',
-            textAlign: 'left',
-            display: 'inline-block',
-          }}
-        >
-          {value || <>&nbsp;</>}
-        </span>
-        {afterLabel && (
-          <span className="noborder" style={{ flex: 'none', whiteSpace: 'nowrap' }}>{afterLabel}</span>
-        )}
-        {last_value && <span className='noborder'>{last_value}</span>}
-      </div>
-    </>
+        {value || '\u00A0'}
+      </span>
+
+      {/* suffix */}
+      {afterLabel && <span style={{ whiteSpace: 'nowrap' }}>{afterLabel}</span>}
+      {last_value && <span>{last_value}</span>}
+    </div>
   );
+
+  // const MultilineField: React.FC<UnderlineFieldProps> = ({
+  //   label,
+  //   value = '',
+  //   last_value,
+  //   afterLabel,
+  //   width = '100%',
+  //   align = 'left',
+  //   maxCharsPerLine = 32,
+  // }) => {
+  //   const rawLines = value
+  //     .replace(/\r\n/g, '\n')
+  //     .split('\n')
+  //     .flatMap(chunk => {
+  //       /* ตัดตาม maxCharsPerLine  */
+  //       const result: string[] = [];
+  //       let cur = '';
+  //       for (const ch of chunk) {
+  //         cur += ch;
+  //         if (cur.length >= maxCharsPerLine) {
+  //           result.push(cur);
+  //           cur = '';
+  //         }
+  //       }
+  //       if (cur) result.push(cur);
+  //       return result.length ? result : [''];
+  //     });
+
+  //   /* ---------- ② บังคับอย่างน้อย 2 เส้น ---------- */
+  //   while (rawLines.length < 2) rawLines.push('');
+
+  //   /* ---------- ③ render ---------- */
+  //   return (
+  //     <>
+  //       {rawLines.map((line, idx) => (
+  //         <UnderlineField
+  //           key={idx}
+  //           label={idx === 0 ? label : ''}
+  //           value={line}
+  //           last_value={idx === 0 ? last_value : undefined}
+  //           afterLabel={idx === 0 ? afterLabel : undefined}
+  //           width={width}
+  //           align={align}
+  //         />
+  //       ))}
+  //     </>
+  //   );
+  // };
+
+  function splitByWord(
+    text: string,
+    firstLimit: number,
+    otherLimit: number
+  ): string[] {
+    const words = text.replace(/\r\n/g, '\n').split(/\s+/);   // เอาคำ (ตัดด้วย space/new-line)
+    const lines: string[] = [];
+    let cur = '';
+    let curLimit = firstLimit;           // บรรทัดแรกใช้ firstLimit  
+    words.forEach((w, i) => {
+      // จะต่อคำ w เข้า cur ไหวไหม?
+      const candidate = cur ? cur + ' ' + w : w;
+      if (candidate.length > curLimit) {
+        lines.push(cur.trim());           // เกิน → เก็บ cur เป็นบรรทัดจบ
+        cur = w;                          // เริ่มบรรทัดใหม่ด้วย w
+        curLimit = otherLimit;            // ตั้ง limit ถัดไป
+      } else {
+        cur = candidate;                  // ยังไม่เกิน → ต่อคำ
+      }
+    });
+    if (cur) lines.push(cur.trim());      // เหลือคำค้าง
+    return lines;
+  }
 
   const MultilineField: React.FC<UnderlineFieldProps> = ({
     label,
@@ -560,45 +724,48 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     afterLabel,
     width = '100%',
     align = 'left',
-    maxCharsPerLine = 32, // ถ้าไม่ส่งมาก็ใช้ 38 เป็นค่าเริ่มต้น
+    firstLineLimit = 120,
+    otherLineLimit = 140,
+
+    lineHeightPx = 30,
+    minLines = 2,
   }) => {
-    const lines: string[] = [];
-    let currentLine = '';
+    let lines = splitByWord(value, firstLineLimit, otherLineLimit);
 
-    for (let i = 0; i < value.length; i++) {
-      currentLine += value[i];
+    /* ② บังคับขั้นต่ำ */
+    while (lines.length < minLines) lines.push('');
 
-      if (currentLine.length >= maxCharsPerLine) {
-        lines.push(currentLine);
-        currentLine = '';
-      }
-    }
-
-    if (currentLine.length > 0) {
-      lines.push(currentLine);
-    }
-
-    while (lines.length < 2) lines.push('');
-
+    /* ③ render ทีละบรรทัด (เหมือนเดิม แต่ border-bottom) -------- */
     return (
       <>
-        {lines.slice(0, 2).map((line, index) => (
-          <UnderlineField
-            key={index}
-            label={index === 0 ? label : ''}
-            value={line}
-            last_value={index === 0 ? last_value : undefined}
-            afterLabel={index === 0 ? afterLabel : undefined}
-            width={width}
-            align={align}
-            maxCharsPerLine={maxCharsPerLine}
-          />
+        {lines.map((txt, idx) => (
+          <div key={idx} style={{ display: 'flex', gap: 8, width }}>
+            {idx === 0 && label && <span style={{ fontWeight: 'bold' }}>{label}</span>}
+
+            <div
+              style={{
+                flex: 1,
+                minHeight: lineHeightPx,
+                lineHeight: `${lineHeightPx - 6}px`,
+                padding: '0 4px',
+                borderBottom: '2px dotted #333',   // ใช้ border-bottom ให้ html2canvas เห็น
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'break-word',
+              }}
+            >
+              {txt || '\u00A0'}
+            </div>
+
+            {idx === 0 && afterLabel && <span>{afterLabel}</span>}
+            {idx === 0 && last_value && <span>{last_value}</span>}
+          </div>
         ))}
       </>
     );
   };
 
   // Helper function to map estimate_work_time to the correct column index
+
   function getEstimateHourColumnIndex(estimate_work_time: number) {
     if (estimate_work_time < 1) return 1; // <1
     if (estimate_work_time < 2) return 2; // 1
@@ -849,7 +1016,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                             if (item.problem_detail) return item.problem_detail;
                             return repairNames;
                           })()
-                        } maxCharsPerLine={110} />
+                        } firstLineLimit={100} otherLineLimit={142} />
                       </div>
                     </React.Fragment>
                   ))
@@ -881,7 +1048,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                             if (item.problem_detail) return item.problem_detail;
                             return repairNames;
                           })()
-                        } maxCharsPerLine={62} />
+                        } firstLineLimit={100} otherLineLimit={142} />
                       </div>
                     </React.Fragment>
                   ))
@@ -950,14 +1117,14 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               {/* การวิเคราะห์ & คำสั่ง */}
               <div style={{ display: 'flex', flexDirection: 'column', border: 'none', boxShadow: 'none' }}>
                 <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8, border: 'none', boxShadow: 'none' }}>
-                  <MultilineField label="การวิเคราะห์" value={assignList?.diagnosis} maxCharsPerLine={76} />
+                  <MultilineField label="การวิเคราะห์" value={assignList?.diagnosis} firstLineLimit={120} otherLineLimit={142} />
                 </div>
 
                 <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8, border: 'none', boxShadow: 'none' }}>
                   <MultilineField
                     label="คำสั่งให้ดำเนินการซ่อม"
                     value={assignList?.carry_out_repairs}
-                    maxCharsPerLine={70}
+                    firstLineLimit={120} otherLineLimit={142}
                   />
                 </div>
               </div>

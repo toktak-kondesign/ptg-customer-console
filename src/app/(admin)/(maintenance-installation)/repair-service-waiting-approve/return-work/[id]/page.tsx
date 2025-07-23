@@ -219,7 +219,8 @@ export default function UserGroupFormPage() {
 
   const [existingResponsibleOptions, setExistingResponsibleOptions] = useState<UnderTakerOption[]>([]);
   const [newResponsibleOptions, setNewResponsibleOptions] = useState<UnderTakerOption[]>([]);
-  const [newResponsible, setNewResponsible] = useState<UnderTakerOption | null>(null);
+  // const [newResponsible, setNewResponsible] = useState<UnderTakerOption | null>(null);
+  const [newResponsible, setNewResponsible] = useState<UnderTakerOption[]>([]);
 
   const [userData, setUserData] = useState<User>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
@@ -427,7 +428,8 @@ export default function UserGroupFormPage() {
         serviceReqAssign_id: assignList?.serviceReqAssign_id || "",
         serviceStatus_id: checked,
         detail: reason.trim(),
-        newResponsible: newResponsible?.running_no ?? null,
+        // newResponsible: newResponsible?.running_no ?? null,
+        newResponsible: newResponsible.map((r) => r.running_no),
       };
 
       const response = await callApi<any>(
@@ -496,7 +498,7 @@ export default function UserGroupFormPage() {
 
   const isSubmitDisabled =
     checked === 0 ||                         // ยังไม่ได้เลือกสถานะ
-    (checked === 12 && !newResponsible) ||   // อนุมัติ → ต้องเลือกชื่อ
+    (checked === 12 && newResponsible.length === 0) ||   // อนุมัติ → ต้องเลือกชื่อ
     (checked === 3 && reason.trim() === '');
 
   return (
@@ -826,7 +828,7 @@ export default function UserGroupFormPage() {
                 <Radio label="อนุมัติ" value="12" id="12" name="status"
                   checked={checked === 12} onChange={() => { setChecked(12); setReason(''); }} />
                 <Radio label="ไม่อนุมัติ" value="3" id="3" name="status"
-                  checked={checked === 3} onChange={() => { setChecked(3); setNewResponsible(null); }} />
+                  checked={checked === 3} onChange={() => { setChecked(3); setNewResponsible([]); }} />
               </div>
 
               {checked === 3 && (
@@ -844,9 +846,11 @@ export default function UserGroupFormPage() {
                 <>
                   <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบคนใหม่:</label>
                   <Select
+                    isMulti
                     options={newResponsibleOptions}
                     value={newResponsible}
-                    onChange={(opt) => setNewResponsible(opt as UnderTakerOption)}
+                    onChange={(opts) => setNewResponsible([...opts])}
+                    // onChange={(opt) => setNewResponsible(opt as UnderTakerOption)}
                     placeholder="เลือกผู้รับผิดชอบ..."
                     classNamePrefix="select"
                   />
