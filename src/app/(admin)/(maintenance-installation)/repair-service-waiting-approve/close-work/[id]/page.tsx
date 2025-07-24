@@ -11,6 +11,11 @@ import Radio from '@/components/form/input/Radio';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { showApiErrorAlert } from '@/utils/errorHandler';
+import dayjs from 'dayjs';
+import DateThaiPicker from '@/components/form/input/DateThaiPicker';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+dayjs.extend(buddhistEra);
+dayjs.locale('th');
 
 interface EmployeeInfo {
   name: string;
@@ -234,6 +239,10 @@ export default function UserGroupFormPage() {
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
   const [reason, setReason] = useState('');
 
+  const [startDate, setStartDate] = useState<string>(dayjs().format('YYYY-MM-DD'));
+  const [startHour, setStartHour] = useState<string>('00');
+  const [startMinute, setStartMinute] = useState<string>('00');
+
   const typeOptions = [
     { value: '1', label: 'การติดตั้ง' },
     { value: '2', label: 'ซ่อมแซม' },
@@ -263,29 +272,16 @@ export default function UserGroupFormPage() {
     }
   }, [assignList]);
 
-  const [attachedFiles, setAttachedFiles] = useState([
-    {
-      name: 'เอกสารประกอบ',
-    },
-  ]);
-  const [problemDetails, setProblemDetails] = useState<Problem[]>([
-    {
-      id: 1,
-      equipment: {
-        registrationNumber: 'กก-81 สุรินทร์',
-        engineNumber: 'ENG-8888',
-        equipmentType: 'รถเก๋ง',
-        phoneNumber: '081-123-4567',
-        brand: 'Toyota',
-        model: 'Camry',
-        employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-        name: 'ประกาศิต ศรีมุกดา',
-      },
-      description: '',
-      additionalDetails: 'เปลี่ยนถ่ายของเหลว',
-      attachments: ['เอกสารประกอบ.pdf'],
-    },
-  ]);
+  const parseReqCloseDate = (raw: string) => {
+    const m = raw.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/);
+    if (!m) return null;
+
+    const [, d, M, beYear, hh, mm] = m;
+    const adYear = Number(beYear) - 543;
+
+    return dayjs(`${adYear}-${M}-${d} ${hh}:${mm}`, 'YYYY-MM-DD HH:mm', true);
+  };
+
 
   const fetchServiceReqList = async (serviceReq_id: string) => {
     try {
@@ -513,6 +509,19 @@ export default function UserGroupFormPage() {
     // Create a new array from the readonly MultiValue to avoid type errors
     setSelectedOptions([...newValue]);
   };
+
+  useEffect(() => {
+    if (Number(assignList?.is_retroact) === 1 && assignList.reqClose_date) {
+      const d = parseReqCloseDate(String(assignList.reqClose_date));
+      if (d) {
+        setStartDate(d.format('YYYY-MM-DD'));
+        setStartHour(d.format('HH'));
+        setStartMinute(d.format('mm'));
+      }
+      console.log(d);
+
+    }
+  }, [assignList]);
   return (
     <div className="p-6">
       <PageBreadCrumb
@@ -780,7 +789,17 @@ export default function UserGroupFormPage() {
                 <div className="mt-4">
                   <div className="w-full">
                     <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
-                    <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
+                    <p>
+                      เสร็จสิ้นภายในวันที่&nbsp;:
+                      {assignList?.is_retroact === 1            // ถ้าเป็นใบย้อนหลัง
+                        ? (assignList?.reqClose_date            // ใช้ reqClose_date
+                          ? `${assignList.reqClose_date} น.`
+                          : '-')
+                        : (assignList?.estimate_date
+                          ? `${assignList.estimate_date} น.`
+                          : '-')
+                      }
+                    </p>
                     <p>
                       ระยะเวลาซ่อม : {
                         assignList?.assigned_date ? (
@@ -909,7 +928,55 @@ export default function UserGroupFormPage() {
                   onChange={(e) => setReason(e.target.value)}
                   className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
                 />
+
               </div>
+
+              {assignList?.is_retroact === 1 && checked === 4 && (
+                <div className="mt-4 flex gap-4 relative z-50">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">
+                      กำหนดวันเริ่มงาน <span className="text-red-500">*</span>
+                    </label>
+                    <DateThaiPicker
+                      selectedDate={startDate}
+                      onDateChange={setStartDate}
+                      clearable={false}
+                      isRequired
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">
+                      เวลาเริ่มงาน <span className="text-red-500">*</span>
+                    </label>
+                    <div className="flex gap-2 items-center">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
+                        value={startHour}
+                        onChange={(e) =>
+                          setStartHour(e.target.value.replace(/\D/g, '').slice(0, 2))
+                        }
+                        onBlur={() => setStartHour(startHour.padStart(2, '0'))}
+                        className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                      />
+                      <span>:</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
+                        value={startMinute}
+                        onChange={(e) =>
+                          setStartMinute(e.target.value.replace(/\D/g, '').slice(0, 2))
+                        }
+                        onBlur={() => setStartMinute(startMinute.padStart(2, '0'))}
+                        className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                      />
+                      <span>น.</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
