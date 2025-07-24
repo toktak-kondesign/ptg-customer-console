@@ -209,6 +209,8 @@ export default function ExternalRepairListPage() {
         })(),
         assigned_date: item.assigned_date || '',
         estimate_date: item.estimate_date || '',
+        reqClose_date: item.reqClose_date || '',
+        is_retroact: Number(item.is_retroact ?? 0),
         order_repair: item.order_repair || '',
         diagnosis: item.diagnosis || '',
         carry_out_repairs: item.carry_out_repairs || '',
@@ -400,8 +402,11 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <p>{value && `${value} น.`}</p>,
-                // renderCell: (_, row) => formatDateThaiTime(row.estimate_date),
+                renderCell: (_, row) => {
+                  const dateToShow =
+                    row.is_retroact === 1 ? row.reqClose_date : row.estimate_date;
+                  return <p>{dateToShow && `${dateToShow} น.`}</p>;
+                },
               },
               {
                 id: 'action_name',
