@@ -548,33 +548,6 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
-            {/* <div className="w-full max-w-2xl"> */}
-            <div className="rounded-md border p-4">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    วันที่แจ้งซ่อม:
-                  </label>
-                  <input
-                    type="text"
-                    value={formatDateTime(currentTime)}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
-                </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    วันที่ต้องการเข้ารับบริการ :
-                  </label>
-                  <Datepicker
-                    defaultDate={requestDate}
-                    formatCallback={formatDateToGregorian}
-                    onDateChange={(date) => setRequestDate(date)}
-                  />
-                </div>
-              </div>
-            </div>
-
             {/* ข้อมูลผู้แจ้งซ่อม */}
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
@@ -656,6 +629,33 @@ export default function UserGroupFormPage() {
                     value={userData?.subdepartment_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+            </div>
+
+
+            <div className="rounded-md border p-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    วันที่แจ้งซ่อม:
+                  </label>
+                  <input
+                    type="text"
+                    value={formatDateTime(currentTime)}
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    วันที่ต้องการเข้ารับบริการ :
+                  </label>
+                  <Datepicker
+                    defaultDate={requestDate}
+                    formatCallback={formatDateToGregorian}
+                    onDateChange={(date) => setRequestDate(date)}
                   />
                 </div>
               </div>
