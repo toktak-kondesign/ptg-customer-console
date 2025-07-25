@@ -935,7 +935,7 @@ export default function UserGroupFormPage() {
                 <div className="mt-4 flex gap-4 relative z-50">
                   <div>
                     <label className="mb-1 block text-sm font-medium">
-                      กำหนดวันเริ่มงาน <span className="text-red-500">*</span>
+                      วันที่ขอปิดงาน <span className="text-red-500">*</span>
                     </label>
                     <DateThaiPicker
                       selectedDate={startDate}
@@ -946,7 +946,7 @@ export default function UserGroupFormPage() {
                   </div>
                   <div>
                     <label className="mb-1 block text-sm font-medium">
-                      เวลาเริ่มงาน <span className="text-red-500">*</span>
+                      เวลา <span className="text-red-500">*</span>
                     </label>
                     <div className="flex gap-2 items-center">
                       <input

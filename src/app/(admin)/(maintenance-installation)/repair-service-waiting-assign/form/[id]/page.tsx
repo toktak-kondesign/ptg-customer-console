@@ -1240,6 +1240,7 @@ export default function UserGroupFormPage() {
                         <thead>
                           <tr>
                             <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
+                            <th className="border bg-gray-200 p-2 text-center">เลขแจ้งซ่อม</th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[120px] w-[140px]">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">การวินิจฉัย</th>
@@ -1252,6 +1253,29 @@ export default function UserGroupFormPage() {
                             assignList.map((item, index) => (
                               <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
                                 <td className="border p-2 text-center">{index + 1}</td>
+                                <td className='border p-2'>
+                                  <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
+                                    <a
+                                      href={`/repair-service-records/tracking/${item.ticket_no}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      style={{
+                                        textDecoration: 'underline',
+                                        color: '#0070f3',
+                                        display: 'inline-block',
+                                        lineHeight: '1.2',
+                                        margin: 0,
+                                        padding: 0,
+                                      }}
+                                    >
+                                      {item.ticket_no ?? '-'}
+                                    </a>
+                                    <br />
+                                    <span style={{ color: '#0070f3', lineHeight: '1.2', display: 'inline-block', margin: 0, padding: 0 }}>
+                                      {item.ticket_no_assign ?? ''}
+                                    </span>
+                                  </div>
+                                </td>
                                 <td className="border p-2">
                                   {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
                                     <div key={idx}>
