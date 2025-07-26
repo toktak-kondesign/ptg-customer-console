@@ -261,7 +261,7 @@ export default function ServiceTypePage() {
                 sortable: false,
                 renderCell: (value) => (
                   <div className="w-16 h-16 relative">
-                    <ImagePreview value={typeof value === 'number' ? '' : encodeURIComponent(value)} />
+                    <ImagePreview value={typeof value === 'number' ? '' : value} />
                   </div>
                 ),
               },
