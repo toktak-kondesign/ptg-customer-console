@@ -415,21 +415,23 @@ export default function UserGroupFormPage() {
       });
       return;
     }
-    if (checked === 12 && !newResponsible) {           // ตรวจตอน “อนุมัติ”
-      Swal.fire({
-        icon: 'warning',
-        title: 'กรุณาเลือกผู้รับผิดชอบคนใหม่',
-      });
-      return;
-    }
+    // if (checked === 12 && !newResponsible) {           // ตรวจตอน “อนุมัติ”
+    //   Swal.fire({
+    //     icon: 'warning',
+    //     title: 'กรุณาเลือกผู้รับผิดชอบคนใหม่',
+    //   });
+    //   return;
+    // }
 
     try {
       const payload = {
         serviceReqAssign_id: assignList?.serviceReqAssign_id || "",
         serviceStatus_id: checked,
         detail: reason.trim(),
-        // newResponsible: newResponsible?.running_no ?? null,
-        newResponsible: newResponsible.map((r) => r.running_no),
+        ...(newResponsible.length > 0 && {
+          newResponsible: newResponsible.map(r => r.running_no)
+        })
+        // newResponsible: newResponsible.map((r) => r.running_no),
       };
 
       const response = await callApi<any>(
@@ -498,7 +500,7 @@ export default function UserGroupFormPage() {
 
   const isSubmitDisabled =
     checked === 0 ||                         // ยังไม่ได้เลือกสถานะ
-    (checked === 12 && newResponsible.length === 0) ||   // อนุมัติ → ต้องเลือกชื่อ
+    // (checked === 12 && newResponsible.length === 0) ||   // อนุมัติ → ต้องเลือกชื่อ
     (checked === 3 && reason.trim() === '');
 
   return (
@@ -676,20 +678,6 @@ export default function UserGroupFormPage() {
               </div>
             </div>
 
-            {/* <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
-              <div className="mt-4">
-                <ul className="mt-2 space-y-2">
-                  {attachedFiles.map((file, index) => (
-                    <li key={index} className="justify-left flex items-center rounded-lg p-1">
-                      <span className="truncate py-1 text-sm font-medium text-gray-700">
-                        {++index}. {file.name} &nbsp;&nbsp;
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div> */}
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">ผู้รับผิดชอบ</h2>
               <div className="mt-4">
@@ -754,68 +742,6 @@ export default function UserGroupFormPage() {
                   </div>
                 </div>
               </div>
-              {/* <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-                <div className="mt-4">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr>
-                        <th className="border bg-gray-200 p-2">ลำดับ</th>
-                        <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
-                        <th className="border bg-gray-200 p-2">การวินิจฉัย</th>
-                        <th className="border bg-gray-200 p-2">คำสั่งให้ดำเนินการซ่อม</th>
-                        <th className="border bg-gray-200 p-2">ผู้รับผิดชอบ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {assignList?.length > 0 ? (
-                        assignList.map((problem: any, index: number) => (
-                          <tr key={problem.serviceReqAssign_id || `assign-${index}`}>
-                            <td className="border p-2 text-center">{index + 1}</td>
-                            <td className="border p-2">
-                              {Array.isArray(problem?.serviceReq_assignList) &&
-                                problem.serviceReq_assignList.map((item: any, idx: number) => (
-                                  <div
-                                    key={idx}
-                                    className={`pb-2 ${idx !== problem.serviceReq_assignList.length - 1 ? 'mb-2 border-b border-dashed border-gray-300' : ''}`}
-                                  >
-                                    <div>{item?.xVehicleID_c || ''}</div>
-                                    <div>{item?.EquipDescription || ''}</div>
-                                    <div>{item?.EquipEmpCode || ''}</div>
-                                  </div>
-                                ))}
-                            </td>
-                            <td className="border p-2">
-                              {problem.diagnosis}
-                            </td>
-                            <td className="border p-2">
-                              {problem.carry_out_repairs}
-                            </td>
-                            <td className="border border-gray-300 p-2">
-                              {problem.staff_list?.length > 0 ? (
-                                <ul className="list-disc pl-4">
-                                  {problem.staff_list.map((staff: any, idx: number) => (
-                                    <li key={idx}>
-                                      {staff.firstName_th} {staff.lastName_th}
-                                    </li>
-                                  ))}
-                                </ul>
-                              ) : (
-                                <span>-</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan={7} className="border p-4 text-center text-gray-500">
-                            ไม่พบข้อมูล
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div> */}
             </div>
 
             <div className="rounded-md border p-4">
