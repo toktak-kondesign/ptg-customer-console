@@ -387,13 +387,11 @@ const DataTable: React.FC<DataTableProps> = ({
             {columns.map((column) => (
               <th
                 key={column.id}
-                className={`text-${column.align || "center"} ${
-                  column.sortable ? "cursor-pointer" : ""
-                } ${
-                  sortColumn === (column.sortField || column.id)
+                className={`text-${column.align || "center"} ${column.sortable ? "cursor-pointer" : ""
+                  } ${sortColumn === (column.sortField || column.id)
                     ? `dt-ordering-${sortDirection}`
                     : ""
-                } ${column.nowrap ? "whitespace-nowrap" : ""}`}
+                  } ${column.nowrap ? "whitespace-nowrap" : ""}`}
                 onClick={
                   column.sortable
                     ? () => handleSort(column.sortField || column.id)
@@ -446,11 +444,24 @@ const DataTable: React.FC<DataTableProps> = ({
                 }
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
               >
-                {columns.map((column) => (
+                {/* {columns.map((column) => (
                   <td
                     key={`${row.id}-${column.id}`}
                     className={`text-${column.align || "center"}`}
                     {...(column.nowrap ? { nowrap: "" } : {})}
+                  >
+                    {column.renderCell
+                      ? column.renderCell(row[column.id], row)
+                      : row[column.id]}
+                  </td>
+                ))} */}
+                {columns.map((column) => (
+                  <td
+                    key={`${row.id}-${column.id}`}
+                    className={`text-${column.align || 'center'} ${column.nowrap ? 'whitespace-nowrap' : ''
+                      }`}
+                    style={{ verticalAlign: 'top', ...(column as any).tdStyle }}
+                    {...(column.nowrap ? { nowrap: '' } : {})}
                   >
                     {column.renderCell
                       ? column.renderCell(row[column.id], row)
@@ -527,11 +538,10 @@ const DataTable: React.FC<DataTableProps> = ({
               return (
                 <button
                   key={pageNum}
-                  className={`px-3 py-1 rounded border ${
-                    currentPage === pageNum
+                  className={`px-3 py-1 rounded border ${currentPage === pageNum
                       ? "bg-blue-500 text-white border-blue-500"
                       : "border-gray-300 text-gray-500 hover:bg-gray-50"
-                  }`}
+                    }`}
                   onClick={() => setCurrentPage(pageNum)}
                 >
                   {pageNum}
