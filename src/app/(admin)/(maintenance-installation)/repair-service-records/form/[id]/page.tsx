@@ -550,6 +550,21 @@ export default function UserGroupFormPage() {
           <div className="space-y-6">
             {/* ข้อมูลผู้แจ้งซ่อม */}
             <div className="rounded-md border p-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    วันที่แจ้งซ่อม:
+                  </label>
+                  <input
+                    type="text"
+                    value={formatDateTime(currentTime)}
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
@@ -637,17 +652,6 @@ export default function UserGroupFormPage() {
 
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    วันที่แจ้งซ่อม:
-                  </label>
-                  <input
-                    type="text"
-                    value={formatDateTime(currentTime)}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
-                </div>
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
                     วันที่ต้องการเข้ารับบริการ :
