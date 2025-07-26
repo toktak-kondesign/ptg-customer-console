@@ -653,7 +653,7 @@ export default function UserGroupFormPage() {
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
+                  <label className="mb-1 block text-sm font-medium text-red-800">
                     วันที่ต้องการเข้ารับบริการ :
                   </label>
                   <Datepicker
