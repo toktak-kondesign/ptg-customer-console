@@ -901,7 +901,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                   ใบแจ้งซ่อมและบำรุงรักษา / ติดตั้งอุปกรณ์
                 </div>
                 <div style={{ width: '30%', border: 'none', boxShadow: 'none', }}>
-                  <UnderlineField label="เลขที่" value={(section1?.type === 1 && assignList?.ticket_no_assign) ? assignList?.ticket_no_assign : section1?.ticket_no} />
+                  <UnderlineField label="เลขที่" value={(section1?.type === 1) ? section1?.ticket_no : (assignList?.ticket_no_assign !== null || undefined) ? assignList?.ticket_no_assign : section1?.ticket_no} />
                 </div>
               </div>
             </div>
@@ -1091,7 +1091,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                     <span style={{ minWidth: '40%', border: 'none', boxShadow: 'none' }}>
                       <UnderlineField
                         label="ลงชื่อผู้อนุมัติการซ่อม"
-                        value={getOperatorNames(assignList).split(',')[0] || ''}
+                        value={assignList?.approve_by ?? ''}
                       />
                     </span>
                   </div>
@@ -1121,7 +1121,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 </div>
                 <div style={{ width: '50%', marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8, border: 'none', boxShadow: 'none' }}>
                   <UnderlineField label="วันที่" value={assignList?.assigned_date?.split(' ')[0]} />
-                  <UnderlineField label="ผจก.แผนก/หัวหน้า" value={assignList?.create_by_name} />
+                  <UnderlineField label="ผจก.แผนก/หัวหน้า" value={assignList?.approve_by ?? ''} />
                 </div>
               </div>
 
@@ -1279,7 +1279,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               />
               <UnderlineField
                 label="("
-                value={assignList?.create_by_name}
+                value={assignList?.assigned_by_name ?? ''}
                 align="center"
                 afterLabel=")"
               />
