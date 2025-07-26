@@ -269,7 +269,9 @@ export default function UserGroupFormPage() {
   const [partData, setPartData] = useState<Part>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
   const [companyData, setCompanyData] = useState<Company>();
-  const [selectedProblems, setSelectedProblems] = useState<number[]>([]);
+  const [assignedDate, setAssignedDate] = useState<string>('');
+  const [estimateDate, setEstimateDate] = useState<string>('');
+
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
   const [diagnosis, setDiagnosis] = useState('');
@@ -469,6 +471,8 @@ export default function UserGroupFormPage() {
       setFormattedCurrentDate(response?.create_date);
       const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
       setFormattedRequestDate(reqDateOnly);
+      setAssignedDate(response?.assigned_date);
+      setEstimateDate(response?.estimate_date);
       // setFormattedRequestDate(response?.serviceReq_date);
       handleSelectResult(response?.ticket_no);
       setMainData(response);
@@ -882,7 +886,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <input
                     type="text"
-                    defaultValue={formattedCurrentDate}
+                    defaultValue={assignedDate}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -893,7 +897,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <input
                     type="text"
-                    defaultValue={formattedRequestDate}
+                    defaultValue={estimateDate}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -1008,7 +1012,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <input
                     type="text"
-                    defaultValue={formattedCurrentDate}
+                    defaultValue={assignedDate}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -1019,7 +1023,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <input
                     type="text"
-                    defaultValue={formattedRequestDate}
+                    defaultValue={estimateDate}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
