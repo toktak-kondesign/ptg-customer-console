@@ -1146,7 +1146,8 @@ export default function UserGroupFormPage() {
                       </label>
                       <input
                         type="text"
-                        defaultValue={reqCloseDate}
+                        // defaultValue={reqCloseDate}
+                        value={dayjs().format('DD/MM/YYYY HH:mm')}
                         readOnly
                         className="w-full max-w-[220px] rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100"
                       />
