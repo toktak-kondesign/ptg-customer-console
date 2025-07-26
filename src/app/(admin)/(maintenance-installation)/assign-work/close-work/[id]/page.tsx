@@ -262,6 +262,7 @@ export default function UserGroupFormPage() {
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [assignedDate, setAssignedDate] = useState<string>('');
   const [estimateDate, setEstimateDate] = useState<string>('');
+  const [reqCloseDate, setReqCloseDate] = useState<string>('');
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
@@ -439,6 +440,7 @@ export default function UserGroupFormPage() {
       setFormattedRequestDate(reqDateOnly);
       setAssignedDate(response?.assigned_date);
       setEstimateDate(response?.estimate_date);
+      setReqCloseDate(response?.reqClose_date)
       handleSelectResult(response?.ticket_no);
       setMainData(response);
 
@@ -693,6 +695,7 @@ export default function UserGroupFormPage() {
       setDurationError('');
       return;
     }
+
     if (startHour && startMinute && endHour && endMinute) {
       const sh = parseInt(startHour, 10);
       const sm = parseInt(startMinute, 10);
@@ -703,11 +706,18 @@ export default function UserGroupFormPage() {
         !isNaN(sh) && !isNaN(sm) &&
         !isNaN(eh) && !isNaN(em)
       ) {
-        let start = sh * 60 + sm;
-        let end = eh * 60 + em;
+        const now = new Date();
+        const nowTotalMinutes = now.getHours() * 60 + now.getMinutes();
+
+        const start = sh * 60 + sm;
+        const end = eh * 60 + em;
+
         if (end <= start) {
           setDuration('');
           setDurationError('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่ม');
+        } else if (end > nowTotalMinutes) {
+          setDuration('');
+          setDurationError('เวลาสิ้นสุดต้องไม่เกินเวลาปัจจุบัน');
         } else {
           let diff = end - start;
           const h = Math.floor(diff / 60);
@@ -1105,28 +1115,45 @@ export default function UserGroupFormPage() {
                   />
                 </div>
 
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    วัน/เวลา ที่เริ่มให้บริการ : <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    defaultValue={assignedDate}
-                    readOnly
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                  />
+                <div className="md:col-span-2">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        วัน/เวลา ที่เริ่มให้บริการ : <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        defaultValue={assignedDate}
+                        readOnly
+                        className="w-full max-w-[220px] rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100" />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        วัน/เวลา ที่บริการเสร็จ : <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        defaultValue={estimateDate}
+                        readOnly
+                        className="w-full max-w-[220px] rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        วัน/เวลา ขอปิดงาน :
+                      </label>
+                      <input
+                        type="text"
+                        defaultValue={reqCloseDate}
+                        readOnly
+                        className="w-full max-w-[220px] rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    วัน/เวลา ที่บริการเสร็จ : <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    defaultValue={estimateDate}
-                    readOnly
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </div>
+
                 <div className="mb-2 md:col-span-2">
                   <label className="mb-1 block text-sm font-medium">
                     ประเภทบริการ <span className="text-red-500">*</span>
@@ -1228,7 +1255,7 @@ export default function UserGroupFormPage() {
                     ? "bg-blue-600 hover:bg-blue-700 focus:ring-blue-300"
                     : "bg-gray-400 cursor-not-allowed"}
                 `}              >
-                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+                {isEditMode ? 'บันทึกปิดงาน' : 'บันทึก'}
               </button>
 
               {/* <button

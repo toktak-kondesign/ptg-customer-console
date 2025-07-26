@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
@@ -264,6 +264,19 @@ export default function UserGroupFormPage() {
   );
   const [mainData, setMainData] = useState<ServiceReqData>();
 
+  const [workNotes, setWorkNotes] = useState<Array<{
+    date: string;
+    startHour: string;
+    startMinute: string;
+    endHour: string;
+    endMinute: string;
+    duration: string;
+    detail: string;
+    remark: string;
+  }>>([]);
+
+  const workNotesEndRef = useRef<HTMLDivElement>(null);
+
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
@@ -477,6 +490,45 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchWorkNotes = async () => {
+    if (!assignList?.serviceReqAssign_id) return;
+
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=10&serviceReq_assign=${assignList.serviceReqAssign_id}`,
+        'GET'
+      );
+
+      const rows = res?.data || [];
+      const formatted = rows.map((item: any) => {
+        const date = item.working_date
+          ? dayjs(item.working_date).add(543, 'year').format('DD/MM/YYYY')
+          : '';
+
+        const [sh, sm] = item.times_start?.split(':') || ['00', '00'];
+        const [eh, em] = item.times_end?.split(':') || ['00', '00'];
+
+        const h = Math.floor(item.total_times);
+        const m = Math.round((item.total_times - h) * 100);
+
+        return {
+          date,
+          startHour: sh,
+          startMinute: sm,
+          endHour: eh,
+          endMinute: em,
+          duration: `${h} ชั่วโมง ${m} นาที`,
+          detail: item.descriptions,
+          remark: item.remark,
+        };
+      });
+
+      setWorkNotes(formatted);
+    } catch (err) {
+      console.error('Error fetching work notes:', err);
+    }
+  };
+
   // Handle form submission
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -501,21 +553,6 @@ export default function UserGroupFormPage() {
     console.log(id);
   };
 
-  // function UndertakerMultiSelect() {
-  //   return (
-  //     <Select
-  //       isMulti
-  //       options={options}
-  //       value={selectedOptions}
-  //       onChange={handleMultiAssignChange}
-  //       classNamePrefix="select"
-  //       isDisabled
-  //       placeholder="พรชัย นามสว่าง"
-  //       noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-  //       className="basic-multi-select"
-  //     />
-  //   );
-  // }
   function UndertakerMultiSelect() {
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
@@ -588,6 +625,12 @@ export default function UserGroupFormPage() {
       setTicketDetails(null);
     }
   };
+
+  useEffect(() => {
+    if (isEditMode && assignList?.serviceReqAssign_id) {
+      fetchWorkNotes();
+    }
+  }, [isEditMode, assignList?.serviceReqAssign_id]);
   return (
     <div className="p-6">
       <PageBreadCrumb
@@ -761,74 +804,17 @@ export default function UserGroupFormPage() {
                           </tr>
                         )}
                       </tbody>
-                      {/* <tbody>
-                      {serviceReqList.length > 0 ? (
-                        serviceReqList.map((problem: any, index) => (
-                          <tr key={problem.running_no}>
-                            <td className="border p-2 text-center">{index + 1}</td>
-                            <td className="border p-2 text-center">{problem.running_no}</td>
-                            <td className="border p-2">
-                              {problem?.xVehicleID_c}
-                              <br />
-                              {problem?.EquipDescription}
-                              <br />
-                              {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
-                            </td>
-                            <td className="border p-2">{problem.problem_detail}</td>
-                          </tr>
-                        ))) : (
-                        <tr>
-                          <td colSpan={7} className="border p-4 text-center text-gray-500">
-                            ไม่พบข้อมูล
-                          </td>
-                        </tr>
-                      )}
-                    </tbody> */}
-                      {/* <tbody>
-                      {problemDetails.length > 0 &&
-                        problemDetails.map((problem) => (
-                          <tr key={problem.id}>
-                            <td className="border p-2 text-center">{problem.id}</td>
-                            <td className="border p-2">
-                              {problem.equipment?.registrationNumber}
-                              <br />
-                              {problem.equipment?.engineNumber} : {problem.equipment?.equipmentType}
-                              <br />
-                              {problem.equipment?.name}
-                            </td>
-                            <td className="border p-2">{problem.additionalDetails}</td>
-                          </tr>
-                        ))}
-                    </tbody> */}
                     </table>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
-              <div className="mt-4">
-                <ul className="mt-2 space-y-2">
-                  {attachedFiles.map((file, index) => (
-                    <li key={index} className="justify-left flex items-center rounded-lg p-1">
-                      <span className="truncate py-1 text-sm font-medium text-gray-700">
-                        {++index}. {file.name} &nbsp;&nbsp;
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div> */}
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">ผู้รับผิดชอบ</h2>
               <div className="mt-4">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบ:</label>
-                  {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
-                    <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
-                  </select> */}
-                  {/* <UndertakerMultiSelect /> */}
                   <Select
                     isMulti
                     options={responsibleOptions}
@@ -882,51 +868,36 @@ export default function UserGroupFormPage() {
                 {(assignList?.status === "รออนุมัติพักใบงาน") ? (<p>เหตุผลที่ขอพักใบงาน : {assignList?.suspend_remark ? `${assignList.suspend_remark}` : '-'}</p>) :
                   (assignList?.status === "รออนุมัติคืนงาน") ? (<p>เหตุผลที่ขอคืนงาน : {assignList?.reject_reson ? `${assignList.reject_reson}` : '-'}</p>) : ""}
               </div>
-              {/* <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-                <div className="mt-4">
-                  <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3>
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr>
-                        <th className="border bg-gray-200 p-2">ลำดับ</th>
-                        <th className="border bg-gray-200 p-2">เลขทะเบียนรถ/เลขเครื่องยนต์</th>
-                        <th className="border bg-gray-200 p-2">การวินิจฉัย</th>
-                        <th className="border bg-gray-200 p-2">คำสั่งให้ดำเนินการซ่อม</th>
-                        <th className="border bg-gray-200 p-2">ผู้รับผิดชอบ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {assignments.length > 0 ? (
-                        assignments.map((item, index) => (
-                          <tr key={item.id}>
-                            <td className="border p-2 text-center">{index + 1}</td>
-                            <td className="border p-2">
-                              {item.equipment?.registrationNumber}<br />
-                              {item.equipment?.engineNumber} : {item.equipment?.equipmentType}<br />
-                              {item.equipment?.name}
-                            </td>
-                            <td className="border p-2">{item.additionalDetails}</td>
-                            <td className="border p-2">{item.diagnosis}</td>
-                            <td className="border p-2">{item.repairOrder}</td>
-                            <td className="border p-2">{item.undertakers}</td>
-                            <td className="border p-2">
-                              <TableActions
-                                id={item.id}
-                                onDelete={(id) => handleDeleteAssign(id)}
-                              />
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                      <tr>
-                        <td colSpan={7} className="border p-4 text-center text-gray-500">
-                          ไม่พบข้อมูล
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+
+              {workNotes.length > 0 && (
+                <div className="mt-6 rounded-md border p-4">
+                  <h3 className="mb-4 text-lg font-semibold">บันทึกการปฏิบัติงาน</h3>
+                  <div className="w-full text-sm border rounded overflow-hidden">
+                    {/* หัวตาราง */}
+                    <div className="flex bg-gray-100 font-medium border-b">
+                      <div className="w-28 flex-none p-2 border-r text-center">วันที่</div>
+                      <div className="w-20 flex-none p-2 border-r text-center">เวลาเริ่ม</div>
+                      <div className="w-20 flex-none p-2 border-r text-center">เวลาสิ้นสุด</div>
+                      <div className="w-30 flex-none p-2 border-r text-center">รวมเวลา</div>
+                      <div className="flex-1 p-2 border-r text-center">รายละเอียด</div>
+                      <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
+                    </div>
+
+                    {/* แถวข้อมูล */}
+                    {workNotes.map((item, idx) => (
+                      <div className="flex border-b last:border-b-0" key={idx}>
+                        <div className="w-28 p-2 border-r text-center">{item.date}</div>
+                        <div className="w-20 p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
+                        <div className="w-20 p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
+                        <div className="w-30 p-2 border-r text-center">{item.duration}</div>
+                        <div className="flex-1 p-2 border-r break-words whitespace-pre-line">{item.detail}</div>
+                        <div className="w-40 p-2 break-words whitespace-pre-line">{item.remark}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div ref={workNotesEndRef}></div>
                 </div>
-              </div> */}
+              )}
 
               <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="rounded-md border p-4">

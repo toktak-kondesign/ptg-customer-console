@@ -1245,6 +1245,8 @@ export default function UserGroupFormPage() {
                             <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">การวินิจฉัย</th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">คำสั่งให้ดำเนินการซ่อม</th>
+                            <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">วันที่เริ่ม</th>
+                            <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">เสร็จสิ้นภายในวันที่</th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[160px] w-[180px]">ผู้รับผิดชอบ</th>
                             <th className="border bg-gray-200 p-2 text-center w-12 sticky right-0 bg-white z-10">ลบ</th>                          </tr>
                         </thead>
@@ -1309,6 +1311,8 @@ export default function UserGroupFormPage() {
                                 </td>
                                 <td className="border p-2 max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">{item?.diagnosis}</td>
                                 <td className="border p-2 max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">{item?.carry_out_repairs}</td>
+                                <td className="border p-2 max-w-[260px] w-[80px] break-all break-words whitespace-pre-line text-center">{item?.assigned_date}</td>
+                                <td className="border p-2 max-w-[260px] w-[80px] break-all break-words whitespace-pre-line text-center">{item?.estimate_date}</td>
                                 <td className="border p-2 max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
                                   <div className="overflow-x-auto">
                                     {item?.staff_list?.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`).join(', ')}
@@ -1321,24 +1325,6 @@ export default function UserGroupFormPage() {
                                   />
                                 </td>
                               </tr>
-                              // <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
-                              //   <td className="border p-2 text-center">{index + 1}</td>                           <td className="border p-2 text-center">{index + 1}</td>
-                              //   <td className="border p-2">
-                              //     {item?.xVehicleID_c}<br />
-                              //     {item?.EquipDescription}<br />
-                              //     {item?.name}
-                              //   </td>
-                              //   <td className="border p-2">{item.problem_detail}</td>
-                              //   <td className="border p-2">{item.diagnosis}</td>
-                              //   <td className="border p-2">{item.repairOrder}</td>
-                              //   <td className="border p-2">{item.undertakers}</td>
-                              //   <td className="border p-2">
-                              //     <TableActions
-                              //       id={item.id}
-                              //       onDelete={(id) => handleDeleteAssign(id)}
-                              //     />
-                              //   </td>
-                              // </tr>
                             ))
                           ) : (
                             <tr key="no-data">
@@ -1348,31 +1334,6 @@ export default function UserGroupFormPage() {
                             </tr>
                           )}
                         </tbody>
-                        {/* <tbody>
-                        {serviceReqList.length > 0 &&
-                          serviceReqList.map((problem: any) => (
-                            <tr key={problem.running_no}>
-                              <td className="border p-2 text-center">{problem.running_no}</td>
-                              <td className="border p-2">
-                                {problem.equipment?.registrationNumber}
-                                <br />
-                                {problem.equipment?.engineNumber} : {problem.equipment?.equipmentType}
-                                <br />
-                                {problem.equipment?.name}
-                              </td>
-                              <td className="border p-2">{problem.additionalDetails}</td>
-                              <td className="border p-2">XXXXXXXXXXXXXXXXXXX</td>
-                              <td className="border p-2">XXXXXXXXXXXXXX</td>
-                              <td className="border p-2">ประกาศิต ศรีมุกดา</td>
-                              <td className="border p-2">
-                                <TableActions
-                                  id={problem.id} // Encrypt the ID for security in URLs
-                                  onDelete={(id) => handleDeleteAssign(id)}
-                                />
-                              </td>
-                            </tr>
-                          ))}
-                      </tbody> */}
                       </table>
                     </div>
                   </div>
