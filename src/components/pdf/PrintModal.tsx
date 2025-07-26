@@ -1085,6 +1085,17 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                       </div>
                     </>
                   )}
+
+                <div style={{ marginTop: 16, marginRight: 10, marginBottom: 10, display: 'flex', justifyContent: 'end', border: 'none', boxShadow: 'none' }}>
+                  <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: "end", minWidth: '100%', width: "auto", border: 'none', boxShadow: 'none' }}>
+                    <span style={{ minWidth: '40%', border: 'none', boxShadow: 'none' }}>
+                      <UnderlineField
+                        label="ลงชื่อผู้อนุมัติการซ่อม"
+                        value={getOperatorNames(assignList).split(',')[0] || ''}
+                      />
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 

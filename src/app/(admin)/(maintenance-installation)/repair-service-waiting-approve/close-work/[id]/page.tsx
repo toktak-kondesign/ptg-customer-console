@@ -459,6 +459,7 @@ export default function UserGroupFormPage() {
       setTicketDetails(null);
     }
   };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -475,11 +476,23 @@ export default function UserGroupFormPage() {
       return;
     }
 
+    const isRetroact = Number(assignList?.is_retroact) === 1;
+
+    let finish_date: string | undefined;
+    if (isRetroact && checked === 4) {
+      const dt = dayjs(
+        `${startDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
+        'YYYY-MM-DD HH:mm'
+      );
+      finish_date = dt.format('YYYY-MM-DD HH:mm');
+    }
+
     try {
       const payload = {
         serviceReqAssign_id: assignList?.serviceReqAssign_id || '',
         serviceStatus_id: checked,
         detail: reason.trim(),
+        ...(finish_date && { finish_date }),
       };
 
       const response = await callApi<any>(
@@ -521,30 +534,6 @@ export default function UserGroupFormPage() {
     router.push('/repair-service-waiting-approve');
   };
 
-  const handleDeleteAssign = (id: number | string) => {
-    console.log(id);
-  };
-
-  function UndertakerMultiSelect() {
-    return (
-      <Select
-        isMulti
-        options={options}
-        value={selectedOptions}
-        onChange={handleMultiAssignChange}
-        classNamePrefix="select"
-        isDisabled
-        placeholder="พรชัย นามสว่าง"
-        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-        className="basic-multi-select"
-      />
-    );
-  }
-
-  const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
-    // Create a new array from the readonly MultiValue to avoid type errors
-    setSelectedOptions([...newValue]);
-  };
 
   useEffect(() => {
     if (Number(assignList?.is_retroact) === 1 && assignList.reqClose_date) {
@@ -554,8 +543,6 @@ export default function UserGroupFormPage() {
         setStartHour(d.format('HH'));
         setStartMinute(d.format('mm'));
       }
-      console.log(d);
-
     }
   }, [assignList]);
 
