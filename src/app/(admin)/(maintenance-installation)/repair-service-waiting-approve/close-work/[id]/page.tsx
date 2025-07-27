@@ -778,12 +778,19 @@ export default function UserGroupFormPage() {
                     <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
                     <p>
                       เสร็จสิ้นภายในวันที่&nbsp;:
-                      {assignList?.is_retroact === 1            // ถ้าเป็นใบย้อนหลัง
-                        ? (assignList?.reqClose_date            // ใช้ reqClose_date
+                      {assignList?.is_retroact === 1
+                        ? (assignList?.reqClose_date
                           ? `${assignList.reqClose_date} น.`
                           : '-')
                         : (assignList?.estimate_date
                           ? `${assignList.estimate_date} น.`
+                          : '-')
+                      }
+                    </p>
+                    <p>
+                      วัน/เวลา ขอปิดงาน&nbsp;:{
+                        (assignList?.reqClose_date
+                          ? `${assignList.reqClose_date} น.`
                           : '-')
                       }
                     </p>
