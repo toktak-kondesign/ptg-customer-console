@@ -777,15 +777,17 @@ export default function UserGroupFormPage() {
                   <div className="w-full">
                     <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
                     <p>
-                      เสร็จสิ้นภายในวันที่&nbsp;:
-                      {assignList?.is_retroact === 1
+                      วันที่คาดการณ์ว่าจะเสร็จ&nbsp;: {(assignList?.estimate_date
+                        ? `${assignList.estimate_date} น.`
+                        : '-')}
+                      {/* {assignList?.is_retroact === 1
                         ? (assignList?.reqClose_date
                           ? `${assignList.reqClose_date} น.`
                           : '-')
                         : (assignList?.estimate_date
                           ? `${assignList.estimate_date} น.`
                           : '-')
-                      }
+                      } */}
                     </p>
                     <p>
                       วัน/เวลา ขอปิดงาน&nbsp;:{
