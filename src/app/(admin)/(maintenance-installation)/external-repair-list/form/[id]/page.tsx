@@ -1476,7 +1476,20 @@ export default function UserGroupFormPage() {
                   <div className="mt-4">
                     <div className="w-full">
                       <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
-                      <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
+                      {/* <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p> */}
+                      <p>
+                        วันที่คาดการณ์ว่าจะเสร็จ&nbsp;: {(assignList?.estimate_date
+                          ? `${assignList.estimate_date} น.`
+                          : '-')}
+                      </p>
+                      {assignList?.reqClose_date &&
+                        <p>
+                          วัน/เวลา ขอปิดงาน&nbsp;:{
+                            (assignList?.reqClose_date
+                              ? `${assignList.reqClose_date} น.`
+                              : '-')
+                          }
+                        </p>}
                       <p>
                         ระยะเวลาซ่อม : {
                           assignList?.assigned_date ? (
@@ -1513,7 +1526,20 @@ export default function UserGroupFormPage() {
                   <div className="mt-4">
                     <div className="w-full">
                       <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
-                      <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
+                      {/* <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p> */}
+                      <p>
+                        วันที่คาดการณ์ว่าจะเสร็จ&nbsp;: {(assignList?.estimate_date
+                          ? `${assignList.estimate_date} น.`
+                          : '-')}
+                      </p>
+                      {assignList?.reqClose_date &&
+                        <p>
+                          วัน/เวลา ขอปิดงาน&nbsp;:{
+                            (assignList?.reqClose_date
+                              ? `${assignList.reqClose_date} น.`
+                              : '-')
+                          }
+                        </p>}
                       <p>
                         ระยะเวลาซ่อม : {
                           assignList?.assigned_date ? (
