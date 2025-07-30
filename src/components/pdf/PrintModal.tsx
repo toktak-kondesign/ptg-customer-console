@@ -1121,7 +1121,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 </div>
                 <div style={{ width: '50%', marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8, border: 'none', boxShadow: 'none' }}>
                   <UnderlineField label="วันที่" value={assignList?.assigned_date?.split(' ')[0]} />
-                  <UnderlineField label="ผจก.แผนก/หัวหน้า" value={assignList?.approve_by ?? ''} />
+                  <UnderlineField label="ผจก.แผนก/หัวหน้า" value={assignList?.assigned_by_name ?? ''} />
                 </div>
               </div>
 
@@ -1254,7 +1254,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 <CheckBox checked={isRejected} pdf={isPdfMode} />
                 <span>ไม่ยอมรับ ควรแก้ไขใหม่</span>
               </div>
-              {(isRejected) ? (
+              {(assignList?.rejectClose_reson) ? (
                 <div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
                   <MultilineField
                     label="Comment"

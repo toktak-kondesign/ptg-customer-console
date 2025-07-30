@@ -826,7 +826,7 @@ export default function ExternalRepairListPage() {
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
-            // onFetchData={fetchServiceList}
+            onFetchData={fetchServiceList}
             defaultSortColumn="create_date"
             defaultSortDirection="desc"
           />

@@ -683,13 +683,14 @@ export default function UserGroupFormPage() {
                             <tr key={problem.serviceReq_assignList_id || `assign-${index}`}>
                               <td className="border p-2 text-center">{index + 1}</td>
                               <td className="border p-2">
-                                {problem?.xVehicleID_c}<br />
-                                {problem?.EquipDescription}<br />
+                                <strong>ทะเบียน:</strong> {problem?.xVehicleID_c ?? '-'}
+                                <br />
+                                <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
+                                <br />
                                 {problem?.EquipEmpCode}
                               </td>
                               <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
-                                {problem.problem_detail}
-                                <br />
+
                                 {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
                                   <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
                                     {problem.repair_list.map((item: any, idx: number) => (
@@ -697,6 +698,8 @@ export default function UserGroupFormPage() {
                                     ))}
                                   </ul>
                                 )}
+                                <strong>รายละเอียดเพิ่มเติม:</strong> {problem.problem_detail ?? '-'}
+
                               </td>
                               <td className="border border-gray-300 p-2 ">
                                 {problem.FileData?.length > 0
@@ -780,14 +783,6 @@ export default function UserGroupFormPage() {
                       วันที่คาดการณ์ว่าจะเสร็จ&nbsp;: {(assignList?.estimate_date
                         ? `${assignList.estimate_date} น.`
                         : '-')}
-                      {/* {assignList?.is_retroact === 1
-                        ? (assignList?.reqClose_date
-                          ? `${assignList.reqClose_date} น.`
-                          : '-')
-                        : (assignList?.estimate_date
-                          ? `${assignList.estimate_date} น.`
-                          : '-')
-                      } */}
                     </p>
                     <p>
                       วัน/เวลา ขอปิดงาน&nbsp;:{
