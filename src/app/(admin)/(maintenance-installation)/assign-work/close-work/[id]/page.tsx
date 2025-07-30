@@ -780,7 +780,8 @@ export default function UserGroupFormPage() {
       total_times: totalTimes,
       descriptions: workNote.trim(),
       remark: noteRemark.trim(),
-      serviceReq_id: assignList?.serviceReq_id
+      serviceReq_id: assignList?.serviceReq_id,
+      serviceReqList: assignList?.serviceReq_assignList?.map((item: any) => item.running_no) || [],
     };
 
     try {
