@@ -687,7 +687,8 @@ export default function UserGroupFormPage() {
                                 <br />
                                 <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                                 <br />
-                                {problem?.EquipEmpCode}
+                                <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
+                                {/* {problem?.EquipEmpCode} */}
                               </td>
                               <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
 
