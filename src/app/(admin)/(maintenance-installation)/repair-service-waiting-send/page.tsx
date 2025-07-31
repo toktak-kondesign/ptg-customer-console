@@ -446,7 +446,7 @@ export default function ExternalRepairListPage() {
             carry_out_repairs: selectedRecord?.carry_out_repairs || '-',
             serviceReq_date: selectedRecord?.serviceReq_date || '-',
             staff_list: Array.isArray(selectedRecord?.staff_list)
-              ? selectedRecord.staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+              ? selectedRecord.staff_list.map((staff: any) => `${staff?.firstName_th} ${staff?.lastName_th}`)
               : [],
 
           },
