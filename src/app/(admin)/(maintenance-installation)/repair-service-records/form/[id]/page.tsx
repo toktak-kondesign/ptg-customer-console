@@ -690,7 +690,7 @@ export default function UserGroupFormPage() {
                 </div>
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
-                    เลขทะเบียน/เลขเครื่องยนต์:{" "}
+                    เลขที่/ชื่ออุปกรณ์:{" "}
                     <span className="text-red-500"> *</span>
                   </label>
                   <AsyncSelect
