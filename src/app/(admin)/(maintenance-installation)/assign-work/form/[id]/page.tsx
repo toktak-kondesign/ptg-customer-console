@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Radio from '@/components/form/input/Radio';
@@ -11,6 +11,10 @@ import Star from "@/components/ui/badges/StarDisplay";
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Select, { MultiValue } from 'react-select';
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+
+dayjs.extend(customParseFormat);
 
 interface EmployeeInfo {
   name: string;
@@ -240,19 +244,18 @@ export default function UserGroupFormPage() {
   const isViewModeType = searchParams.get('type') === 'external';
   const assignNoFromQuery = searchParams.get('no');
 
+  const [workNotes, setWorkNotes] = useState<Array<{
+    date: string;
+    startHour: string;
+    startMinute: string;
+    endHour: string;
+    endMinute: string;
+    duration: string;
+    detail: string;
+    remark: string;
+  }>>([]);
+  const workNotesEndRef = useRef<HTMLDivElement>(null);
 
-  const [checked, setChecked] = useState<number>(0);
-  const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
-    name: 'John Doe',
-    employeeId: '12345',
-    position: 'Manager',
-    department: 'IT',
-    section: 'Development',
-    division: 'Software',
-    departmentGroup: '',
-    company: 'บริษัท ผาทองทุ่งสง จำกัด',
-  });
-  const [currentDate, setCurrentDate] = useState<string>('');
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -453,7 +456,10 @@ export default function UserGroupFormPage() {
       // fetchAssignList()
       setUrlID(id)
     }
-  }, [isEditMode, id]);
+    if (isEditMode && assignList?.serviceReqAssign_id) {
+      fetchWorkNotes();
+    }
+  }, [isEditMode, id, assignList?.serviceReqAssign_id]);
 
   const fetchData = async () => {
     const res = await callApi<any>(
@@ -619,6 +625,45 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchWorkNotes = async () => {
+    if (!assignList?.serviceReqAssign_id) return;
+
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=10&serviceReq_assign=${assignList.serviceReqAssign_id}`,
+        'GET'
+      );
+
+      const rows = res?.data || [];
+      const formatted = rows.map((item: any) => {
+        const date = item.working_date
+          ? dayjs(item.working_date).add(543, 'year').format('DD/MM/YYYY')
+          : '';
+
+        const [sh, sm] = item.times_start?.split(':') || ['00', '00'];
+        const [eh, em] = item.times_end?.split(':') || ['00', '00'];
+
+        const h = Math.floor(item.total_times);
+        const m = Math.round((item.total_times - h) * 100);
+
+        return {
+          date,
+          startHour: sh,
+          startMinute: sm,
+          endHour: eh,
+          endMinute: em,
+          duration: `${h} ชั่วโมง ${m} นาที`,
+          detail: item.descriptions,
+          remark: item.remark,
+        };
+      });
+
+      setWorkNotes(formatted);
+    } catch (err) {
+      console.error('Error fetching work notes:', err);
+    }
+  };
+
   // Handle form submission
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -777,13 +822,14 @@ export default function UserGroupFormPage() {
                             <tr key={problem.serviceReq_assignList_id || `assign-${index}`}>
                               <td className="border p-2 text-center w-8">{index + 1}</td>
                               <td className="border p-2 align-top min-w-[180px] w-1/4">
-                                {problem?.xVehicleID_c}<br />
-                                {problem?.EquipDescription}<br />
-                                {problem?.EquipEmpCode}
+                                <strong>ทะเบียน:</strong> {problem?.xVehicleID_c ?? '-'}
+                                <br />
+                                <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
+                                <br />
+                                <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
+                                {/* {problem?.EquipEmpCode} */}
                               </td>
                               <td className="border p-2 align-top max-w-[500px] w-1/2 break-all break-words whitespace-pre-line">
-                                {problem.problem_detail}
-                                <br />
                                 {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
                                   <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
                                     {problem.repair_list.map((item: any, idx: number) => (
@@ -791,6 +837,7 @@ export default function UserGroupFormPage() {
                                     ))}
                                   </ul>
                                 )}
+                                <strong>รายละเอียดเพิ่มเติม:</strong> {problem.problem_detail ?? '-'}
                               </td>
                               <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
                                 {problem.FileData?.length > 0
@@ -1070,7 +1117,37 @@ export default function UserGroupFormPage() {
               </div>
             </div>}
           </div>
+          {isViewMode &&
+            workNotes.length > 0 && (
+              <div className="mt-6 rounded-md border p-4">
+                <h3 className="mb-4 text-lg font-semibold">บันทึกการปฏิบัติงาน</h3>
+                <div className="w-full text-sm border rounded overflow-hidden">
+                  {/* หัวตาราง */}
+                  <div className="flex bg-gray-100 font-medium border-b">
+                    <div className="w-28 flex-none p-2 border-r text-center">วันที่</div>
+                    <div className="w-20 flex-none p-2 border-r text-center">เวลาเริ่ม</div>
+                    <div className="w-20 flex-none p-2 border-r text-center">เวลาสิ้นสุด</div>
+                    <div className="w-30 flex-none p-2 border-r text-center">รวมเวลา</div>
+                    <div className="flex-1 p-2 border-r text-center">รายละเอียด</div>
+                    <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
+                  </div>
 
+                  {/* แถวข้อมูล */}
+                  {workNotes.map((item, idx) => (
+                    <div className="flex border-b last:border-b-0" key={idx}>
+                      <div className="w-28 p-2 border-r text-center">{item.date}</div>
+                      <div className="w-20 p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
+                      <div className="w-20 p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
+                      <div className="w-30 p-2 border-r text-center">{item.duration}</div>
+                      <div className="flex-1 p-2 border-r break-words whitespace-pre-line">{item.detail}</div>
+                      <div className="w-40 p-2 break-words whitespace-pre-line">{item.remark}</div>
+                    </div>
+                  ))}
+                </div>
+                <div ref={workNotesEndRef}></div>
+              </div>
+            )
+          }
           {isViewMode &&
             <div className="grid mt-6 mb-6 grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-md border p-4">

@@ -950,15 +950,14 @@ export default function UserGroupFormPage() {
                               {/* <td className="border p-2 text-center">{problem.running_no}</td> */}
                               <td className="border p-2 text-center w-8">{index + 1}</td>
                               <td className="border p-2 align-top max-w-[120px] w-[140px] break-all break-words whitespace-pre-line">
-                                {problem?.xVehicleID_c}
+                                <strong>ทะเบียน:</strong> {problem?.xVehicleID_c ?? '-'}
                                 <br />
-                                {problem?.EquipDescription}
+                                <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                                 <br />
-                                {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
+                                <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
+                                {/* <strong>ผู้รับผิดชอบ:</strong> {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`} */}
                               </td>
                               <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
-                                {problem.problem_detail}
-                                <br />
                                 {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
                                   <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
                                     {problem.repair_list.map((item: any, idx: number) => (
@@ -966,6 +965,7 @@ export default function UserGroupFormPage() {
                                     ))}
                                   </ul>
                                 )}
+                                <strong>รายละเอียดเพิ่มเติม:</strong> {problem.problem_detail ?? '-'}
                               </td>
 
                               {/* <td className="border border-gray-300 p-2 ">

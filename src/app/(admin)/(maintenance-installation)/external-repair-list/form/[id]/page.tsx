@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Radio from '@/components/form/input/Radio';
@@ -258,20 +258,18 @@ export default function UserGroupFormPage() {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState<string>('');
+  const [workNotes, setWorkNotes] = useState<Array<{
+    date: string;
+    startHour: string;
+    startMinute: string;
+    endHour: string;
+    endMinute: string;
+    duration: string;
+    detail: string;
+    remark: string;
+  }>>([]);
+  const workNotesEndRef = useRef<HTMLDivElement>(null);
 
-
-  const [checked, setChecked] = useState<number>(0);
-  const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
-    name: 'John Doe',
-    employeeId: '12345',
-    position: 'Manager',
-    department: 'IT',
-    section: 'Development',
-    division: 'Software',
-    departmentGroup: '',
-    company: 'บริษัท ผาทองทุ่งสง จำกัด',
-  });
-  const [currentDate, setCurrentDate] = useState<string>('');
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
@@ -503,18 +501,11 @@ export default function UserGroupFormPage() {
   }, [user])
 
   useEffect(() => {
-    if (isEditMode) {
-      // This would be replaced with your actual API call
-      // Example: fetchUserGroup(id).then(data => setFormData(data));
-      // For now, we'll use mock data
-      //   setFormData({
-      //     name: 'ยานพาหนะ',
-      //     image: '',
-      //     status: 'active',
-      //   });
+    if (isEditMode && assignList?.serviceReqAssign_id) {
+      fetchWorkNotes();
     }
     fetchData()
-  }, [isEditMode, id]);
+  }, [isEditMode, id, assignList?.serviceReqAssign_id]);
 
   const fetchData = async () => {
     const res = await callApi<any>(
@@ -725,67 +716,45 @@ export default function UserGroupFormPage() {
     }
   };
 
-  // Handle form submission
-  // const handleSubmit = async (e: React.FormEvent) => {
-  //   e.preventDefault();
-  //   // console.log('Form data submitted:');
-  //   if (
-  //     diagnosis.trim() === '' ||
-  //     repairOrder.trim() === '' ||
-  //     operationalDetails.trim() === ''
-  //   ) {
-  //     Swal.fire({
-  //       icon: 'warning',
-  //       title: 'ไม่สามารถบันทึกได้',
-  //       text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
-  //     });
-  //     return;
-  //   }
+  const fetchWorkNotes = async () => {
+    if (!assignList?.serviceReqAssign_id) return;
 
-  //   try {
-  //     const payload = {
-  //       serviceReq_id: id,
-  //       diagnosis,
-  //       repairOrder,
-  //       operationalDetails,
-  //       expense: parseFloat(expense || '0'),
-  //       status,
-  //     };
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=10&serviceReq_assign=${assignList.serviceReqAssign_id}`,
+        'GET'
+      );
 
-  //     const response = await callApi<any>(
-  //       `${API_BASE_URL}/v1/repair-service-assign-records/supplier-approve`,
-  //       'POST',
-  //       payload
-  //     );
+      const rows = res?.data || [];
+      const formatted = rows.map((item: any) => {
+        const date = item.working_date
+          ? dayjs(item.working_date).add(543, 'year').format('DD/MM/YYYY')
+          : '';
 
-  //     if (response?.result === 'success') {
-  //       Swal.fire({
-  //         title: 'บันทึกสำเร็จ!',
-  //         text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-  //         icon: 'success',
-  //         confirmButtonText: 'ตกลง',
-  //       }).then(() => {
-  //         if (id) {
-  //           fetchServiceReqList(id);
-  //         }
-  //         setSelectedProblems([]);
-  //         setDiagnosis('');
-  //         setRepairOrder('');
-  //         setOperationalDetails('');
-  //         router.push('/external-repair-list');
-  //       });
-  //     } else {
-  //       throw new Error('บันทึกไม่สำเร็จ');
-  //     }
-  //   } catch (error) {
-  //     console.error('Submit Error:', error);
-  //     Swal.fire({
-  //       icon: 'error',
-  //       title: 'เกิดข้อผิดพลาด',
-  //       text: 'ไม่สามารถบันทึกข้อมูลได้',
-  //     });
-  //   }
-  // };
+        const [sh, sm] = item.times_start?.split(':') || ['00', '00'];
+        const [eh, em] = item.times_end?.split(':') || ['00', '00'];
+
+        const h = Math.floor(item.total_times);
+        const m = Math.round((item.total_times - h) * 100);
+
+        return {
+          date,
+          startHour: sh,
+          startMinute: sm,
+          endHour: eh,
+          endMinute: em,
+          duration: `${h} ชั่วโมง ${m} นาที`,
+          detail: item.descriptions,
+          remark: item.remark,
+        };
+      });
+
+      setWorkNotes(formatted);
+    } catch (err) {
+      console.error('Error fetching work notes:', err);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -1023,13 +992,12 @@ export default function UserGroupFormPage() {
                             <tr key={problem.serviceReq_assignList_id || `assign-${index}`}>
                               <td className="border p-2 text-center">{index + 1}</td>
                               <td className="border p-2">
-                                {problem?.xVehicleID_c}<br />
-                                {problem?.EquipDescription}<br />
-                                {problem?.EquipEmpCode}
+                                <strong>ทะเบียน:</strong> {problem?.xVehicleID_c}<br />
+                                <strong>อุปกรณ์:</strong> {problem?.EquipDescription}<br />
+                                <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
+                                {/* {problem?.EquipEmpCode} */}
                               </td>
                               <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
-                                {problem.problem_detail}
-                                <br />
                                 {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
                                   <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
                                     {problem.repair_list.map((item: any, idx: number) => (
@@ -1037,6 +1005,7 @@ export default function UserGroupFormPage() {
                                     ))}
                                   </ul>
                                 )}
+                                <strong>รายละเอียดเพิ่มเติม:</strong> {problem.problem_detail ?? '-'}
                               </td>
                               <td className="border border-gray-300 p-2 ">
                                 {problem.FileData?.length > 0
@@ -1508,7 +1477,20 @@ export default function UserGroupFormPage() {
                   <div className="mt-4">
                     <div className="w-full">
                       <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
-                      <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
+                      {/* <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p> */}
+                      <p>
+                        วันที่คาดการณ์ว่าจะเสร็จ&nbsp;: {(assignList?.estimate_date
+                          ? `${assignList.estimate_date} น.`
+                          : '-')}
+                      </p>
+                      {assignList?.reqClose_date &&
+                        <p>
+                          วัน/เวลา ขอปิดงาน&nbsp;:{
+                            (assignList?.reqClose_date
+                              ? `${assignList.reqClose_date} น.`
+                              : '-')
+                          }
+                        </p>}
                       <p>
                         ระยะเวลาซ่อม : {
                           assignList?.assigned_date ? (
@@ -1545,7 +1527,20 @@ export default function UserGroupFormPage() {
                   <div className="mt-4">
                     <div className="w-full">
                       <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
-                      <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
+                      {/* <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p> */}
+                      <p>
+                        วันที่คาดการณ์ว่าจะเสร็จ&nbsp;: {(assignList?.estimate_date
+                          ? `${assignList.estimate_date} น.`
+                          : '-')}
+                      </p>
+                      {assignList?.reqClose_date &&
+                        <p>
+                          วัน/เวลา ขอปิดงาน&nbsp;:{
+                            (assignList?.reqClose_date
+                              ? `${assignList.reqClose_date} น.`
+                              : '-')
+                          }
+                        </p>}
                       <p>
                         ระยะเวลาซ่อม : {
                           assignList?.assigned_date ? (
@@ -1564,6 +1559,37 @@ export default function UserGroupFormPage() {
                       <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
                     </div>
                   </div>
+              }
+              {
+                workNotes.length > 0 && (
+                  <div className="mt-6 rounded-md border p-4">
+                    <h3 className="mb-4 text-lg font-semibold">บันทึกการปฏิบัติงาน</h3>
+                    <div className="w-full text-sm border rounded overflow-hidden">
+                      {/* หัวตาราง */}
+                      <div className="flex bg-gray-100 font-medium border-b">
+                        <div className="w-28 flex-none p-2 border-r text-center">วันที่</div>
+                        <div className="w-20 flex-none p-2 border-r text-center">เวลาเริ่ม</div>
+                        <div className="w-20 flex-none p-2 border-r text-center">เวลาสิ้นสุด</div>
+                        <div className="w-30 flex-none p-2 border-r text-center">รวมเวลา</div>
+                        <div className="flex-1 p-2 border-r text-center">รายละเอียด</div>
+                        <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
+                      </div>
+
+                      {/* แถวข้อมูล */}
+                      {workNotes.map((item, idx) => (
+                        <div className="flex border-b last:border-b-0" key={idx}>
+                          <div className="w-28 p-2 border-r text-center">{item.date}</div>
+                          <div className="w-20 p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
+                          <div className="w-20 p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
+                          <div className="w-30 p-2 border-r text-center">{item.duration}</div>
+                          <div className="flex-1 p-2 border-r break-words whitespace-pre-line">{item.detail}</div>
+                          <div className="w-40 p-2 break-words whitespace-pre-line">{item.remark}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div ref={workNotesEndRef}></div>
+                  </div>
+                )
               }
               <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="rounded-md border p-4">
