@@ -427,6 +427,12 @@ export default function UserGroupFormPage() {
     }
   }, [isEditMode, assignList?.serviceReqAssign_id]);
 
+  useEffect(() => {
+    if (assignList?.solution_detail) {
+      setOperationalDetails(assignList.solution_detail);
+    }
+  }, [assignList?.solution_detail]);
+
   const fetchServiceTypeOptions = async () => {
     try {
       const res = await callApi<any>(
