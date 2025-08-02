@@ -68,7 +68,7 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       pathname &&
       Object.keys(permissionsMap).length > 0
     ) {
-      const publicPaths = ["/login", "/no-permission", "/"];
+      const publicPaths = ["/login", "/no-permission", "/", "/lineAprove"];
 
       const normalizedPath = pathname.replace(/\/+$/, "") || "/";
       const perms = checkPermissions(pathname, permissionsMap);

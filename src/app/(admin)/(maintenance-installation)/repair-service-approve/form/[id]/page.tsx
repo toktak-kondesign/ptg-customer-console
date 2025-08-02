@@ -411,7 +411,7 @@ export default function repairServiceApproveForm() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-0 md:p-6">
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)"
         pageName={[
@@ -421,9 +421,9 @@ export default function repairServiceApproveForm() {
         ]}
         paths={["", "/repair-service-approve", ""]}
       />
-      <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
+      <div className="rounded-lg bg-white p-0 md:p-8 shadow dark:bg-gray-800">
         <div className="space-y-6">
-          <div className="rounded-md border p-4">
+          <div className="rounded-md border p-2 md:p-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="mb-2">
                 <label className="mb-1 block text-sm font-medium">
@@ -533,7 +533,7 @@ export default function repairServiceApproveForm() {
           </div>
 
           <div className="rounded-md border p-4">
-            <div className="mt-4">
+            <div className="mt-4 overflow-scroll">
               <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3>
               <table className="w-full text-sm border-collapse table-fixed">
                 <thead>

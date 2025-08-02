@@ -17,7 +17,10 @@ export const formatDateThai = (date: Date | string): string => {
   return formatter.format(date);
 };
 
-export const formatDateTime = (dateObj: Date): string => {
+export const formatDateTime = (date: Date | string): string => {
+  // แปลง string เป็น Date object ถ้าจำเป็น
+  const dateObj: Date = typeof date === 'string' ? new Date(date) : date;
+  
   // 31 พฤษภาคม 2568 เวลา 14:49:25
   // กำหนดตัวเลือกสำหรับการจัดรูปแบบวันที่ (วันและเดือน)
   const dateOptions: Intl.DateTimeFormatOptions = {
@@ -50,7 +53,10 @@ export const formatDateTime = (dateObj: Date): string => {
 };
 
 
-export const formatDate = (dateObj: Date): string => {
+export const formatDate = (date: Date | string): string => {
+  // แปลง string เป็น Date object ถ้าจำเป็น
+  const dateObj: Date = typeof date === 'string' ? new Date(date) : date;
+  
   // 31 พฤษภาคม 2568 เวลา 14:49:25
   // กำหนดตัวเลือกสำหรับการจัดรูปแบบวันที่ (วันและเดือน)
   const dateOptions: Intl.DateTimeFormatOptions = {
