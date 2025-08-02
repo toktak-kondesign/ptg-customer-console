@@ -253,14 +253,15 @@ export default function UserGroupFormPage() {
   const [startDate, setStartDate] = useState<string>(dayjs().format('YYYY-MM-DD'));
   const [startHour, setStartHour] = useState<string>('00');
   const [startMinute, setStartMinute] = useState<string>('00');
+  const [typeOptions, setTypeOptions] = useState<{ value: string; label: string }[]>([]);
 
-  const typeOptions = [
-    { value: '1', label: 'การติดตั้ง' },
-    { value: '2', label: 'ซ่อมแซม' },
-    { value: '3', label: 'แก้ไข' },
-    { value: '4', label: 'ตรวจสอบ' },
-    { value: '5', label: 'บำรุงรักษา' },
-  ];
+  // const typeOptions = [
+  //   { value: '1', label: 'การติดตั้ง' },
+  //   { value: '2', label: 'ซ่อมแซม' },
+  //   { value: '3', label: 'แก้ไข' },
+  //   { value: '4', label: 'ตรวจสอบ' },
+  //   { value: '5', label: 'บำรุงรักษา' },
+  // ];
 
   useEffect(() => {
     if (assignList?.staff_list) {
@@ -384,6 +385,23 @@ export default function UserGroupFormPage() {
       console.error('Error fetching work notes:', err);
     }
   };
+  const fetchServiceTypeOptions = async () => {
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/servicetype/get-service-type-list`,
+        'GET'
+      );
+
+      const options = res?.data?.map((item: any) => ({
+        value: item.serviceTypeID.toString(),
+        label: item.serviceType_name,
+      })) ?? [];
+
+      setTypeOptions(options);
+    } catch (error) {
+      console.error('Error fetching service type options:', error);
+    }
+  };
 
   useEffect(() => {
     if (isEditMode) {
@@ -391,6 +409,10 @@ export default function UserGroupFormPage() {
       // fetchAssignList()
     }
   }, [isEditMode, id]);
+
+  useEffect(() => {
+    fetchServiceTypeOptions();
+  }, []);
 
   const fetchData = async () => {
     const res = await callApi<any>(
