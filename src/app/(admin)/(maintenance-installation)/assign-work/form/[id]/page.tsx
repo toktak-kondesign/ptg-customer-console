@@ -280,6 +280,7 @@ export default function UserGroupFormPage() {
   const [diagnosis, setDiagnosis] = useState('');
   const [operationalDetails, setOperationalDetails] = useState('');
   const [repairOrder, setRepairOrder] = useState('');
+  const [typeOptions, setTypeOptions] = useState<{ value: string; label: string }[]>([]);
   const [status, setStatus] = useState<string>('8');
   const statusOptions = [
     { value: '8', label: 'ส่งซ่อมภายนอก' },
@@ -289,13 +290,13 @@ export default function UserGroupFormPage() {
     { value: '11', label: 'รออนุมัติปิดงาน' },
   ];
   const [typeOption, setTypeOption] = useState<string>('1');
-  const typeOptions = [
-    { value: '1', label: 'การติดตั้ง' },
-    { value: '2', label: 'ซ่อมแซม' },
-    { value: '3', label: 'แก้ไข' },
-    { value: '4', label: 'ตรวจสอบ' },
-    { value: '5', label: 'บำรุงรักษา' },
-  ];
+  // const typeOptions = [
+  //   { value: '1', label: 'การติดตั้ง' },
+  //   { value: '2', label: 'ซ่อมแซม' },
+  //   { value: '3', label: 'แก้ไข' },
+  //   { value: '4', label: 'ตรวจสอบ' },
+  //   { value: '5', label: 'บำรุงรักษา' },
+  // ];
   // const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
   //   value: staff.user_id,
   //   label: `${staff.firstName_th} ${staff.lastName_th}`,
@@ -460,6 +461,28 @@ export default function UserGroupFormPage() {
       fetchWorkNotes();
     }
   }, [isEditMode, id, assignList?.serviceReqAssign_id]);
+
+  const fetchServiceTypeOptions = async () => {
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/servicetype/get-service-type-list`,
+        'GET'
+      );
+
+      const options = res?.data?.map((item: any) => ({
+        value: item.serviceTypeID.toString(),
+        label: item.serviceType_name,
+      })) ?? [];
+
+      setTypeOptions(options);
+    } catch (error) {
+      console.error('Error fetching service type options:', error);
+    }
+  };
+
+  useEffect(() => {
+    fetchServiceTypeOptions();
+  }, []);
 
   const fetchData = async () => {
     const res = await callApi<any>(
