@@ -284,19 +284,20 @@ export default function UserGroupFormPage() {
   const [companyData, setCompanyData] = useState<Company>();
   const [status, setStatus] = useState<string>('11');
   const [operationalDetails, setOperationalDetails] = useState('');
+  const [typeOptions, setTypeOptions] = useState<{ value: string; label: string }[]>([]);
   const statusOptions = [
     { value: '8', label: 'ส่งซ่อมภายนอก' },
     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
     { value: '11', label: 'รออนุมัติปิดงาน' },
   ];
   const [typeOption, setTypeOption] = useState<string>('1');
-  const typeOptions = [
-    { value: '1', label: 'การติดตั้ง' },
-    { value: '2', label: 'ซ่อมแซม' },
-    { value: '3', label: 'แก้ไข' },
-    { value: '4', label: 'ตรวจสอบ' },
-    { value: '5', label: 'บำรุงรักษา' },
-  ];
+  // const typeOptions = [
+  //   { value: '1', label: 'การติดตั้ง' },
+  //   { value: '2', label: 'ซ่อมแซม' },
+  //   { value: '3', label: 'แก้ไข' },
+  //   { value: '4', label: 'ตรวจสอบ' },
+  //   { value: '5', label: 'บำรุงรักษา' },
+  // ];
   // const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
   //   value: staff.user_id,
   //   label: `${staff.firstName_th} ${staff.lastName_th}`,
@@ -417,10 +418,38 @@ export default function UserGroupFormPage() {
   }, [isEditMode, id]);
 
   useEffect(() => {
+    fetchServiceTypeOptions();
+  }, []);
+
+  useEffect(() => {
     if (isEditMode && assignList?.serviceReqAssign_id) {
       fetchWorkNotes();
     }
   }, [isEditMode, assignList?.serviceReqAssign_id]);
+
+  useEffect(() => {
+    if (assignList?.solution_detail) {
+      setOperationalDetails(assignList.solution_detail);
+    }
+  }, [assignList?.solution_detail]);
+
+  const fetchServiceTypeOptions = async () => {
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/servicetype/get-service-type-list`,
+        'GET'
+      );
+
+      const options = res?.data?.map((item: any) => ({
+        value: item.serviceTypeID.toString(),
+        label: item.serviceType_name,
+      })) ?? [];
+
+      setTypeOptions(options);
+    } catch (error) {
+      console.error('Error fetching service type options:', error);
+    }
+  };
 
   const fetchData = async () => {
     const res = await callApi<any>(
