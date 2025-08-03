@@ -248,6 +248,7 @@ export default function UserGroupFormPage() {
   const isViewModeType = searchParams.get('type') === 'external';
   const assignNoFromQuery = searchParams.get('no');
   const [images, setImages] = useState<File[]>([]);
+  const [imagesModal, setImagesModal] = useState<File[]>([]);
   const [checked, setChecked] = useState<number>(0);
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
     name: 'John Doe',
@@ -320,6 +321,7 @@ export default function UserGroupFormPage() {
       duration: string;
       detail: string;
       remark: string;
+      image_name: any[];
     }>
   >([]);
   const workNotesEndRef = useRef<HTMLDivElement>(null);
@@ -814,20 +816,36 @@ export default function UserGroupFormPage() {
     const minutes = diffMinutes % 60;
     const totalTimes = parseFloat(`${hours}.${minutes.toString().padStart(2, '0')}`);
 
-    const payload = {
-      serviceReq_assign: assignList?.serviceReqAssign_id,
-      working_date: workingDate,
-      times_start: timesStart,
-      times_end: timesEnd,
-      total_times: totalTimes,
-      descriptions: workNote.trim(),
-      remark: noteRemark.trim(),
-      serviceReq_id: assignList?.serviceReq_id,
-      serviceReqList: assignList?.serviceReq_assignList?.map((item: any) => item.running_no) || [],
-    };
+    // const payload = {
+    //   serviceReq_assign: assignList?.serviceReqAssign_id,
+    //   working_date: workingDate,
+    //   times_start: timesStart,
+    //   times_end: timesEnd,
+    //   total_times: totalTimes,
+    //   descriptions: workNote.trim(),
+    //   remark: noteRemark.trim(),
+    //   serviceReq_id: assignList?.serviceReq_id,
+    //   serviceReqList: assignList?.serviceReq_assignList?.map((item: any) => item.running_no) || [],
+    // };
+    const formData = new FormData();
+    formData.append('serviceReq_assign', assignList?.serviceReqAssign_id);
+    formData.append('working_date', workingDate);
+    formData.append('times_start', timesStart);
+    formData.append('times_end', timesEnd);
+    formData.append('total_times', totalTimes.toString());
+    formData.append('descriptions', workNote.trim());
+    formData.append('remark', noteRemark.trim());
+    formData.append('serviceReq_id', assignList?.serviceReq_id);
+    formData.append('serviceReqList[]', assignList?.serviceReq_assignList?.map((item: any) => item.running_no) || []);
+    // formData.append('image_name', imagesModal);
+    if (Array.isArray(imagesModal) && imagesModal.length > 0) {
+      imagesModal.forEach((file) => {
+        formData.append('image_name[]', file);
+      });
+    }
 
     try {
-      await callApi<any>(`${API_BASE_URL}/v1/assign-task/insert`, 'POST', payload);
+      await callApi<any>(`${API_BASE_URL}/v1/assign-task/insert`, 'POST', formData);
       await fetchWorkNotes();
       closeNoteModal();
       setTimeout(() => {
@@ -846,7 +864,7 @@ export default function UserGroupFormPage() {
   const fetchWorkNotes = async () => {
     try {
       const res = await callApi<any>(
-        `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=10&serviceReq_assign=${assignList?.serviceReqAssign_id}`,
+        `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=100&serviceReq_assign=${assignList?.serviceReqAssign_id}`,
         'GET'
       );
       const rows = res?.data || [];
@@ -872,6 +890,7 @@ export default function UserGroupFormPage() {
           duration: durationText,
           detail: item.descriptions,
           remark: item.remark,
+          image_name: item.image_name,
         };
       });
 
@@ -909,8 +928,28 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const handleImageChangeModal = (e: { target: { name: string; value: any; files?: any[] } }) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setImagesModal(prev => {
+        const files = Array.isArray(e.target.value) ? e.target.value : [];
+        const oldUrls = prev.filter(img => typeof img === 'string');
+        const oldFiles = prev.filter(img => img instanceof File) as File[];
+        const newFiles = files.filter(
+          (file: File) => !oldFiles.some(f => f.name === file.name && f.size === file.size)
+        );
+        return [...oldUrls, ...oldFiles, ...newFiles];
+      });
+    } else {
+      setImagesModal(e.target.value);
+    }
+  };
+
   const handleRemoveImage = (index: number) => {
     setImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleRemoveImageModal = (index: number) => {
+    setImagesModal(prev => prev.filter((_, i) => i !== index));
   };
 
   // useEffect(() => {
@@ -1315,7 +1354,7 @@ export default function UserGroupFormPage() {
               <div className="mt-6 rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">บันทึกการปฏิบัติงาน</h2>
                 {/* แทนที่ตารางด้วย div + flex */}
-                <div className="w-full text-sm border rounded overflow-hidden">
+                <div className="w-full text-sm border rounded overflow-y-auto max-h-80">
                   {/* หัวตาราง */}
                   <div className="flex bg-gray-100 font-medium border-b">
                     <div className="w-28 flex-none p-2 border-r text-center">วันที่</div>
@@ -1326,18 +1365,32 @@ export default function UserGroupFormPage() {
                     <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
                   </div>
                   {/* ข้อมูลแต่ละแถว */}
-                  {workNotes.map((item, idx) => (
+                  {workNotes.map((item, idx) => {
+                    console.log("item?.image_name", item?.image_name);
+                  return (
                     <div className="flex border-b last:border-b-0" key={idx}>
                       <div className="w-28 flex-none p-2 border-r text-center">{item.date}</div>
                       <div className="w-20 flex-none p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
                       <div className="w-20 flex-none p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
                       <div className="w-30 flex-none p-2 border-r text-center">{item.duration}</div>
-                      <div className="flex-1 p-2 border-r break-words whitespace-pre-line">{item.detail}</div>
+                      <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
+                        {item.detail} ssss
+                        {item?.image_name?.length > 0 && (
+                          <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
+                            {item?.image_name.map((image: any, idx: number) => (
+                              <>
+                               {console.log("imageimageimageimage", image)}
+                              <ShowImage image={image} key={idx} isView={true} isDelete={false} style={{ height: '50px', width: '50px' }} />
+                              </>
+                            ))}
+                          </div>
+                        )}
+                        </div>
                       <div className="w-40 flex-none p-2 break-words whitespace-pre-line">{item.remark}</div>
                     </div>
-                  ))}
+                  )})}
+                  <div ref={workNotesEndRef}></div>
                 </div>
-                <div ref={workNotesEndRef}></div>
               </div>
             )}
           </div>
@@ -1539,6 +1592,14 @@ export default function UserGroupFormPage() {
             placeholder="กรอกรายละเอียดการดำเนินการ..."
             value={workNote}
             onChange={e => setWorkNote(e.target.value)}
+          />
+        </div>
+        <div className="mb-2">
+          <label className="block text-sm font-medium">รูปภาพ :</label>
+          <ImageUpload
+            insertData={imagesModal}
+            handleInputChange={handleImageChangeModal}
+            onRemoveImage={handleRemoveImageModal}
           />
         </div>
         <div className="mb-2">

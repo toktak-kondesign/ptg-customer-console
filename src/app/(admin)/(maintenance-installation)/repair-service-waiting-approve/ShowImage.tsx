@@ -12,9 +12,10 @@ interface ShowImageProps {
   onView?: (img: string) => void;
   onDelete?: (key: any) => void;
   serviceReqAssign_id?: string;
+  style?: React.CSSProperties;
 }
 
-const ShowImage: React.FC<ShowImageProps> = ({ image, isView = false, isDelete = false, onView, onDelete, serviceReqAssign_id }) => {
+const ShowImage: React.FC<ShowImageProps> = ({ image, isView = false, isDelete = false, onView, onDelete, serviceReqAssign_id, style }) => {
   const handleViewImage = (src: string) => {
     window.open(src, "_blank");
   };
@@ -52,7 +53,7 @@ const ShowImage: React.FC<ShowImageProps> = ({ image, isView = false, isDelete =
     console.log("response", response);
   }
   return (
-    <div className="relative w-40 h-40 border rounded-lg bg-white flex flex-col items-center justify-center">
+    <div className="relative w-40 h-40 border rounded-lg bg-white flex flex-col items-center justify-center" style={style}>
       <Image
         src={image.img}
         alt={`Preview ${image.key + 1}`}
