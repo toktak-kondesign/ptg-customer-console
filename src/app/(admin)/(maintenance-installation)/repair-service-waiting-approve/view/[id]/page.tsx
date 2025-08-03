@@ -14,7 +14,11 @@ import Star from "@/components/ui/badges/StarDisplay";
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import dayjs from 'dayjs';
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Image from "next/image";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
+import { faTrashAlt, faEye } from "@fortawesome/free-solid-svg-icons";
+import ShowImage from '../../ShowImage';
 
 dayjs.extend(customParseFormat);
 interface EmployeeInfo {
@@ -631,6 +635,17 @@ export default function UserGroupFormPage() {
       fetchWorkNotes();
     }
   }, [isEditMode, assignList?.serviceReqAssign_id]);
+
+
+
+  const handleRemoveImage = (idx: number) => {
+    const newPreviews = assignList?.image_name?.filter((item:any, i:any) => item.key !== idx);
+
+    console.log(newPreviews);
+    setAssignList({ ...assignList, image_name: newPreviews });
+  }
+  
+
   return (
     <div className="p-6">
       <PageBreadCrumb
@@ -850,6 +865,19 @@ export default function UserGroupFormPage() {
                     required
                   />
                 </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">รูปภาพ :</label>
+                  <div className="mt-4 flex flex-wrap gap-4">
+                  {assignList?.image_name?.length > 0 ? (
+                    assignList?.image_name?.map((image: any, idx: number) => (
+                      <ShowImage image={image} key={idx} isView={true} isDelete={false} />
+                    ))
+                  ) : (
+                    <p>ไม่พบข้อมูลรูปภาพ</p>
+                  )}
+                </div>
+                </div>
+              
                 <p>วันที่เริ่มงาน : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
                 <p>
                   ระยะเวลาซ่อม : {

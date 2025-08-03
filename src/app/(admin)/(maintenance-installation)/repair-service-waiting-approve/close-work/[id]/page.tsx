@@ -14,6 +14,7 @@ import { showApiErrorAlert } from '@/utils/errorHandler';
 import dayjs from 'dayjs';
 import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
+import ShowImage from '../../ShowImage';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
@@ -797,6 +798,18 @@ export default function UserGroupFormPage() {
                     disabled
                     required
                   />
+                </div>
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">รูปภาพ :</label>
+                  <div className="mt-4 flex flex-wrap gap-4">
+                    {assignList?.image_name?.length > 0 ? (
+                      assignList?.image_name?.map((image: any, idx: number) => (
+                        <ShowImage image={image} key={idx} isView={true} isDelete={false} serviceReqAssign_id={assignList?.serviceReq_assignList_id} />
+                      ))
+                    ) : (
+                      <p>ไม่พบข้อมูลรูปภาพ</p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mt-4">

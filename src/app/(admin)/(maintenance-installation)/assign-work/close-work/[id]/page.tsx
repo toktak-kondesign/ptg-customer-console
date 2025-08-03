@@ -14,6 +14,8 @@ import Select, { MultiValue } from 'react-select';
 import { Modal } from '@/components/ui/modal';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
+import ImageUpload from './component/ImageUpload';
+import ShowImage from '../../../repair-service-waiting-approve/ShowImage';
 dayjs.extend(customParseFormat)
 
 interface User {
@@ -245,7 +247,7 @@ export default function UserGroupFormPage() {
   const isViewMode = searchParams.get('mode') === 'view';
   const isViewModeType = searchParams.get('type') === 'external';
   const assignNoFromQuery = searchParams.get('no');
-
+  const [images, setImages] = useState<File[]>([]);
   const [checked, setChecked] = useState<number>(0);
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
     name: 'John Doe',
@@ -621,7 +623,8 @@ export default function UserGroupFormPage() {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    // console.log('images', images);
+    // return;
     if (
       operationalDetails.trim() === ''
     ) {
@@ -633,16 +636,26 @@ export default function UserGroupFormPage() {
       return;
     }
     try {
-      const payload = {
-        serviceReqAssign_id: assignList?.serviceReqAssign_id,
-        serviceType_id: typeOption,
-        solution_detail: operationalDetails,
-      };
+      // const payload = {
+      //   serviceReqAssign_id: assignList?.serviceReqAssign_id,
+      //   serviceType_id: typeOption,
+      //   solution_detail: operationalDetails,
+      // };
+      const formData = new FormData();
+      formData.append('serviceReqAssign_id', assignList?.serviceReqAssign_id);
+      formData.append('serviceType_id', typeOption);
+      formData.append('solution_detail', operationalDetails);
+      // check images is array and is not empty 
+      if (Array.isArray(images) && images.length > 0) {
+        images.forEach((file) => {
+          formData.append('image_name[]', file);
+        });
+      }
 
       const response = await callApi<any>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/close-repair`,
+        `${API_BASE_URL}/v1/repair-service-assign-records/close-repair-upload`,
         'POST',
-        payload
+        formData
       );
 
       if (response?.status === true && response?.message === 'Success') {
@@ -877,6 +890,37 @@ export default function UserGroupFormPage() {
     if (mm < 0 || mm > 59) return false;
     return true;
   }
+
+  const handleImageChange = (e: { target: { name: string; value: any; files?: any[] } }) => {
+    if (e.target.files && e.target.files.length > 0) {
+      // เพิ่มรูปใหม่
+      setImages(prev => {
+        const files = Array.isArray(e.target.value) ? e.target.value : [];
+        const oldUrls = prev.filter(img => typeof img === 'string');
+        const oldFiles = prev.filter(img => img instanceof File) as File[];
+        const newFiles = files.filter(
+          (file: File) => !oldFiles.some(f => f.name === file.name && f.size === file.size)
+        );
+        return [...oldUrls, ...oldFiles, ...newFiles];
+      });
+    } else {
+      // ลบรูป
+      setImages(e.target.value);
+    }
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // useEffect(() => {
+  //   if (assignList?.image_name) {
+  //     // ดึงเฉพาะ url string จากแต่ละ object
+  //     const urls = assignList.image_name.map((item: any) => item.img);
+  //     console.log(urls);
+  //     setImages(urls);
+  //   }
+  // }, [assignList?.image_name]);
 
   return (
     <div className="p-6 bg-gray-100 min-h-screen">
@@ -1219,6 +1263,33 @@ export default function UserGroupFormPage() {
                     placeholder="กรอกรายละเอียด..."
                     required
                   />
+                </div>
+                <div className="mb-2 md:col-span-2">
+                  {/* <label className="mb-1 block text-sm font-medium">
+                    รูปภาพ :
+                  </label>
+                  <input type="file" className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" /> */}
+                  <ImageUpload
+                    insertData={images}
+                    handleInputChange={handleImageChange}
+                    onRemoveImage={handleRemoveImage}
+                  />
+
+
+                </div>
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    รูปภาพที่เคยเลือก :
+                  </label>
+                  <div className="mt-4 flex flex-wrap gap-4">
+                    {assignList?.image_name?.length > 0 ? (
+                      assignList?.image_name?.map((image: any, idx: number) => (
+                        <ShowImage image={image} key={idx} isView={true} isDelete={true} serviceReqAssign_id={assignList?.serviceReqAssign_id} />
+                      ))
+                    ) : (
+                      <p>ไม่พบข้อมูลรูปภาพ</p>
+                    )}
+                  </div>
                 </div>
                 <div className="mb-2 md:col-span-2">
                   <label className="mb-1 block text-sm font-medium">

@@ -15,6 +15,7 @@ import { showApiErrorAlert } from '@/utils/errorHandler';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import dayjs from 'dayjs';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
+import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
 dayjs.extend(customParseFormat);
 
 interface EmployeeInfo {
@@ -1176,6 +1177,7 @@ export default function UserGroupFormPage() {
                       <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
                     </select> */}
                   </div>
+                  
                 </div>
               </div>
               <div className="rounded-md border p-4">
@@ -1463,6 +1465,20 @@ export default function UserGroupFormPage() {
                         required
                       />
                     </div>
+                    <div className="mb-2 md:col-span-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      รูปภาพ :
+                    </label>
+                    <div className="mt-4 flex flex-wrap gap-4">
+                      {assignList?.image_name?.length > 0 ? (
+                        assignList?.image_name?.map((image: any, idx: number) => (
+                          <ShowImage image={image} key={idx} isView={true} isDelete={false} serviceReqAssign_id={assignList?.serviceReq_assignList_id} />
+                        ))
+                      ) : (
+                        <p>ไม่พบข้อมูลรูปภาพ</p>
+                      )}
+                    </div>
+                  </div>
                   </div>
                 </div>
               </>}

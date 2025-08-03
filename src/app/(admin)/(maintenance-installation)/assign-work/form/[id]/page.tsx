@@ -13,6 +13,7 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import Select, { MultiValue } from 'react-select';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
+import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
 
 dayjs.extend(customParseFormat);
 
@@ -1017,6 +1018,20 @@ export default function UserGroupFormPage() {
                     <option value="ส่งซ่อมภายนอก">ดำเนินการเสร็จแล้ว</option>
                     <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
                   </select> */}
+                </div>
+                <div className="mb-2 md:col-span-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    รูปภาพ :
+                  </label>
+                  <div className="mt-4 flex flex-wrap gap-4">
+                    {assignList?.image_name?.length > 0 ? (
+                      assignList?.image_name?.map((image: any, idx: number) => (
+                        <ShowImage image={image} key={idx} isView={true} isDelete={false} serviceReqAssign_id={assignList?.serviceReq_assignList_id} />
+                      ))
+                    ) : (
+                      <p>ไม่พบข้อมูลรูปภาพ</p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div> : <div className="mt-6 rounded-md border p-4">
