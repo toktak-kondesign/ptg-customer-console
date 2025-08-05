@@ -14,6 +14,7 @@ import Star from "@/components/ui/badges/StarDisplay";
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import dayjs from 'dayjs';
+import { Image } from "antd";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
 dayjs.extend(customParseFormat);
@@ -203,7 +204,7 @@ interface RepairList {
   repair_list_id: string;
   repair_type_id?: string;
   repair_list_name: string;
-  image_name?: string;
+  image_name?: string[];
   hour?: number;
   minute?: number;
   status?: number;
@@ -263,6 +264,7 @@ export default function UserGroupFormPage() {
     date: string;
     startHour: string;
     startMinute: string;
+  image_name: any[];
     endHour: string;
     endMinute: string;
     duration: string;
@@ -747,6 +749,7 @@ export default function UserGroupFormPage() {
           duration: `${h} ชั่วโมง ${m} นาที`,
           detail: item.descriptions,
           remark: item.remark,
+          image_name: item.image_name,
         };
       });
 
@@ -1598,7 +1601,18 @@ export default function UserGroupFormPage() {
                           <div className="w-20 p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
                           <div className="w-20 p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
                           <div className="w-30 p-2 border-r text-center">{item.duration}</div>
-                          <div className="flex-1 p-2 border-r break-words whitespace-pre-line">{item.detail}</div>
+                          <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
+                            {item.detail}
+                               {item?.image_name?.length > 0 && (
+                          <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
+                            <Image.PreviewGroup>
+                            {item?.image_name.map((image: any, idx: number) => (
+                                <ShowImage image={image} key={idx} isView={true} isDelete={false} style={{ height: '50px', width: '50px' }} />
+                              ))}
+                              </Image.PreviewGroup>
+                          </div>
+                        )}
+                            </div>
                           <div className="w-40 p-2 break-words whitespace-pre-line">{item.remark}</div>
                         </div>
                       ))}
