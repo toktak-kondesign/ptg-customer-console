@@ -7,7 +7,8 @@ const publicPaths = [
   '/_next',
   '/api',
   '/images',
-  '/favicon.ico'
+  '/favicon.ico',
+  '/lineApprove'
 ];
 
 export function middleware(request: NextRequest) {

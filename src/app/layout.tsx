@@ -26,7 +26,9 @@ export default function RootLayout({
             <TooltipProvider>
               <AppDataProvider>
                 <SidebarProvider>
-                  <PermissionProvider>{children}</PermissionProvider>
+                  <PermissionProvider>
+                    {children}
+                  </PermissionProvider>
                 </SidebarProvider>
               </AppDataProvider>
             </TooltipProvider>
