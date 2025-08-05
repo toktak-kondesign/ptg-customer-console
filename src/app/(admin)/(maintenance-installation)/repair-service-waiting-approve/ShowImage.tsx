@@ -1,4 +1,5 @@
-import Image from "next/image";
+// import Image from "next/image";
+import { Image } from 'antd';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrashAlt, faEye } from "@fortawesome/free-solid-svg-icons";
 import React from "react";
@@ -33,12 +34,12 @@ const ShowImage: React.FC<ShowImageProps> = ({ image, isView = false, isDelete =
     }).then((result: any) => {
       console.log("result", result);
       if (result.isConfirmed) {
-        handlerDeleteImageByKey(key,serviceReqAssign_id);
+        handlerDeleteImageByKey(key, serviceReqAssign_id);
       }
     });
   };
 
-  const handlerDeleteImageByKey = async (key: any,serviceReqAssign_id:any) => {
+  const handlerDeleteImageByKey = async (key: any, serviceReqAssign_id: any) => {
     // repair-service-assign-records/remove-image-in-array-key
     console.log("key", key);
     console.log("serviceReq_id", serviceReqAssign_id);
@@ -54,15 +55,54 @@ const ShowImage: React.FC<ShowImageProps> = ({ image, isView = false, isDelete =
   }
   return (
     <div className="relative w-40 h-40 border rounded-lg bg-white flex flex-col items-center justify-center" style={style}>
-      <Image
+      {/* <Image
         src={image.img}
         alt={`Preview ${image.key + 1}`}
         fill
         className="object-contain"
         unoptimized
-      />
-      <div className="absolute top-2 right-2 flex gap-2">
-        {isView && (
+      /> */}
+      <div style={{ position: "relative", display: "inline-block" }}>
+        <Image
+          width={50}
+          height={50}
+          src={image.img}
+          alt={`Preview ${image.key + 1}`}
+          preview={isView} style={{ objectFit: "contain" }}
+        />
+        {isDelete && (
+        <button
+          type="button"
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            // background: "red",
+            color: "white",
+            border: "none",
+            borderRadius: "50%",
+            width: 16,
+            height: 16,
+            cursor: "pointer",
+          }}
+          onClick={() => handleDeleteImage(image.key)}
+        >
+          <FontAwesomeIcon icon={faTrashAlt} style={{ fontSize: 12, color: "red" }} className="text-sm" />
+        </button>
+        )}
+      </div>
+      <div className="absolute flex gap-2">
+        {/* <Image
+    width={50}
+    height={50}
+    src={image.img}
+    alt={`Preview ${image.key + 1}`}
+    preview={isView}
+
+    // onDelete={() => handleDeleteImage(image.key)}
+  /> */}
+
+        {/* {isView && (
           <button
             type="button"
             onClick={() => handleViewImage(image.img)}
@@ -71,8 +111,8 @@ const ShowImage: React.FC<ShowImageProps> = ({ image, isView = false, isDelete =
           >
             <FontAwesomeIcon icon={faEye} className="text-lg" />
           </button>
-        )}
-        {isDelete && (
+        )} */}
+        {/* {isDelete  || true&& (
           <button
             type="button"
             onClick={() => handleDeleteImage && handleDeleteImage(image.key)}
@@ -81,7 +121,7 @@ const ShowImage: React.FC<ShowImageProps> = ({ image, isView = false, isDelete =
           >
             <FontAwesomeIcon icon={faTrashAlt} className="text-lg" />
           </button>
-        )}
+        )} */}
       </div>
     </div>
   );

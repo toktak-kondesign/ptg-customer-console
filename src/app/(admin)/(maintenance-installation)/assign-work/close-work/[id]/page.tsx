@@ -16,6 +16,7 @@ import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import ImageUpload from './component/ImageUpload';
 import ShowImage from '../../../repair-service-waiting-approve/ShowImage';
+import { Image } from "antd";
 dayjs.extend(customParseFormat)
 
 interface User {
@@ -1325,9 +1326,11 @@ export default function UserGroupFormPage() {
                   </label>
                   <div className="mt-4 flex flex-wrap gap-4">
                     {assignList?.image_name?.length > 0 ? (
-                      assignList?.image_name?.map((image: any, idx: number) => (
-                        <ShowImage image={image} key={idx} isView={true} isDelete={true} serviceReqAssign_id={assignList?.serviceReqAssign_id} />
-                      ))
+                      <Image.PreviewGroup>
+                        {assignList?.image_name?.map((image: any, idx: number) => (
+                          <ShowImage image={image} key={idx} isView={true} isDelete={true} serviceReqAssign_id={assignList?.serviceReqAssign_id} />
+                        ))}
+                      </Image.PreviewGroup>
                     ) : (
                       <p>ไม่พบข้อมูลรูปภาพ</p>
                     )}
@@ -1377,15 +1380,14 @@ export default function UserGroupFormPage() {
                       <div className="w-20 flex-none p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
                       <div className="w-30 flex-none p-2 border-r text-center">{item.duration}</div>
                       <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
-                        {item.detail} ssss
+                        {item.detail}
                         {item?.image_name?.length > 0 && (
                           <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
+                            <Image.PreviewGroup>
                             {item?.image_name.map((image: any, idx: number) => (
-                              <>
-                               {console.log("imageimageimageimage", image)}
-                              <ShowImage image={image} key={idx} isView={true} isDelete={false} style={{ height: '50px', width: '50px' }} />
-                              </>
-                            ))}
+                                <ShowImage image={image} key={idx} isView={true} isDelete={false} style={{ height: '50px', width: '50px' }} />
+                              ))}
+                              </Image.PreviewGroup>
                           </div>
                         )}
                         </div>
