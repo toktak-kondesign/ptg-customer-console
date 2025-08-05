@@ -858,6 +858,9 @@ export default function UserGroupFormPage() {
         text: 'ไม่สามารถบันทึกบันทึกการปฏิบัติงานได้',
       });
       console.error(err);
+    } finally {
+      // imagesModal
+      setImagesModal([]);
     }
   };
 
