@@ -116,6 +116,9 @@ interface ServiceReqListData {
   is_assign: number;
   FileData: any[];
   repair_list: RepairList[];
+  latest_mileage: number | null;
+  actual_mileage: number | null;
+  working_hours: number | null;
 }
 
 interface RepairList {
@@ -636,6 +639,27 @@ export default function UserGroupFormPage() {
                                 <br />
                                 <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                                 <br />
+                                {problem?.latest_mileage && problem.latest_mileage !== null && (
+                                  <>
+                                    <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                    {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.actual_mileage && problem.actual_mileage !== null && (
+                                  <>
+                                    <strong>เลขไมล์จริง:</strong>{" "}
+                                    {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.working_hours && problem.working_hours !== null && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                                 <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
                                 {/* {problem?.EquipEmpCode} */}
                               </td>

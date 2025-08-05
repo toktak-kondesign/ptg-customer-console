@@ -198,6 +198,9 @@ interface ServiceReqListData {
   is_assign: number;
   FileData: any[];
   repair_list: RepairList[];
+  latest_mileage: number | null;
+  actual_mileage: number | null;
+  working_hours: number | null;
 }
 interface RepairList {
   running_no?: number;
@@ -264,7 +267,7 @@ export default function UserGroupFormPage() {
     date: string;
     startHour: string;
     startMinute: string;
-  image_name: any[];
+    image_name: any[];
     endHour: string;
     endMinute: string;
     duration: string;
@@ -998,6 +1001,27 @@ export default function UserGroupFormPage() {
                               <td className="border p-2">
                                 <strong>ทะเบียน:</strong> {problem?.xVehicleID_c}<br />
                                 <strong>อุปกรณ์:</strong> {problem?.EquipDescription}<br />
+                                {problem?.latest_mileage && problem.latest_mileage !== null && (
+                                  <>
+                                    <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                    {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.actual_mileage && problem.actual_mileage !== null && (
+                                  <>
+                                    <strong>เลขไมล์จริง:</strong>{" "}
+                                    {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.working_hours && problem.working_hours !== null && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                                 <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
                                 {/* {problem?.EquipEmpCode} */}
                               </td>
@@ -1146,6 +1170,29 @@ export default function UserGroupFormPage() {
                     />
                   </div>
 
+
+                  <div className="mb-2">
+                    <label className="mb-1 block text-sm font-medium">วันที่เริ่ม <span className="text-red-500">*</span></label>
+                    <input
+                      type="text"
+                      value={assignList?.assigned_date}
+                      readOnly
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="mb-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      วันที่ดำเนินการเสร็จ <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={assignList?.finish_date}
+                      readOnly
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+
+
                   {/* ค่าใช้จ่าย */}
                   <div className="mb-2">
                     <label className="mb-1 block text-sm font-medium">ค่าใช้จ่าย (บาท):</label>
@@ -1180,7 +1227,7 @@ export default function UserGroupFormPage() {
                       <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
                     </select> */}
                   </div>
-                  
+
                 </div>
               </div>
               <div className="rounded-md border p-4">
@@ -1469,19 +1516,21 @@ export default function UserGroupFormPage() {
                       />
                     </div>
                     <div className="mb-2 md:col-span-2">
-                    <label className="mb-1 block text-sm font-medium">
-                      รูปภาพ :
-                    </label>
-                    <div className="mt-4 flex flex-wrap gap-4">
-                      {assignList?.image_name?.length > 0 ? (
-                        assignList?.image_name?.map((image: any, idx: number) => (
-                          <ShowImage image={image} key={idx} isView={true} isDelete={false} serviceReqAssign_id={assignList?.serviceReq_assignList_id} />
-                        ))
-                      ) : (
-                        <p>ไม่พบข้อมูลรูปภาพ</p>
-                      )}
+                      <label className="mb-1 block text-sm font-medium">
+                        รูปภาพ :
+                      </label>
+                      <div className="mt-4 flex flex-wrap gap-4">
+                        {assignList?.image_name?.length > 0 ? (
+                          <Image.PreviewGroup>
+                            {assignList?.image_name?.map((image: any, idx: number) => (
+                              <ShowImage image={image} key={idx} isView={true} isDelete={true} serviceReqAssign_id={assignList?.serviceReqAssign_id} />
+                            ))}
+                          </Image.PreviewGroup>
+                        ) : (
+                          <p>ไม่พบข้อมูลรูปภาพ</p>
+                        )}
+                      </div>
                     </div>
-                  </div>
                   </div>
                 </div>
               </>}
@@ -1603,16 +1652,16 @@ export default function UserGroupFormPage() {
                           <div className="w-30 p-2 border-r text-center">{item.duration}</div>
                           <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
                             {item.detail}
-                               {item?.image_name?.length > 0 && (
-                          <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
-                            <Image.PreviewGroup>
-                            {item?.image_name.map((image: any, idx: number) => (
-                                <ShowImage image={image} key={idx} isView={true} isDelete={false} style={{ height: '50px', width: '50px' }} />
-                              ))}
-                              </Image.PreviewGroup>
+                            {item?.image_name?.length > 0 && (
+                              <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
+                                <Image.PreviewGroup>
+                                  {item?.image_name.map((image: any, idx: number) => (
+                                    <ShowImage image={image} key={idx} isView={true} isDelete={false} style={{ height: '50px', width: '50px' }} />
+                                  ))}
+                                </Image.PreviewGroup>
+                              </div>
+                            )}
                           </div>
-                        )}
-                            </div>
                           <div className="w-40 p-2 break-words whitespace-pre-line">{item.remark}</div>
                         </div>
                       ))}

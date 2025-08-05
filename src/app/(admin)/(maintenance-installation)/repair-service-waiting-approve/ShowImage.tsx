@@ -17,9 +17,6 @@ interface ShowImageProps {
 }
 
 const ShowImage: React.FC<ShowImageProps> = ({ image, isView = false, isDelete = false, onView, onDelete, serviceReqAssign_id, style }) => {
-  const handleViewImage = (src: string) => {
-    window.open(src, "_blank");
-  };
   const handleDeleteImage = (key: any) => {
     console.log("key", key);
     Swal.fire({
@@ -53,77 +50,77 @@ const ShowImage: React.FC<ShowImageProps> = ({ image, isView = false, isDelete =
     );
     console.log("response", response);
   }
+
   return (
-    <div className="relative w-40 h-40 border rounded-lg bg-white flex flex-col items-center justify-center" style={style}>
-      {/* <Image
-        src={image.img}
-        alt={`Preview ${image.key + 1}`}
-        fill
-        className="object-contain"
-        unoptimized
-      /> */}
-      <div style={{ position: "relative", display: "inline-block" }}>
-        <Image
-          width={50}
-          height={50}
-          src={image.img}
-          alt={`Preview ${image.key + 1}`}
-          preview={isView} style={{ objectFit: "contain" }}
-        />
-        {isDelete && (
-        <button
-          type="button"
-          style={{
-            position: "absolute",
-            top: 0,
-            right: 0,
-            // background: "red",
-            color: "white",
-            border: "none",
-            borderRadius: "50%",
-            width: 16,
-            height: 16,
-            cursor: "pointer",
-          }}
-          onClick={() => handleDeleteImage(image.key)}
-        >
-          <FontAwesomeIcon icon={faTrashAlt} style={{ fontSize: 12, color: "red" }} className="text-sm" />
-        </button>
-        )}
+    <>
+      <style jsx global>{`
+        .ant-image-preview-toolbar,
+        .ant-image-preview-toolbar-wrapper,
+        .ant-image-preview-toolbar-wrapper .ant-image-preview-toolbar {
+          display: none !important;
+          visibility: hidden !important;
+          opacity: 0 !important;
+          pointer-events: none !important;
+        }
+        .ant-image-preview-img {
+          max-width: 90% !important;
+          max-height: 90% !important;
+          object-fit: contain !important;
+        }
+      `}</style>
+      <div className="relative w-32 h-32 border rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden" style={style}>
+        <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Image
+            width="100%"
+            height="100%"
+            src={image.img}
+            alt={`Preview ${image.key + 1}`}
+            preview={{
+              mask: (
+                <div className="flex items-center justify-center">
+                  <FontAwesomeIcon icon={faEye} className="text-white text-lg" />
+                </div>
+              ),
+              maskClassName: "bg-black bg-opacity-50 rounded-lg"
+            }}
+            style={{
+              objectFit: "contain",
+              cursor: "pointer",
+              borderRadius: "8px",
+              width: "100%",
+              height: "100%",
+              backgroundColor: "#f3f4f6"
+            }}
+          />
+          {isDelete && (
+            <button
+              type="button"
+              style={{
+                position: "absolute",
+                top: 4,
+                right: 4,
+                background: "red",
+                color: "white",
+                border: "2px solid white",
+                borderRadius: "50%",
+                width: 24,
+                height: 24,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
+                zIndex: 10
+              }}
+              onClick={() => handleDeleteImage(image.key)}
+              title="ลบรูปภาพ"
+            >
+              <FontAwesomeIcon icon={faTrashAlt} style={{ fontSize: 10 }} />
+            </button>
+          )}
+        </div>
       </div>
-      <div className="absolute flex gap-2">
-        {/* <Image
-    width={50}
-    height={50}
-    src={image.img}
-    alt={`Preview ${image.key + 1}`}
-    preview={isView}
-
-    // onDelete={() => handleDeleteImage(image.key)}
-  /> */}
-
-        {/* {isView && (
-          <button
-            type="button"
-            onClick={() => handleViewImage(image.img)}
-            className="bg-white text-blue-600 border border-gray-200 rounded-full p-2 shadow-md hover:shadow-xl transition"
-            title="ดูรูปภาพ"
-          >
-            <FontAwesomeIcon icon={faEye} className="text-lg" />
-          </button>
-        )} */}
-        {/* {isDelete  || true&& (
-          <button
-            type="button"
-            onClick={() => handleDeleteImage && handleDeleteImage(image.key)}
-            className="bg-white text-red-600 border border-gray-200 rounded-full p-2 shadow-md hover:shadow-xl transition"
-            title="ลบรูปภาพ"
-          >
-            <FontAwesomeIcon icon={faTrashAlt} className="text-lg" />
-          </button>
-        )} */}
-      </div>
-    </div>
+    </>
   );
 };
 

@@ -405,7 +405,8 @@ export default function ExternalRepairListPage() {
                 // renderCell: (_, row) => formatDateThaiTime(row.assigned_date),
               },
               {
-                id: 'estimate_date',
+                // id: 'estimate_date',
+                id: 'finish_date',
                 label: 'เสร็จสิ้นภายในวันที่',
                 align: 'left',
                 nowrap: true,
@@ -414,7 +415,10 @@ export default function ExternalRepairListPage() {
                   const dateToShow =
                     row.status === 'ดำเนินการเสร็จแล้ว'
                       ? row.finish_date
-                      : row.estimate_date;
+                      : '';
+                  // row.status === 'ดำเนินการเสร็จแล้ว'
+                  // ? row.finish_date
+                  // : row.estimate_date;
 
                   return <p>{dateToShow && `${dateToShow} น.`}</p>;
                 },

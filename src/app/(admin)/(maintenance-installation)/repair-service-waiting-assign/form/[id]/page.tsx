@@ -196,6 +196,9 @@ interface ServiceReqListData {
   is_assign: number;
   FileData: any[];
   repair_list: RepairList[];
+  latest_mileage: number | null;
+  actual_mileage: number | null;
+  working_hours: number | null;
 }
 interface RepairList {
   running_no?: number;
@@ -328,31 +331,6 @@ export default function UserGroupFormPage() {
     };
 
     loadData();
-    // const now = new Date();
-    // setFormattedCurrentDate(formatDateThai(now));
-    // setFormattedRequestDate(formatDateThai(now));
-
-
-
-
-    // setProblemDetails([
-    //   {
-    //     id: 1,
-    //     equipment: {
-    //       registrationNumber: 'กฉ 4488 นศ',
-    //       engineNumber: 'C7-11',
-    //       equipmentType: 'เก๋ง',
-    //       phoneNumber: '081-123-4567',
-    //       brand: 'Toyota',
-    //       model: 'Camry',
-    //       employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-    //       name: 'พขร.วิมล ไชยศร',
-    //     },
-    //     description: '',
-    //     additionalDetails: 'เปลี่ยนถ่ายน้ำมันเครื่อง',
-    //     attachments: ['เอกสารประกอบ.pdf'],
-    //   },
-    // ]);
   }, []);
 
   useEffect(() => {
@@ -954,6 +932,27 @@ export default function UserGroupFormPage() {
                                 <br />
                                 <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                                 <br />
+                                {problem?.latest_mileage && problem.latest_mileage !== null && problem.latest_mileage !== "" && (
+                                  <>
+                                    <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                    {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.actual_mileage && problem.actual_mileage !== null && problem.actual_mileage !== "" && (
+                                  <>
+                                    <strong>เลขไมล์จริง:</strong>{" "}
+                                    {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.working_hours && problem.working_hours !== null && problem.working_hours !== "" && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                                 <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
                                 {/* <strong>ผู้รับผิดชอบ:</strong> {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`} */}
                               </td>

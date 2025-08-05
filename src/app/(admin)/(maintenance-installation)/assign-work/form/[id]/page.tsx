@@ -14,6 +14,7 @@ import Select, { MultiValue } from 'react-select';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
+import { Image } from 'antd';
 
 dayjs.extend(customParseFormat);
 
@@ -171,6 +172,9 @@ interface ServiceReqListData {
   is_assign: number;
   FileData: any[];
   repair_list: RepairList[];
+  latest_mileage: number | null;
+  actual_mileage: number | null;
+  working_hours: number | null;
 }
 interface RepairList {
   running_no?: number;
@@ -850,6 +854,27 @@ export default function UserGroupFormPage() {
                                 <br />
                                 <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                                 <br />
+                                {problem?.latest_mileage && problem.latest_mileage !== null && (
+                                  <>
+                                    <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                    {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.actual_mileage && problem.actual_mileage !== null && (
+                                  <>
+                                    <strong>เลขไมล์จริง:</strong>{" "}
+                                    {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.working_hours && problem.working_hours !== null && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                                 <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
                                 {/* {problem?.EquipEmpCode} */}
                               </td>
@@ -1025,9 +1050,11 @@ export default function UserGroupFormPage() {
                   </label>
                   <div className="mt-4 flex flex-wrap gap-4">
                     {assignList?.image_name?.length > 0 ? (
-                      assignList?.image_name?.map((image: any, idx: number) => (
-                        <ShowImage image={image} key={idx} isView={true} isDelete={false} serviceReqAssign_id={assignList?.serviceReq_assignList_id} />
-                      ))
+                      <Image.PreviewGroup>
+                        {assignList?.image_name?.map((image: any, idx: number) => (
+                          <ShowImage image={image} key={idx} isView={true} isDelete={false} serviceReqAssign_id={assignList?.serviceReq_assignList_id} />
+                        ))}
+                      </Image.PreviewGroup>
                     ) : (
                       <p>ไม่พบข้อมูลรูปภาพ</p>
                     )}

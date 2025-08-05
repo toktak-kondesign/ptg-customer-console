@@ -15,10 +15,11 @@ import { showApiErrorAlert } from '@/utils/errorHandler';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import dayjs from 'dayjs';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Image from "next/image";
+// import Image from "next/image";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { faTrashAlt, faEye } from "@fortawesome/free-solid-svg-icons";
 import ShowImage from '../../ShowImage';
+import { Image } from "antd";
 
 dayjs.extend(customParseFormat);
 interface EmployeeInfo {
@@ -199,6 +200,9 @@ interface ServiceReqListData {
   is_assign: number;
   FileData: any[];
   repair_list: RepairList[];
+  latest_mileage: number | null;
+  actual_mileage: number | null;
+  working_hours: number | null;
 }
 interface RepairList {
   running_no?: number;
@@ -638,14 +642,6 @@ export default function UserGroupFormPage() {
 
 
 
-  const handleRemoveImage = (idx: number) => {
-    const newPreviews = assignList?.image_name?.filter((item:any, i:any) => item.key !== idx);
-
-    console.log(newPreviews);
-    setAssignList({ ...assignList, image_name: newPreviews });
-  }
-  
-
   return (
     <div className="p-6">
       <PageBreadCrumb
@@ -783,6 +779,27 @@ export default function UserGroupFormPage() {
                                 <br />
                                 <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                                 <br />
+                                {problem?.latest_mileage && problem.latest_mileage !== null && (
+                                  <>
+                                    <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                    {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.actual_mileage && problem.actual_mileage !== null && (
+                                  <>
+                                    <strong>เลขไมล์จริง:</strong>{" "}
+                                    {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.working_hours && problem.working_hours !== null && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                                 <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
                                 {/* {problem?.EquipEmpCode} */}
                               </td>
@@ -868,16 +885,18 @@ export default function UserGroupFormPage() {
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">รูปภาพ :</label>
                   <div className="mt-4 flex flex-wrap gap-4">
-                  {assignList?.image_name?.length > 0 ? (
-                    assignList?.image_name?.map((image: any, idx: number) => (
-                      <ShowImage image={image} key={idx} isView={true} isDelete={false} />
-                    ))
-                  ) : (
-                    <p>ไม่พบข้อมูลรูปภาพ</p>
-                  )}
+                    {assignList?.image_name?.length > 0 ? (
+                      <Image.PreviewGroup>
+                        {assignList?.image_name?.map((image: any, idx: number) => (
+                          <ShowImage image={image} key={idx} isView={true} isDelete={true} serviceReqAssign_id={assignList?.serviceReqAssign_id} />
+                        ))}
+                      </Image.PreviewGroup>
+                    ) : (
+                      <p>ไม่พบข้อมูลรูปภาพ</p>
+                    )}
+                  </div>
                 </div>
-                </div>
-              
+
                 <p>วันที่เริ่มงาน : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
                 <p>
                   ระยะเวลาซ่อม : {

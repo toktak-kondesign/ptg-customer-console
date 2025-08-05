@@ -61,6 +61,9 @@ interface ServiceReqListData {
   repair_type_id: string;
   serviceReq_id: string;
   is_assign: number;
+  latest_mileage: number | null;
+  actual_mileage: number | null;
+  working_hours: number | null;
   FileData: any[];
   repair_list: RepairList[];
 }
@@ -558,6 +561,27 @@ export default function repairServiceApproveForm() {
                             <strong>อุปกรณ์:</strong>{" "}
                             {problem?.EquipDescription ?? "-"}
                             <br />
+                            {problem?.latest_mileage && problem.latest_mileage !== null && (
+                              <>
+                                <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                {problem.latest_mileage}
+                                <br />
+                              </>
+                            )}
+                            {problem?.actual_mileage && problem.actual_mileage !== null && (
+                              <>
+                                <strong>เลขไมล์จริง:</strong>{" "}
+                                {problem.actual_mileage}
+                                <br />
+                              </>
+                            )}
+                            {problem?.working_hours && problem.working_hours !== null && (
+                              <>
+                                <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                {problem.working_hours}
+                                <br />
+                              </>
+                            )}
                             <strong>ผู้รับผิดชอบ:</strong>{" "}
                             {problem?.empName || "-"}
                           </td>

@@ -174,6 +174,9 @@ interface ServiceReqListData {
   is_assign: number;
   FileData: any[];
   repair_list: RepairList[];
+  latest_mileage: number | null;
+  actual_mileage: number | null;
+  working_hours: number | null;
 }
 interface RepairList {
   running_no?: number;
@@ -1101,6 +1104,27 @@ export default function UserGroupFormPage() {
                               <br />
                               <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                               <br />
+                              {problem?.latest_mileage && problem.latest_mileage !== null && (
+                                <>
+                                  <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                  {problem.latest_mileage}
+                                  <br />
+                                </>
+                              )}
+                              {problem?.actual_mileage && problem.actual_mileage !== null && (
+                                <>
+                                  <strong>เลขไมล์จริง:</strong>{" "}
+                                  {problem.actual_mileage}
+                                  <br />
+                                </>
+                              )}
+                              {problem?.working_hours && problem.working_hours !== null && (
+                                <>
+                                  <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                  {problem.working_hours}
+                                  <br />
+                                </>
+                              )}
                               <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
                               {/* {problem?.EquipEmpCode} */}
                             </td>
@@ -1373,27 +1397,28 @@ export default function UserGroupFormPage() {
                   {/* ข้อมูลแต่ละแถว */}
                   {workNotes.map((item, idx) => {
                     console.log("item?.image_name", item?.image_name);
-                  return (
-                    <div className="flex border-b last:border-b-0" key={idx}>
-                      <div className="w-28 flex-none p-2 border-r text-center">{item.date}</div>
-                      <div className="w-20 flex-none p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
-                      <div className="w-20 flex-none p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
-                      <div className="w-30 flex-none p-2 border-r text-center">{item.duration}</div>
-                      <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
-                        {item.detail}
-                        {item?.image_name?.length > 0 && (
-                          <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
-                            <Image.PreviewGroup>
-                            {item?.image_name.map((image: any, idx: number) => (
-                                <ShowImage image={image} key={idx} isView={true} isDelete={false} style={{ height: '50px', width: '50px' }} />
-                              ))}
+                    return (
+                      <div className="flex border-b last:border-b-0" key={idx}>
+                        <div className="w-28 flex-none p-2 border-r text-center">{item.date}</div>
+                        <div className="w-20 flex-none p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
+                        <div className="w-20 flex-none p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
+                        <div className="w-30 flex-none p-2 border-r text-center">{item.duration}</div>
+                        <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
+                          {item.detail}
+                          {item?.image_name?.length > 0 && (
+                            <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
+                              <Image.PreviewGroup>
+                                {item?.image_name.map((image: any, idx: number) => (
+                                  <ShowImage image={image} key={idx} isView={true} isDelete={false} style={{ height: '50px', width: '50px' }} />
+                                ))}
                               </Image.PreviewGroup>
-                          </div>
-                        )}
+                            </div>
+                          )}
                         </div>
-                      <div className="w-40 flex-none p-2 break-words whitespace-pre-line">{item.remark}</div>
-                    </div>
-                  )})}
+                        <div className="w-40 flex-none p-2 break-words whitespace-pre-line">{item.remark}</div>
+                      </div>
+                    )
+                  })}
                   <div ref={workNotesEndRef}></div>
                 </div>
               </div>
