@@ -1595,7 +1595,7 @@ export default function UserGroupFormPage() {
           />
         </div>
         <div className="mb-2">
-          <label className="block text-sm font-medium">รูปภาพ :</label>
+          {/* <label className="block text-sm font-medium">รูปภาพ :</label> */}
           <ImageUpload
             insertData={imagesModal}
             handleInputChange={handleImageChangeModal}
