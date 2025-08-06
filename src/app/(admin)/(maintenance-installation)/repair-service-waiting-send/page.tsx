@@ -38,7 +38,7 @@ export default function ExternalRepairListPage() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
-  const [filters, setFilters] = useState<any>({ status: '3,4,5,6,7,8,9,11,12' })
+  const [filters, setFilters] = useState<any>({ status: '3,4,5,6,7,8,9,11,12,13' })
 
   dayjs.extend(buddhistEra);
   dayjs.extend(customParseFormat);
