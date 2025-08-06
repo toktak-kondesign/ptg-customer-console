@@ -117,7 +117,7 @@ function Datepicker({
         calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
 
         // Add a negative margin-top to bring it closer to the input
-        calendarElement.style.marginTop = '-5px';
+        calendarElement.style.marginTop = '0px';
       }
     };
 
