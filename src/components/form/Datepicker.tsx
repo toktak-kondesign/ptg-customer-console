@@ -111,9 +111,13 @@ function Datepicker({
 
       if (calendarElement && inputElement) {
         const inputRect = inputElement.getBoundingClientRect();
-        calendarElement.style.top = `${inputRect.bottom + window.scrollY}px`;
-        calendarElement.style.left = `${inputRect.left + window.scrollX}px`;
+        // Reduce the gap by setting a smaller offset (0px instead of adding extra space)
+        // calendarElement.style.top = `${inputRect.bottom + window.scrollY}px`;
+        // calendarElement.style.left = `${inputRect.left + window.scrollX}px`;
         calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
+
+        // Add a negative margin-top to bring it closer to the input
+        calendarElement.style.marginTop = '-5px';
       }
     };
 
@@ -133,9 +137,10 @@ function Datepicker({
           id="dateInput"
           ref={inputRef}
           value={selectedDate ? formatToBuddhistDate(selectedDate) : ""}
+          onChange={() => { }} // Add empty onChange to make React happy with controlled input
           onClick={openCalendar}
           placeholder="วัน/เดือน/ปี"
-          readOnly={readonly} // Always readOnly for date selection, but controlled by readonly prop
+          readOnly={readonly} // Always readOnly for date selection to prevent direct input
           className="w-full p-2 border rounded-md cursor-pointer bg-white"
         />
         <div
