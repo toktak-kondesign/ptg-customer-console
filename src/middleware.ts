@@ -8,7 +8,8 @@ const publicPaths = [
   '/api',
   '/images',
   '/favicon.ico',
-  '/lineApprove'
+  '/lineApprove',
+  '/auth-bridge',
 ];
 
 export function middleware(request: NextRequest) {
