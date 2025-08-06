@@ -300,12 +300,20 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     const defaultStatus = '4,8';
     setStatusFilter(defaultStatus);
     const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
-    setServiceTypeFilter(allOption?.value || '');
+    const defaultServiceType = allOption?.value || '';
+    setServiceTypeFilter(defaultServiceType);
     setSearchTerm('');
     setStartDate('');
     setEndDate('');
     setInsertData({ supplier_id: '' });
-    onSearch({});
+    onSearch({
+      statusFilter: defaultStatus,
+      serviceTypeFilter: defaultServiceType,
+      searchTerm: '',
+      startDate: '',
+      endDate: '',
+      supplier_id: '',
+    });
   }, [repairTypeOptions, onSearch]);
 
   const handleSubmit = () => {
@@ -333,11 +341,21 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       ...insertData,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [serviceTypeFilter]);
 
   useEffect(() => {
     fetchRepairType();
   }, []);
+
+  // Set default service type filter when repairTypeOptions are loaded
+  useEffect(() => {
+    if (repairTypeOptions.length > 0) {
+      const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+      if (allOption && !serviceTypeFilter) {
+        setServiceTypeFilter(allOption.value);
+      }
+    }
+  }, [repairTypeOptions, serviceTypeFilter]);
 
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
