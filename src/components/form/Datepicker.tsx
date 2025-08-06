@@ -14,6 +14,7 @@ interface DatePickerProps {
   formatCallback?: (date: dayjs.Dayjs) => string; // Custom format for callback
   defaultDate?: string; // Allow setting a default date
   readonly?: boolean; // Control if the input is readonly, defaults to false
+  fixedPosition?: boolean; // Control whether the calendar popup has fixed positioning
 }
 
 function Datepicker({
@@ -22,6 +23,7 @@ function Datepicker({
   formatCallback,
   defaultDate,
   readonly = false, // Default to false, can be overridden with true for specific cases
+  fixedPosition = true, // Default to true for backward compatibility
 }: DatePickerProps) {
   // States for date values
   const initialDayjsDate = defaultDate ? dayjs(defaultDate) : null;
@@ -156,7 +158,7 @@ function Datepicker({
         <div
           ref={calendarRef}
           className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
-          style={{ position: "fixed" }}
+          style={{ position: fixedPosition ? "fixed" : "absolute" }}
         >
           <DatePickerCalendar
             onSelect={handleDateSelect}
@@ -222,16 +224,14 @@ function DatePickerCalendar({
           key={`day-${day}`}
           className={`
                             flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                            ${
-                              isToday
-                                ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-                                : ""
-                            }
-                            ${
-                              isSelected
-                                ? "bg-blue-500 text-white"
-                                : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                            }
+                            ${isToday
+              ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+              : ""
+            }
+                            ${isSelected
+              ? "bg-blue-500 text-white"
+              : "hover:bg-gray-100 dark:hover:bg-gray-700"
+            }
                           `}
           onClick={() => {
             setSelectedDate(date);

@@ -9,6 +9,49 @@ import callApi, { API_BASE_URL } from "@/services/api";
 import { useSearchParams } from "next/navigation";
 import Swal from "sweetalert2";
 import { showApiErrorAlert } from "@/utils/errorHandler";
+import Image from "next/image";
+
+interface FileAttachment {
+    file_id: string;
+    file_name: string;
+    file_path: string;
+    linkFile: string;
+    file_type: string;
+    file_size: number;
+    create_date?: string;
+    create_by?: number;
+}
+
+interface LightboxProps {
+    isOpen: boolean;
+    imageUrl: string;
+    onClose: () => void;
+}
+
+const Lightbox = ({ isOpen, imageUrl, onClose }: LightboxProps) => {
+    if (!isOpen) return null;
+
+    return (
+        <div
+            className="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center p-4"
+            onClick={onClose}
+        >
+            <div className="relative max-w-4xl max-h-[90vh] overflow-auto">
+                <button
+                    className="absolute top-2 right-2 bg-white rounded-full p-2 text-black hover:bg-gray-200"
+                    onClick={onClose}
+                >
+                    ✕
+                </button>
+                <img
+                    src={imageUrl}
+                    alt="Full size image"
+                    className="max-w-full max-h-[90vh] object-contain"
+                />
+            </div>
+        </div>
+    );
+};
 
 interface ServiceReqData {
     running_no: number;
@@ -41,6 +84,7 @@ interface ServiceReqData {
     assessment_remark: string;
     assessment_star: string | number | null;
     serviceReqListData: ServiceReqListData[];
+    FileData?: FileAttachment[];
 }
 
 interface ServiceReqListData {
@@ -163,6 +207,7 @@ export default function LineApproveForm() {
     const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>(
         []
     );
+    const [lightbox, setLightbox] = useState<{ isOpen: boolean, imageUrl: string }>({ isOpen: false, imageUrl: "" });
 
     const isValid = (val: any) => val !== null && val !== "" && val !== undefined;
 
@@ -294,193 +339,283 @@ export default function LineApproveForm() {
     };
 
     return (
-        <div className="p-4 md:p-6 bg-gray-100 min-h-screen">
-            <div className="rounded-lg bg-white p-4 md:p-8 shadow">
+        <div className="p-2 md:p-6 bg-gray-100 min-h-screen">
+            <Lightbox
+                isOpen={lightbox.isOpen}
+                imageUrl={lightbox.imageUrl}
+                onClose={() => setLightbox({ isOpen: false, imageUrl: "" })}
+            />
+            <div className="flex justify-center items-center mb-3">
+                <Image
+                    width={154}
+                    height={32}
+                    className="dark:hidden"
+                    src="/images/logo/logo.svg"
+                    alt="Logo"
+                    priority
+                    style={{ height: 'auto' }}
+                />
+            </div>
+            <div className="rounded-lg bg-white p-2 md:p-8 shadow">
                 <h1 className="text-2xl font-bold mb-6 text-center">อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)</h1>
 
-                <div className="space-y-6">
+                <div className="space-y-3">
                     <div className="rounded-md border p-2 md:p-4">
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            <div className="mb-2">
-                                <label className="mb-1 block text-sm font-medium">
-                                    วันที่แจ้งซ่อม:
+                        <div className="grid grid-cols-1 gap-1 md:grid-cols-2">
+                            <div className="mb-0">
+                                <label className="block text-sm font-medium">
+                                    <span className="text-[#8E8E8EFF]">วันที่แจ้งซ่อม : </span>{formatDateTime(currentTime)}
                                 </label>
-                                <input
-                                    type="text"
-                                    value={formatDateTime(currentTime)}
-                                    disabled
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                />
+                            </div>
+                            <div className="mb-1">
+                                <label className="block text-sm font-medium">
+                                    <span className="text-[#8E8E8EFF]">ชื่อผู้แจ้งซ่อม : </span>{mainData?.create_by_name ?? ""} [{mainData?.empCode ?? ""}]
+                                </label>
                             </div>
                             <div className="mb-2">
-                                <label className="mb-1 block text-sm font-medium">
+                                <label className="block text-sm font-medium text-[#399CFFFF]">
                                     วันที่ต้องการเข้ารับบริการ :
                                 </label>
                                 <input
                                     type="text"
                                     value={formatDate(requestDate)}
                                     disabled
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1"
                                 />
                             </div>
                         </div>
                     </div>
 
-                    {/* ข้อมูลผู้แจ้งซ่อม */}
-                    <div className="rounded-md border p-4">
-                        <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            <div className="mb-2">
-                                <label className="mb-1 block text-sm font-medium">
-                                    ชื่อผู้แจ้งซ่อม:
-                                </label>
-                                <input
-                                    type="text"
-                                    value={mainData?.create_by_name ?? ""}
-                                    disabled
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                />
-                            </div>
-                            <div className="mb-2 flex gap-4 grid-cols-2">
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium">
-                                        รหัสพนักงาน:
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={mainData?.empCode ?? ""}
-                                        disabled
-                                        className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                    />
-                                </div>
-                                <div className="flex-1">
-                                    <label className="mb-1 block text-sm font-medium">
-                                        ตำแหน่ง :
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={mainData?.positions ?? ""}
-                                        disabled
-                                        className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                    />
-                                </div>
-                            </div>
-                            <div className="mb-2">
-                                <label className="mb-1 block text-sm font-medium">
-                                    บริษัท:
-                                </label>
-                                <input
-                                    type="text"
-                                    value={companyData?.company_name ?? ""}
-                                    disabled
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                />
-                            </div>
-                            <div className="mb-2">
-                                <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
-                                <input
-                                    type="text"
-                                    value={partData?.part_name ?? ""}
-                                    disabled
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                />
-                            </div>
-                            <div className="mb-2">
-                                <label className="mb-1 block text-sm font-medium">แผนก:</label>
-                                <input
-                                    type="text"
-                                    value={departmentData?.department_name ?? ""}
-                                    disabled
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                />
-                            </div>
-                            <div className="mb-2">
-                                <label className="mb-1 block text-sm font-medium">
-                                    หน่วยงาน:
-                                </label>
-                                <input
-                                    type="text"
-                                    value={subDepartmentData?.subdepartment_name ?? ""}
-                                    disabled
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                />
-                            </div>
-                        </div>
-                    </div>
+                    <div className="rounded-md border p-2">
+                        <div className="mt-2">
+                            <h6 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h6>
 
-                    <div className="rounded-md border p-4">
-                        <div className="mt-4 overflow-scroll">
-                            <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3>
-                            <table className="w-full text-sm border-collapse table-fixed">
-                                <thead>
-                                    <tr>
-                                        <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
-                                        <th className="border bg-gray-200 p-2 text-center min-w-[180px] w-1/4">เลขทะเบียนรถ / รายละเอียดอุปกรณ์</th>
-                                        <th className="border bg-gray-200 p-2 text-center max-w-[500px] w-1/2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
-                                        <th className="border bg-gray-200 p-2 text-center w-32">เอกสารแนบ</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {problemDetails.length > 0 ? (
-                                        problemDetails.map((problem, index) => {
-                                            const item = problem.repair_list; // เพราะเป็น array
-                                            return (
-                                                <tr key={problem.running_no}>
-                                                    <td className="border p-2 text-center w-8">{index + 1}</td>
-                                                    <td className="border p-2 align-top min-w-[180px] w-1/4">
-                                                        <strong>ทะเบียน:</strong>{" "}
-                                                        {problem?.xVehicleID_c ?? "-"}
-                                                        <br />
-                                                        <strong>อุปกรณ์:</strong>{" "}
-                                                        {problem?.EquipDescription ?? "-"}
-                                                        <br />
-                                                        <strong>ผู้รับผิดชอบ:</strong>{" "}
-                                                        {problem?.empName || "-"}
-                                                    </td>
-                                                    <td className="border p-2 align-top max-w-[500px] w-1/2 break-words whitespace-pre-line">
+                            {/* Table for desktop (hidden on small screens) */}
+                            <div className="hidden md:block overflow-auto">
+                                <table className="w-full text-sm border-collapse table-fixed">
+                                    <thead>
+                                        <tr>
+                                            <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
+                                            <th className="border bg-gray-200 p-2 text-center min-w-[180px] w-1/4">เลขทะเบียนรถ / รายละเอียดอุปกรณ์</th>
+                                            <th className="border bg-gray-200 p-2 text-center max-w-[500px] w-1/2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
+                                            <th className="border bg-gray-200 p-2 text-center w-32">เอกสารแนบ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {problemDetails.length > 0 ? (
+                                            problemDetails.map((problem, index) => {
+                                                const item = problem.repair_list; // เพราะเป็น array
+                                                return (
+                                                    <tr key={problem.running_no}>
+                                                        <td className="border p-2 text-center w-8">{index + 1}</td>
+                                                        <td className="border p-2 align-top min-w-[180px] w-1/4">
+                                                            <strong>ทะเบียน:</strong>{" "}
+                                                            {problem?.xVehicleID_c ?? "-"}
+                                                            <br />
+                                                            <strong>อุปกรณ์:</strong>{" "}
+                                                            {problem?.EquipDescription ?? "-"}
+                                                            <br />
+                                                            <strong>ผู้รับผิดชอบ:</strong>{" "}
+                                                            {problem?.empName || "-"}
+                                                        </td>
+                                                        <td className="border p-2 align-top max-w-[500px] w-1/2 break-words whitespace-pre-line">
+                                                            {item?.length > 0 ? (
+                                                                <ul className="list-disc pl-4">
+                                                                    {item.map((repair) => (
+                                                                        <li key={repair.repair_list_id}>{repair.repair_list_name}</li>
+                                                                    ))}
+                                                                </ul>
+                                                            ) : (
+                                                                <span>-</span>
+                                                            )}
+                                                            <div>
+                                                                <strong>รายละเอียดเพิ่มเติม:</strong>{" "}
+                                                                {problem?.problem_detail || "-"}
+                                                            </div>
+                                                        </td>
+                                                        <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
+                                                            <div className="grid grid-cols-2 gap-2">
+                                                                {problem.FileData?.length > 0
+                                                                    ? problem.FileData.map((att: FileAttachment, idx: number) => {
+                                                                        // Check if file is an image
+                                                                        const isImage = att.file_type?.toLowerCase().match(/\.(jpg|jpeg|png|gif|bmp|webp)$/i);
+
+                                                                        return (
+                                                                            <div key={idx} className="flex flex-col items-center">
+                                                                                {isImage ? (
+                                                                                    // For images
+                                                                                    <>
+                                                                                        <div
+                                                                                            className="cursor-pointer w-full h-20 relative overflow-hidden rounded border border-gray-200"
+                                                                                            onClick={() => setLightbox({ isOpen: true, imageUrl: att.linkFile })}
+                                                                                        >
+                                                                                            <img
+                                                                                                src={att.linkFile}
+                                                                                                alt={att.file_name}
+                                                                                                className="w-full h-full object-cover"
+                                                                                            />
+                                                                                        </div>
+                                                                                        <span className="text-xs mt-1 text-center line-clamp-1 w-full">
+                                                                                            {att.file_name}
+                                                                                        </span>
+                                                                                    </>
+                                                                                ) : (
+                                                                                    // For documents
+                                                                                    <>
+                                                                                        <a
+                                                                                            href={att.linkFile}
+                                                                                            target="_blank"
+                                                                                            rel="noopener noreferrer"
+                                                                                            className="w-full flex flex-col items-center"
+                                                                                        >
+                                                                                            <div className="w-full h-16 relative overflow-hidden rounded border border-gray-200 flex items-center justify-center bg-gray-50">
+                                                                                                <img
+                                                                                                    src="/images/filesAttach.jpg"
+                                                                                                    alt="Document"
+                                                                                                    className="w-8 h-8 object-contain"
+                                                                                                />
+                                                                                            </div>
+                                                                                            <span className="text-xs mt-1 text-center line-clamp-1 w-full text-blue-600">
+                                                                                                {att.file_name}
+                                                                                            </span>
+                                                                                        </a>
+                                                                                    </>
+                                                                                )}
+                                                                            </div>
+                                                                        );
+                                                                    })
+                                                                    : ""
+                                                                }
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })
+                                        ) : (
+                                            <tr>
+                                                <td colSpan={4} className="border p-4 text-center text-gray-500">
+                                                    ไม่พบรายการ
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Card view for mobile */}
+                            <div className="md:hidden space-y-4">
+                                {problemDetails.length > 0 ? (
+                                    problemDetails.map((problem, index) => {
+                                        const item = problem.repair_list;
+                                        return (
+                                            <div key={problem.running_no} className="bg-white rounded-lg shadow p-2 border border-gray-200">
+                                                <div className="flex justify-between items-center mb-3">
+                                                    <div className="bg-blue-100 text-blue-800 font-semibold px-3 py-1 rounded-full text-xs">
+                                                        รายการที่ {index + 1}
+                                                    </div>
+                                                </div>
+
+                                                <div className="space-y-3">
+                                                    {/* Vehicle/Equipment info */}
+                                                    <div className="bg-gray-50 p-1 rounded-md">
+                                                        <h4 className="font-medium text-sm text-gray-500 mb-2">ข้อมูลอุปกรณ์</h4>
+                                                        <div className="text-sm">
+                                                            <div>
+                                                                <span className="text-gray-500">ทะเบียน:</span>
+                                                                <div className="font-medium">{problem?.xVehicleID_c ?? "-"} | {problem?.EquipDescription ?? "-"}</div>
+                                                            </div>
+                                                            <div>
+                                                                <span className="text-gray-500">ผู้รับผิดชอบ:</span>
+                                                                <div className="font-medium">{problem?.empName || "-"}</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Problem details */}
+                                                    <div>
+                                                        <h4 className="font-medium text-sm mb-2">รายละเอียดของปัญหา</h4>
                                                         {item?.length > 0 ? (
-                                                            <ul className="list-disc pl-4">
+                                                            <ul className="list-disc pl-4 text-sm">
                                                                 {item.map((repair) => (
                                                                     <li key={repair.repair_list_id}>{repair.repair_list_name}</li>
                                                                 ))}
                                                             </ul>
                                                         ) : (
-                                                            <span>-</span>
+                                                            <span className="text-sm text-gray-500">-</span>
                                                         )}
-                                                        <div>
-                                                            <strong>รายละเอียดเพิ่มเติม:</strong>{" "}
-                                                            {problem?.problem_detail || "-"}
+
+                                                        <div className="mt-2 text-sm">
+                                                            <span className="text-gray-500">รายละเอียดเพิ่มเติม:</span>
+                                                            <div className="whitespace-pre-line">{problem?.problem_detail || "-"}</div>
                                                         </div>
-                                                    </td>
-                                                    <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
-                                                        {problem.FileData?.length > 0
-                                                            ? problem.FileData.map(
-                                                                (att: any, idx: number) => (
-                                                                    <a
-                                                                        key={idx}
-                                                                        href={att?.linkFile}
-                                                                        target="_blank"
-                                                                        rel="noopener noreferrer"
-                                                                        className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                                                    >
-                                                                        {att.file_name}
-                                                                    </a>
-                                                                )
-                                                            )
-                                                            : ""}
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })
-                                    ) : (
-                                        <tr>
-                                            <td colSpan={4} className="border p-4 text-center text-gray-500">
-                                                ไม่พบรายการ
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
+                                                    </div>
+
+                                                    {/* Attachments */}
+                                                    {problem.FileData && problem.FileData.length > 0 && (
+                                                        <div>
+                                                            <h4 className="font-medium text-sm mb-2">เอกสารแนบ</h4>
+                                                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                                                {problem.FileData.map((att: FileAttachment, idx: number) => {
+                                                                    // Check if file is an image
+                                                                    const isImage = att.file_type?.toLowerCase().match(/\.(jpg|jpeg|png|gif|bmp|webp)$/i);
+
+                                                                    return (
+                                                                        <div key={idx} className="flex flex-col items-center">
+                                                                            {isImage ? (
+                                                                                // For images
+                                                                                <>
+                                                                                    <div
+                                                                                        className="cursor-pointer w-full h-24 relative overflow-hidden rounded border border-gray-200"
+                                                                                        onClick={() => setLightbox({ isOpen: true, imageUrl: att.linkFile })}
+                                                                                    >
+                                                                                        <img
+                                                                                            src={att.linkFile}
+                                                                                            alt={att.file_name}
+                                                                                            className="w-full h-full object-cover"
+                                                                                        />
+                                                                                    </div>
+                                                                                    <span className="text-xs mt-1 text-center line-clamp-1 w-full">
+                                                                                        {att.file_name}
+                                                                                    </span>
+                                                                                </>
+                                                                            ) : (
+                                                                                // For documents
+                                                                                <>
+                                                                                    <a
+                                                                                        href={att.linkFile}
+                                                                                        target="_blank"
+                                                                                        rel="noopener noreferrer"
+                                                                                        className="w-full flex flex-col items-center"
+                                                                                    >
+                                                                                        <div className="w-full h-20 relative overflow-hidden rounded border border-gray-200 flex items-center justify-center bg-gray-50">
+                                                                                            <img
+                                                                                                src="/images/filesAttach.jpg"
+                                                                                                alt="Document"
+                                                                                                className="w-10 h-10 object-contain"
+                                                                                            />
+                                                                                        </div>
+                                                                                        <span className="text-xs mt-1 text-center line-clamp-1 w-full text-blue-600">
+                                                                                            {att.file_name}
+                                                                                        </span>
+                                                                                    </a>
+                                                                                </>
+                                                                            )}
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })
+                                ) : (
+                                    <div className="bg-white rounded-lg shadow p-4 text-center text-gray-500">
+                                        ไม่พบรายการ
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>

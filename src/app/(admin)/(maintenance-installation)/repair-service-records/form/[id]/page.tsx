@@ -664,6 +664,7 @@ export default function UserGroupFormPage() {
                   </label>
                   <Datepicker
                     defaultDate={requestDate}
+                    fixedPosition={false}
                     formatCallback={formatDateToGregorian}
                     onDateChange={(date) => setRequestDate(date)}
                   />
