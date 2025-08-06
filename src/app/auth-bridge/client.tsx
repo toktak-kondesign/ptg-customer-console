@@ -13,6 +13,7 @@ export default function ClientAuthBridge() {
             if (data) {
                 // Decode and parse the data
                 const userData = JSON.parse(atob(data));
+                console.log('Auth data received:', userData);
 
                 // Set data in localStorage
                 localStorage.setItem('user', JSON.stringify({
@@ -27,9 +28,9 @@ export default function ClientAuthBridge() {
                 console.log('Auth data stored, redirecting to:', redirectPath);
 
                 // Redirect to the final destination after a short delay
-                setTimeout(() => {
-                    window.location.href = redirectPath;
-                }, 100);
+                // setTimeout(() => {
+                //     window.location.href = redirectPath;
+                // }, 100);
             } else {
                 console.log('No auth data found, redirecting to login');
                 // setTimeout(() => {
