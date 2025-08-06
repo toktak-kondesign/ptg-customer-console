@@ -30,7 +30,7 @@ export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [data, setData] = useState<RowData[]>([]);
-  const [filters, setFilters] = useState<any>(null);
+  const [filters, setFilters] = useState<any>({ status: '4,8' });
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [now, setNow] = useState(dayjs());
@@ -232,16 +232,16 @@ export default function ExternalRepairListPage() {
     } finally {
       setLoading(false);
     }
-  }, [refetchTrigger]);
+  }, [filters]);
 
-  useEffect(() => {
-    fetchServiceList({ page: 1, pageSize: 10 });
-  }, []);
+  // useEffect(() => {
+  //   fetchServiceList({ page: 1, pageSize: 10 });
+  // }, []);
 
-  const handleSearch = (filters: any) => {
-    setFilters(filters);
+  const handleSearch = (newFilters: any) => {
+    setFilters(newFilters);
     setRefetchTrigger((prev) => prev + 1);
-    fetchServiceList({ ...filters, page: 1, pageSize: 10 });
+    fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
   };
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;

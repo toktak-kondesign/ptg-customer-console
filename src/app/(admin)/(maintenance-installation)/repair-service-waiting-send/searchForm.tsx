@@ -49,7 +49,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('3,4,5,6,7,8,9,11,12');
+  const [statusFilter, setStatusFilter] = useState<string>('3,4,5,6,7,8,9,11,12,13');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
@@ -103,6 +103,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         case 9: return 'bg-purple-500'; // รออนุมัติคืนงาน
         case 11: return 'bg-gray-500';  // รออนุมัติปิดงาน
         case 12: return 'bg-teal-500';  // คืนงาน
+        case 13: return 'bg-red-500';  // รอผู้จัดการฝ่ายอนุมัติส่งงานภายนอก
         default: return 'bg-gray-400';
       }
     };
@@ -129,7 +130,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     };
 
     // Filter เฉพาะ status ที่อยู่ใน statusFilter
-    const statusIds = '3,4,5,6,7,8,9,11,12'.split(',').map(Number);
+    const statusIds = '3,4,5,6,7,8,9,11,12,13'.split(',').map(Number);
     const filteredSummary = summary.filter(item => statusIds.includes(item.serviceStatus_id));
 
     return (
@@ -386,7 +387,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   };
 
   const handleResetForm = useCallback(() => {
-    const defaultStatus = '3,4,5,6,7,8,9,11,12';
+    const defaultStatus = '3,4,5,6,7,8,9,11,12,13';
     setStatusFilter(defaultStatus);
     const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
     setServiceTypeFilter(allOption?.value || '');
@@ -478,7 +479,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               placeholder="สถานะ"
               value={statusFilter || undefined}
               options={[
-                { value: '3,4,5,6,7,8,9,11,12', label: 'ทั้งหมด' },
+                { value: '3,4,5,6,7,8,9,11,12,13', label: 'ทั้งหมด' },
                 { value: '8', label: 'ส่งซ่อมภายนอก' },
                 { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
                 { value: '3', label: 'อยู่ระหว่างดำเนินการ' },
@@ -488,6 +489,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 { value: '9', label: 'รออนุมัติคืนงาน' },
                 { value: '11', label: 'รออนุมัติปิดงาน' },
                 { value: '12', label: 'คืนงาน' },
+                { value: '13', label: 'รอผู้จัดการฝ่ายอนุมัติส่งงานภายนอก' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />
