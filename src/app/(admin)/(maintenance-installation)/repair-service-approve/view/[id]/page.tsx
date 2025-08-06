@@ -524,10 +524,18 @@ export default function UserGroupFormPage() {
                 <table className="w-full text-sm border-collapse table-fixed">
                   <thead>
                     <tr>
-                      <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
-                      <th className="border bg-gray-200 p-2 text-center min-w-[180px] w-1/4">เลขทะเบียนรถ / รายละเอียดอุปกรณ์</th>
-                      <th className="border bg-gray-200 p-2 text-center max-w-[500px] w-1/2">รายละเอียดของปัญหาที่แจ้งซ่อม</th>
-                      <th className="border bg-gray-200 p-2 text-center w-32">เอกสารแนบ</th>
+                      <th className="border bg-gray-200 p-2 text-center w-8">
+                        ลำดับ
+                      </th>
+                      <th className="border bg-gray-200 p-2 text-center min-w-[180px] w-1/4">
+                        เลขทะเบียนรถ / รายละเอียดอุปกรณ์
+                      </th>
+                      <th className="border bg-gray-200 p-2 text-center max-w-[500px] w-1/2">
+                        รายละเอียดของปัญหาที่แจ้งซ่อม
+                      </th>
+                      <th className="border bg-gray-200 p-2 text-center w-32">
+                        เอกสารแนบ
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -546,27 +554,30 @@ export default function UserGroupFormPage() {
                               <strong>อุปกรณ์:</strong>{" "}
                               {problem?.EquipDescription ?? "-"}
                               <br />
-                              {problem?.latest_mileage && problem.latest_mileage !== null && (
-                                <>
-                                  <strong>เลขไมล์ล่าสุด:</strong>{" "}
-                                  {problem.latest_mileage}
-                                  <br />
-                                </>
-                              )}
-                              {problem?.actual_mileage && problem.actual_mileage !== null && (
-                                <>
-                                  <strong>เลขไมล์จริง:</strong>{" "}
-                                  {problem.actual_mileage}
-                                  <br />
-                                </>
-                              )}
-                              {problem?.working_hours && problem.working_hours !== null && (
-                                <>
-                                  <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                  {problem.working_hours}
-                                  <br />
-                                </>
-                              )}
+                              {typeof problem?.latest_mileage === "number" &&
+                                problem.latest_mileage > 0 && (
+                                  <>
+                                    <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                    {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                              {typeof problem?.actual_mileage === "number" &&
+                                problem.actual_mileage > 0 && (
+                                  <>
+                                    <strong>เลขไมล์จริง:</strong>{" "}
+                                    {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                              {typeof problem?.working_hours === "number" &&
+                                problem.working_hours > 0 && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                               <strong>ผู้รับผิดชอบ:</strong>{" "}
                               {problem?.empName || "-"}
                             </td>
@@ -590,18 +601,18 @@ export default function UserGroupFormPage() {
                             <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map(
-                                  (att: any, idx: number) => (
-                                    <a
-                                      key={idx}
-                                      href={att?.linkFile}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                    >
-                                      {att.file_name}
-                                    </a>
+                                    (att: any, idx: number) => (
+                                      <a
+                                        key={idx}
+                                        href={att?.linkFile}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                      >
+                                        {att.file_name}
+                                      </a>
+                                    )
                                   )
-                                )
                                 : ""}
                             </td>
                           </tr>
