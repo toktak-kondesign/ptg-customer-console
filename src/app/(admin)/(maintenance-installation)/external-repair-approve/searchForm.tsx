@@ -167,7 +167,7 @@ export default function SearchForm({
     };
 
     // Filter เฉพาะ status ที่อยู่ใน statusFilter
-    const statusIds = "13".split(",").map(Number);
+    const statusIds = "13,8".split(",").map(Number);
     const filteredSummary = summary.filter((item) =>
       statusIds.includes(item.serviceStatus_id)
     );
@@ -400,7 +400,8 @@ export default function SearchForm({
               placeholder="สถานะ"
               value={statusFilter?.value || ""}
               options={[
-                { value: "4,8", label: "ทั้งหมด" },
+                { value: "4,8,13", label: "ทั้งหมด" },
+                { value: "13", label: "รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก" },
                 { value: "8", label: "ส่งซ่อมภายนอก" },
                 { value: "4", label: "ดำเนินการเสร็จแล้ว" },
               ]}

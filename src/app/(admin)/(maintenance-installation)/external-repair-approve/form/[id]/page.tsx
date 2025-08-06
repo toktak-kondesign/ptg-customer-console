@@ -622,7 +622,7 @@ export default function UserGroupFormPage() {
     // formData.append("approve_external_remark", reason.trim());
 
     const method = "POST";
-    const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${id}`;
+    const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${assignList?.serviceReqAssign_id}`;
 
     try {
       const response = await callApi<any>(url, method, approveData);
@@ -634,7 +634,7 @@ export default function UserGroupFormPage() {
           showConfirmButton: false,
           timer: 1500,
           timerProgressBar: true,
-        }).then(() => router.push("/repair-service-approve"));
+        }).then(() => router.push("/external-repair-approve"));
       }
     } catch (error: any) {
       showApiErrorAlert(error);
