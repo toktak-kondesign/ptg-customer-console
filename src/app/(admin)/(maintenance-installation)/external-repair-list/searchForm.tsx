@@ -50,7 +50,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<ReactSelectOption | null>(null);
+  // const [statusFilter, setStatusFilter] = useState<ReactSelectOption | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('4,8');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [repairCode, setRepairCode] = useState<string>('');
   const [companyName, setCompanyName] = useState<string>('');
@@ -119,13 +120,15 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         case 9: return 'bg-purple-500'; // รออนุมัติคืนงาน
         case 11: return 'bg-gray-500';  // รออนุมัติปิดงาน
         case 12: return 'bg-teal-500';  // คืนงาน
+        case 13: return 'bg-red-500';  // รอผู้จัดการฝ่ายอนุมัติส่งงานภายนอก
         default: return 'bg-gray-400';
       }
     };
 
     // onClick: setStatusFilter และ handleSubmit เพื่อฟิลเตอร์จริง
-    const handleStatusClick = (id: number, name: string) => {
-      setStatusFilter({ value: String(id), label: name });
+    const handleStatusClick = (id: number) => {
+      setStatusFilter(String(id));
+      // เรียก handleSubmit หลัง setStatusFilter
       setTimeout(() => {
         handleSubmitWithStatus(String(id));
       }, 0);
@@ -153,7 +156,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           <React.Fragment key={item.serviceStatus_id}>
             <div
               className="flex items-center gap-1 whitespace-nowrap text-xs min-w-max cursor-pointer"
-              onClick={() => handleStatusClick(item.serviceStatus_id, item.serviceStatus_name)}
+              onClick={() => handleStatusClick(item.serviceStatus_id)}
               style={{ userSelect: 'none' }}
             >
               <span>{item.serviceStatus_name}</span>
@@ -266,40 +269,59 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }
   }, [API_BASE_URL, user?.is_admin]);
 
-  const resetAllFields = useCallback(() => {
+  // const resetAllFields = useCallback(() => {
+  //   const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+  //   setServiceTypeFilter(allOption?.value || '');
+  //   setStatusFilter('4,8');
+  //   setSearchTerm('');
+  //   setStartDate('');
+  //   setEndDate('');
+  //   setInsertData({ supplier_id: '' });
+  //   onSearch({});
+  // }, [repairTypeOptions, onSearch]);
+
+  // const handleResetForm = () => {
+  //   if (repairTypeOptions.length === 0) {
+  //     fetchRepairType().then(() => {
+  //       resetAllFields(); // รอ fetch แล้วค่อย reset
+  //     });
+  //   } else {
+  //     resetAllFields();
+  //   }
+  // };
+
+  // useEffect(() => {
+  //   const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+  //   if (allOption) {
+  //     setServiceTypeFilter(allOption.value);
+  //   }
+  // }, [repairTypeOptions]);
+  const handleResetForm = useCallback(() => {
+    const defaultStatus = '4,8';
+    setStatusFilter(defaultStatus);
     const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
-    setServiceTypeFilter(allOption?.value || '');
-    setStatusFilter({ value: '4,8', label: 'ทั้งหมด' });
+    const defaultServiceType = allOption?.value || '';
+    setServiceTypeFilter(defaultServiceType);
     setSearchTerm('');
     setStartDate('');
     setEndDate('');
     setInsertData({ supplier_id: '' });
-    onSearch({});
+    onSearch({
+      statusFilter: defaultStatus,
+      serviceTypeFilter: defaultServiceType,
+      searchTerm: '',
+      startDate: '',
+      endDate: '',
+      supplier_id: '',
+    });
   }, [repairTypeOptions, onSearch]);
-
-  const handleResetForm = () => {
-    if (repairTypeOptions.length === 0) {
-      fetchRepairType().then(() => {
-        resetAllFields(); // รอ fetch แล้วค่อย reset
-      });
-    } else {
-      resetAllFields();
-    }
-  };
-
-  useEffect(() => {
-    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
-    if (allOption) {
-      setServiceTypeFilter(allOption.value);
-    }
-  }, [repairTypeOptions]);
 
   const handleSubmit = () => {
     onSearch({
       repairCode,
       companyName,
       serviceTypeFilter,
-      statusFilter: statusFilter?.value || '',
+      statusFilter,
       searchTerm,
       startDate,
       endDate,
@@ -313,17 +335,28 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       companyName,
       searchTerm,
       serviceTypeFilter,
-      statusFilter: statusFilter?.value || '',
+      statusFilter,
       startDate,
       endDate,
       ...insertData,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [serviceTypeFilter]);
 
   useEffect(() => {
     fetchRepairType();
   }, []);
+
+  // Set default service type filter when repairTypeOptions are loaded
+  useEffect(() => {
+    if (repairTypeOptions.length > 0) {
+      const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+      if (allOption && !serviceTypeFilter) {
+        setServiceTypeFilter(allOption.value);
+      }
+    }
+  }, [repairTypeOptions, serviceTypeFilter]);
+
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
@@ -356,13 +389,13 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              value={statusFilter?.value || ''}
+              value={statusFilter || undefined}
               options={[
                 { value: '4,8', label: 'ทั้งหมด' },
                 { value: '8', label: 'ส่งซ่อมภายนอก' },
                 { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
               ]}
-              onChange={(value) => setStatusFilter(value ? { value, label: value } : null)}
+              onChange={(value) => setStatusFilter(value)}
             // onChange={(value) => {
             //   const selected = [
             //     { value: '4,8', label: 'ทั้งหมด' },
