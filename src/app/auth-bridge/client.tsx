@@ -2,6 +2,22 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 
+// Function to decode JWT token
+function decodeJwtToken(token: string) {
+    try {
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+        
+        return JSON.parse(jsonPayload);
+    } catch (error) {
+        console.error('Error decoding token:', error);
+        return null;
+    }
+}
+
 export default function ClientAuthBridge() {
     const searchParams = useSearchParams();
 
@@ -15,23 +31,27 @@ export default function ClientAuthBridge() {
                 const userData = JSON.parse(atob(data));
                 console.log('Auth data received:', userData);
 
+                // Decode the JWT token to extract user information
+                const tokenData = decodeJwtToken(userData.access_token);
+                console.log('Decoded token data:', tokenData);
+                
                 // Set data in localStorage matching exactly the User type from AuthContext
                 const userForStorage = {
                     username: userData.username || '',
-                    name: userData.name || '',
+                    name: userData.user_name || tokenData?.user_name || '',
                     role: userData.role || '',
-                    user_id: userData.user_id || '',
-                    email: userData.email || '',
-                    user_name: userData.user_name || '',
-                    group_id: userData.group_id || '',
-                    group_name: userData.group_name || '',
-                    department_id: userData.department_id || null,
-                    department_name: userData.department_name || null,
-                    company_id: userData.company_id || '',
-                    company_name: userData.company_name || '',
-                    is_admin: userData.is_admin || 0,
-                    profile_image: userData.profile_image || '',
-                    running_no: userData.running_no || 0
+                    user_id: userData.user_id || tokenData?.uid || '',
+                    email: userData.email || tokenData?.email || '',
+                    user_name: userData.user_name || tokenData?.user_name || '',
+                    group_id: userData.group_id || tokenData?.group_id || '',
+                    group_name: userData.group_name || tokenData?.group_name || '',
+                    department_id: userData.department_id || tokenData?.department_id || null,
+                    department_name: userData.department_name || tokenData?.department_name || null,
+                    company_id: userData.company_id || tokenData?.company_id || '',
+                    company_name: userData.company_name || tokenData?.company_name || '',
+                    is_admin: userData.is_admin || tokenData?.is_admin || 0,
+                    profile_image: userData.profile_image || tokenData?.profile_image || '',
+                    running_no: userData.running_no || tokenData?.user_running_no || 0
                 };
 
                 console.log('Storing user data:', userForStorage);
@@ -46,20 +66,20 @@ export default function ClientAuthBridge() {
                 console.log('Auth data stored, redirecting to:', redirectPath);
 
                 // Redirect to the final destination after a short delay
-                // setTimeout(() => {
-                //     window.location.href = redirectPath;
-                // }, 500);
+                setTimeout(() => {
+                    window.location.href = redirectPath;
+                }, 500);
             } else {
                 console.log('No auth data found, redirecting to login');
-                // setTimeout(() => {
-                //     window.location.href = '/login';
-                // }, 500);
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 500);
             }
         } catch (error) {
             console.error('Error processing authentication data:', error);
-            // setTimeout(() => {
-            //     window.location.href = '/login';
-            // }, 500);
+            setTimeout(() => {
+                window.location.href = '/login';
+            }, 500);
         }
     }, [searchParams]);
 
