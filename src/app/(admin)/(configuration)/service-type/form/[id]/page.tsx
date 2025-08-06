@@ -14,6 +14,7 @@ interface InsertItem {
   image_name: File | string;
   responsible: string;
   status: number;
+  is_flagtype: number;
   deleteFile?: 0 | 1;
   [key: string]: any;
 }
@@ -37,6 +38,7 @@ export default function ServiceTypeFormPage() {
     responsible: "",
     deleteFile: 0,
     status: 0,
+    is_flagtype:0,
   });
   const [responsibleData, setResponsibleData] = useState<ResponsibleItem[]>([]);
 
@@ -103,6 +105,14 @@ export default function ServiceTypeFormPage() {
       }));
     }
   };
+
+// const handleInputChangeisflagtype = (e) => {
+//   const { value } = e.target;
+//   setInsertData((prev) => ({
+//     ...prev,
+//     is_flagtype: Number(value), // แปลงเป็น number
+//   }));
+// };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,6 +191,44 @@ export default function ServiceTypeFormPage() {
                   required
                 />
               </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <label className="w-1/6 text-gray-700">
+                สถานะ :<span className="text-red-500"> *</span>
+              </label>
+              <input
+                type="radio"
+                className="ml-2"
+                name="is_flagtype"
+                id="is_flagtype"
+                value={1}
+                required
+                checked={insertData?.is_flagtype === 1}
+                onChange={handleInputChange}
+              />
+              <label className="text-gray-700">รถ</label>
+              <input
+                type="radio"
+                className="ml-4"
+                name="is_flagtype"
+                id="is_flagtype"
+                value={2}
+                required
+                checked={insertData?.is_flagtype === 2}
+                onChange={handleInputChange}
+              />
+              <label className="text-gray-700">เครื่องจักร</label>
+              <input
+                type="radio"
+                className="ml-4"
+                name="is_flagtype"
+                id="is_flagtype"
+                value={0}
+                required
+                checked={insertData?.is_flagtype === 0}
+                onChange={handleInputChange}
+              />
+              <label className="text-gray-700">อื่น ๆ</label>
             </div>
             <ImageUpload
               insertData={insertData}
