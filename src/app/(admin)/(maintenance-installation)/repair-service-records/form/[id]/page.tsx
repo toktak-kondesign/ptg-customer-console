@@ -15,7 +15,7 @@ import AsyncSelect from "react-select/async";
 import { SingleValue } from "react-select";
 import TextArea from "@/components/form/input/TextArea";
 import { showApiErrorAlert } from "@/utils/errorHandler";
-
+import Input from "@/components/form/input/InputField";
 interface ServiceReqData {
   running_no: number;
   serviceReq_id: string;
@@ -187,6 +187,7 @@ interface ReactSelectOption {
   value: string;
   label: string;
   option?: EquipmentOption;
+  is_flagtype?: string | null;
 }
 
 export default function UserGroupFormPage() {
@@ -203,10 +204,13 @@ export default function UserGroupFormPage() {
   const [repairOptions, setRepairOptions] = useState<Option[]>([]);
   const [userData, setUserData] = useState<User>();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isFlagtype, setIsFlagType] = useState("");
+  const [latestMileage, setLatestMileage] = useState("");
+  const [actualMileage, setActualMileage] = useState("");
+  const [workingHours, setWorkingHours] = useState("");
   const [requestDate, setRequestDate] = useState<string>(
     dayjs().format("YYYY-MM-DD")
   );
-
   const [deletedProblemIds, setDeletedProblemIds] = useState<string[]>([]);
 
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -333,9 +337,15 @@ export default function UserGroupFormPage() {
         create_by: 0,
         update_date: "",
         update_by: undefined,
-        latest_mileage: null,
-        actual_mileage: null,
-        working_hours: null,
+        latest_mileage: isNaN(parseInt(latestMileage))
+          ? 0
+          : parseInt(latestMileage),
+        actual_mileage: isNaN(parseInt(actualMileage))
+          ? 0
+          : parseInt(actualMileage),
+        working_hours: isNaN(parseInt(workingHours))
+          ? 0
+          : parseInt(workingHours),
       };
 
       setProblemDetails([...problemDetails, newServiceReqList]);
@@ -435,6 +445,7 @@ export default function UserGroupFormPage() {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
+        is_flagtype: item.is_flagtype,
       }));
       callback(options);
     });
@@ -503,6 +514,18 @@ export default function UserGroupFormPage() {
       if (problem.serviceReqList_id && problem.serviceReqList_id.length > 0)
         return;
       formData.append(`list[${index}][problem_detail]`, problem.problem_detail);
+      formData.append(
+        `list[${index}][actual_mileage]`,
+        String(problem.actual_mileage)
+      );
+      formData.append(
+        `list[${index}][latest_mileage]`,
+        String(problem.latest_mileage)
+      );
+      formData.append(
+        `list[${index}][working_hours]`,
+        String(problem.working_hours)
+      );
       formData.append(`list[${index}][EquipID]`, problem.EquipID ?? "");
       formData.append(
         `list[${index}][repair_type_id]`,
@@ -537,6 +560,8 @@ export default function UserGroupFormPage() {
       showApiErrorAlert(error);
     }
   };
+
+  console.log("isFlagtype", isFlagtype);
 
   return (
     <div className="p-6">
@@ -655,7 +680,6 @@ export default function UserGroupFormPage() {
               </div>
             </div>
 
-
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
@@ -690,6 +714,7 @@ export default function UserGroupFormPage() {
                       setSelectedOptionRepairType(option);
                       setEquipmentDetail(null);
                       loadRepairItemOptions(option?.value || "");
+                      setIsFlagType(option?.is_flagtype || "");
                     }}
                     value={selectedOptionRepairType}
                     placeholder="ค้นหา..."
@@ -697,8 +722,7 @@ export default function UserGroupFormPage() {
                 </div>
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
-                    เลขที่/ชื่ออุปกรณ์:{" "}
-                    <span className="text-red-500"> *</span>
+                    เลขที่/ชื่ออุปกรณ์: <span className="text-red-500"> *</span>
                   </label>
                   <AsyncSelect
                     instanceId="repair-item-select"
@@ -793,7 +817,7 @@ export default function UserGroupFormPage() {
                   </div>
 
                   {/* ผู้ครอบครอง */}
-                  <div className="mt-4">
+                  <div className="mt-4 mb-2">
                     <label className="mb-1 block text-sm font-medium">
                       ผู้ครอบครอง:
                     </label>
@@ -804,6 +828,48 @@ export default function UserGroupFormPage() {
                       className="w-full rounded-md border border-gray-300 px-3 py-2"
                     />
                   </div>
+
+                  {isFlagtype && parseInt(isFlagtype) === 1 ? (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="mb-2">
+                        <label className="mb-1 block text-sm font-medium">
+                          เลขไมล์ล่าสุด:
+                        </label>
+                        <Input
+                          type="number"
+                          value={latestMileage || ""}
+                          onChange={(e) => setLatestMileage(e.target.value)}
+                          className="w-full rounded-md border border-gray-300 px-3 py-2"
+                        />
+                      </div>
+                      <div className="mb-2">
+                        <label className="mb-1 block text-sm font-medium">
+                          เลขไมล์จริง:
+                        </label>
+                        <Input
+                          type="number"
+                          value={actualMileage || ""}
+                          onChange={(e) => setActualMileage(e.target.value)}
+                          className="w-full rounded-md border border-gray-300 px-3 py-2"
+                        />
+                      </div>
+                    </div>
+                  ) : parseInt(isFlagtype) === 2 ? (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="mb-2">
+                        <label className="mb-1 block text-sm font-medium">
+                          ชั่วโมงการทำงาน:
+                        </label>
+                        <Input
+                          type="number"
+                          value={workingHours || ""}
+                          onChange={(e) => setWorkingHours(e.target.value)}
+                          className="w-full rounded-md border border-gray-300 px-3 py-2"
+                        />
+                      </div>
+                      <div className="mb-2"></div>
+                    </div>
+                  ) : null}
                 </div>
               )}
 
@@ -961,27 +1027,30 @@ export default function UserGroupFormPage() {
                               <strong>อุปกรณ์:</strong>{" "}
                               {problem?.EquipDescription ?? "-"}
                               <br />
-                              {problem?.latest_mileage && problem.latest_mileage !== null && (
-                                <>
-                                  <strong>เลขไมล์ล่าสุด:</strong>{" "}
-                                  {problem.latest_mileage}
-                                  <br />
-                                </>
-                              )}
-                              {problem?.actual_mileage && problem.actual_mileage !== null && (
-                                <>
-                                  <strong>เลขไมล์จริง:</strong>{" "}
-                                  {problem.actual_mileage}
-                                  <br />
-                                </>
-                              )}
-                              {problem?.working_hours && problem.working_hours !== null && (
-                                <>
-                                  <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                  {problem.working_hours}
-                                  <br />
-                                </>
-                              )}
+                              {typeof problem?.latest_mileage === "number" &&
+                                problem.latest_mileage > 0 && (
+                                  <>
+                                    <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                    {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                              {typeof problem?.actual_mileage === "number" &&
+                                problem.actual_mileage > 0 && (
+                                  <>
+                                    <strong>เลขไมล์จริง:</strong>{" "}
+                                    {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                              {typeof problem?.working_hours === "number" &&
+                                problem.working_hours > 0 && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                               <strong>ผู้รับผิดชอบ:</strong>{" "}
                               {problem?.empName || "-"}
                             </td>
@@ -1003,20 +1072,35 @@ export default function UserGroupFormPage() {
                               </div>
                             </td>
                             <td className="border p-2 max-w-xs overflow-x-auto break-words whitespace-pre-line">
-                              {problem.FileData && problem.FileData.length > 0 ? (
+                              {problem.FileData &&
+                              problem.FileData.length > 0 ? (
                                 <ul className="list-disc pl-4">
-                                  {problem.FileData.map((file, fileIndex) => (
-                                    <li key={fileIndex}>
-                                      <a
-                                        href={URL.createObjectURL(file)}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="ms-2 text-blue-600 underline break-all"
-                                      >
-                                        {file.name}
-                                      </a>
-                                    </li>
-                                  ))}
+                                  {problem.FileData.map((file, fileIndex) => {
+                                    const isFileObject =
+                                      typeof file === "object" &&
+                                      file instanceof File;
+                                    const isURLString =
+                                      typeof file === "string";
+
+                                    return (
+                                      <li key={fileIndex}>
+                                        <a
+                                          href={
+                                            isFileObject
+                                              ? URL.createObjectURL(file)
+                                              : file.linkFile
+                                          }
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="ms-2 text-blue-600 underline break-all"
+                                        >
+                                          {isFileObject
+                                            ? file.name
+                                            : file.file_name}
+                                        </a>
+                                      </li>
+                                    );
+                                  })}
                                 </ul>
                               ) : (
                                 <span>-</span>
