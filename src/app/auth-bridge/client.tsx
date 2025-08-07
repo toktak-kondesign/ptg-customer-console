@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-
+import Cookies from 'js-cookie';
 // Function to decode JWT token
 function decodeJwtToken(token: string) {
     try {
@@ -61,7 +61,7 @@ export default function ClientAuthBridge() {
                 // Using js-cookie would be better but this direct approach should work
                 // The key thing is to NOT use encodeURIComponent for the whole JSON string
                 // as the middleware can't decode it properly
-                document.cookie = `user=${JSON.stringify(userForStorage)}; path=/; max-age=${60 * 60 * 24 * 7}`; // 7 days expiry
+                Cookies.set('user', JSON.stringify(userForStorage), { expires: 7 });
 
                 localStorage.setItem('access_token', userData.access_token);
                 localStorage.setItem('refresh_token', userData.refresh_token);
