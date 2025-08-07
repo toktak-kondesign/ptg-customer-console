@@ -299,6 +299,24 @@ export default function UserGroupFormPage() {
       return;
     }
 
+    if (String(isFlagtype) === "1" && !actualMileage) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณาระบุเลขไมล์ปัจจุบัน",
+        text: "โปรดระบุเลขไมล์ปัจจุบันก่อนเพิ่มรายการ",
+      });
+      return;
+    }
+
+    if (String(isFlagtype) === "2" && !workingHours) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณาระบุชั่วโมงการทำงาน",
+        text: "โปรดระบุชั่วโมงการทำงานก่อนเพิ่มรายการ",
+      });
+      return;
+    }
+
     if (
       (!repairItems || repairItems.length === 0) &&
       (!description || description.trim() === "")
@@ -355,6 +373,7 @@ export default function UserGroupFormPage() {
       setSelectedOptionRepairType(null);
       setRepairItems([]);
       setRepairOptions([]);
+      setIsFlagType("");
       setWorkingHours("");
       setActualMileage("");
       setLatestMileage("");
@@ -836,18 +855,20 @@ export default function UserGroupFormPage() {
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className="mb-2">
                         <label className="mb-1 block text-sm font-medium">
-                          เลขไมล์ล่าสุด:
+                          เลขไมล์ก่อนหน้า:
                         </label>
                         <Input
                           type="number"
                           value={latestMileage || ""}
+                          disabled
                           onChange={(e) => setLatestMileage(e.target.value)}
                           className="w-full rounded-md border border-gray-300 px-3 py-2"
                         />
                       </div>
                       <div className="mb-2">
                         <label className="mb-1 block text-sm font-medium">
-                          เลขไมล์จริง:
+                          เลขไมล์ปัจจุบัน:{" "}
+                          <span className="text-red-500"> *</span>
                         </label>
                         <Input
                           type="number"
@@ -861,7 +882,8 @@ export default function UserGroupFormPage() {
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className="mb-2">
                         <label className="mb-1 block text-sm font-medium">
-                          ชั่วโมงการทำงาน:
+                          ชั่วโมงการทำงาน:{" "}
+                          <span className="text-red-500"> *</span>
                         </label>
                         <Input
                           type="number"
@@ -1030,27 +1052,30 @@ export default function UserGroupFormPage() {
                               <strong>อุปกรณ์:</strong>{" "}
                               {problem?.EquipDescription ?? "-"}
                               <br />
-                              {problem?.latest_mileage && problem.latest_mileage !== 0 && (
-                                <>
-                                  <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
-                                  {problem.latest_mileage}
-                                  <br />
-                                </>
-                              )}
-                              {problem?.actual_mileage && problem.actual_mileage !== 0 && (
-                                <>
-                                  <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
-                                  {problem.actual_mileage}
-                                  <br />
-                                </>
-                              )}
-                              {problem?.working_hours && problem.working_hours !== 0 && (
-                                <>
-                                  <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                  {problem.working_hours}
-                                  <br />
-                                </>
-                              )}
+                              {typeof problem?.latest_mileage === "number" &&
+                                problem.latest_mileage !== 0 && (
+                                  <>
+                                    <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
+                                    {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                              {typeof problem?.latest_mileage === "number" &&
+                                problem.actual_mileage !== 0 && (
+                                  <>
+                                    <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
+                                    {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                              {typeof problem?.latest_mileage === "number" &&
+                                problem.working_hours !== 0 && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                               <strong>ผู้รับผิดชอบ:</strong>{" "}
                               {problem?.empName || "-"}
                             </td>
@@ -1073,7 +1098,7 @@ export default function UserGroupFormPage() {
                             </td>
                             <td className="border p-2 max-w-xs overflow-x-auto break-words whitespace-pre-line">
                               {problem.FileData &&
-                                problem.FileData.length > 0 ? (
+                              problem.FileData.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {problem.FileData.map((file, fileIndex) => {
                                     const isFileObject =
