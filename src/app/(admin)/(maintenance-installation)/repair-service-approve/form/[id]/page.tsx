@@ -571,27 +571,30 @@ export default function repairServiceApproveForm() {
                             <strong>อุปกรณ์:</strong>{" "}
                             {problem?.EquipDescription ?? "-"}
                             <br />
-                            {problem?.latest_mileage && problem.latest_mileage !== 0 && (
-                              <>
-                                <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
-                                {problem.latest_mileage}
-                                <br />
-                              </>
-                            )}
-                            {problem?.actual_mileage && problem.actual_mileage !== 0 && (
-                              <>
-                                <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
-                                {problem.actual_mileage}
-                                <br />
-                              </>
-                            )}
-                            {problem?.working_hours && problem.working_hours !== 0 && (
-                              <>
-                                <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                {problem.working_hours}
-                                <br />
-                              </>
-                            )}
+                            {typeof problem?.latest_mileage === "number" &&
+                              problem.latest_mileage !== 0 && (
+                                <>
+                                  <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
+                                  {problem.latest_mileage}
+                                  <br />
+                                </>
+                              )}
+                            {typeof problem?.latest_mileage === "number" &&
+                              problem.actual_mileage !== 0 && (
+                                <>
+                                  <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
+                                  {problem.actual_mileage}
+                                  <br />
+                                </>
+                              )}
+                            {typeof problem?.latest_mileage === "number" &&
+                              problem.working_hours !== 0 && (
+                                <>
+                                  <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                  {problem.working_hours}
+                                  <br />
+                                </>
+                              )}
                             <strong>ผู้รับผิดชอบ:</strong>{" "}
                             {problem?.empName || "-"}
                           </td>
@@ -615,18 +618,18 @@ export default function repairServiceApproveForm() {
                           <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
                             {problem.FileData?.length > 0
                               ? problem.FileData.map(
-                                (att: any, idx: number) => (
-                                  <a
-                                    key={idx}
-                                    href={att?.linkFile}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                  >
-                                    {att.file_name}
-                                  </a>
+                                  (att: any, idx: number) => (
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  )
                                 )
-                              )
                               : ""}
                           </td>
                         </tr>
