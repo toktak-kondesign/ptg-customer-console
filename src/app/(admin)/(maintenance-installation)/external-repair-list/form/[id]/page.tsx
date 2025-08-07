@@ -17,6 +17,8 @@ import dayjs from 'dayjs';
 import { Image } from "antd";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
+import Datepicker from "@/components/form/Datepicker";
+import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 dayjs.extend(customParseFormat);
 
 interface EmployeeInfo {
@@ -300,6 +302,48 @@ export default function UserGroupFormPage() {
   // })) || [];
   const [expense, setExpense] = useState<string>('');
   const [status, setStatus] = useState<string>('8');
+  const [finishDate, setFinishDate] = useState<string>('');
+
+  // State สำหรับการประเมิน
+  const [evaluationScores, setEvaluationScores] = useState({
+    quality: 0,
+    equipment: 0,
+    staff: 0,
+    timing: 0,
+    safety: 0
+  });
+  const [totalScore, setTotalScore] = useState(0);
+  const [grade, setGrade] = useState('');
+
+  // ฟังก์ชันคำนวณคะแนนรวมและเกรด
+  const calculateTotalScore = (scores: typeof evaluationScores) => {
+    const total = Object.values(scores).reduce((sum, score) => sum + score, 0);
+    setTotalScore(total);
+
+    // คำนวณเกรดตามระบบการจัดกลุ่มผู้รับเหมา
+    let calculatedGrade = '';
+    if (total === 100) calculatedGrade = 'A';
+    else if (total === 75) calculatedGrade = 'B';
+    else if (total === 50) calculatedGrade = 'C';
+    else if (total < 50) calculatedGrade = 'D';
+    else {
+      // กรณีคะแนนไม่ตรงกับเกณฑ์ที่กำหนด ให้คำนวณตามช่วงคะแนน
+      if (total >= 90) calculatedGrade = 'A';
+      else if (total >= 75) calculatedGrade = 'B';
+      else if (total >= 50) calculatedGrade = 'C';
+      else calculatedGrade = 'D';
+    }
+
+    setGrade(calculatedGrade);
+  };
+
+  // ฟังก์ชันจัดการการเปลี่ยนแปลงคะแนน
+  const handleScoreChange = (category: keyof typeof evaluationScores, score: number) => {
+    const newScores = { ...evaluationScores, [category]: score };
+    setEvaluationScores(newScores);
+    calculateTotalScore(newScores);
+  };
+
   const statusOptions = [
     { value: '8', label: 'ส่งซ่อมภายนอก' },
     { value: '4', label: 'ดำเนินการเสร็จแล้ว' }
@@ -334,6 +378,24 @@ export default function UserGroupFormPage() {
 
     return () => clearInterval(interval);
   }, []);
+
+  // ตั้งค่าเริ่มต้นของวันที่ดำเนินการเสร็จเป็นวันปัจจุบัน
+  useEffect(() => {
+    if (!finishDate) {
+      // ถ้ามีข้อมูลจาก assignList ให้ใช้ข้อมูลนั้น ถ้าไม่มีให้ใช้วันปัจจุบัน
+      if (assignList?.finish_date) {
+        const dateObj = dayjs(assignList.finish_date);
+        if (dateObj.isValid()) {
+          setFinishDate(dateObj.format('YYYY-MM-DD'));
+        } else {
+          setFinishDate(assignList.finish_date);
+        }
+      } else {
+        const today = dayjs().format('YYYY-MM-DD');
+        setFinishDate(today);
+      }
+    }
+  }, [finishDate, assignList?.finish_date]);
   const calculateElapsedTime = (assignedDate: string): string => {
     const now = dayjs(); // อย่าลืมกำหนด now ด้วย
 
@@ -722,6 +784,10 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const handleFinishDateChange = (date: string) => {
+    setFinishDate(date);
+  };
+
   const fetchWorkNotes = async () => {
     if (!assignList?.serviceReqAssign_id) return;
 
@@ -767,11 +833,12 @@ export default function UserGroupFormPage() {
 
     const hasRequired =
       isEditMode
-        ? operationalDetails.trim() !== "" && status                // *edit*  ต้องมีแค่ 2 ช่องนี้
+        ? operationalDetails.trim() !== "" && status && finishDate                // *edit*  ต้องมีแค่ 3 ช่องนี้
         : diagnosis.trim() !== "" &&
         repairOrder.trim() !== "" &&
         operationalDetails.trim() !== "" &&
-        status;
+        status &&
+        finishDate;
 
     if (!hasRequired) {
       Swal.fire({
@@ -793,6 +860,9 @@ export default function UserGroupFormPage() {
         }
         formData.append("status_id", status);           // 8 หรือ 4
         formData.append("expenses", expense || "0");
+        if (finishDate) {
+          formData.append("finish_date", finishDate);
+        }
       } else {
         // Create: ส่งครบ
         formData.append("diagnosis", diagnosis);
@@ -800,6 +870,9 @@ export default function UserGroupFormPage() {
         formData.append("solution_detail", operationalDetails);
         formData.append("status_id", status);
         formData.append("expenses", expense || "0");
+        if (finishDate) {
+          formData.append("finish_date", finishDate);
+        }
       }
 
       attachedFiles.forEach((file) => formData.append("Image", file));
@@ -825,6 +898,7 @@ export default function UserGroupFormPage() {
           setDiagnosis('');
           setRepairOrder('');
           setOperationalDetails('');
+          setFinishDate(dayjs().format('YYYY-MM-DD'));
           router.push('/external-repair-list');
         });
       } else {
@@ -858,11 +932,12 @@ export default function UserGroupFormPage() {
   };
 
   const canSave = isEditMode
-    ? operationalDetails.trim() !== '' && status                    // status เป็น '8' หรือ '4'
+    ? operationalDetails.trim() !== '' && status && finishDate                    // status เป็น '8' หรือ '4'
     : diagnosis.trim() !== '' &&
     repairOrder.trim() !== '' &&
     operationalDetails.trim() !== '' &&
-    status;
+    status &&
+    finishDate;
 
   return (
     <div className="p-6">
@@ -1180,18 +1255,20 @@ export default function UserGroupFormPage() {
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
                   </div>
-                  <div className="mb-2">
+                  <div id="finish-date-wrapper" className="mb-2 relative">
                     <label className="mb-1 block text-sm font-medium">
                       วันที่ดำเนินการเสร็จ <span className="text-red-500">*</span>
                     </label>
-                    <input
-                      type="text"
-                      value={assignList?.finish_date}
-                      readOnly
-                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+
+                    <DateThaiPicker
+                      key={finishDate || 'empty-date'}
+                      selectedDate={finishDate}
+                      onDateChange={setFinishDate}
+                      clearable={false}
+                      isRequired
+                      minDate={dayjs().format('YYYY-MM-DD')}
                     />
                   </div>
-
 
                   {/* ค่าใช้จ่าย */}
                   <div className="mb-2">
@@ -1324,6 +1401,376 @@ export default function UserGroupFormPage() {
                   </ul> */}
                 </div>
               </div>
+
+              {/* <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">แบบประเมินคุณภาพงาน</h2>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse border border-gray-300">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="border border-gray-300 px-3 py-2 text-left text-xs font-medium">หัวข้อประเมิน</th>
+                        <th className="border border-gray-300 px-3 py-2 text-left text-xs font-medium">หลักเกณฑ์การให้คะแนน</th>
+                        <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">คะแนน</th>
+                        <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">คะแนนที่ได้</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs font-medium align-top" rowSpan={3}>
+                          1. คุณภาพของงาน
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="quality"
+                              value="20"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('quality', score);
+                                const scoreCell = e.target.closest('tr')?.querySelector('td:last-child input') as HTMLInputElement;
+                                if (scoreCell) {
+                                  scoreCell.value = e.target.value;
+                                }
+                              }}
+                            />
+                            <span>1) ถูกต้องและตรงตามแบบหรือ Spec ที่กำหนดทุกอย่าง</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">20</td>
+                        <td className="border border-gray-300 px-3 py-2 align-middle" rowSpan={3}>
+                          <input
+                            type="number"
+                            className="w-full border-0 text-center text-xs focus:outline-none"
+                            min="0"
+                            max="20"
+                            placeholder="0"
+                            value={evaluationScores.quality}
+                            readOnly
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="quality"
+                              value="10"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('quality', score);
+                              }}
+                            />
+                            <span>2) ถูกต้องตรงตามความต้องการแต่ไม่ตรงตามแบบ</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">10</td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="quality"
+                              value="0"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('quality', score);
+                              }}
+                            />
+                            <span>3) ไม่ถูกต้องและไม่ตรงตามแบบหรือ Spec ที่กำหนด</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">0</td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs font-medium align-top" rowSpan={3}>
+                          2. ความพร้อมของเครื่องมือ-เครื่องจักร
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="equipment"
+                              value="20"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('equipment', score);
+                                const scoreCell = e.target.closest('tr')?.querySelector('td:last-child input') as HTMLInputElement;
+                                if (scoreCell) {
+                                  scoreCell.value = e.target.value;
+                                }
+                              }}
+                            />
+                            <span>1) อุปกรณ์เครื่องมือ/เครื่องจักรที่ทันสมัยและเพียงพอกับงาน</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">20</td>
+                        <td className="border border-gray-300 px-3 py-2 align-middle" rowSpan={3}>
+                          <input
+                            type="number"
+                            className="w-full border-0 text-center text-xs focus:outline-none"
+                            min="0"
+                            max="20"
+                            placeholder="0"
+                            value={evaluationScores.equipment}
+                            readOnly
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="equipment"
+                              value="10"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('equipment', score);
+                              }}
+                            />
+                            <span>2) อุปกรณ์เครื่องมือ/เครื่องจักรไม่ทันสมัยแต่เพียงพอกับงาน</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">10</td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="equipment"
+                              value="0"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('equipment', score);
+                              }}
+                            />
+                            <span>3) อุปกรณ์เครื่องมือ/เครื่องจักรไม่ทันสมัยและไม่เพียงพอกับงาน</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">0</td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs font-medium align-top" rowSpan={2}>
+                          3. ความพร้อมของพนักงาน
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="staff"
+                              value="20"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                const category = e.target.name as keyof typeof evaluationScores;
+                                handleScoreChange(category, score);
+                                const scoreCell = e.target.closest('tr')?.querySelector('td:last-child input') as HTMLInputElement;
+                                if (scoreCell) {
+                                  scoreCell.value = e.target.value;
+                                }
+                              }}
+                            />
+                            <span>1) มีกำลังคน/จำนวนแรงงานที่พร้อมและเพียงพอ</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">20</td>
+                        <td className="border border-gray-300 px-3 py-2 align-middle" rowSpan={2}>
+                          <input
+                            type="number"
+                            className="w-full border-0 text-center text-xs focus:outline-none"
+                            min="0"
+                            max="20"
+                            placeholder="0"
+                            value={evaluationScores.staff}
+                            readOnly
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="staff"
+                              value="0"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('staff', score);
+                              }}
+                            />
+                            <span>2) มีกำลังคน/จำนวนแรงงานที่ไม่พร้อมและไม่เพียงพอ</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">0</td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs font-medium align-top" rowSpan={2}>
+                          4. การตรงต่อเวลาในการส่งมอบ
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="timing"
+                              value="20"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                const category = e.target.name as keyof typeof evaluationScores;
+                                handleScoreChange(category, score);
+                                const scoreCell = e.target.closest('tr')?.querySelector('td:last-child input') as HTMLInputElement;
+                                if (scoreCell) {
+                                  scoreCell.value = e.target.value;
+                                }
+                              }}
+                            />
+                            <span>1) ส่งมอบงานตรงตามวันที่กำหนด</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">20</td>
+                        <td className="border border-gray-300 px-3 py-2 align-middle" rowSpan={2}>
+                          <input
+                            type="number"
+                            className="w-full border-0 text-center text-xs focus:outline-none"
+                            min="0"
+                            max="20"
+                            placeholder="0"
+                            value={evaluationScores.timing}
+                            readOnly
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="timing"
+                              value="0"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('timing', score);
+                              }}
+                            />
+                            <span>2) ส่งมอบงานไม่ตรงวันที่กำหนด</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">0</td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs font-medium align-top" rowSpan={3}>
+                          5. ความปลอดภัยและสิ่งแวดล้อม
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="safety"
+                              value="20"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                const category = e.target.name as keyof typeof evaluationScores;
+                                handleScoreChange(category, score);
+                                const scoreCell = e.target.closest('tr')?.querySelector('td:last-child input') as HTMLInputElement;
+                                if (scoreCell) {
+                                  scoreCell.value = e.target.value;
+                                }
+                              }}
+                            />
+                            <span>1) การแต่งกายถูกต้องตามกฎระเบียบ/พื้นที่ปฏิบัติงานสะอาด เรียบร้อยตามที่บริษัทกำหนด</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">20</td>
+                        <td className="border border-gray-300 px-3 py-2 align-middle" rowSpan={3}>
+                          <input
+                            type="number"
+                            className="w-full border-0 text-center text-xs focus:outline-none"
+                            min="0"
+                            max="20"
+                            placeholder="0"
+                            value={evaluationScores.safety}
+                            readOnly
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="safety"
+                              value="10"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('safety', score);
+                              }}
+                            />
+                            <span>2) การแต่งกายถูกต้องตามกฎระเบียบ แต่พื้นที่ปฏิบัติงานไม่สะอาดเรียบร้อย หรือ แต่งกายไม่ถูกต้องตามกฎระเบียบ แต่พื้นที่ปฏิบัติงานสะอาดเรียบร้อยตามที่บริษัทกำหนด</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">10</td>
+                      </tr>
+                      <tr>
+                        <td className="border border-gray-300 px-3 py-2 text-xs">
+                          <label className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              name="safety"
+                              value="0"
+                              className="text-blue-600"
+                              onChange={(e) => {
+                                const score = parseInt(e.target.value);
+                                handleScoreChange('safety', score);
+                              }}
+                            />
+                            <span>3) การแต่งกายไม่ถูกต้องตามกฎระเบียบ/พื้นที่ปฏิบัติงานไม่สะอาดเรียบร้อยตามที่บริษัทกำหนด</span>
+                          </label>
+                        </td>
+                        <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">0</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div className="mt-4 flex justify-end space-x-8">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-xs font-medium">เกรด:</span>
+                    <input
+                      type="text"
+                      className="w-20 border border-gray-300 px-2 py-1 text-center text-xs"
+                      maxLength={2}
+                      value={grade}
+                      readOnly
+                    />
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <span className="text-xs font-medium">คะแนน:</span>
+                    <input
+                      type="number"
+                      className="w-20 border border-gray-300 px-2 py-1 text-center text-xs"
+                      min="0"
+                      max="100"
+                      value={totalScore}
+                      readOnly
+                    />
+                  </div>
+                </div>
+              </div> */}
+
             </>}
             {isViewMode && <>
               {isViewModeType ? <>
