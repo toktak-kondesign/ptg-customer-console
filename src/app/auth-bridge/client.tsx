@@ -7,10 +7,10 @@ function decodeJwtToken(token: string) {
     try {
         const base64Url = token.split('.')[1];
         const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function (c) {
             return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
         }).join(''));
-        
+
         return JSON.parse(jsonPayload);
     } catch (error) {
         console.error('Error decoding token:', error);
@@ -34,7 +34,7 @@ export default function ClientAuthBridge() {
                 // Decode the JWT token to extract user information
                 const tokenData = decodeJwtToken(userData.access_token);
                 console.log('Decoded token data:', tokenData);
-                
+
                 // Set data in localStorage matching exactly the User type from AuthContext
                 const userForStorage = {
                     username: userData.username || '',
@@ -66,20 +66,20 @@ export default function ClientAuthBridge() {
                 console.log('Auth data stored, redirecting to:', redirectPath);
 
                 // Redirect to the final destination after a short delay
-                setTimeout(() => {
-                    window.location.href = redirectPath;
-                }, 500);
+                // setTimeout(() => {
+                //     window.location.href = redirectPath;
+                // }, 500);
             } else {
                 console.log('No auth data found, redirecting to login');
-                setTimeout(() => {
-                    window.location.href = '/login';
-                }, 500);
+                // setTimeout(() => {
+                //     window.location.href = '/login';
+                // }, 500);
             }
         } catch (error) {
             console.error('Error processing authentication data:', error);
-            setTimeout(() => {
-                window.location.href = '/login';
-            }, 500);
+            // setTimeout(() => {
+            //     window.location.href = '/login';
+            // }, 500);
         }
     }, [searchParams]);
 
