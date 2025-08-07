@@ -10,6 +10,7 @@ const publicPaths = [
   '/favicon.ico',
   '/lineApprove',
   '/auth-bridge',
+  '/line-login',
 ];
 
 export function middleware(request: NextRequest) {
