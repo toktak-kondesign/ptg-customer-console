@@ -128,6 +128,10 @@ interface Problem {
   is_assign: number;
   problem_detail: string;
   repair_list?: { hour: string; minute: string }[];
+  empName: string;
+  latest_mileage: number | null;
+  actual_mileage: number | null;
+  working_hours: number | null;
 }
 
 interface UndertakerMultiSelect {
@@ -189,7 +193,6 @@ export default function UserGroupFormPage() {
   const [minuteInput, setMinuteInput] = useState<string>('00');
   const [selectedTime, setSelectedTime] = useState<string>('00:00');
   useEffect(() => setIsClient(true), []);
-
   // const [problemDetails, setProblemDetails] = useState<Problem[]>([
   //   {
   //     id: 1,
@@ -397,8 +400,6 @@ export default function UserGroupFormPage() {
         `${API_BASE_URL}/v1/repair-service-waiting-records/servicereq-list?perPage=10&page=1&serviceReq_id=${serviceReq_id}`,
         "GET"
       );
-
-
       setServiceReqList(Array.isArray(responseData?.data) ? responseData?.data : []);
 
     } catch (error) {
@@ -839,28 +840,32 @@ export default function UserGroupFormPage() {
                                 <br />
                                 <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                                 <br />
-                                {problem?.latest_mileage && problem.latest_mileage !== null && (
-                                  <>
-                                    <strong>เลขไมล์ล่าสุด:</strong>{" "}
-                                    {problem.latest_mileage}
-                                    <br />
-                                  </>
-                                )}
-                                {problem?.actual_mileage && problem.actual_mileage !== null && (
-                                  <>
-                                    <strong>เลขไมล์จริง:</strong>{" "}
-                                    {problem.actual_mileage}
-                                    <br />
-                                  </>
-                                )}
-                                {problem?.working_hours && problem.working_hours !== null && (
-                                  <>
-                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                    {problem.working_hours}
-                                    <br />
-                                  </>
-                                )}
-                                <strong>ผู้รับผิดชอบ:</strong> {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`}
+                                {problem?.latest_mileage &&
+                                  problem.latest_mileage !== null && (
+                                    <>
+                                      <strong>เลขไมล์ล่าสุด:</strong>{" "}
+                                      {problem.latest_mileage}
+                                      <br />
+                                    </>
+                                  )}
+                                {problem?.actual_mileage &&
+                                  problem.actual_mileage !== null && (
+                                    <>
+                                      <strong>เลขไมล์จริง:</strong>{" "}
+                                      {problem.actual_mileage}
+                                      <br />
+                                    </>
+                                  )}
+                                {problem?.working_hours &&
+                                  problem.working_hours !== null && (
+                                    <>
+                                      <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                      {problem.working_hours}
+                                      <br />
+                                    </>
+                                  )}
+                                <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
+                                {/* <strong>ผู้รับผิดชอบ:</strong> {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`} */}
                               </td>
                               <td className="border p-2 align-top max-w-[500px] w-1/2 break-all break-words whitespace-pre-line">
                                 {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
