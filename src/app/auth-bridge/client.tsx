@@ -69,20 +69,20 @@ export default function ClientAuthBridge() {
                 console.log('Auth data stored, redirecting to:', redirectPath);
 
                 // Redirect to the final destination after a short delay
-                // setTimeout(() => {
-                //     window.location.href = redirectPath;
-                // }, 500);
+                setTimeout(() => {
+                    window.location.href = redirectPath;
+                }, 500);
             } else {
                 console.log('No auth data found, redirecting to login');
-                // setTimeout(() => {
-                //     window.location.href = '/login';
-                // }, 500);
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 500);
             }
         } catch (error) {
             console.error('Error processing authentication data:', error);
-            // setTimeout(() => {
-            //     window.location.href = '/login';
-            // }, 500);
+            setTimeout(() => {
+                window.location.href = '/login';
+            }, 500);
         }
     }, [searchParams]);
 
