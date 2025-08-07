@@ -98,7 +98,7 @@ export default function SignInForm() {
                 </Label>
                 <Input
                   className="text-white dark:text-gray-400"
-                  placeholder="อีเมล | รหัสผู้ใช้งาน"
+                  placeholder="รหัสผู้ใช้งาน"
                   type="text"
                   defaultValue={email}
                   onChange={(e) => setEmail(e.target.value)}
