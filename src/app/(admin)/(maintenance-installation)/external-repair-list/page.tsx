@@ -469,6 +469,11 @@ export default function ExternalRepairListPage() {
                       ) : (
                         ""
                       )}
+                      {row.evaluation_grade && row.evaluation_score && (
+                        <div style={{ fontSize: '12px' }}>
+                          เกรด : {row.evaluation_grade} | คะแนน : {row.evaluation_score}
+                        </div>
+                      )}
                     </>
                   );
                 },
