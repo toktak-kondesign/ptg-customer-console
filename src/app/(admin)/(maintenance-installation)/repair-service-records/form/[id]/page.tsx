@@ -355,6 +355,9 @@ export default function UserGroupFormPage() {
       setSelectedOptionRepairType(null);
       setRepairItems([]);
       setRepairOptions([]);
+      setWorkingHours("");
+      setActualMileage("");
+      setLatestMileage("");
     }
   };
 
