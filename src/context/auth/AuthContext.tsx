@@ -106,6 +106,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const data: LoginResponse = await response.json();
       console.log('Login successful. Data:', data);
 
+      const domain = window.location.hostname;
+
       setAccessToken(data.access_token);
       setRefreshToken(data.refresh_token);
 
@@ -127,7 +129,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       };
 
       localStorage.setItem('user', JSON.stringify(userData));
-      Cookies.set('user', JSON.stringify(userData), { expires: 7 });
+      Cookies.set('user', JSON.stringify(userData), { 
+        expires: 7, 
+        domain: domain === 'localhost' ? undefined : domain 
+      });
       setUser(userData);
       return true;
     } catch (error) {
