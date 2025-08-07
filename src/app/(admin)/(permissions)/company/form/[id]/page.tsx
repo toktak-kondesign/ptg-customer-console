@@ -129,14 +129,48 @@ export default function CompanyFormPage() {
     fetchCompanyData();
   }, [id, isEditMode, router]);
 
+  // const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+  //   const { name, value, type, checked, files } = e.target;
+  //   if (type === "file" && files && files.length > 0) {
+  //     setInsertData((prevData) => ({
+  //       ...prevData,
+  //       [name]: files[0],
+  //     }));
+  //   } else {
+  //     setInsertData((prevData) => ({
+  //       ...prevData,
+  //       [name]:
+  //         type === "radio"
+  //           ? parseInt(value)
+  //           : type === "checkbox"
+  //           ? checked
+  //             ? 1
+  //             : 0
+  //           : value,
+  //     }));
+  //   }
+  // };
+
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
+
     if (type === "file" && files && files.length > 0) {
       setInsertData((prevData) => ({
         ...prevData,
         [name]: files[0],
       }));
     } else {
+      // ✅ Validate tax_id: only digits, max 13 characters
+
+      if (name === "tax_id") {
+        const digitsOnly = value.replace(/\D/g, "").slice(0, 13);
+        setInsertData((prevData) => ({
+          ...prevData,
+          [name]: digitsOnly,
+        }));
+        return;
+      }
+
       setInsertData((prevData) => ({
         ...prevData,
         [name]:
@@ -164,6 +198,27 @@ export default function CompanyFormPage() {
           value: element.id,
         }))
       );
+    }
+  };
+
+  const handleTaxIdKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const allowedKeys = [
+      "Backspace",
+      "ArrowLeft",
+      "ArrowRight",
+      "Tab",
+      "Delete",
+    ];
+
+    if (e.ctrlKey || e.metaKey) return;
+
+    if (allowedKeys.includes(e.key)) return;
+
+    const isDigit = /^\d$/.test(e.key);
+    const input = e.currentTarget;
+
+    if (!isDigit || input.value.length >= 13) {
+      e.preventDefault(); // Block if not a digit or already 13 digits
     }
   };
 
@@ -412,14 +467,15 @@ export default function CompanyFormPage() {
                   htmlFor="company_name"
                   className="block text-sm font-medium text-gray-700 mb-1"
                 >
-                  เลขประจำตัวผู้เสียภาษี <span className="text-red-500">*</span>
+                  เลขประจำตัวผู้เสียภาษี<span className="text-red-500">*</span>
                 </label>
                 <Input
                   required
                   id="tax_id"
                   name="tax_id"
-                  defaultValue={insertData.tax_id}
+                  value={insertData.tax_id}
                   onChange={handleInputChange}
+                  onKeyDown={handleTaxIdKeyDown}
                   placeholder="กรุณากรอกเลขประจำตัวผู้เสียภาษี"
                 />
               </div>
