@@ -325,9 +325,8 @@ export default function UserGroupFormPage() {
     } else if (assignList?.supplier_list) {
       const options = assignList.supplier_list.map((supplier: any) => ({
         value: supplier.supplier_id,
-        label: `[${supplier?.supplier_code || "—"}] ${
-          supplier?.supplier_name?.trim() || ""
-        }`,
+        label: `[${supplier?.supplier_code || "—"}] ${supplier?.supplier_name?.trim() || ""
+          }`,
         // label: `${supplier.supplier_name}`,
         running_no: supplier.running_no,
       }));
@@ -662,9 +661,9 @@ export default function UserGroupFormPage() {
   const canSave = isEditMode
     ? checked !== 1
     : diagnosis.trim() !== "" &&
-      repairOrder.trim() !== "" &&
-      operationalDetails.trim() !== "" &&
-      status;
+    repairOrder.trim() !== "" &&
+    operationalDetails.trim() !== "" &&
+    status;
 
   if (loading) return <LoadingScreen />;
 
@@ -837,30 +836,27 @@ export default function UserGroupFormPage() {
                                   <strong>อุปกรณ์:</strong>{" "}
                                   {problem?.EquipDescription}
                                   <br />
-                                  {problem?.latest_mileage &&
-                                    problem.latest_mileage !== null && (
-                                      <>
-                                        <strong>เลขไมล์ล่าสุด:</strong>{" "}
-                                        {problem.latest_mileage}
-                                        <br />
-                                      </>
-                                    )}
-                                  {problem?.actual_mileage &&
-                                    problem.actual_mileage !== null && (
-                                      <>
-                                        <strong>เลขไมล์จริง:</strong>{" "}
-                                        {problem.actual_mileage}
-                                        <br />
-                                      </>
-                                    )}
-                                  {problem?.working_hours &&
-                                    problem.working_hours !== null && (
-                                      <>
-                                        <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                        {problem.working_hours}
-                                        <br />
-                                      </>
-                                    )}
+                                  {problem?.latest_mileage !== null && problem.latest_mileage !== "" && problem.latest_mileage !== undefined && problem.latest_mileage !== 0 && problem.latest_mileage !== "0" && (
+                                    <>
+                                      <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
+                                      {problem.latest_mileage}
+                                      <br />
+                                    </>
+                                  )}
+                                  {problem?.actual_mileage !== null && problem.actual_mileage !== "" && problem.actual_mileage !== undefined && problem.actual_mileage !== 0 && problem.actual_mileage !== "0" && (
+                                    <>
+                                      <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
+                                      {problem.actual_mileage}
+                                      <br />
+                                    </>
+                                  )}
+                                  {problem?.working_hours !== null && problem.working_hours !== "" && problem.working_hours !== undefined && problem.working_hours !== 0 && problem.working_hours !== "0" && (
+                                    <>
+                                      <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                      {problem.working_hours}
+                                      <br />
+                                    </>
+                                  )}
                                   <strong>ผู้รับผิดชอบ:</strong>{" "}
                                   {problem?.empName ?? "-"}
                                   {/* {problem?.EquipEmpCode} */}
@@ -884,18 +880,18 @@ export default function UserGroupFormPage() {
                                 <td className="border border-gray-300 p-2 ">
                                   {problem.FileData?.length > 0
                                     ? problem.FileData.map(
-                                        (att: any, idx: number) => (
-                                          <a
-                                            key={idx}
-                                            href={att?.linkFile}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                          >
-                                            {att.file_name}
-                                          </a>
-                                        )
+                                      (att: any, idx: number) => (
+                                        <a
+                                          key={idx}
+                                          href={att?.linkFile}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                        >
+                                          {att.file_name}
+                                        </a>
                                       )
+                                    )
                                     : ""}
                                 </td>
                               </tr>
@@ -1341,19 +1337,19 @@ export default function UserGroupFormPage() {
                       ระยะเวลาซ่อม :{" "}
                       {assignList?.assigned_date
                         ? (() => {
-                            const { label, isOverdue } =
-                              calculateElapsedTimeWithOverdue(assignList);
-                            return (
-                              <span style={{ color: "#0070f3" }}>
-                                {label}
-                                {isOverdue && (
-                                  <span style={{ color: "red", marginLeft: 4 }}>
-                                    ⏰
-                                  </span>
-                                )}
-                              </span>
-                            );
-                          })()
+                          const { label, isOverdue } =
+                            calculateElapsedTimeWithOverdue(assignList);
+                          return (
+                            <span style={{ color: "#0070f3" }}>
+                              {label}
+                              {isOverdue && (
+                                <span style={{ color: "red", marginLeft: 4 }}>
+                                  ⏰
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })()
                         : "-"}
                     </p>{" "}
                     <p>
@@ -1409,19 +1405,19 @@ export default function UserGroupFormPage() {
                       ระยะเวลาซ่อม :{" "}
                       {assignList?.assigned_date
                         ? (() => {
-                            const { label, isOverdue } =
-                              calculateElapsedTimeWithOverdue(assignList);
-                            return (
-                              <span style={{ color: "#0070f3" }}>
-                                {label}
-                                {isOverdue && (
-                                  <span style={{ color: "red", marginLeft: 4 }}>
-                                    ⏰
-                                  </span>
-                                )}
-                              </span>
-                            );
-                          })()
+                          const { label, isOverdue } =
+                            calculateElapsedTimeWithOverdue(assignList);
+                          return (
+                            <span style={{ color: "#0070f3" }}>
+                              {label}
+                              {isOverdue && (
+                                <span style={{ color: "red", marginLeft: 4 }}>
+                                  ⏰
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })()
                         : "-"}
                     </p>
                     <p>
@@ -1513,7 +1509,7 @@ export default function UserGroupFormPage() {
                       ติดตามสถานะแจ้งซ่อม
                     </h3>
                     {ticketDetails?.reqLog &&
-                    ticketDetails.reqLog.length > 0 ? (
+                      ticketDetails.reqLog.length > 0 ? (
                       <ul
                         aria-label="Activity feed"
                         className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
@@ -1603,10 +1599,9 @@ export default function UserGroupFormPage() {
                 type="submit"
                 disabled={!canSave}
                 className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                  ${
-                    canSave
-                      ? "bg-blue-600 hover:bg-blue-700 focus:ring-blue-300"
-                      : "bg-gray-400 cursor-not-allowed"
+                  ${canSave
+                    ? "bg-blue-600 hover:bg-blue-700 focus:ring-blue-300"
+                    : "bg-gray-400 cursor-not-allowed"
                   }
                 `}
               >

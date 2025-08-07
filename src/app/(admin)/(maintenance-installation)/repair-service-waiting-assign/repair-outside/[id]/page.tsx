@@ -840,30 +840,27 @@ export default function UserGroupFormPage() {
                                 <br />
                                 <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                                 <br />
-                                {problem?.latest_mileage &&
-                                  problem.latest_mileage !== null && (
-                                    <>
-                                      <strong>เลขไมล์ล่าสุด:</strong>{" "}
-                                      {problem.latest_mileage}
-                                      <br />
-                                    </>
-                                  )}
-                                {problem?.actual_mileage &&
-                                  problem.actual_mileage !== null && (
-                                    <>
-                                      <strong>เลขไมล์จริง:</strong>{" "}
-                                      {problem.actual_mileage}
-                                      <br />
-                                    </>
-                                  )}
-                                {problem?.working_hours &&
-                                  problem.working_hours !== null && (
-                                    <>
-                                      <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                      {problem.working_hours}
-                                      <br />
-                                    </>
-                                  )}
+                                {problem?.latest_mileage !== null && problem.latest_mileage !== "" && problem.latest_mileage !== undefined && problem.latest_mileage !== 0 && problem.latest_mileage !== "0" && (
+                                  <>
+                                    <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
+                                    {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.actual_mileage !== null && problem.actual_mileage !== "" && problem.actual_mileage !== undefined && problem.actual_mileage !== 0 && problem.actual_mileage !== "0" && (
+                                  <>
+                                    <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
+                                    {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                                {problem?.working_hours !== null && problem.working_hours !== "" && problem.working_hours !== undefined && problem.working_hours !== 0 && problem.working_hours !== "0" && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                                 <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
                                 {/* <strong>ผู้รับผิดชอบ:</strong> {`${problem?.sys_users_firstName_th ?? ""} ${problem?.sys_users_lastName_th ?? ""}`} */}
                               </td>
