@@ -1030,30 +1030,27 @@ export default function UserGroupFormPage() {
                               <strong>อุปกรณ์:</strong>{" "}
                               {problem?.EquipDescription ?? "-"}
                               <br />
-                              {typeof problem?.latest_mileage === "number" &&
-                                problem.latest_mileage > 0 && (
-                                  <>
-                                    <strong>เลขไมล์ล่าสุด:</strong>{" "}
-                                    {problem.latest_mileage}
-                                    <br />
-                                  </>
-                                )}
-                              {typeof problem?.actual_mileage === "number" &&
-                                problem.actual_mileage > 0 && (
-                                  <>
-                                    <strong>เลขไมล์จริง:</strong>{" "}
-                                    {problem.actual_mileage}
-                                    <br />
-                                  </>
-                                )}
-                              {typeof problem?.working_hours === "number" &&
-                                problem.working_hours > 0 && (
-                                  <>
-                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                    {problem.working_hours}
-                                    <br />
-                                  </>
-                                )}
+                              {problem?.latest_mileage && problem.latest_mileage !== 0 && (
+                                <>
+                                  <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
+                                  {problem.latest_mileage}
+                                  <br />
+                                </>
+                              )}
+                              {problem?.actual_mileage && problem.actual_mileage !== 0 && (
+                                <>
+                                  <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
+                                  {problem.actual_mileage}
+                                  <br />
+                                </>
+                              )}
+                              {problem?.working_hours && problem.working_hours !== 0 && (
+                                <>
+                                  <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                  {problem.working_hours}
+                                  <br />
+                                </>
+                              )}
                               <strong>ผู้รับผิดชอบ:</strong>{" "}
                               {problem?.empName || "-"}
                             </td>
@@ -1076,7 +1073,7 @@ export default function UserGroupFormPage() {
                             </td>
                             <td className="border p-2 max-w-xs overflow-x-auto break-words whitespace-pre-line">
                               {problem.FileData &&
-                              problem.FileData.length > 0 ? (
+                                problem.FileData.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {problem.FileData.map((file, fileIndex) => {
                                     const isFileObject =
