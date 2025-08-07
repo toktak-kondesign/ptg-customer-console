@@ -26,6 +26,7 @@ type User = {
 type AuthContextType = {
   user: User | null;
   login: (credentials: { email: string; password: string }) => Promise<boolean>;
+  loginAD: (credentials: { username: string; password: string }) => Promise<boolean>;
   logout: () => void;
   loading: boolean;
   updateUser: (updatedData: Partial<User>) => void;
@@ -40,6 +41,11 @@ interface LoginResponse {
 
 interface Credentials {
   email: string;
+  password: string;
+}
+
+interface ADCredentials {
+  username: string;
   password: string;
 }
 interface VerifyResponse {
@@ -141,6 +147,71 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const loginAD = async (credentials: ADCredentials): Promise<boolean> => {
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+    const loginEndpoint = `${API_BASE_URL}/v1/auth/login-ad`;
+    const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
+
+    try {
+      const response = await fetch(loginEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(credentials),
+      });
+
+      const responseData = await response.json();
+      
+      if (!response.ok) {
+        console.error(`AD Login failed with status: ${response.status}`, responseData);
+        
+        // Return a specific error code for the SignInForm component to handle
+        if (responseData.code === 'USER_NOT_FOUND' || response.status === 404) {
+          throw new Error('USER_NOT_FOUND');
+        }
+        
+        return false;
+      }
+      
+      const data: LoginResponse = responseData;
+      console.log('AD Login successful. Data:', data);
+
+      const domain = window.location.hostname;
+
+      setAccessToken(data.access_token);
+      setRefreshToken(data.refresh_token);
+
+      const verifyResponse: VerifyResponse = await callApi(verifyEndpoint, 'GET', null, {
+        'Content-Type': 'application/json',
+      });
+
+      console.log('Verification data:', verifyResponse);
+      if (!verifyResponse.valid) {
+        console.error('Token verification failed.');
+        return false;
+      }
+
+      const userData: User = {
+        username: credentials.username,
+        name: verifyResponse.user.user_name,
+        role: 'admin',
+        ...verifyResponse.user,
+      };
+
+      localStorage.setItem('user', JSON.stringify(userData));
+      Cookies.set('user', JSON.stringify(userData), { 
+        expires: 7, 
+        domain: domain === 'localhost' ? undefined : domain 
+      });
+      setUser(userData);
+      return true;
+    } catch (error) {
+      console.error('An error occurred during AD login:', error);
+      return false;
+    }
+  };
+
   const logout = () => {
     // Clear all authentication data
     clearAllTokens();
@@ -193,7 +264,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading, updateUser }}>
+    <AuthContext.Provider value={{ user, login, loginAD, logout, loading, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
