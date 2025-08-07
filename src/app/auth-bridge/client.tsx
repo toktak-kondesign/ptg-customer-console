@@ -57,8 +57,11 @@ export default function ClientAuthBridge() {
                 console.log('Storing user data:', userForStorage);
                 localStorage.setItem('user', JSON.stringify(userForStorage));
 
-                // Also set the cookie to match login form behavior
-                document.cookie = `user=${encodeURIComponent(JSON.stringify(userForStorage))}; path=/; max-age=${60 * 60 * 24 * 7}`; // 7 days expiry
+                // Set the cookie in the format that middleware expects
+                // Using js-cookie would be better but this direct approach should work
+                // The key thing is to NOT use encodeURIComponent for the whole JSON string
+                // as the middleware can't decode it properly
+                document.cookie = `user=${JSON.stringify(userForStorage)}; path=/; max-age=${60 * 60 * 24 * 7}`; // 7 days expiry
 
                 localStorage.setItem('access_token', userData.access_token);
                 localStorage.setItem('refresh_token', userData.refresh_token);
