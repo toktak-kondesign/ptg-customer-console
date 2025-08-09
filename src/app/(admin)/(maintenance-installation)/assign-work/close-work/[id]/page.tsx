@@ -12,6 +12,7 @@ import { showApiErrorAlert } from '@/utils/errorHandler';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Select, { MultiValue } from 'react-select';
 import { Modal } from '@/components/ui/modal';
+import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import ImageUpload from './component/ImageUpload';
@@ -702,14 +703,14 @@ export default function UserGroupFormPage() {
 
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   // เพิ่ม useState สำหรับ modal
-  const [noteDate, setNoteDate] = useState(() => {
-    // แสดงวันที่ปัจจุบันในรูปแบบ dd/MM/yyyy+543
-    const now = new Date();
-    const day = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear() + 543;
-    return `${day}/${month}/${year}`;
-  });
+  // const [noteDate, setNoteDate] = useState(() => {
+  //   const now = new Date();
+  //   const day = String(now.getDate()).padStart(2, '0');
+  //   const month = String(now.getMonth() + 1).padStart(2, '0');
+  //   const year = now.getFullYear() + 543;
+  //   return `${day}/${month}/${year}`;
+  // });
+  const [noteDate, setNoteDate] = useState(dayjs().format('YYYY-MM-DD'));
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [workNote, setWorkNote] = useState('');
@@ -808,7 +809,8 @@ export default function UserGroupFormPage() {
   //   }, 100); // รอให้ render เสร็จก่อน
   // };
   const handleSaveWorkNote = async () => {
-    const workingDate = dayjs(noteDate, 'DD/MM/YYYY').subtract(543, 'year').format('YYYY-MM-DD');
+    // const workingDate = dayjs(noteDate, 'DD/MM/YYYY').subtract(543, 'year').format('YYYY-MM-DD');
+    const workingDate = dayjs(noteDate).format('YYYY-MM-DD');
     const timesStart = `${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}:00`;
     const timesEnd = `${endHour.padStart(2, '0')}:${endMinute.padStart(2, '0')}:00`;
 
@@ -1474,12 +1476,28 @@ export default function UserGroupFormPage() {
         </h4>
         <div className="mb-2">
           <label className="block text-sm font-medium">วันที่ :</label>
-          <input
-            type="text"
-            value={noteDate}
-            readOnly
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100"
-          />
+          {assignList?.is_retroact === 1 ? (
+            <DateThaiPicker
+              key={noteDate || 'empty-date'}
+              selectedDate={noteDate}
+              onDateChange={setNoteDate}
+              clearable={false}
+              isRequired
+            />
+          ) : (
+            // <input
+            //   type="text"
+            //   value={noteDate}
+            //   readOnly
+            //   className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100"
+            // />
+            <input
+              type="text"
+              value={dayjs(noteDate).add(543, 'year').format('DD/MM/YYYY')}
+              readOnly
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100"
+            />
+          )}
         </div>
         <div className="mb-2 grid grid-cols-2 gap-2">
           <div>
