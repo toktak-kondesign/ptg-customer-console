@@ -169,9 +169,9 @@ export default function LineLoginClient() {
             // Following the AuthContext implementation for token handling
             const domain = window.location.hostname;
 
-            // Store tokens the same way AuthContext does
-            localStorage.setItem('access_token', data.access_token);
-            localStorage.setItem('refresh_token', data.refresh_token);
+            // Store tokens using the same key names as defined in authStorage.ts
+            localStorage.setItem('accessToken', data.access_token);
+            localStorage.setItem('refreshToken', data.refresh_token);
 
             // Now verify the token
             const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -224,7 +224,8 @@ export default function LineLoginClient() {
                 setTimeout(() => {
                   console.log('Redirecting to approval page with localStorage:', {
                     user: localStorage.getItem('user'),
-                    access_token: localStorage.getItem('access_token'),
+                    accessToken: localStorage.getItem('accessToken'),
+                    refreshToken: localStorage.getItem('refreshToken'),
                     serviceReqId
                   });
                   // Redirect to the approval page with serviceReqId
