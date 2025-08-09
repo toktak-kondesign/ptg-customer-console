@@ -221,6 +221,9 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     );
     const workDetails = assignList?.workDetails ?? [];
 
+    console.log(assignList);
+
+
     const rows = workDetails.length ? workDetails : Array(7).fill({});
 
     const HRow = pdf ? 42 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
@@ -315,7 +318,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         <div style={{ display: 'flex' }}>
           <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>Comment (อธิบายเพิ่มเติม)</Cell>
           <Cell h={H36} w="80%" style={{ paddingLeft: 10 }}>
-            { }
+            {assignList?.solution_detail ?? ''}
           </Cell>
         </div>
 
