@@ -14,6 +14,7 @@ interface DateThaiPickerProps {
   defaultToCurrentDate?: boolean;
   clearable?: boolean;
   minDate?: string | Date; // เพิ่ม minDate เพื่อกำหนดวันต่ำสุด
+  maxDate?: string | Date; // เพิ่ม maxDate เพื่อกำหนดวันสูงสุด
 }
 
 const DateThaiPicker = ({
@@ -28,6 +29,7 @@ const DateThaiPicker = ({
   placeholderText = 'เลือกวันที่',
   defaultToCurrentDate = false,
   minDate, // รับ minDate จาก props
+  maxDate,
 }: DateThaiPickerProps) => {
   const getCurrentDate = () => {
     const today = new Date();
@@ -47,6 +49,23 @@ const DateThaiPicker = ({
     }
   }, [selectedDate, defaultToCurrentDate]);
 
+  // กันกรณีมีค่าเกิน max/min เข้ามา
+  useEffect(() => {
+    const minD = minDate ? new Date(minDate) : null;
+    const maxD = (maxDate ? new Date(maxDate) : null) ?? new Date(getCurrentDate());
+    if (!startDate) return;
+
+    const cur = new Date(startDate);
+    if (minD && cur < minD) {
+      setStartDate(minD.toISOString().slice(0, 10));
+      onDateChange?.(minD.toISOString().slice(0, 10));
+    } else if (maxD && cur > maxD) {
+      const clamp = maxD.toISOString().slice(0, 10);
+      setStartDate(clamp);
+      onDateChange?.(clamp);
+    }
+  }, [startDate, minDate, maxDate, onDateChange]);
+
   const handleDateChange = (christDate: string, buddhistDate: string) => {
     if (!isReadOnly && !isDisabled) {
       if (!christDate) return; // ป้องกันการลบวัน
@@ -62,6 +81,7 @@ const DateThaiPicker = ({
         onChange={handleDateChange}
         // minDate={minDate || getCurrentDate()} // ป้องกันเลือกวันย้อนหลัง
         minDate={minDate}
+        maxDate={maxDate || getCurrentDate()}
         reactDatePickerProps={{
           name,
           placeholderText,

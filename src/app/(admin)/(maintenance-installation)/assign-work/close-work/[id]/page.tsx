@@ -299,21 +299,12 @@ export default function UserGroupFormPage() {
     { value: '11', label: 'รออนุมัติปิดงาน' },
   ];
   const [typeOption, setTypeOption] = useState<string>('1');
-  // const typeOptions = [
-  //   { value: '1', label: 'การติดตั้ง' },
-  //   { value: '2', label: 'ซ่อมแซม' },
-  //   { value: '3', label: 'แก้ไข' },
-  //   { value: '4', label: 'ตรวจสอบ' },
-  //   { value: '5', label: 'บำรุงรักษา' },
-  // ];
-  // const responsibleOptions = assignList?.staff_list?.map((staff: any) => ({
-  //   value: staff.user_id,
-  //   label: `${staff.firstName_th} ${staff.lastName_th}`,
-  // })) || [];
-  // const supplierOptions = assignList?.supplier_list?.map((supplier: any) => ({
-  //   value: supplier.supplier_id,
-  //   label: `${supplier.supplier_name}`,
-  // })) || [];
+
+  const [nowMinutes, setNowMinutes] = useState(() => {
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  });
+
 
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
   const [workNotes, setWorkNotes] = useState<
@@ -751,24 +742,25 @@ export default function UserGroupFormPage() {
       const eh = parseInt(endHour, 10);
       const em = parseInt(endMinute, 10);
 
-      if (
-        !isNaN(sh) && !isNaN(sm) &&
-        !isNaN(eh) && !isNaN(em)
-      ) {
-        const now = new Date();
-        const nowTotalMinutes = now.getHours() * 60 + now.getMinutes();
-
+      if (!isNaN(sh) && !isNaN(sm) && !isNaN(eh) && !isNaN(em)) {
         const start = sh * 60 + sm;
         const end = eh * 60 + em;
+
+        const isSelectedToday = dayjs(noteDate).isSame(dayjs(), 'day');
 
         if (end <= start) {
           setDuration('');
           setDurationError('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่ม');
-        } else if (end > nowTotalMinutes) {
+        } else if (
+          // เช็คเวลาปัจจุบันเฉพาะกรณีเลือก "วันนี้"
+          // และ (ไม่ใช่ retroact หรือ retroact แต่เลือกเป็นวันนี้)
+          isSelectedToday &&
+          end > nowMinutes
+        ) {
           setDuration('');
           setDurationError('เวลาสิ้นสุดต้องไม่เกินเวลาปัจจุบัน');
         } else {
-          let diff = end - start;
+          const diff = end - start;
           const h = Math.floor(diff / 60);
           const m = diff % 60;
           setDuration(`${h} ชั่วโมง ${m} นาที`);
@@ -782,7 +774,16 @@ export default function UserGroupFormPage() {
       setDuration('');
       setDurationError('');
     }
-  }, [startHour, startMinute, endHour, endMinute, timeTouched]);
+  }, [
+    startHour,
+    startMinute,
+    endHour,
+    endMinute,
+    timeTouched,
+    noteDate,
+    nowMinutes,           // ให้ re-run เมื่อเวลาปัจจุบันเดิน
+  ]);
+
   const openNoteModal = () => setIsNoteModalOpen(true);
   const closeNoteModal = () => {
     setIsNoteModalOpen(false);
@@ -969,6 +970,19 @@ export default function UserGroupFormPage() {
   //     setImages(urls);
   //   }
   // }, [assignList?.image_name]);
+  // อัปเดตทุก 30 วินาทีเมื่อโมดอลเปิด
+  useEffect(() => {
+    if (!isNoteModalOpen) return;
+
+    const tick = () => {
+      const d = new Date();
+      setNowMinutes(d.getHours() * 60 + d.getMinutes());
+    };
+
+    tick(); // sync ทันทีตอนเปิด
+    const t = setInterval(tick, 30_000);
+    return () => clearInterval(t);
+  }, [isNoteModalOpen]);
 
   return (
     <div className="p-6 bg-gray-100 min-h-screen">
@@ -1483,6 +1497,7 @@ export default function UserGroupFormPage() {
               onDateChange={setNoteDate}
               clearable={false}
               isRequired
+              maxDate={dayjs().format('YYYY-MM-DD')}
             />
           ) : (
             // <input
