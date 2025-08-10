@@ -117,7 +117,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=10&serviceReq_assign=${serviceReqAssignId}`,
         'GET'
       );
-      console.log(res, "ggg");
+      // console.log(res, "ggg");
 
       const rows = res?.data ?? [];
       const formattedRows = rows.map((item: any) => {
@@ -154,28 +154,35 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       console.error('Error fetching work notes:', err);
     }
   };
-  // const handleDownloadPdf = async () => {
-  //   if (!page1Ref.current || !page2Ref.current) return;
 
-  //   const pdf = new jsPDF({ unit: 'px', format: 'a4' });
+  function parseThaiBuddhistDateTime(s?: string) {
+    if (!s) return dayjs(""); // คืนค่า dayjs invalid
+    // รองรับทั้ง "09/08/2568 16:26" และกรณีไม่มีเวลา
+    const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);
+    if (!m) return dayjs(""); // invalid
+    const [, dd, MM, yyyyBuddhist, hh = '00', mm = '00'] = m;
+    const yyyy = String(parseInt(yyyyBuddhist, 10) - 543);
+    return dayjs(`${dd}/${MM}/${yyyy} ${hh}:${mm}`, 'DD/MM/YYYY HH:mm');
+  }
 
-  //   const img1 = await domtoimage.toPng(page1Ref.current, { pixelRatio: 2 });
-  //   const { width: imgW1, height: imgH1 } = pdf.getImageProperties(img1);
-  //   const pdfW = pdf.internal.pageSize.getWidth();
-  //   const pdfH1 = (imgH1 * pdfW) / imgW1;
-  //   pdf.addImage(img1, 'PNG', 0, 0, pdfW, pdfH1);
+  // คืนค่าข้อความเวลา เช่น "2 ชม. 15 น." หรือถ้าเกิน 24 ชม.จะมีวันด้วย
+  function formatDiffLabel(start: dayjs.Dayjs, end: dayjs.Dayjs) {
+    const mins = end.diff(start, 'minute');
+    if (!isFinite(mins) || mins < 0) return '';
+    const days = Math.floor(mins / 1440);
+    const hours = Math.floor((mins % 1440) / 60);
+    const minutes = mins % 60;
+    const dayPart = days > 0 ? `${days} วัน ` : '';
+    return `${dayPart}${hours} ชม. ${minutes} น.`;
+  }
 
-  //   pdf.addPage();
-
-  //   const img2 = await domtoimage.toPng(page2Ref.current, { pixelRatio: 2 });
-  //   const { width: imgW2, height: imgH2 } = pdf.getImageProperties(img2);
-  //   const pdfH2 = (imgH2 * pdfW) / imgW2;
-  //   pdf.addImage(img2, 'PNG', 0, 0, pdfW, pdfH2);
-
-  //   const blob = pdf.output('blob');
-  //   const blobURL = URL.createObjectURL(blob);
-  //   window.open(blobURL, '_blank');
-  // };
+  // ใช้คำนวณจาก assigned_date → finish_date เท่านั้น
+  function elapsedAssignedToFinish(assign: any) {
+    const start = parseThaiBuddhistDateTime(assign?.assigned_date);
+    const end = parseThaiBuddhistDateTime(assign?.finish_date);
+    if (!start.isValid() || !end.isValid()) return ''; // ถ้าไม่มี finish_date ให้เว้นว่าง
+    return formatDiffLabel(start, end);
+  }
 
   const EstimateWorkTimeCard: React.FC<{
     assignList: any;
@@ -221,12 +228,26 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     );
     const workDetails = assignList?.workDetails ?? [];
 
-    console.log(assignList);
+    // console.log(assignList);
 
 
     const rows = workDetails.length ? workDetails : Array(7).fill({});
 
     const HRow = pdf ? 42 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
+
+    const hourLabels = ['<1', '1', '2', '4', '8', '12', '16'];
+    const pointLabels = ['1', '2', '3', '5', '10', '15', '20'];
+
+    const isFinished = Boolean(assignList?.finish_date);
+    const colIdx1based = getEstimateHourColumnIndex(assignList?.estimate_work_time);
+    const selIdx0 = Math.max(0, colIdx1based - 1);
+
+    // วงบน (เวลา) : แสดงได้เลยถ้ามี estimate
+    const showHourMark = colIdx1based > 0;
+
+    // วงล่าง (คะแนน) + ค่า "คะแนนที่ได้" : แสดงเฉพาะเมื่อจบงาน
+    const showPointMark = isFinished && colIdx1based > 0;
+    const earnedPoint = showPointMark ? pointLabels[selIdx0] : '';
 
     return (
       <div style={{ width: '100%', border, margin: '16px 0', display: 'flex', flexDirection: 'column' }}>
@@ -243,65 +264,48 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         {/* แถวเวลา (ชั่วโมง) */}
         <div style={{ display: 'flex' }}>
           <Cell w="20%" center h={H36} style={FZ12}>เวลา (ชั่วโมง)</Cell>
-          {['<1', '1', '2', '4', '8', '12', '16'].map((lab, i) =>
+          {hourLabels.map((lab, i) => (
             <Cell key={lab} w="8%" center style={FZ12}>
-              {getEstimateHourColumnIndex(assignList?.estimate_work_time) === i + 1 ? (
-                <span
-                  style={{
-                    position: 'relative',
-                    display: 'inline-block',
-                    width: 24,
-                    height: 24,
-                  }}
-                >
-                  {/* ① ตัวเลข – ยึดกลางจริง ๆ ไม่โดน shift */}
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      fontSize: pdf ? 12 : undefined,
-                      lineHeight: 1,
-                      margin: 0,
-                    }}
-                  >
+              {showHourMark && selIdx0 === i ? (
+                <span style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}>
+                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: pdf ? 12 : undefined, lineHeight: 1, margin: 0 }}>
                     {lab}
                   </span>
-
-                  {/* ② ขอบวงกลม – ขยับลงได้ตาม need */}
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: `calc(50% + ${pdf ? 5 : 0}px)`,
-                      left: '50%',
-                      width: '100%',
-                      height: '100%',
-                      transform: 'translate(-50%, -50%)',
-                      border: '2px solid #333',
-                      borderRadius: '50%',
-                      boxSizing: 'border-box',
-                      pointerEvents: 'none',
-                    }}
-                  />
+                  <span style={{ position: 'absolute', top: `calc(50% + ${pdf ? 5 : 0}px)`, left: '50%', width: '100%', height: '100%', transform: 'translate(-50%, -50%)', border: '2px solid #333', borderRadius: '50%', boxSizing: 'border-box', pointerEvents: 'none' }} />
                 </span>
               ) : (
                 lab
               )}
             </Cell>
-          )}
+          ))}
           <Cell w="12%" center style={FZ12}>เวลา (ชม.)</Cell>
           <Cell w="12%" center style={{ fontSize: "12px" }}>
-            {calculateElapsedTimeWithOverdue(assignList).label}
+            {elapsedAssignedToFinish(assignList)} {/* จะว่างถ้าไม่มี finish_date */}
           </Cell>
         </div>
 
         {/* แถวระดับคะแนน */}
         <div style={{ display: 'flex' }}>
           <Cell w="20%" center h={H36} style={FZ12}>ระดับคะแนน</Cell>
-          {['1', '2', '3', '5', '10', '15', '20'].map(pt => <Cell key={pt} w="8%" center style={FZ12}>{pt}</Cell>)}
+
+          {pointLabels.map((pt, i) => (
+            <Cell key={pt} w="8%" center style={FZ12}>
+              {showPointMark && selIdx0 === i ? (
+                <span style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}>
+                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: pdf ? 12 : undefined, lineHeight: 1, margin: 0 }}>
+                    {pt}
+                  </span>
+                  <span style={{ position: 'absolute', top: `calc(50% + ${pdf ? 5 : 0}px)`, left: '50%', width: '100%', height: '100%', transform: 'translate(-50%, -50%)', border: '2px solid #333', borderRadius: '50%', boxSizing: 'border-box', pointerEvents: 'none' }} />
+                </span>
+              ) : (
+                pt
+              )}
+            </Cell>
+          ))}
+
+
           <Cell w="12%" center style={FZ12}>คะแนนที่ได้</Cell>
-          <Cell w="12%" />
+          <Cell w="12%" center style={FZ12}>{earnedPoint}</Cell>
         </div>
 
         {/* แถวผู้ดำเนินการซ่อม */}
