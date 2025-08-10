@@ -243,6 +243,19 @@ interface UnderTakerOption {
   running_no: number;
 }
 
+interface WorkNote {
+  id: string;
+  date: string;
+  startHour: string;
+  startMinute: string;
+  endHour: string;
+  endMinute: string;
+  duration: string;
+  detail: string;
+  remark: string;
+  image_name: any[];
+}
+
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
@@ -307,19 +320,7 @@ export default function UserGroupFormPage() {
 
 
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
-  const [workNotes, setWorkNotes] = useState<
-    Array<{
-      date: string;
-      startHour: string;
-      startMinute: string;
-      endHour: string;
-      endMinute: string;
-      duration: string;
-      detail: string;
-      remark: string;
-      image_name: any[];
-    }>
-  >([]);
+  const [workNotes, setWorkNotes] = useState<WorkNote[]>([]);
   const workNotesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -879,7 +880,7 @@ export default function UserGroupFormPage() {
       );
       const rows = res?.data || [];
 
-      const formattedRows = rows.map((item: any) => {
+      const formattedRows: WorkNote[] = rows.map((item: any) => {
         const formattedDate = item.working_date
           ? dayjs(item.working_date).add(543, 'year').format('DD/MM/YYYY')
           : '';
@@ -892,6 +893,7 @@ export default function UserGroupFormPage() {
         const durationText = `${h} ชั่วโมง ${m} นาที`;
 
         return {
+          id: String(item.serviceReq_assignTask_id),
           date: formattedDate,
           startHour: sh,
           startMinute: sm,
@@ -951,6 +953,44 @@ export default function UserGroupFormPage() {
       });
     } else {
       setImagesModal(e.target.value);
+    }
+  };
+
+  const handleDeleteWorkNote = async (taskId: string) => {
+    const result = await Swal.fire({
+      title: 'ยืนยันการลบ?',
+      text: 'คุณต้องการลบบันทึกการปฏิบัติงานนี้หรือไม่',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'ลบ',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#d33',
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      await callApi(
+        `${API_BASE_URL}/v1/assign-task/delete/${taskId}`,
+        'DELETE'
+      );
+
+      // refresh รายการ
+      await fetchWorkNotes();
+
+      Swal.fire({
+        icon: 'success',
+        title: 'ลบสำเร็จ',
+        timer: 1200,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      console.error(err);
+      Swal.fire({
+        icon: 'error',
+        title: 'ลบไม่สำเร็จ',
+        text: 'กรุณาลองใหม่อีกครั้ง',
+      });
     }
   };
 
@@ -1408,7 +1448,8 @@ export default function UserGroupFormPage() {
                     <div className="w-20 flex-none p-2 border-r text-center">เวลาสิ้นสุด</div>
                     <div className="w-30 flex-none p-2 border-r text-center">รวมเวลา</div>
                     <div className="flex-1 p-2 border-r text-center">รายละเอียด</div>
-                    <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
+                    <div className="w-40 flex-none border-r p-2 text-center">หมายเหตุ</div>
+                    {!isViewMode && <div className="w-24 flex-none p-2 text-center">ดำเนินการ</div>}
                   </div>
                   {/* ข้อมูลแต่ละแถว */}
                   {workNotes.map((item, idx) => {
@@ -1431,7 +1472,26 @@ export default function UserGroupFormPage() {
                             </div>
                           )}
                         </div>
-                        <div className="w-40 flex-none p-2 break-words whitespace-pre-line">{item.remark}</div>
+                        <div className="w-40 flex-none border-r p-2 break-words whitespace-pre-line">{item.remark}</div>
+                        {!isViewMode && (
+                          <div className="w-24 flex-none p-2 flex items-center justify-center">
+                            <Tooltip content="ลบ">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteWorkNote(item.id)}
+                                className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none"
+                                  viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"
+                                  className="h-5 w-5">
+                                  <path strokeLinecap="round" strokeLinejoin="round"
+                                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                </svg>
+                              </button>
+                            </Tooltip>
+                          </div>
+                        )}
+
                       </div>
                     )
                   })}
