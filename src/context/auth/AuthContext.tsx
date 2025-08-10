@@ -33,8 +33,8 @@ type AuthContextType = {
 };
 
 interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
+  access_token: string;
+  refresh_token: string;
   token_type: string;
   expires_in: number;
 }
@@ -114,8 +114,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       const domain = window.location.hostname;
 
-      setAccessToken(data.accessToken);
-      setRefreshToken(data.refreshToken);
+      setAccessToken(data.access_token);
+      setRefreshToken(data.refresh_token);
 
       const verifyResponse: VerifyResponse = await callApi(verifyEndpoint, 'GET', null, {
         'Content-Type': 'application/json',
@@ -179,8 +179,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       const domain = window.location.hostname;
 
-      setAccessToken(data.accessToken);
-      setRefreshToken(data.refreshToken);
+      setAccessToken(data.access_token);
+      setRefreshToken(data.refresh_token);
 
       const verifyResponse: VerifyResponse = await callApi(verifyEndpoint, 'GET', null, {
         'Content-Type': 'application/json',
