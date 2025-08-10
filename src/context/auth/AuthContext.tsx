@@ -33,8 +33,8 @@ type AuthContextType = {
 };
 
 interface LoginResponse {
-  access_token: string;
-  refresh_token: string;
+  accessToken: string;
+  refreshToken: string;
   token_type: string;
   expires_in: number;
 }
@@ -114,8 +114,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       const domain = window.location.hostname;
 
-      setAccessToken(data.access_token);
-      setRefreshToken(data.refresh_token);
+      setAccessToken(data.accessToken);
+      setRefreshToken(data.refreshToken);
 
       const verifyResponse: VerifyResponse = await callApi(verifyEndpoint, 'GET', null, {
         'Content-Type': 'application/json',
@@ -135,9 +135,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       };
 
       localStorage.setItem('user', JSON.stringify(userData));
-      Cookies.set('user', JSON.stringify(userData), { 
-        expires: 7, 
-        domain: domain === 'localhost' ? undefined : domain 
+      Cookies.set('user', JSON.stringify(userData), {
+        expires: 7,
+        domain: domain === 'localhost' ? undefined : domain
       });
       setUser(userData);
       return true;
@@ -162,25 +162,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
 
       const responseData = await response.json();
-      
+
       if (!response.ok) {
         console.error(`AD Login failed with status: ${response.status}`, responseData);
-        
+
         // Return a specific error code for the SignInForm component to handle
         if (responseData.code === 'USER_NOT_FOUND' || response.status === 404) {
           throw new Error('USER_NOT_FOUND');
         }
-        
+
         return false;
       }
-      
+
       const data: LoginResponse = responseData;
       console.log('AD Login successful. Data:', data);
 
       const domain = window.location.hostname;
 
-      setAccessToken(data.access_token);
-      setRefreshToken(data.refresh_token);
+      setAccessToken(data.accessToken);
+      setRefreshToken(data.refreshToken);
 
       const verifyResponse: VerifyResponse = await callApi(verifyEndpoint, 'GET', null, {
         'Content-Type': 'application/json',
@@ -200,9 +200,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       };
 
       localStorage.setItem('user', JSON.stringify(userData));
-      Cookies.set('user', JSON.stringify(userData), { 
-        expires: 7, 
-        domain: domain === 'localhost' ? undefined : domain 
+      Cookies.set('user', JSON.stringify(userData), {
+        expires: 7,
+        domain: domain === 'localhost' ? undefined : domain
       });
       setUser(userData);
       return true;
