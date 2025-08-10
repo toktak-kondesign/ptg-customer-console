@@ -739,7 +739,7 @@ export default function UserGroupFormPage() {
                       setIsFlagType(option?.is_flagtype || "");
                     }}
                     value={selectedOptionRepairType}
-                    placeholder="ค้นหา..."
+                    placeholder="กรุณาพิมพ์คำค้น"
                   />
                 </div>
                 <div className="mb-2">
@@ -759,7 +759,7 @@ export default function UserGroupFormPage() {
                     }
                     onChange={setEquipmentDetail}
                     value={equipmentDetail}
-                    placeholder="ค้นหา..."
+                    placeholder="กรุณาพิมพ์คำค้น"
                     isDisabled={!selectedOptionRepairType}
                   />
                 </div>
