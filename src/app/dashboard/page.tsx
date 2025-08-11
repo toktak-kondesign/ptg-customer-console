@@ -399,7 +399,7 @@ export default function Dashboard() {
   return (
     <>
       <div className="mb-4">
-        <h1 className="text-2xl font-semibold">ยินดีต้อนรับ คุณ {user?.name} [DEV TEST]</h1>
+        <h1 className="text-2xl font-semibold">ยินดีต้อนรับ คุณ {user?.name} [DEV]</h1>
       </div>
 
       <div className="grid grid-cols-12 gap-4 md:gap-6">
