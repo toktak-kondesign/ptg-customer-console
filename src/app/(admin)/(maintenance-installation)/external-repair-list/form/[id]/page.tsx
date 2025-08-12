@@ -19,6 +19,7 @@ import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
 import Datepicker from "@/components/form/Datepicker";
 import DateThaiPicker from '@/components/form/input/DateThaiPicker';
+import ContractorEvaluationPDF from '@/components/pdf/ContractorEvaluationPDF';
 dayjs.extend(customParseFormat);
 
 interface EmployeeInfo {
@@ -275,6 +276,21 @@ interface EvaluationResponse {
   data: EvaluationQuestion[];
 }
 
+interface EvaluationAnswerItem {
+  question_id: number;
+  question_name: string;
+  choice_id: number;
+  choice_name: string;
+  score: number;
+  max_score?: number;
+}
+
+interface EvaluationAnswerResponse {
+  data: EvaluationAnswerItem[];
+  total_score?: number;
+  grade?: string;
+}
+
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
@@ -340,8 +356,16 @@ export default function UserGroupFormPage() {
   const [evaluationCompleted, setEvaluationCompleted] = useState<Record<number, boolean>>({});
   const [totalScore, setTotalScore] = useState(0);
   const [grade, setGrade] = useState('');
+  const [isEvalModalOpen, setIsEvalModalOpen] = useState(false);
+  const [isEvalLoading, setIsEvalLoading] = useState(false);
+  const [evalAnswers, setEvalAnswers] = useState<EvaluationAnswerItem[]>([]);
+  const [evalTotalScore, setEvalTotalScore] = useState<number | null>(null);
+  const [evalGrade, setEvalGrade] = useState<string | null>(null);
+  const [selectedChoiceByQ, setSelectedChoiceByQ] =
+    useState<Record<number, { choiceId: number; score: number }>>({});
 
   const [finishDate, setFinishDate] = useState<string>('');
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false); // State สำหรับการสร้าง PDF
 
   // เก็บสถานะก่อนหน้าเพื่อตรวจสอบการเปลี่ยนแปลง
   const [previousStatus, setPreviousStatus] = useState<string>('8');
@@ -1078,6 +1102,118 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const openEvaluationModal = async () => {
+    if (!assignList?.serviceReqAssign_id) return;
+
+    setIsEvalModalOpen(true);
+    setIsEvalLoading(true);
+
+    try {
+      // 1) โหลดรายการคำถามก่อน
+      let questions = evaluationData;
+      if (!questions || questions.length === 0) {
+        const listRes = await callApi<EvaluationResponse>(
+          `${API_BASE_URL}/v1/evaluation/list`,
+          'GET'
+        );
+        questions = listRes?.data ?? [];
+        setEvaluationData(questions);
+      }
+
+      // 2) โหลดคำตอบ (ถ้าของจริงเป็น /answer/list ให้แก้ path ตามนั้น)
+      const ansRes = await callApi<any>(
+        `${API_BASE_URL}/v1/evaluation/answer-form?serviceReqAssign_id=${assignList.serviceReqAssign_id}`,
+        'GET'
+      );
+
+      // รองรับหลายรูปแบบ response
+      const rawRows: any[] = Array.isArray(ansRes?.data)
+        ? ansRes.data
+        : Array.isArray(ansRes)
+          ? ansRes
+          : Array.isArray(ansRes?.rows)
+            ? ansRes.rows
+            : [];
+
+      // 3) map คำตอบเป็น question_id -> { choice_id, score }
+      const answersByQ = new Map<number, { choice_id: number; score: number }>();
+
+      rawRows.forEach((r) => {
+        const qid = Number(r.question_id ?? r.questionId);
+        const cid = Number(r.choice_id ?? r.choiceId ?? r.evaluation_choice_id);
+        const score = Number(r.score ?? r.choice_score ?? 0);
+        if (qid) answersByQ.set(qid, { choice_id: cid, score });
+      });
+
+      // 4) merge: เดินทุกคำถาม แล้วเติมตัวเลือกที่ "ถูกเลือก" (ถ้าไม่มีคำตอบ ให้ใส่ -)
+      const merged = questions.map((q): EvaluationAnswerItem => {
+        const ans = answersByQ.get(q.question_id);
+        if (!ans) {
+          return {
+            question_id: q.question_id,
+            question_name: q.question_name,
+            choice_id: 0,
+            choice_name: '-',
+            score: 0,
+          };
+        }
+        // หา choice ที่ตรง (เทียบ choice_id ก่อน, ไม่ได้ค่อยเทียบ score)
+        const matched =
+          q.question_choice.find((c) => c.choice_id === ans.choice_id) ||
+          q.question_choice.find((c) => c.score === ans.score);
+
+        return {
+          question_id: q.question_id,
+          question_name: q.question_name,
+          choice_id: matched?.choice_id ?? ans.choice_id ?? 0,
+          choice_name: matched?.choice_name ?? '-',
+          score: Number.isFinite(ans.score) ? ans.score : 0,
+        };
+      });
+      const obj = Object.fromEntries(
+        Array.from(answersByQ.entries()).map(([qid, v]) => [qid, { choiceId: v.choice_id, score: v.score }])
+      );
+      setSelectedChoiceByQ(obj);
+      setEvalAnswers(merged);
+
+      // 5) รวมคะแนน/เกรด (ถ้า API ไม่ส่งมาให้คำนวณเอง)
+      const total =
+        typeof ansRes?.total_score === 'number'
+          ? ansRes.total_score
+          : typeof ansRes?.data?.total_score === 'number'
+            ? ansRes.data.total_score
+            : merged.reduce((s, r) => s + (Number.isFinite(r.score) ? r.score : 0), 0);
+
+      const grd =
+        (ansRes?.grade ??
+          ansRes?.data?.grade ??
+          assignList?.evaluation_grade ??
+          null) as string | null;
+
+      setEvalTotalScore(total);
+      setEvalGrade(grd);
+    } catch (e) {
+      console.error('[openEvaluationModal] error:', e);
+      // fallback: อย่างน้อยให้เห็นหัวข้อทั้งหมด แม้ไม่มีคำตอบ
+      const fallback = (evaluationData || []).map((q) => ({
+        question_id: q.question_id,
+        question_name: q.question_name,
+        choice_id: 0,
+        choice_name: '-',
+        score: 0,
+      }));
+      setEvalAnswers(fallback);
+      setEvalTotalScore(assignList?.evaluation_score ?? null);
+      setEvalGrade(assignList?.evaluation_grade ?? null);
+    } finally {
+      setIsEvalLoading(false);
+    }
+  };
+
+  const closeEvaluationModal = () => {
+    setIsEvalModalOpen(false);
+  };
+
   const canSave = isEditMode
     ? operationalDetails.trim() !== '' && status && finishDate &&
     (status !== '4' || isEvaluationComplete())                    // ถ้าสถานะเป็น '4' ต้องประเมินครบถ้วน
@@ -1088,6 +1224,29 @@ export default function UserGroupFormPage() {
     finishDate &&
     (status !== '4' || isEvaluationComplete());                     // ถ้าสถานะเป็น '4' ต้องประเมินครบถ้วน
 
+
+
+  useEffect(() => {
+    if (isEvalModalOpen) {
+      // กัน scroll ด้านหลัง
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+
+      // กันปิดด้วยปุ่ม Escape
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      };
+      document.addEventListener('keydown', onKeyDown);
+
+      return () => {
+        document.body.style.overflow = prev;
+        document.removeEventListener('keydown', onKeyDown);
+      };
+    }
+  }, [isEvalModalOpen]);
   return (
     <div className="p-6">
       <PageBreadCrumb
@@ -1861,6 +2020,129 @@ export default function UserGroupFormPage() {
               </>}
             </>
             }
+
+            {isEvalModalOpen && (
+              <div className="fixed inset-0 z-[9999] flex items-center justify-center">
+                <div className="absolute inset-0 bg-black/40" />
+                {/* Modal */}
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  className="relative z-[10000] w-[95%] max-w-4xl rounded-lg bg-white p-6 shadow-xl
+                 max-h-screen overflow-y-auto"
+                >
+                  <div className="mb-4 flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-semibold">รายละเอียดแบบประเมินคุณภาพงาน</h3>
+                      <p className="text-sm text-gray-500">
+                        เกรด: <span className="font-medium">{evalGrade ?? '-'}</span>
+                        &nbsp;|&nbsp;
+                        คะแนนรวม: <span className="font-medium">{evalTotalScore ?? '-'}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse border border-gray-300 text-sm">
+                      <thead>
+                        <tr className="bg-gray-50">
+                          <th className="border border-gray-300 px-3 py-2 text-left text-xs font-medium">หัวข้อประเมิน</th>
+                          <th className="border border-gray-300 px-3 py-2 text-left text-xs font-medium">หลักเกณฑ์การให้คะแนน</th>
+                          <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">คะแนน</th>
+                          <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">คะแนนที่ได้</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {isEvalLoading ? (
+                          <tr>
+                            <td colSpan={4} className="border px-3 py-6 text-center text-gray-500">
+                              กำลังโหลด...
+                            </td>
+                          </tr>
+                        ) : evaluationData.length > 0 ? (
+                          evaluationData.map((q, qIndex) => (
+                            <React.Fragment key={q.question_id}>
+                              {q.question_choice.map((c, cIndex) => {
+                                const selected = selectedChoiceByQ[q.question_id];
+                                const isChecked = selected?.choiceId === c.choice_id;
+                                const gotScore = selected?.score ?? 0;
+
+                                return (
+                                  <tr key={c.choice_id}>
+                                    {/* หัวข้อประเมิน เฉพาะบรรทัดแรกของคำถาม */}
+                                    {cIndex === 0 && (
+                                      <td
+                                        className="border border-gray-300 px-3 py-2 text-xs font-medium align-top"
+                                        rowSpan={q.question_choice.length}
+                                      >
+                                        {qIndex + 1}. {q.question_name}
+                                      </td>
+                                    )}
+
+                                    {/* หลักเกณฑ์การให้คะแนน (radio แค่แสดงผล) */}
+                                    <td className="border border-gray-300 px-3 py-2 text-xs">
+                                      <label className="flex items-center space-x-2">
+                                        <input
+                                          type="radio"
+                                          name={`q_${q.question_id}`}
+                                          disabled
+                                          checked={!!isChecked}
+                                          readOnly
+                                          className="text-blue-600"
+                                        />
+                                        <span>
+                                          {cIndex + 1}) {c.choice_name}
+                                        </span>
+                                      </label>
+                                    </td>
+
+                                    {/* คะแนนของ choice */}
+                                    <td className="border border-gray-300 px-3 py-2 text-center text-xs align-middle">
+                                      {c.score}
+                                    </td>
+
+                                    {/* คะแนนที่ได้ (rowspan) */}
+                                    {cIndex === 0 && (
+                                      <td
+                                        className="border border-gray-300 px-3 py-2 text-center text-xs align-middle"
+                                        rowSpan={q.question_choice.length}
+                                      >
+                                        {gotScore}
+                                      </td>
+                                    )}
+                                  </tr>
+                                );
+                              })}
+                            </React.Fragment>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={4} className="border px-3 py-6 text-center text-gray-500">
+                              ไม่พบข้อมูลการประเมิน
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="mt-4 flex justify-end gap-2">
+                    <ContractorEvaluationPDF
+                      serviceReqAssign_id={assignList?.serviceReqAssign_id}
+                      onGeneratingChange={(isGenerating) => setIsGeneratingPdf(isGenerating)}
+                    />
+                    <button
+                      type="button"
+                      onClick={closeEvaluationModal}
+                      disabled={isGeneratingPdf}
+                      className="rounded-md bg-gray-600 px-3 py-2 text-sm font-medium text-white hover:bg-gray-500 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                    >
+                      ปิด
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {isViewMode && (
@@ -1898,8 +2180,39 @@ export default function UserGroupFormPage() {
                             })()
                           ) : '-'
                         }
-                      </p>                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
-                      <p>ค่าใช้จ่าย (บาท) : {assignList?.expenses ? `${assignList.expenses}` : '-'}</p>
+                      </p>
+                      <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                      {assignList?.evaluation_grade && (
+                        <div className="flex items-center gap-2">
+                          <span>เกรด : {assignList?.evaluation_grade ?? '-'} &nbsp; คะแนน : {assignList?.evaluation_score ?? '-'}</span>
+                          <button
+                            type="button"
+                            onClick={openEvaluationModal}
+                            className="bg-gray-400  hover:bg-gray-500 text-white p-1 rounded-md transition-colors"
+                            title="คลิกเพื่อดูรายละเอียดการประเมิน"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.5}
+                              stroke="currentColor"
+                              className="h-5 w-5"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"
+                              />
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      )}
                       <p className="mb-2">
                         เอกสารแนบ&nbsp;:
                         {assignList?.file_name ? (
