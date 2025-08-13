@@ -120,7 +120,7 @@ export default function ServiceTypePage() {
       const response = await callApi<{
         data: any[];
         total: number;
-      }>(`${API_BASE_URL}/v1/repair-service-records/listData?${query.toString()}&serviceStatus_id=2`);
+      }>(`${API_BASE_URL}/v1/repair-service-records/listData?${query.toString()}&serviceStatus_id=2&includes_services=1`);
 
       const enrichedData = response.data.map((item, idx) => ({
         ...item,
@@ -492,6 +492,63 @@ export default function ServiceTypePage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+              },
+              {
+                id: 'detail',
+                label: 'รายละเอียด',
+                align: 'left',
+                width: '200px',
+                sortable: true,
+                renderCell: (_: any, row: RowData) => {
+                  // รองรับทั้งโครงสร้างใหม่และเก่า
+                  const list =
+                    (Array.isArray((row as any).serviceReq_assignList) && (row as any).serviceReq_assignList.length > 0
+                      ? (row as any).serviceReq_assignList
+                      : Array.isArray((row as any).serviceReqList)
+                        ? (row as any).serviceReqList
+                        : []) as any[];
+
+                  if (!Array.isArray(list) || list.length === 0) {
+                    return <span>-</span>;
+                  }
+
+                  return (
+                    <div
+                      style={{ minWidth: 200, maxWidth: 360, width: 360 }}
+                      className="whitespace-normal break-words"
+                    >
+                      {list.map((item: any, idx: number) => {
+                        // map ฟิลด์ให้ยืดหยุ่นกับตัวพิมพ์เล็ก/ใหญ่ และชื่อเดิม
+                        const vehicle = item.xVehicleID_c ?? item.xvehicleid_c ?? '';
+                        const equip = item.EquipDescription ?? item.equipDescription ?? '';
+                        const problem = item.problem_detail ?? item.problemDetail ?? '';
+                        const repairs = Array.isArray(item.repair_list) ? item.repair_list : [];
+
+                        return (
+                          <div key={item.serviceReqList_id ?? item.serviceReq_assignList_id ?? idx} className="mb-2">
+                            <div className="font-medium text-gray-900">
+                              {vehicle}{vehicle && equip ? ' | ' : ''}{equip}
+                            </div>
+
+                            {problem && <div className="text-gray-900">{problem}</div>}
+
+                            {/* bullet repair list */}
+                            {repairs.length > 0 && (
+                              <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                {repairs.map((r: any, i: number) => (
+                                  <li key={r.repair_list_id ?? i}>{r.repair_list_name}</li>
+                                ))}
+                              </ul>
+                            )}
+
+                            {/* คั่นระหว่างรายการ */}
+                            {idx < list.length - 1 && <hr className="my-2 border-t border-gray-200" />}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                },
               },
               {
                 id: 'service_items',

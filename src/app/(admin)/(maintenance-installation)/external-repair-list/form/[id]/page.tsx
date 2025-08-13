@@ -22,6 +22,24 @@ import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import ContractorEvaluationPDF from '@/components/pdf/ContractorEvaluationPDF';
 dayjs.extend(customParseFormat);
 
+// ฟังก์ชันแปลงวันที่ไทยเป็น ISO format
+const convertThaiDateToISO = (thaiDateString: string): string => {
+  if (!thaiDateString) return '';
+
+  // รูปแบบ "13/07/2568 15:27"
+  const dateRegex = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
+  const match = thaiDateString.match(dateRegex);
+
+  if (match) {
+    const [, day, month, buddhistYear, hour, minute] = match;
+    const gregorianYear = parseInt(buddhistYear, 10) - 543;
+    const isoDate = `${gregorianYear}-${month}-${day}`;
+    return isoDate;
+  }
+
+  return '';
+};
+
 interface EmployeeInfo {
   name: string;
   employeeId: string;
@@ -349,6 +367,8 @@ export default function UserGroupFormPage() {
   // })) || [];
   const [expense, setExpense] = useState<string>('');
   const [status, setStatus] = useState<string>('8');
+
+  const MAX_ASSIGNABLE_DATE = dayjs().add(365, 'day').format('YYYY-MM-DD'); // เลือกได้ล่วงหน้า 1 ปี
 
   // State สำหรับข้อมูลการประเมินจาก API
   const [evaluationData, setEvaluationData] = useState<EvaluationQuestion[]>([]);
@@ -1247,6 +1267,8 @@ export default function UserGroupFormPage() {
       };
     }
   }, [isEvalModalOpen]);
+  console.log(assignList);
+
   return (
     <div className="p-6">
       <PageBreadCrumb
@@ -1574,7 +1596,8 @@ export default function UserGroupFormPage() {
                       onDateChange={setFinishDate}
                       clearable={false}
                       isRequired
-                      minDate={dayjs().format('YYYY-MM-DD')}
+                      minDate={convertThaiDateToISO(assignList?.assigned_date) || ''}
+                      maxDate={MAX_ASSIGNABLE_DATE}
                     />
                   </div>
 
@@ -2135,6 +2158,7 @@ export default function UserGroupFormPage() {
                   <div className="mt-4 flex justify-end gap-2">
                     <ContractorEvaluationPDF
                       serviceReqAssign_id={assignList?.serviceReqAssign_id}
+                      ticket_no_assign={assignList?.ticket_no_assign}
                       onGeneratingChange={(isGenerating) => setIsGeneratingPdf(isGenerating)}
                     />
                     <button

@@ -249,22 +249,10 @@ export default function UserGroupFormPage() {
   const searchParams = useSearchParams();
   const isViewMode = searchParams.get('mode') === 'view';
 
-  const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
-    name: 'John Doe',
-    employeeId: '12345',
-    position: 'Manager',
-    department: 'IT',
-    section: 'Development',
-    division: 'Software',
-    departmentGroup: '',
-    // company: 'บริษัท ผาทองทุ่งสง จำกัด',
-  });
-
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<string>(dayjs().format('YYYY-MM-DD'));
   const [selectedTime, setSelectedTime] = useState<string>('');
-  const [startTime, setStartTime] = useState<string>('');
   const [usedHour, setUsedHour] = useState<string>('00');
   const [usedMinute, setUsedMinute] = useState<string>('00');
   const [startHour, setStartHour] = useState<string>('00');
@@ -277,24 +265,19 @@ export default function UserGroupFormPage() {
   const [departmentData, setDepartmentData] = useState<Department>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
-  const [attachedFiles, setAttachedFiles] = useState([
-    {
-      name: 'เอกสารประกอบ',
-    },
-  ]);
+
   const [assignList, setAssignList] = useState<any[]>([]);
   const [serviceReqList, setServiceReqList] = useState<Problem[]>([]);
   const [selectedProblems, setSelectedProblems] = useState<number[]>([]);
   const [diagnosis, setDiagnosis] = useState('');
   const [repairOrder, setRepairOrder] = useState('');
-  const [assignments, setAssignments] = useState<any>({});
   const [isTimeManuallySet, setIsTimeManuallySet] = useState(false);
   const [urlID, setUrlID] = useState<string | null>(null);
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
     null
   );
   const [mainData, setMainData] = useState<ServiceReqData>();
-
+  const MAX_ASSIGNABLE_DATE = dayjs().add(365, 'day').format('YYYY-MM-DD'); // เลือกได้ล่วงหน้า 1 ปี
   // 1. เพิ่ม state
   const [defaultStartDate, setDefaultStartDate] = useState<string>('');
   const [defaultStartHour, setDefaultStartHour] = useState<string>('00');
@@ -1076,6 +1059,7 @@ export default function UserGroupFormPage() {
                         clearable={false}
                         isRequired
                         minDate={isBackdate ? undefined : dayjs().format('YYYY-MM-DD')}
+                        maxDate={isBackdate ? undefined : MAX_ASSIGNABLE_DATE}
                       />
                     </div>
                     <div>

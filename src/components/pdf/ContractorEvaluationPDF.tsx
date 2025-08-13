@@ -38,10 +38,11 @@ interface EvaluationResponse {
 
 interface ContractorEvaluationPDFProps {
     serviceReqAssign_id?: string; // รับ ID เพื่อดึงข้อมูลการประเมิน
+    ticket_no_assign?: string; // รับ ticket_no_assign เพื่อดึงข้อมูลผู้รับเหมา
     onGeneratingChange?: (isGenerating: boolean) => void; // Callback สำหรับแจ้งสถานะการสร้าง PDF
 }
 
-export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGeneratingChange }: ContractorEvaluationPDFProps) {
+export default function ContractorEvaluationPDF({ serviceReqAssign_id, ticket_no_assign, onGeneratingChange }: ContractorEvaluationPDFProps) {
     const [evaluationData, setEvaluationData] = useState<EvaluationQuestion[]>([]);
     const [evaluationAnswers, setEvaluationAnswers] = useState<Record<number, { choice_id: number; score: number }>>({});
     const [totalScore, setTotalScore] = useState<number>(0);
@@ -49,6 +50,7 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
     const [isPdfMode, setIsPdfMode] = useState<boolean>(false); // เพิ่ม state สำหรับ PDF mode
+    const [contractorData, setContractorData] = useState<any>(null); // เพิ่ม state สำหรับข้อมูลผู้รับเหมา
 
     const pdfContentRef = useRef<HTMLDivElement>(null);
 
@@ -81,9 +83,9 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
             {children}
         </div>
     );
-    // ดึงข้อมูลการประเมินจาก API
+    // ดึงข้อมูลการประเมินและข้อมูลผู้รับเหมาจาก API
     useEffect(() => {
-        const fetchEvaluationData = async () => {
+        const fetchData = async () => {
             try {
                 setIsLoading(true);
 
@@ -97,7 +99,19 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                     setEvaluationData(questionsResponse.data);
                 }
 
-                // 2. ถ้ามี serviceReqAssign_id ให้ดึงคำตอบ
+                // 2. ดึงข้อมูลผู้รับเหมา
+                if (ticket_no_assign) {
+                    const contractorResponse = await callApi<any>(
+                        `${API_BASE_URL}/v1/repair-service-assign-records/list?ticket_no_assign=${ticket_no_assign}`,
+                        'GET'
+                    );
+
+                    if (contractorResponse?.data && contractorResponse.data.length > 0) {
+                        setContractorData(contractorResponse.data[0]);
+                    }
+                }
+
+                // 3. ถ้ามี serviceReqAssign_id ให้ดึงคำตอบ
                 if (serviceReqAssign_id) {
                     const answersResponse = await callApi<any>(
                         `${API_BASE_URL}/v1/evaluation/answer-form?serviceReqAssign_id=${serviceReqAssign_id}`,
@@ -148,14 +162,14 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                     }
                 }
             } catch (error) {
-                console.error('Error fetching evaluation data:', error);
+                console.error('Error fetching data:', error);
             } finally {
                 setIsLoading(false);
             }
         };
 
-        fetchEvaluationData();
-    }, [serviceReqAssign_id]);
+        fetchData();
+    }, [serviceReqAssign_id, ticket_no_assign]);
 
     const generatePDF = async () => {
         if (isLoading) { alert('กำลังโหลดข้อมูล กรุณารอสักครู่'); return; }
@@ -365,7 +379,10 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                     <div style={{ fontSize: 8, fontWeight: 'bold', marginBottom: '8px' }}>
                         ใบประเมินผู้รับเหมาเมื่อส่งมอบงาน
                     </div>
-                    <div style={{ fontSize: 7, textAlign: 'right', marginBottom: '4px' }}>
+                    <div style={{ fontSize: 7, marginBottom: '0', marginTop: -10, paddingLeft: "300px" }}>
+                        {contractorData?.finish_date ? contractorData.finish_date.split(' ')[0] : '\u00a0'}
+                    </div>
+                    <div style={{ fontSize: 7, textAlign: 'right', marginBottom: '4px', marginTop: -10, paddingLeft: 100 }}>
                         วันที่ประเมิน__________________________________
                     </div>
                     <div style={{ fontSize: 7, textAlign: 'right', marginBottom: '4px' }}>
@@ -374,9 +391,34 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                 </div>
 
                 <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-                    <div style={{ fontSize: 7, textAlign: 'left', marginBottom: '4px' }}>
-                        ชื่อผู้รับเหมา__________________________________________________________ชื่อผู้ติดต่อ___________________________________________________________________________________
+                    <div style={{ fontSize: 7, textAlign: 'left', marginBottom: '4px', display: 'flex', alignItems: 'center' }}>
+                        <span>ชื่อผู้รับเหมา</span>
+                        <div
+                            style={{
+                                borderBottom: '0.5px solid #000',
+                                width: '160px',
+                                margin: '0 4px',
+                                lineHeight: '18px', // บังคับความสูงบรรทัดให้เส้นอยู่ต่ำ
+                            }}
+                        >
+                            {contractorData?.supplier_list[0]?.supplier_name || '\u00a0'}
+                        </div>
+                        <span>ชื่อผู้ติดต่อ</span>
+                        <div
+                            style={{
+                                borderBottom: '0.5px solid #000',
+                                flex: 1,
+                                marginLeft: '4px',
+                                lineHeight: '18px',
+                            }}
+                        >
+                            &nbsp;
+                        </div>
                     </div>
+                    {/* <div style={{ fontSize: 7, textAlign: 'left', marginBottom: '4px' }}>
+                        ชื่อผู้รับเหมา____________________________________________________________
+                        ชื่อผู้ติดต่อ___________________________________________________________________________________
+                    </div> */}
                     <div style={{ fontSize: 7, textAlign: 'left', marginBottom: '4px' }}>
                         ชื่อโครงการที่รับจ้าง_________________________________________________________________________________________________________________________________________________
                     </div>
@@ -550,7 +592,7 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
                         {/* ซ้ายบน: วิศวกร */}
                         <div style={{ width: '48%', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            <div style={{ textAlign: 'left' }}>
+                            <div style={{ textAlign: 'left', paddingLeft: 16 }}>
                                 ลงชื่อ.................................................................วิศวกร
                             </div>
                             <div style={{ textAlign: 'center' }}>
@@ -578,7 +620,7 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                     {/* แถวล่าง */}
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         {/* ซ้ายล่าง: ผู้แจ้งซ่อม */}
-                        <div style={{ width: '48%', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        {/* <div style={{ width: '48%', display: 'flex', flexDirection: 'column', gap: 4 }}>
                             <div style={{ textAlign: 'left' }}>
                                 ลงชื่อ.................................................................ผู้แจ้งซ่อม
                             </div>
@@ -586,6 +628,37 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                                 (.......................................................................)
                             </div>
                             <div style={{ textAlign: 'center' }}>
+                                วันที่........../................../................
+                            </div>
+                        </div> */}
+                        {/* ซ้ายล่าง: ผู้แจ้งซ่อม */}
+                        <div style={{ width: '48%', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            <div style={{ textAlign: 'left', paddingLeft: 16 }}>
+                                ลงชื่อ.................................................................ผู้แจ้งซ่อม
+                            </div>
+                            <div style={{ textAlign: 'center', marginTop: -3 }}>
+                                {contractorData?.create_by_name || '\u00a0'}
+                            </div>
+                            <div style={{ textAlign: 'center', marginTop: -11 }}>
+                                (.......................................................................)
+                            </div>
+                            <div style={{ textAlign: 'center', marginTop: -2, paddingLeft: 26 }}>
+                                {contractorData?.finish_date ? (
+                                    (() => {
+                                        const [day, month, year] = contractorData.finish_date.split(' ')[0].split('/');
+                                        return (
+                                            <>
+                                                <span style={{ display: 'inline-block', width: 10 }}>{day}</span>
+                                                <span style={{ display: 'inline-block', width: 40 }}>{month}</span>
+                                                <span style={{ display: 'inline-block', width: 40 }}>{year}</span>
+                                            </>
+                                        );
+                                    })()
+                                ) : (
+                                    '\u00A0'
+                                )}
+                            </div>
+                            <div style={{ textAlign: 'center', marginTop: -13 }}>
                                 วันที่........../................../................
                             </div>
                         </div>
@@ -609,7 +682,7 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                 {/* Footer */}
                 <div style={{
                     position: 'absolute',
-                    bottom: '14px',
+                    bottom: '18px',
                     left: '18px',
                     fontSize: 6,
                     color: '#000'
