@@ -1718,8 +1718,8 @@ export default function UserGroupFormPage() {
                     <table className="w-full border-collapse border border-gray-300">
                       <thead>
                         <tr className="bg-gray-50">
-                          <th className="border border-gray-300 px-3 py-2 text-left text-xs font-medium">หัวข้อประเมิน</th>
-                          <th className="border border-gray-300 px-3 py-2 text-left text-xs font-medium">หลักเกณฑ์การให้คะแนน</th>
+                          <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">หัวข้อประเมิน</th>
+                          <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">หลักเกณฑ์การให้คะแนน</th>
                           <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">คะแนน</th>
                           <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">คะแนนที่ได้</th>
                         </tr>
@@ -2047,7 +2047,7 @@ export default function UserGroupFormPage() {
                       <thead>
                         <tr className="bg-gray-50">
                           <th className="border border-gray-300 px-3 py-2 text-left text-xs font-medium">หัวข้อประเมิน</th>
-                          <th className="border border-gray-300 px-3 py-2 text-left text-xs font-medium">หลักเกณฑ์การให้คะแนน</th>
+                          <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">หลักเกณฑ์การให้คะแนน</th>
                           <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">คะแนน</th>
                           <th className="border border-gray-300 px-3 py-2 text-center text-xs font-medium">คะแนนที่ได้</th>
                         </tr>
@@ -2085,10 +2085,16 @@ export default function UserGroupFormPage() {
                                         <input
                                           type="radio"
                                           name={`q_${q.question_id}`}
-                                          disabled
                                           checked={!!isChecked}
                                           readOnly
-                                          className="text-blue-600"
+                                          onClick={(e) => e.preventDefault()}
+                                          onKeyDown={(e) => e.preventDefault()}
+                                          tabIndex={-1}
+                                          className="pointer-events-none"
+                                          style={{
+                                            accentColor: isChecked ? '#2563eb' : '#9ca3af',
+                                            filter: isChecked ? 'none' : 'grayscale(100%) opacity(50%)'
+                                          }}
                                         />
                                         <span>
                                           {cIndex + 1}) {c.choice_name}

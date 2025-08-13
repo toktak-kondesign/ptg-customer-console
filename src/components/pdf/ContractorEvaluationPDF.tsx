@@ -52,7 +52,6 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
 
     const pdfContentRef = useRef<HTMLDivElement>(null);
 
-    // Cell component เหมือน PrintModal.tsx
     const Cell: React.FC<{
         w: string;
         center?: boolean;
@@ -82,19 +81,6 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
             {children}
         </div>
     );
-
-    const borderFor = (
-        colIdx: number,
-        isFirstRow: boolean,
-        isLastRow: boolean
-    ): React.CSSProperties => ({
-        borderTop: isFirstRow ? '1px solid #333' : 'none',
-        borderLeft: '1px solid #333',
-        borderRight: colIdx === 3 ? '1px solid #333' : 'none',
-        borderBottom: isLastRow ? '1px solid #333' : 'none',
-        backgroundColor: 'transparent',
-    });
-
     // ดึงข้อมูลการประเมินจาก API
     useEffect(() => {
         const fetchEvaluationData = async () => {
@@ -171,63 +157,6 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
         fetchEvaluationData();
     }, [serviceReqAssign_id]);
 
-    // const generatePDF = async () => {
-    //     if (isLoading) { alert('กำลังโหลดข้อมูล กรุณารอสักครู่'); return; }
-    //     if (!pdfContentRef.current) return;
-
-    //     try {
-    //         setIsGeneratingPdf(true);
-    //         onGeneratingChange?.(true);
-    //         await new Promise(r => setTimeout(r, 0));
-    //         if ((document as any).fonts?.ready) await (document as any).fonts.ready;
-
-    //         const pdf = new jsPDF({ unit: 'px', format: 'a4', compress: true });
-    //         const pageW = pdf.internal.pageSize.getWidth();
-    //         const pageH = pdf.internal.pageSize.getHeight();
-
-    //         const capture = async (el: HTMLElement) => {
-    //             const canvas = await html2canvas(el, {
-    //                 backgroundColor: '#ffffff',
-    //                 scale: 2,
-    //                 useCORS: true,
-    //                 allowTaint: true,
-    //             });
-    //             const dataUrl = canvas.toDataURL('image/png');
-
-    //             const MARGIN_X = 26;   // ด้านซ้าย-ขวาให้ชิดเต็ม
-    //             const MARGIN_TOP = 15; // ขอบบนเว้นนิดหน่อย
-    //             const MARGIN_BOTTOM = 20; // ขอบล่างปกติ
-
-    //             const boxW = pageW - MARGIN_X * 2;
-    //             const boxH = pageH - (MARGIN_TOP + MARGIN_BOTTOM);
-
-    //             const scale = Math.min(boxW / canvas.width, boxH / canvas.height);
-    //             const w = Math.floor(canvas.width * scale);
-    //             const h = Math.floor(canvas.height * scale);
-
-    //             const x = MARGIN_X + Math.floor((boxW - w) / 2);
-    //             const y = MARGIN_TOP;
-
-    //             return { dataUrl, w, h, x, y };
-    //         };
-
-    //         const p1 = await capture(pdfContentRef.current);
-    //         pdf.addImage(p1.dataUrl, 'PNG', p1.x, p1.y, p1.w, p1.h);
-
-    //         const blob = pdf.output('blob');
-    //         const url = URL.createObjectURL(blob);
-    //         window.open(url, '_blank');
-    //         setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-    //     } catch (e) {
-    //         console.error('Error generating PDF:', e);
-    //         alert('เกิดข้อผิดพลาดในการสร้าง PDF');
-    //     } finally {
-    //         setIsGeneratingPdf(false);
-    //         onGeneratingChange?.(false);
-    //     }
-    // };
-
     const generatePDF = async () => {
         if (isLoading) { alert('กำลังโหลดข้อมูล กรุณารอสักครู่'); return; }
         const el = pdfContentRef.current;
@@ -294,7 +223,7 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
             // 3) จับภาพด้วย scale พอดี (เร็ว + คม พอประมาณ)
             const canvas = await html2canvas(el, {
                 backgroundColor: '#ffffff',
-                scale: 3, // เพิ่ม scale เป็น 3 เพื่อความคมชัดสูงสุด
+                scale: 3, // scale เป็น 3 เพื่อความคมชัดสูงสุด
                 useCORS: true,
                 allowTaint: true,
                 windowWidth: boxW,         // ให้ layout คำนวณที่กว้างเท่ากับกล่องจริง
@@ -329,7 +258,6 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                     // ใช้ imageSmoothingEnabled: false เพื่อความคมชัด
                     ctx.imageSmoothingEnabled = false;
                     ctx.drawImage(img, 0, 0);
-                    padding: '0'
                     el.style.padding = '0';
 
                     // แปลงเป็น dataURL ใหม่
@@ -574,7 +502,7 @@ export default function ContractorEvaluationPDF({ serviceReqAssign_id, onGenerat
                             <Cell w="25%" center style={{ borderTop: '1px solid #333', borderLeft: '1px solid #333', borderBottom: '1px solid #333' }} />
                             <Cell w="50%" center bold style={{ borderTop: '1px solid #333', borderLeft: '1px solid #333', borderBottom: '1px solid #333', paddingBottom: 8, }}>รวมคะแนน</Cell>
                             <Cell w="14%" center style={{ borderTop: '1px solid #333', borderLeft: '1px solid #333', borderBottom: '1px solid #333', paddingBottom: 8 }}>เกรด {grade || '...............'}</Cell>
-                            <Cell w="11%" center style={{ border: '1px solid #333', paddingBottom: 8 }}>คะแนน{totalScore || ' ..........'}</Cell>
+                            <Cell w="11%" center style={{ border: '1px solid #333', paddingBottom: 8 }}>คะแนน {totalScore || ' ..........'}</Cell>
                         </div>
                     </div>
                 </div>
