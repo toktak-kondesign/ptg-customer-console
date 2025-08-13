@@ -1,10 +1,10 @@
-'use client';
-import * as React from 'react';
-import { Tooltip } from '@/components/ui/tooltip/Tooltip';
-import Link from 'next/link';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFloppyDisk } from '@fortawesome/free-regular-svg-icons';
-import { encryptId } from '@/utils/idEncryption';
+"use client";
+import * as React from "react";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
+import Link from "next/link";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faFloppyDisk } from "@fortawesome/free-regular-svg-icons";
+import { encryptId } from "@/utils/idEncryption";
 
 interface TableActionProps {
   id: string | number; // Support both string (encrypted) or number IDs
@@ -35,6 +35,7 @@ interface TableActionProps {
   permissionsHref?: string;
   listHref?: string;
   viewHref?: string;
+  // viewTarget?: string;
   repairOutsideHref?: string;
   printHref?: string;
   rateHref?: string;
@@ -89,6 +90,7 @@ const TableActions: React.FC<TableActionProps> = ({
   permissionsHref,
   listHref,
   viewHref,
+  // viewTarget,
   repairOutsideHref,
   printHref,
   rateHref,
@@ -106,12 +108,12 @@ const TableActions: React.FC<TableActionProps> = ({
   assignHref,
   checkHref,
   requestSparePartsHref,
-  className = '',
+  className = "",
   viewType = {},
-  viewNo = '',
+  viewNo = "",
   closeType = {},
-  closeNo = '',
-  approveNo = '',
+  closeNo = "",
+  approveNo = "",
 }) => {
   // Handle edit click if no href provided
   const handleEditClick = (e: React.MouseEvent) => {
@@ -342,7 +344,11 @@ const TableActions: React.FC<TableActionProps> = ({
                 stroke="currentColor"
                 className="h-4 w-4"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
               </svg>
             </Link>
           </Tooltip>
@@ -360,7 +366,11 @@ const TableActions: React.FC<TableActionProps> = ({
                 stroke="currentColor"
                 className="h-4 w-4"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
               </svg>
             </button>
           </Tooltip>
@@ -371,7 +381,13 @@ const TableActions: React.FC<TableActionProps> = ({
         (viewHref ? (
           <Tooltip content="ดู">
             <Link
-              href={viewType ? `${viewHref}/${id}?mode=view&type=${viewType?.type}&no=${viewNo}` : `${viewHref}/${id}?mode=view&no=${viewNo}`}
+              href={
+                viewType
+                  ? `${viewHref}/${id}?mode=view&type=${viewType?.type}&no=${viewNo}`
+                  : `${viewHref}/${id}?mode=view&no=${viewNo}`
+              }
+              target={"_blank"} // ✅ ถ้าไม่มีค่า ส่ง _blank เป็นค่าเริ่มต้น
+              rel="noopener noreferrer" // ✅ เพื่อความปลอดภัย
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleViewClick}
             >
@@ -486,7 +502,7 @@ const TableActions: React.FC<TableActionProps> = ({
             >
               <FontAwesomeIcon
                 className="h-5 w-5"
-                style={{ fontSize: '18px' }}
+                style={{ fontSize: "18px" }}
                 icon={faFloppyDisk}
               />
             </Link>
@@ -620,7 +636,11 @@ const TableActions: React.FC<TableActionProps> = ({
           <Tooltip content="ปิดงาน">
             <Link
               // href={`${closeHref}/${id}`}
-              href={closeType ? `${closeHref}/${id}?mode=close&type=${closeType?.type}&no=${closeNo}` : `${closeHref}/${id}?mode=close&no=${closeNo}`}
+              href={
+                closeType
+                  ? `${closeHref}/${id}?mode=close&type=${closeType?.type}&no=${closeNo}`
+                  : `${closeHref}/${id}?mode=close&no=${closeNo}`
+              }
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleCloseClick}
             >
@@ -763,7 +783,8 @@ const TableActions: React.FC<TableActionProps> = ({
         ))}
 
       {/* Request Spare Parts Button */}
-      {(onRequestSpareParts || requestSparePartsHref) && isShowRequestSparePart &&
+      {(onRequestSpareParts || requestSparePartsHref) &&
+        isShowRequestSparePart &&
         (requestSparePartsHref ? (
           <Tooltip content="เบิกอะไหล่">
             <Link
@@ -1241,7 +1262,11 @@ const TableActions: React.FC<TableActionProps> = ({
                 stroke="currentColor"
                 className="size-6"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18 18 6M6 6l12 12"
+                />
               </svg>
             </Link>
           </Tooltip>
@@ -1259,7 +1284,11 @@ const TableActions: React.FC<TableActionProps> = ({
                 stroke="currentColor"
                 className="size-6"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18 18 6M6 6l12 12"
+                />
               </svg>
             </button>
           </Tooltip>
