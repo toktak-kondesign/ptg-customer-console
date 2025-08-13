@@ -345,7 +345,7 @@ export default function LineApproveForm() {
                 imageUrl={lightbox.imageUrl}
                 onClose={() => setLightbox({ isOpen: false, imageUrl: "" })}
             />
-            <div className="flex justify-center items-center mb-3">
+            <div className="flex justify-center items-center mb-3 mt-5">
                 <Image
                     width={154}
                     height={32}

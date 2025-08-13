@@ -395,13 +395,11 @@ export default function Dashboard() {
       color: statusColors['ยกเลิก'],
     },
   ];
-
   return (
     <>
       <div className="mb-4">
-        <h1 className="text-2xl font-semibold">ยินดีต้อนรับ คุณ {user?.name}</h1>
+        <h1 className="text-2xl font-semibold">ยินดีต้อนรับ {user?.name} </h1>
       </div>
-
       <div className="grid grid-cols-12 gap-4 md:gap-6">
         <div className="col-span-12">
           <div className="mb-4">
