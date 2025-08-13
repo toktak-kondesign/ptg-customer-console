@@ -41,6 +41,8 @@ export default function UserGroupFormPage() {
   const [insertData, setInsertData] = useState<InsertItem>({
     groups_desc: '',
     group_name: '',
+    groups_desc: '',
+    group_name: '',
     is_status: 0,
     company_id: '',
     group_level: 1,
@@ -147,7 +149,6 @@ export default function UserGroupFormPage() {
       return [];
     }
   };
-
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
