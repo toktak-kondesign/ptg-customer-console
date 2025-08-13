@@ -1,14 +1,14 @@
-"use client";
-import React, { useState, useEffect, ChangeEvent } from "react";
-import { useRouter, useParams } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Swal from "sweetalert2";
-import callApi, { API_BASE_URL } from "@/services/api";
-import Input from "@/components/form/input/InputField";
-import TextArea from "@/components/form/input/TextArea";
-import Select2 from "@/components/ui/select/Select2Api";
-import Button from "@/components/ui/button/Button";
-import { useAuth } from "@/context/auth/AuthContext";
+'use client';
+import React, { useState, useEffect, ChangeEvent } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Swal from 'sweetalert2';
+import callApi, { API_BASE_URL } from '@/services/api';
+import Input from '@/components/form/input/InputField';
+import TextArea from '@/components/form/input/TextArea';
+import Select2 from '@/components/ui/select/Select2Api';
+import Button from '@/components/ui/button/Button';
+import { useAuth } from '@/context/auth/AuthContext';
 
 interface InsertItem {
   groups_desc: string;
@@ -31,16 +31,16 @@ export default function UserGroupFormPage() {
   const { user } = useAuth();
   const params = useParams();
   const router = useRouter();
-  const id = (params?.id as string) || "new";
-  const isEditMode = id !== "new";
+  const id = (params?.id as string) || 'new';
+  const isEditMode = id !== 'new';
 
   // Form states
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [insertData, setInsertData] = useState<InsertItem>({
-    groups_desc: "",
-    group_name: "",
+    groups_desc: '',
+    group_name: '',
     is_status: 0,
-    company_id: "",
+    company_id: '',
   });
 
   // Load data if in edit mode
@@ -55,16 +55,16 @@ export default function UserGroupFormPage() {
     }
 
     const fetchEditData = async () => {
-      if (isEditMode && id !== "new") {
+      if (isEditMode && id !== 'new') {
         try {
           const responseEditData = await callApi<InsertItem>(
             `${API_BASE_URL}/v1/user_group/view/${id}`,
-            "GET"
+            'GET',
           );
-          console.log("EDIT :: ", responseEditData);
+          console.log('EDIT :: ', responseEditData);
           setInsertData(responseEditData);
         } catch (error) {
-          console.error("Error loading user data:", error);
+          console.error('Error loading user data:', error);
           // router.push('/users');
         }
       }
@@ -72,12 +72,10 @@ export default function UserGroupFormPage() {
     fetchEditData();
   }, [isEditMode, id, user]);
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value, type, checked, files } = e.target as HTMLInputElement;
 
-    if (type === "file" && files && files.length > 0) {
+    if (type === 'file' && files && files.length > 0) {
       setInsertData((prevData) => ({
         ...prevData,
         [name]: files[0],
@@ -86,13 +84,7 @@ export default function UserGroupFormPage() {
       setInsertData((prevData) => ({
         ...prevData,
         [name]:
-          type === "radio"
-            ? parseInt(value)
-            : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
       }));
     }
   };
@@ -101,12 +93,12 @@ export default function UserGroupFormPage() {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/company`,
-        "POST",
-        { length: "-1", search: query }
+        'POST',
+        { length: '-1', search: query },
       );
 
       if (!Array.isArray(res)) {
-        console.warn("Unexpected API response format.");
+        console.warn('Unexpected API response format.');
         return [];
       }
 
@@ -116,21 +108,20 @@ export default function UserGroupFormPage() {
       }));
     } catch (error: any) {
       if (error?.response?.status === 404) {
-        console.error("Company data not found (404).");
+        console.error('Company data not found (404).');
       } else {
-        console.error("Failed to fetch companies:", error);
+        console.error('Failed to fetch companies:', error);
       }
 
       return [];
     }
   };
-
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     console.log(insertData);
     setIsLoading(true);
-    const method = isEditMode ? "PUT" : "POST";
+    const method = isEditMode ? 'PUT' : 'POST';
     const url = isEditMode
       ? `${API_BASE_URL}/v1/user_group/update/${id}`
       : `${API_BASE_URL}/v1/user_group/insert`;
@@ -140,24 +131,23 @@ export default function UserGroupFormPage() {
       setIsLoading(false);
       if (response) {
         Swal.fire({
-          title: "สำเร็จ!",
-          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}กลุ่มผู้ใช้เรียบร้อยแล้ว`,
-          icon: "success",
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}กลุ่มผู้ใช้เรียบร้อยแล้ว`,
+          icon: 'success',
           showConfirmButton: false,
           timer: 1500,
           timerProgressBar: true,
-        }).then(() => router.push("/user-groups"));
+        }).then(() => router.push('/user-groups'));
       }
     } catch (error: any) {
       setIsLoading(false);
       Swal.fire({
-        title: "เกิดข้อผิดพลาด",
+        title: 'เกิดข้อผิดพลาด',
         text:
-          error.code != "ERR_NETWORK" &&
-          error.response.data.messages.error === "Duplicate"
-            ? "มีข้อมูลอยู่แล้วในระบบ"
+          error.code != 'ERR_NETWORK' && error.response.data.messages.error === 'Duplicate'
+            ? 'มีข้อมูลอยู่แล้วในระบบ'
             : JSON.stringify(error.code),
-        icon: "error",
+        icon: 'error',
       });
     }
   };
@@ -167,20 +157,17 @@ export default function UserGroupFormPage() {
       <PageBreadCrumb
         pageTitle="กลุ่มผู้เข้าใช้งาน"
         pageName={[
-          "จัดการผู้ใช้งาน",
-          "กลุ่มผู้เข้าใช้งาน",
-          isEditMode ? "แก้ไขกลุ่มผู้เข้าใช้งาน" : "เพิ่มกลุ่มผู้เข้าใช้งาน",
+          'จัดการผู้ใช้งาน',
+          'กลุ่มผู้เข้าใช้งาน',
+          isEditMode ? 'แก้ไขกลุ่มผู้เข้าใช้งาน' : 'เพิ่มกลุ่มผู้เข้าใช้งาน',
         ]}
-        paths={["", "/user-groups"]}
+        paths={['', '/user-groups']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="group_name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="group_name" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ชื่อกลุ่ม :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -196,10 +183,7 @@ export default function UserGroupFormPage() {
               </div>
             </div>
             <div className="flex items-start gap-4">
-              <label
-                htmlFor="description"
-                className="w-2/12 md:w-2/12 text-sm font-medium mt-2"
-              >
+              <label htmlFor="description" className="w-2/12 md:w-2/12 text-sm font-medium mt-2">
                 คำอธิบาย :
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -207,7 +191,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   rows={5}
                   placeholder="ระบุคำอธิบาย"
-                  value={insertData.groups_desc ?? ""}
+                  value={insertData.groups_desc ?? ''}
                   onChange={(value) => {
                     setInsertData((prevData) => ({
                       ...prevData,
@@ -282,16 +266,12 @@ export default function UserGroupFormPage() {
                 disabled={isLoading}
                 type="submit"
               >
-                {isLoading
-                  ? "กำลังบันทึก..."
-                  : isEditMode
-                  ? "บันทึกการแก้ไข"
-                  : "บันทึก"}
+                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึก'}
               </Button>
               <Button
                 type="button"
                 className="bg-red-800 hover:bg-red-600 transition-colors text-white"
-                onClick={() => router.push("/user-groups")}
+                onClick={() => router.push('/user-groups')}
                 disabled={isLoading}
               >
                 ยกเลิก
