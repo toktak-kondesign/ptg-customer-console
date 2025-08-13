@@ -156,13 +156,13 @@ const DataTable = ({ title }: { title: string }) => {
 
 // Define color mappings for different service statuses
 const statusColorsForPie: Record<string, string> = {
-  'รอผู้จัดการฝ่ายอนุมัติ': '#00C6FF',
-  'รอมอบหมายงานช่าง': '#FF69B4',
-  'อยู่ระหว่างดำเนินการ': '#F9C730',
-  'ดำเนินการเสร็จแล้ว': '#2ECC71',
-  'ยกเลิก': '#E74C3C',
-  'ส่งซ่อมภายนอก': '#10B981',
-  'รออนุมัติปิดงาน': '#F59E0B'
+  รอผู้จัดการฝ่ายอนุมัติ: '#00C6FF',
+  รอมอบหมายงานช่าง: '#FF69B4',
+  อยู่ระหว่างดำเนินการ: '#F9C730',
+  ดำเนินการเสร็จแล้ว: '#2ECC71',
+  ยกเลิก: '#E74C3C',
+  ส่งซ่อมภายนอก: '#10B981',
+  รออนุมัติปิดงาน: '#F59E0B',
 };
 
 // Pie Chart component
@@ -176,7 +176,7 @@ const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
       text: '',
     },
     credits: {
-      enabled: false
+      enabled: false,
     },
     tooltip: {
       pointFormat: '{series.name}: <b>{point.percentage:.1f}%</b>',
@@ -248,7 +248,7 @@ const BarChart = ({
       },
     },
     credits: {
-      enabled: false
+      enabled: false,
     },
     series: [
       {
@@ -284,48 +284,67 @@ export default function Dashboard() {
   const [dynamicCategoriesTypeData, setDynamicCategoriesTypeData] = useState<number[]>([]);
   const [repairTypePieData, setRepairTypePieData] = useState<PieData[]>([]);
   const [serviceStatusPieData, setServiceStatusPieData] = useState<PieData[]>([]);
+  const [show, setShow] = useState<boolean>(false);
+  const [chart, setChart] = useState<boolean>(false);
+  const [group_level, setgroup_level] = useState<number>(0);
 
   const fetchDashboardData = useCallback(async () => {
     try {
       const data = await callApi<{
+        group_level: number;
         countAllServiceReq: number;
         countServicestatus: ServiceStatus[];
         counRrepair_type: RepairType[];
       }>(`${API_BASE_URL}/v1/dashboard`, 'GET');
       console.log(`data`, data);
-
+      if (data.group_level === 1) {
+        setShow(false);
+        setChart(false);
+      } else {
+        setShow(true);
+        if (data.group_level === 4 || data.group_level === 5 || data.group_level === 3) {
+          setChart(true);
+        } else {
+          setChart(false);
+        }
+      }
+      setgroup_level(data.group_level);
       setAllCount(data.countAllServiceReq);
       setStatusCounts(data.countServicestatus);
       setRepairTypes(data.counRrepair_type);
-      setDynamicCategoriesType(data.counRrepair_type.map((item) => `${item.type_name} (${item.request_count})`));
+      setDynamicCategoriesType(
+        data.counRrepair_type.map((item) => `${item.type_name} (${item.request_count})`),
+      );
       setDynamicCategoriesTypeData(data.counRrepair_type.map((item) => item.request_count));
 
       // Transform repair type data for pie chart
       // Define colors for repair types
       const repairTypeColors = {
-        'ยานพาหนะ': '#F9C730',
-        'เครื่องจักรโรงงาน': '#00C6FF',
+        ยานพาหนะ: '#F9C730',
+        เครื่องจักรโรงงาน: '#00C6FF',
         'ระบบไฟฟ้า & แอร์สำนักงาน': '#008000',
-        'เครื่องคอมพิวเตอร์': '#8E44AD',
-        'งานซ่อมอาคาร & ก่อสร้าง': '#FF69B4'
+        เครื่องคอมพิวเตอร์: '#8E44AD',
+        'งานซ่อมอาคาร & ก่อสร้าง': '#FF69B4',
       };
 
       // Create repair type pie chart data
       const repairPieData = data.counRrepair_type.map((item) => ({
         name: `${item.type_name} (${item.request_count})`,
         y: item.request_count,
-        color: repairTypeColors[item.type_name as keyof typeof repairTypeColors] || '#3498DB'
+        color: repairTypeColors[item.type_name as keyof typeof repairTypeColors] || '#3498DB',
       }));
 
       // Create service status pie chart data
       const statusPieData = data.countServicestatus.map((item) => ({
         name: `${item.serviceStatus_name} (${item.request_count})`,
         y: item.request_count,
-        color: statusColorsForPie[item.serviceStatus_name] || '#6B7280' // Default to gray if color not found
+        color: statusColorsForPie[item.serviceStatus_name] || '#6B7280', // Default to gray if color not found
       }));
 
       // Filter out "รออนุมัติปิดงาน" from statusPieData
-      const filteredStatusPieData = statusPieData.filter((item) => !item.name.includes('รออนุมัติปิดงาน'));
+      const filteredStatusPieData = statusPieData.filter(
+        (item) => !item.name.includes('รออนุมัติปิดงาน'),
+      );
 
       setRepairTypePieData(repairPieData);
       // setServiceStatusPieData(statusPieData);
@@ -339,15 +358,21 @@ export default function Dashboard() {
     fetchDashboardData();
   }, [fetchDashboardData]);
 
-
   const statusColors: Record<string, string> = {
     รอผู้จัดการฝ่ายอนุมัติ: 'bg-blue-500',
     รอมอบหมายงานช่าง: 'bg-indigo-700',
     อยู่ระหว่างดำเนินการ: 'bg-pink-500',
-    รอส่งมอบ: 'bg-red-500',
-    สำเร็จ: 'bg-green-600',
+    ดำเนินการเสร็จแล้ว: 'bg-green-600',
     ยกเลิก: 'bg-red-600',
+    พักใบงาน: 'bg-gray-500',
+    รออนุมัติพักใบงาน: 'bg-gray-500',
     ส่งซ่อมภายนอก: 'bg-purple-600',
+    รออนุมัติปิดงาน: 'bg-gray-400',
+    ผู้จัดการฝ่ายไม่อนุมัติ: 'bg-gray-500',
+    คืนงาน: 'bg-gray-500',
+    รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก: 'bg-gray-500',
+    ผู้จัดการฝ่ายไม่อนุมัติส่งซ่อมภายนอก: 'bg-gray-500',
+    รอส่งมอบ: 'bg-red-500',
   };
 
   const firstRow = [
@@ -356,72 +381,106 @@ export default function Dashboard() {
       count: allCount,
       color: 'bg-orange-500',
     },
-    {
-      title: 'รอ ผจก.ฝ่ายอนุมัติ',
-      count: statusCounts.find((item) => item.running_no === 1)?.request_count ?? 0,
-      color: statusColors['รอผู้จัดการฝ่ายอนุมัติ'],
-    },
-    {
-      title: 'รอมอบหมายช่าง',
-      count: statusCounts.find((item) => item.running_no === 2)?.request_count ?? 0,
-      color: statusColors['รอมอบหมายงานช่าง'],
-    },
-    {
-      title: 'ส่งซ่อมภายนอก',
-      count: statusCounts.find((item) => item.running_no === 8)?.request_count ?? 0,
-      color: statusColors['ส่งซ่อมภายนอก'],
-    },
   ];
+  // if (group_level == 3 || group_level == 6) {
+  statusCounts.forEach((item) => {
+    firstRow.push({
+      title: item.serviceStatus_name,
+      count: item.request_count ?? 0, // ถ้าไม่มี request_count ให้เป็น 0
+      color: statusColors[item.serviceStatus_name] ?? 'bg-gray-400', // ถ้าไม่มีใน statusColors ให้สี default
+    });
+  });
+  // } else {
+  //   firstRow.push(
+  //     {
+  //       title: 'รอ ผจก.ฝ่ายอนุมัติ',
+  //       count: statusCounts.find((item) => item.running_no === 1)?.request_count ?? 0,
+  //       color: statusColors['รอผู้จัดการฝ่ายอนุมัติ'],
+  //     },
+  //     {
+  //       title: 'รอมอบหมายช่าง',
+  //       count: statusCounts.find((item) => item.running_no === 2)?.request_count ?? 0,
+  //       color: statusColors['รอมอบหมายงานช่าง'],
+  //     },
+  //     {
+  //       title: 'ส่งซ่อมภายนอก',
+  //       count: statusCounts.find((item) => item.running_no === 8)?.request_count ?? 0,
+  //       color: statusColors['ส่งซ่อมภายนอก'],
+  //     },
+  //     {
+  //       title: 'อยู่ระหว่างดำเนินการ',
+  //       count: statusCounts.find((item) => item.running_no === 3)?.request_count ?? 0,
+  //       color: statusColors['อยู่ระหว่างดำเนินการ'],
+  //     },
+  //     // {
+  //     //   title: 'รอส่งมอบ',
+  //     //   count: statusCounts.find((item) => item.running_no === 11)?.request_count ?? 0,
+  //     //   color: statusColors['รอส่งมอบ'],
+  //     // },
+  //     {
+  //       title: 'สำเร็จ',
+  //       count: statusCounts.find((item) => item.running_no === 4)?.request_count ?? 0,
+  //       color: statusColors['สำเร็จ'],
+  //     },
+  //     {
+  //       title: 'ยกเลิก',
+  //       count: statusCounts.find((item) => item.running_no === 5)?.request_count ?? 0,
+  //       color: statusColors['ยกเลิก'],
+  //     },
+  //   );
+  // }
 
-  const secondRow = [
-    {
-      title: 'อยู่ระหว่างดำเนินการ',
-      count: statusCounts.find((item) => item.running_no === 3)?.request_count ?? 0,
-      color: statusColors['อยู่ระหว่างดำเนินการ'],
-    },
-    // {
-    //   title: 'รอส่งมอบ',
-    //   count: statusCounts.find((item) => item.running_no === 11)?.request_count ?? 0,
-    //   color: statusColors['รอส่งมอบ'],
-    // },
-    {
-      title: 'สำเร็จ',
-      count: statusCounts.find((item) => item.running_no === 4)?.request_count ?? 0,
-      color: statusColors['สำเร็จ'],
-    },
-    {
-      title: 'ยกเลิก',
-      count: statusCounts.find((item) => item.running_no === 5)?.request_count ?? 0,
-      color: statusColors['ยกเลิก'],
-    },
-  ];
+  // const secondRow = [
+  //   {
+  //     title: 'อยู่ระหว่างดำเนินการ',
+  //     count: statusCounts.find((item) => item.running_no === 3)?.request_count ?? 0,
+  //     color: statusColors['อยู่ระหว่างดำเนินการ'],
+  //   },
+  //   // {
+  //   //   title: 'รอส่งมอบ',
+  //   //   count: statusCounts.find((item) => item.running_no === 11)?.request_count ?? 0,
+  //   //   color: statusColors['รอส่งมอบ'],
+  //   // },
+  //   {
+  //     title: 'สำเร็จ',
+  //     count: statusCounts.find((item) => item.running_no === 4)?.request_count ?? 0,
+  //     color: statusColors['สำเร็จ'],
+  //   },
+  //   {
+  //     title: 'ยกเลิก',
+  //     count: statusCounts.find((item) => item.running_no === 5)?.request_count ?? 0,
+  //     color: statusColors['ยกเลิก'],
+  //   },
+  // ];
   return (
     <>
       <div className="mb-4">
         <h1 className="text-2xl font-semibold">ยินดีต้อนรับ {user?.name} </h1>
       </div>
-      <div className="grid grid-cols-12 gap-4 md:gap-6">
-        <div className="col-span-12">
-          <div className="mb-4">
-            <h3 className="text-lg font-medium mb-2">ข้อมูลงานซ่อม</h3>
-          </div>
+      {show && (
+        <div className="grid grid-cols-12 gap-4 md:gap-6">
+          <div className="col-span-12">
+            <div className="mb-4">
+              <h3 className="text-lg font-medium mb-2">ข้อมูลงานซ่อม</h3>
+            </div>
 
-          {/* Metrics row */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-4">
-            {firstRow.map((item, idx) => (
-              <MetricCard key={idx} title={item.title} count={item.count} color={item.color} />
-            ))}
-          </div>
+            {/* Metrics row */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-4">
+              {firstRow.map((item, idx) => (
+                <MetricCard key={idx} title={item.title} count={item.count} color={item.color} />
+              ))}
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            {secondRow.map((item, idx) => (
-              <MetricCard key={idx} title={item.title} count={item.count} color={item.color} />
-            ))}
-          </div>
-
-          {/* Data tables and charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            {/* <div className="lg:col-span-7">
+            {/* <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+              {secondRow.map((item, idx) => (
+                <MetricCard key={idx} title={item.title} count={item.count} color={item.color} />
+              ))}
+            </div> */}
+            {chart && (
+              <>
+                {/* Data tables and charts */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  {/* <div className="lg:col-span-7">
              
               <PieChart
                 title="สรุปสถานะงานซ่อมอาคารและก่อสร้าง"
@@ -429,28 +488,31 @@ export default function Dashboard() {
               />
             </div> */}
 
-            <div className="lg:col-span-12">
-              <PieChart title="สรุปสถานะงานซ่อมบำรุง/ติดตั้งอุปกรณ์" data={serviceStatusPieData} />
-            </div>
-          </div>
+                  <div className="lg:col-span-12">
+                    <PieChart
+                      title="สรุปสถานะงานซ่อมบำรุง/ติดตั้งอุปกรณ์"
+                      data={serviceStatusPieData}
+                    />
+                  </div>
+                </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-            <div>
-              <BarChart
-                title="สถิติการซ่อมแยกตามประเภทงานซ่อม"
-                categories={dynamicCategoriesType}
-                data={dynamicCategoriesTypeData}
-              />
-            </div>
-            <div>
-              <PieChart
-                title="สัดส่วนประเภทงานซ่อม"
-                data={repairTypePieData}
-              />
-            </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+                  <div>
+                    <BarChart
+                      title="สถิติการซ่อมแยกตามประเภทงานซ่อม"
+                      categories={dynamicCategoriesType}
+                      data={dynamicCategoriesTypeData}
+                    />
+                  </div>
+                  <div>
+                    <PieChart title="สัดส่วนประเภทงานซ่อม" data={repairTypePieData} />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

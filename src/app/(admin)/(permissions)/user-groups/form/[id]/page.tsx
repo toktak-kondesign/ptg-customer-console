@@ -272,6 +272,7 @@ export default function UserGroupFormPage() {
                   <Select.Option value={1}>ผู้แจ้งซ่อม</Select.Option>
                   <Select.Option value={2}>ผจก ฝ่าย</Select.Option>
                   <Select.Option value={3}>หัวหน้าช่าง</Select.Option>
+                  <Select.Option value={6}>ช่างซ่อม</Select.Option>
                   <Select.Option value={4}>ผู้บริหาร</Select.Option>
                   <Select.Option value={5}>ผู้ดูแลระบบ</Select.Option>
                 </Select>
