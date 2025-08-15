@@ -2,13 +2,13 @@
   "name": "pms_service",
   "version": "2.0.2",
   "private": true,
-  "scripts": {
-  "dev": "next dev",
-  "build": "next build",
-  "build:dev": "NODE_ENV=development next build",
-  "start": "next start",
-  "start-dev": "next start -p 3001",
-  "lint": "next lint"
+ "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "build:dev": "cross-env NEXT_PUBLIC_ENV=development next build",
+    "start": "next start",
+    "start-dev": "next start -p 3001",
+    "lint": "next lint"
 },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.7.2",
