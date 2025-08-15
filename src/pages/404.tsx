@@ -26,7 +26,7 @@ export default function Custom404() {
         />
 
         <p className="mt-10 mb-6 text-base text-gray-700 dark:text-gray-400 sm:text-lg">
-          We can't seem to find the page you are looking for!
+          We can&apos;t seem to find the page you are looking for!
         </p>
 
         <Link
