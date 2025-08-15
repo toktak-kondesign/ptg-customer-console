@@ -21,6 +21,11 @@ import Select, { SingleValue } from "react-select";
 import TextArea from "@/components/form/input/TextArea";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 import PrintModal from "@/components/pdf/PrintModal";
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import "dayjs/locale/th";
+
+dayjs.extend(buddhistEra);
+dayjs.locale("th");
 export interface ResponseServiceRecords {
   data: ServiceRecords[];
   total: number;
@@ -70,6 +75,18 @@ export default function Page() {
   const [data, setData] = useState<RowData[]>([]);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
+  const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
+  const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
+  const [chosenAssign, setChosenAssign] = useState<any>(null);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [selectedAssign, setSelectedAssign] = useState(null);
+
+  const formatDateThai = (dateString?: string) => {
+    if (!dateString) return "-";
+    return dayjs(dateString).format("DD/MM/BBBB HH:mm") + " น.";
+  };
+
+
   const [search, setSearch] = useState<Search>({
     search: "",
     company_id: "",
@@ -105,7 +122,7 @@ export default function Page() {
       });
 
       const response = await callApi<ResponseServiceRecords>(
-        `${API_BASE_URL}/v1/repair-service-approve/list?${query.toString()}`
+        `${API_BASE_URL}/v1/repair-service-approve/list?${query.toString()}&includes_services=1`
       );
       const enrichedData = response.data.map((serviceRecords, index) => ({
         ...serviceRecords,
@@ -119,11 +136,56 @@ export default function Page() {
     [refetchTrigger]
   );
 
+  // const handlePrint = (id: string | number) => {
+  //   const found = data.find((item) => item.serviceReq_id === id);
+  //   setSelectedRecord(found || null);
+  //   setIsOpenPrint(true);
+  //   console.log("HANDLE PRINT CLICKED :::", id);
+  // };
+
   const handlePrint = (id: string | number) => {
     const found = data.find((item) => item.serviceReq_id === id);
-    setSelectedRecord(found || null);
-    setIsOpenPrint(true);
-    console.log("HANDLE PRINT CLICKED :::", id);
+    if (!found) return;
+
+    const hasAssign =
+      Array.isArray((found as any).serviceReqAssignData) &&
+      (found as any).serviceReqAssignData.length > 0;
+
+    if (hasAssign) {
+      // เปิด modal ให้เลือกรายการ ticket_no_assign ก่อน
+      setPendingRecord(found);
+      setIsPickAssignOpen(true);
+    } else {
+      // ทำงานเดิม ใช้ ticket_no
+      setChosenAssign(null);
+      setSelectedRecord(found || null);
+      // setIsOpenPrint(true);
+      setIsPrintModalOpen(true);
+    }
+  };
+
+  const proceedPrintWithAssign = (assign: any) => {
+    if (!pendingRecord) return;
+    const a = JSON.parse(JSON.stringify(assign));
+
+    const merged = {
+      ...pendingRecord,
+      ticket_no_assign: a?.ticket_no_assign,
+      ticket_no: (pendingRecord as any)?.ticket_no,
+      assigned_date: a?.assigned_date || (pendingRecord as any)?.assigned_date,
+      estimate_date: a?.estimate_date || (pendingRecord as any)?.estimate_date,
+      serviceReq_assignList: a?.serviceReq_assignList || [],
+      diagnosis: a?.diagnosis ?? (pendingRecord as any)?.diagnosis,
+      carry_out_repairs: a?.carry_out_repairs ?? (pendingRecord as any)?.carry_out_repairs,
+      serviceReqAssign_id: a?.serviceReqAssign_id,
+    };
+
+    setChosenAssign(a);
+    setSelectedRecord(merged as any);
+    // setIsPickAssignOpen(false);
+    // setIsOpenPrint(true);
+    setSelectedAssign(assign);
+    setIsPrintModalOpen(true)
   };
 
   const onCancel = (rowData: RowData) => {
@@ -160,10 +222,10 @@ export default function Page() {
         type === "radio"
           ? parseInt(value)
           : type === "checkbox"
-          ? checked
-            ? 1
-            : 0
-          : value,
+            ? checked
+              ? 1
+              : 0
+            : value,
     }));
   };
 
@@ -277,38 +339,116 @@ export default function Page() {
 
   return (
     <div className="p-2 md:p-4">
+      <Modal
+        isOpen={isPickAssignOpen}
+        onClose={() => {
+          setIsPickAssignOpen(false);
+          setPendingRecord(null);
+        }}
+        className="max-w-[480px] p-5 lg:p-8"
+      >
+        <h4 className="mb-4 text-lg font-medium text-gray-800 dark:text-white/90">
+          เลขที่แจ้งซ่อม {pendingRecord?.ticket_no}
+        </h4>
+
+        <div className="space-y-2">
+          {Array.isArray((pendingRecord as any)?.serviceReqAssignData) &&
+            (pendingRecord as any)?.serviceReqAssignData.map((assign: any) => (
+              <button
+                key={assign?.serviceReqAssign_id}
+                type="button"
+                title={assign?.ticket_no_assign}
+                onClick={() => proceedPrintWithAssign(assign)}
+                className="w-full rounded-md border px-4 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
+                <div className="font-medium">
+                  {assign?.ticket_no_assign || '-'}
+                </div>
+                <div className="text-xs text-gray-500">
+                  วันที่มอบหมาย: {formatDateThai(assign?.assigned_date) ?? '-'}
+                </div>
+                <div className="text-xs text-gray-500">
+                  ประเมินเสร็จ: {formatDateThai(assign?.estimate_date) ?? '-'}
+                </div>
+                {assign?.finish_date && (
+                  <div className="text-xs text-gray-500">
+                    เสร็จสิ้นภายในวันที่ {formatDateThai(assign?.finish_date) ?? '-'}
+                  </div>
+                )}
+              </button>
+            ))}
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              setIsPickAssignOpen(false);
+              setPendingRecord(null);
+            }}
+            className="rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ปิด
+          </button>
+        </div>
+      </Modal>
+
       <PrintModal
-        isOpen={isOpenPrint}
-        onClose={() => setIsOpenPrint(false)}
+        key={
+          (selectedRecord as any)?.ticket_no_assign
+          || (selectedRecord as any)?.ticket_no
+          || 'no-ticket'
+        }
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
         data={{
           section1: {
-            type: 1,
+            type: (selectedRecord as any)?.ticket_no_assign ? 2 : 1,
+
             id: selectedRecord?.serviceReq_id,
+
             create_date: selectedRecord?.create_date
-              ? selectedRecord.create_date.split(" ")[0]
-              : "-",
+              ? selectedRecord.create_date.split(' ')[0]
+              : '-',
             create_time: selectedRecord?.create_date
-              ? selectedRecord.create_date.split(" ")[1] || "-"
-              : "-",
-            username: selectedRecord?.create_by_name || "-",
-            user_code: selectedRecord?.empCode || "-",
-            position: selectedRecord?.positions || "-",
-            part_name: selectedRecord?.part_name || "-",
-            department: selectedRecord?.department_name || "-",
-            phone: selectedRecord?.user_phone || "-",
-            ticket_no: selectedRecord?.ticket_no || "-",
-            ticket_no_assign: selectedRecord?.ticket_no_assign || "-",
-            assigned_date: selectedRecord?.assigned_date || "-",
-            estimate_date: selectedRecord?.estimate_date || "-",
-            status: selectedRecord?.status || "-",
-            serviceReq_assignList: selectedRecord?.serviceReq_assignList || [],
-            diagnosis: selectedRecord?.diagnosis || "-",
-            carry_out_repairs: selectedRecord?.carry_out_repairs || "-",
-            serviceReq_date: selectedRecord?.serviceReq_date || "-",
-            staff_list: Array.isArray(selectedRecord?.staff_list)
-              ? selectedRecord.staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
-                )
+              ? selectedRecord.create_date.split(' ')[1] || '-'
+              : '-',
+
+            username: selectedRecord?.create_by_name || '-',
+            user_code: selectedRecord?.empCode || '-',
+            position: selectedRecord?.positions || '-',
+            part_name: selectedRecord?.part_name || '-',
+            department: selectedRecord?.department_name || '-',
+            phone: selectedRecord?.user_phone || '-',
+
+            // ใช้ ticket_no_assign ถ้ามี ไม่งั้น fallback ไป ticket_no เดิม
+            ticket_no: (selectedRecord as any)?.ticket_no_assign
+              ? (selectedRecord as any).ticket_no_assign
+              : (selectedRecord as any)?.ticket_no || '-',
+
+            // เก็บช่องนี้ไว้เผื่อ Template ภายใน PrintModal ต้องการแยกแสดง
+            ticket_no_assign: (selectedRecord as any)?.ticket_no_assign || '-',
+            ticket_no_assign_origin: (selectedRecord as any)?.ticket_no_assign || null,
+
+            ticket_no_assign_alt: (selectedRecord as any)?.ticket_no_assign || undefined,
+
+            // วันเวลาจาก assignment ถ้ามี (จะถูก set ตอน proceedPrintWithAssign)
+            assigned_date: (selectedRecord as any)?.assigned_date || selectedRecord?.assigned_date || '-',
+            estimate_date: (selectedRecord as any)?.estimate_date || selectedRecord?.estimate_date || '-',
+
+            status: selectedRecord?.status || '-',
+
+            // รายการงาน แทนที่ด้วยของ assignment ที่เลือกถ้ามี
+            serviceReq_assignList: Array.isArray((selectedRecord as any)?.serviceReq_assignList)
+              ? (selectedRecord as any).serviceReq_assignList
+              : [],
+
+            diagnosis: (selectedRecord as any)?.diagnosis ?? selectedRecord?.diagnosis ?? '-',
+            carry_out_repairs: (selectedRecord as any)?.carry_out_repairs ?? selectedRecord?.carry_out_repairs ?? '-',
+
+            serviceReq_date: selectedRecord?.serviceReq_date || '-',
+            staff_list: Array.isArray((selectedRecord as any)?.staff_list)
+              ? (selectedRecord as any).staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
               : [],
           },
           section2: data,
@@ -549,12 +689,10 @@ export default function Page() {
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
                           ตำแหน่ง ${row.positions || "-"}<br />
-                          <span style="color:#858585">แผนก ${
-                            row.department_name || "-"
-                          }</span><br />
-                          <span style="color:#858585">โทร. ${
-                            row.user_phone || "-"
-                          }</span>`;
+                          <span style="color:#858585">แผนก ${row.department_name || "-"
+                    }</span><br />
+                          <span style="color:#858585">โทร. ${row.user_phone || "-"
+                    }</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
               },
@@ -587,16 +725,16 @@ export default function Page() {
                             row.serviceStatus_id === 5
                               ? row.cancel_reason ?? ""
                               : row.serviceStatus_id === 1
-                              ? row.send_back_reason ?? ""
-                              : row.serviceStatus_id === 10
-                              ? row.approve_remark ?? ""
-                              : "",
+                                ? row.send_back_reason ?? ""
+                                : row.serviceStatus_id === 10
+                                  ? row.approve_remark ?? ""
+                                  : "",
                         }}
                       />
 
                       {(row.serviceStatus_id === 5 && row.cancel_reason) ||
-                      (row.serviceStatus_id === 1 && row.send_back_reason) ||
-                      (row.serviceStatus_id === 10 && row.approve_remark) ? (
+                        (row.serviceStatus_id === 1 && row.send_back_reason) ||
+                        (row.serviceStatus_id === 10 && row.approve_remark) ? (
                         <div
                           className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2"
                           dangerouslySetInnerHTML={{
@@ -604,10 +742,10 @@ export default function Page() {
                               row.serviceStatus_id === 5
                                 ? row.cancel_reason
                                 : row.serviceStatus_id === 1
-                                ? row.send_back_reason
-                                : row.serviceStatus_id === 10
-                                ? row.approve_remark
-                                : "",
+                                  ? row.send_back_reason
+                                  : row.serviceStatus_id === 10
+                                    ? row.approve_remark
+                                    : "",
                           }}
                         />
                       ) : null}

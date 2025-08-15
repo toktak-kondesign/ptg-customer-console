@@ -8,6 +8,8 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import html2canvas from 'html2canvas';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+dayjs.extend(customParseFormat);
 
 interface PrintModalProps {
   isOpen: boolean;
@@ -156,13 +158,25 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   };
 
   function parseThaiBuddhistDateTime(s?: string) {
-    if (!s) return dayjs(""); // คืนค่า dayjs invalid
-    // รองรับทั้ง "09/08/2568 16:26" และกรณีไม่มีเวลา
-    const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);
-    if (!m) return dayjs(""); // invalid
+    if (!s) return dayjs(NaN); // คืนค่า invalid
+
+    const clean = String(s).replace('น.', '').trim();
+    const m = clean.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);
+    if (!m) return dayjs(NaN);
+
     const [, dd, MM, yyyyBuddhist, hh = '00', mm = '00'] = m;
-    const yyyy = String(parseInt(yyyyBuddhist, 10) - 543);
-    return dayjs(`${dd}/${MM}/${yyyy} ${hh}:${mm}`, 'DD/MM/YYYY HH:mm');
+    const gy = String(parseInt(yyyyBuddhist, 10) - 543);
+
+    return dayjs(`${dd}/${MM}/${gy} ${hh}:${mm}`, 'DD/MM/YYYY HH:mm', true);
+  }
+
+  // ใช้คำนวณจาก assigned_date → finish_date เท่านั้น
+  function elapsedAssignedToFinish(assign: any) {
+    const start = parseThaiBuddhistDateTime(assign?.assigned_date);
+    const end = parseThaiBuddhistDateTime(assign?.finish_date);
+
+    if (!start.isValid() || !end.isValid()) return ''; // ถ้าไม่มี finish_date ให้เว้นว่าง
+    return formatDiffLabel(start, end);
   }
 
   // คืนค่าข้อความเวลา เช่น "2 ชม. 15 น." หรือถ้าเกิน 24 ชม.จะมีวันด้วย
@@ -174,14 +188,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     const minutes = mins % 60;
     const dayPart = days > 0 ? `${days} วัน ` : '';
     return `${dayPart}${hours} ชม. ${minutes} น.`;
-  }
-
-  // ใช้คำนวณจาก assigned_date → finish_date เท่านั้น
-  function elapsedAssignedToFinish(assign: any) {
-    const start = parseThaiBuddhistDateTime(assign?.assigned_date);
-    const end = parseThaiBuddhistDateTime(assign?.finish_date);
-    if (!start.isValid() || !end.isValid()) return ''; // ถ้าไม่มี finish_date ให้เว้นว่าง
-    return formatDiffLabel(start, end);
   }
 
   const EstimateWorkTimeCard: React.FC<{
@@ -227,9 +233,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       </div>
     );
     const workDetails = assignList?.workDetails ?? [];
-
-    // console.log(assignList);
-
 
     const rows = workDetails.length ? workDetails : Array(7).fill({});
 
