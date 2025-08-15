@@ -3,12 +3,13 @@
   "version": "2.0.2",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "start-dev": "next start -p 3001",
-    "lint": "next lint"
-  },
+  "dev": "next dev",
+  "build": "next build",
+  "build:dev": "NODE_ENV=development next build",
+  "start": "next start",
+  "start-dev": "next start -p 3001",
+  "lint": "next lint"
+},
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.7.2",
     "@fortawesome/free-brands-svg-icons": "^6.7.2",
