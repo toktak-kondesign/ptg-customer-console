@@ -24,9 +24,6 @@ if (process.env.NEXT_PUBLIC_ENV === 'development') {
   API_BASE_URL = 'https://www.ptgpms.com/api';  // URL ของ production
 }
 
-// เพิ่ม console.log ตรงนี้
-console.log('Current ENV:', process.env.NEXT_PUBLIC_ENV);
-console.log('Current API URL:', API_BASE_URL);
 
 export { API_BASE_URL };
 const api: AxiosInstance = axios.create({
