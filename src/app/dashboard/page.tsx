@@ -358,12 +358,6 @@ export default function Dashboard() {
     fetchDashboardData();
   }, [fetchDashboardData]);
 
-  useEffect(() => {
-    // จะรันเฉพาะฝั่ง client
-    console.log('Dashboard Current ENV:', process.env.NEXT_PUBLIC_ENV);
-    console.log('Dashboard API URL:', API_BASE_URL);
-  }, []);
-
 
   const statusColors: Record<string, string> = {
     รอผู้จัดการฝ่ายอนุมัติ: 'bg-blue-500',

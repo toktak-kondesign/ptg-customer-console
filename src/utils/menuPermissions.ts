@@ -1,4 +1,5 @@
 // utils/menuPermissions.ts
+import { API_BASE_URL } from '@/services/api';
 import { ApiResponse, Permissions, PermissionItem } from '@/types/permissions'; // Adjust path as needed
 
 export function getFlattenedPermissions(menuData: ApiResponse): {
@@ -38,6 +39,8 @@ export function checkPermissions(
   console.log('is permission', normalizedPathname);
   if (normalizedPathname.startsWith('/dashboard')) {
     console.log('is dashboard');
+    console.log('Dashboard Current ENV:', process.env.NEXT_PUBLIC_ENV);
+    console.log('Dashboard API URL:', API_BASE_URL);
     return {
       read_p: 1,
       add_p: 1,
