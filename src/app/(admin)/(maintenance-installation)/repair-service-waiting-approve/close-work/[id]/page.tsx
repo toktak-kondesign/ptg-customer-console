@@ -218,11 +218,11 @@ interface SearchResultItem {
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const isEditMode = id !== 'new';
   const [checked, setChecked] = useState<number>(0);
   const searchParams = useSearchParams();
-  const assignNoFromQuery = searchParams.get('no');
+  const assignNoFromQuery = searchParams?.get('no');
 
   const [userData, setUserData] = useState<User>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();

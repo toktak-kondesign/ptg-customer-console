@@ -243,11 +243,11 @@ interface SearchResultItem {
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const isEditMode = id !== 'new';
   const { user } = useAuth();
   const searchParams = useSearchParams();
-  const isViewMode = searchParams.get('mode') === 'view';
+  const isViewMode = searchParams?.get('mode') === 'view';
 
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
