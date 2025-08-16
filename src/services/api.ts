@@ -63,6 +63,9 @@ api.interceptors.response.use(
 
       const refreshToken = getRefreshToken();
 
+console.log('Current ENV:', process.env.NEXT_PUBLIC_ENV);
+console.log('Current API URL:', API_BASE_URL);
+
       if (refreshToken) {
         try {
           const refreshResponse = await axios.post<{
