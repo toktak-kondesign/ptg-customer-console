@@ -389,6 +389,10 @@ export default function UserGroupFormPage() {
 
   // เก็บสถานะก่อนหน้าเพื่อตรวจสอบการเปลี่ยนแปลง
   const [previousStatus, setPreviousStatus] = useState<string>('8');
+  const [finishHour, setFinishHour] = useState<string>('');
+  const [finishMinute, setFinishMinute] = useState<string>('');
+  const [finishError, setFinishError] = useState<string>('');
+
 
   // ฟังก์ชันรีเซ็ตข้อมูลประเมิน
   const resetEvaluation = () => {
@@ -524,6 +528,20 @@ export default function UserGroupFormPage() {
     }
   }, [finishDate, assignList?.finish_date]);
 
+  useEffect(() => {
+    if (!finishHour && !finishMinute) {
+      const d = dayjs(assignList?.finish_date);
+      if (assignList?.finish_date && d.isValid() && assignList.finish_date.match(/\d{2}:\d{2}/)) {
+        setFinishHour(d.format('HH'));
+        setFinishMinute(d.format('mm'));
+      } else {
+        const now = dayjs();
+        setFinishHour(now.format('HH'));
+        setFinishMinute(now.format('mm'));
+      }
+    }
+  }, [assignList?.finish_date, finishHour, finishMinute]);
+
   // ติดตามการเปลี่ยนแปลงสถานะและรีเซ็ตข้อมูลประเมิน
   useEffect(() => {
     // ถ้าเปลี่ยนจากสถานะ 4 ไปเป็นสถานะอื่น ให้รีเซ็ตข้อมูลประเมิน
@@ -532,6 +550,25 @@ export default function UserGroupFormPage() {
     }
     setPreviousStatus(status);
   }, [status, previousStatus]);
+
+  const parseAssignedDateTime = (s?: string) => {
+    if (!s) return null;
+
+    // ตัวอย่างรูปแบบ: "30/07/2568 12:24" หรือ "30/07/2568"
+    const re = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/;
+    const m = s.match(re);
+
+    if (m) {
+      const [, dd, MM, buddhistY, hh = '00', mm = '00'] = m;
+      // แปลง พ.ศ. → ค.ศ.
+      const yyyy = String(parseInt(buddhistY, 10) - 543);
+      return dayjs(`${yyyy}-${MM}-${dd} ${hh}:${mm}`, 'YYYY-MM-DD HH:mm');
+    }
+
+    // fallback: ให้ dayjs แปลงเองถ้ารูปแบบไม่ตรง regex
+    return dayjs(s);
+  };
+
   const calculateElapsedTime = (assignedDate: string): string => {
     const now = dayjs(); // อย่าลืมกำหนด now ด้วย
 
@@ -1002,6 +1039,10 @@ export default function UserGroupFormPage() {
 
     try {
       const formData = new FormData();
+      const safeHH = String(Math.min(23, Math.max(0, Number(finishHour || '0')))).padStart(2, '0');
+      const safeMM = String(Math.min(59, Math.max(0, Number(finishMinute || '0')))).padStart(2, '0');
+      const finishDateTime = finishDate ? `${finishDate} ${safeHH}:${safeMM}` : '';
+
 
       if (isEditMode) {
         // Edit: ส่งเฉพาะฟิลด์ที่แก้จริง ๆ
@@ -1011,8 +1052,8 @@ export default function UserGroupFormPage() {
         }
         formData.append("status_id", status);           // 8 หรือ 4
         formData.append("expenses", expense || "0");
-        if (finishDate) {
-          formData.append("finish_date", finishDate);
+        if (finishDateTime) {
+          formData.append("finish_date", finishDateTime);
         }
         if (status === '4' && isEvaluationComplete()) {
           formData.append("evaluation_grade", grade);
@@ -1025,8 +1066,8 @@ export default function UserGroupFormPage() {
         formData.append("solution_detail", operationalDetails);
         formData.append("status_id", status);
         formData.append("expenses", expense || "0");
-        if (finishDate) {
-          formData.append("finish_date", finishDate);
+        if (finishDateTime) {
+          formData.append("finish_date", finishDateTime);
         }
         if (status === '4' && isEvaluationComplete()) {
           formData.append("evaluation_grade", grade);
@@ -1242,7 +1283,8 @@ export default function UserGroupFormPage() {
     operationalDetails.trim() !== '' &&
     status &&
     finishDate &&
-    (status !== '4' || isEvaluationComplete());                     // ถ้าสถานะเป็น '4' ต้องประเมินครบถ้วน
+    (status !== '4' || isEvaluationComplete()) &&
+    !finishError;
 
 
 
@@ -1267,7 +1309,42 @@ export default function UserGroupFormPage() {
       };
     }
   }, [isEvalModalOpen]);
-  console.log(assignList);
+
+
+  useEffect(() => {
+    const safeHH = String(Math.min(23, Math.max(0, Number(finishHour || '0')))).padStart(2, '0');
+    const safeMM = String(Math.min(59, Math.max(0, Number(finishMinute || '0')))).padStart(2, '0');
+
+    const startDT = parseAssignedDateTime(assignList?.assigned_date);
+    const finishDT = dayjs(`${finishDate || ''} ${safeHH}:${safeMM}`, 'YYYY-MM-DD HH:mm', true);
+
+    // รีเซ็ตก่อน
+    setFinishError('');
+
+    // ยังกรอกไม่ครบ ไม่ต้องฟ้อง
+    if (!finishDate || !finishHour || !finishMinute) return;
+
+    // รูปแบบไม่ถูกต้อง
+    if (!finishDT.isValid()) {
+      setFinishError('รูปแบบวัน/เวลาไม่ถูกต้อง');
+      return;
+    }
+
+    // ถ้ามีวันเริ่มงาน และเป็นวันเดียวกัน ต้องมากกว่าเวลาเริ่ม
+    if (startDT?.isValid()) {
+      const sameDay = startDT.format('YYYY-MM-DD') === finishDT.format('YYYY-MM-DD');
+      if (sameDay && !finishDT.isAfter(startDT)) {
+        setFinishError('เมื่อเป็นวันเดียวกัน เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น');
+        return;
+      }
+
+      // ป้องกันเลือก "ก่อนวันเริ่ม" (เผื่อ UI อนุญาต)
+      if (finishDT.isBefore(startDT.startOf('day'))) {
+        setFinishError('วันที่สิ้นสุดต้องไม่ก่อนวันเริ่มงาน');
+        return;
+      }
+    }
+  }, [finishDate, finishHour, finishMinute, assignList?.assigned_date]);
 
   return (
     <div className="p-6">
@@ -1585,7 +1662,7 @@ export default function UserGroupFormPage() {
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
                   </div>
-                  <div id="finish-date-wrapper" className="mb-2 relative">
+                  {/* <div id="finish-date-wrapper" className="mb-2 relative">
                     <label className="mb-1 block text-sm font-medium">
                       วันที่ดำเนินการเสร็จ <span className="text-red-500">*</span>
                     </label>
@@ -1599,8 +1676,160 @@ export default function UserGroupFormPage() {
                       minDate={convertThaiDateToISO(assignList?.assigned_date) || ''}
                       maxDate={MAX_ASSIGNABLE_DATE}
                     />
-                  </div>
+                  </div> */}
+                  {/* <div id="finish-date-wrapper" className="mb-2 relative">
+                    <label className="mb-1 block text-sm font-medium">
+                      วันที่ดำเนินการเสร็จ <span className="text-red-500">*</span>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <DateThaiPicker
+                        key={finishDate || 'empty-date'}
+                        selectedDate={finishDate}
+                        onDateChange={(d: string) => {
+                          setFinishDate(d);
+                        }}
+                        clearable={false}
+                        isRequired
+                        minDate={convertThaiDateToISO(assignList?.assigned_date) || ''}
+                        maxDate={MAX_ASSIGNABLE_DATE}
+                      />
+                      <div className="flex gap-2 items-center">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={finishHour}
+                          onKeyDown={(e) => {
+                            if (
+                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                              (e.key.length === 1 && !/[0-9]/.test(e.key))
+                            ) e.preventDefault();
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                            setFinishHour(raw);
+                          }}
+                          onBlur={() => {
+                            const n = Math.min(23, Math.max(0, Number(finishHour || '0')));
+                            setFinishHour(String(n).padStart(2, '0'));
+                          }}
+                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                          placeholder="HH"
+                        />
+                        <span>:</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={finishMinute}
+                          onKeyDown={(e) => {
+                            if (
+                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                              (e.key.length === 1 && !/[0-9]/.test(e.key))
+                            ) e.preventDefault();
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                            setFinishMinute(raw);
+                          }}
+                          onBlur={() => {
+                            const n = Math.min(59, Math.max(0, Number(finishMinute || '0')));
+                            setFinishMinute(String(n).padStart(2, '0'));
+                          }}
+                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                          placeholder="MM"
+                        />
+                        <span>น.</span>
+                      </div>
+                    </div>
+                  </div> */}
+                  <div id="finish-date-wrapper" className="mb-2 relative">
+                    <label className="mb-1 block text-sm font-medium">
+                      วันที่ดำเนินการเสร็จ <span className="text-red-500">*</span>
+                    </label>
 
+                    <div className="flex items-center gap-2">
+                      <div className="flex-shrink-0" style={{ width: '180px' }}>
+                        <DateThaiPicker
+                          key={finishDate || 'empty-date'}
+                          selectedDate={finishDate}
+                          onDateChange={(d: string) => {
+                            setFinishDate(d);
+                          }}
+                          clearable={false}
+                          isRequired
+                          minDate={convertThaiDateToISO(assignList?.assigned_date) || ''}
+                          maxDate={MAX_ASSIGNABLE_DATE}
+                        />
+                      </div>
+
+                      {/* ช่องเวลา */}
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={finishHour}
+                          onKeyDown={(e) => {
+                            if (
+                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                              (e.key.length === 1 && !/[0-9]/.test(e.key))
+                            ) e.preventDefault();
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                            setFinishHour(raw);
+                          }}
+                          onBlur={() => {
+                            const n = Math.min(23, Math.max(0, Number(finishHour || '0')));
+                            setFinishHour(String(n).padStart(2, '0'));
+                          }}
+                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                          placeholder="HH"
+                        />
+                        <span>:</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          value={finishMinute}
+                          onKeyDown={(e) => {
+                            if (
+                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                              (e.key.length === 1 && !/[0-9]/.test(e.key))
+                            ) e.preventDefault();
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                            setFinishMinute(raw);
+                          }}
+                          onBlur={() => {
+                            const n = Math.min(59, Math.max(0, Number(finishMinute || '0')));
+                            setFinishMinute(String(n).padStart(2, '0'));
+                          }}
+                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                          placeholder="MM"
+                        />
+                        <span>น.</span>
+                        <button
+                          type="button"
+                          className="ml-2 rounded bg-blue-500 hover:bg-blue-600 px-3 py-1 text-xs text-white"
+                          onClick={() => {
+                            const now = dayjs();
+                            setFinishHour(now.format('HH'));
+                            setFinishMinute(now.format('mm'));
+                            setFinishDate(now.format('YYYY-MM-DD'));
+                          }}
+                          title="เลือกวันและเวลาปัจจุบัน"
+                        >
+                          ปัจจุบัน
+                        </button>
+                      </div>
+                    </div>
+                    {finishError && (
+                      <p className="mt-1 text-xs text-red-500">{finishError}</p>
+                    )}
+                  </div>
                   {/* ค่าใช้จ่าย */}
                   <div className="mb-2">
                     <label className="mb-1 block text-sm font-medium">ค่าใช้จ่าย (บาท):</label>
