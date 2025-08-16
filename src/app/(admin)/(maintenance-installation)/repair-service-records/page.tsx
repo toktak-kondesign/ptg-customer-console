@@ -1,31 +1,31 @@
-"use client";
-import * as React from "react";
-import { useState, useCallback, ChangeEvent, useEffect } from "react";
-import Swal, { SweetAlertResult } from "sweetalert2";
-import { useRouter } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Button from "@/components/ui/button/Button";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import TableActions from "@/components/ui/table/TableActions";
-import { Modal } from "@/components/ui/modal";
-import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
-import ProgressBar from "@/components/ui/progressbar/ProgressBar";
-import { usePermissions } from "@/context/PermissionContext";
-import callApi, { API_BASE_URL } from "@/services/api";
-import DatepickerSearch from "@/components/form/DatepickerSearch";
-import Input from "@/components/form/input/InputField";
-import dayjs from "dayjs";
-import Star from "@/components/ui/badges/StarDisplay";
-import AsyncSelect from "react-select/async";
-import { SingleValue } from "react-select";
-import TextArea from "@/components/form/input/TextArea";
-import { showApiErrorAlert } from "@/utils/errorHandler";
-import PrintModal from "@/components/pdf/PrintModal";
-import buddhistEra from "dayjs/plugin/buddhistEra";
-import "dayjs/locale/th";
+'use client';
+import * as React from 'react';
+import { useState, useCallback, ChangeEvent, useEffect } from 'react';
+import Swal, { SweetAlertResult } from 'sweetalert2';
+import { useRouter } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Button from '@/components/ui/button/Button';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import TableActions from '@/components/ui/table/TableActions';
+import { Modal } from '@/components/ui/modal';
+import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
+import ProgressBar from '@/components/ui/progressbar/ProgressBar';
+import { usePermissions } from '@/context/PermissionContext';
+import callApi, { API_BASE_URL } from '@/services/api';
+import DatepickerSearch from '@/components/form/DatepickerSearch';
+import Input from '@/components/form/input/InputField';
+import dayjs from 'dayjs';
+import Star from '@/components/ui/badges/StarDisplay';
+import AsyncSelect from 'react-select/async';
+import { SingleValue } from 'react-select';
+import TextArea from '@/components/form/input/TextArea';
+import { showApiErrorAlert } from '@/utils/errorHandler';
+import PrintModal from '@/components/pdf/PrintModal';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import 'dayjs/locale/th';
 
 dayjs.extend(buddhistEra);
-dayjs.locale("th");
+dayjs.locale('th');
 export interface ResponseServiceRecords {
   data: ServiceRecords[];
   total: number;
@@ -65,9 +65,7 @@ export default function Page() {
   const { read_p, add_p, update_p } = usePermissions();
   const [cancelId, setCancelId] = useState<string | number | null>(null);
   const [activeRow, setActiveRow] = useState<RowData | null>(null);
-  const [assessmentId, setAssessmentId] = useState<string | number | null>(
-    null
-  );
+  const [assessmentId, setAssessmentId] = useState<string | number | null>(null);
 
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [serviceReccords, setServiceReccords] = useState<ServiceRecords[]>([]);
@@ -82,19 +80,19 @@ export default function Page() {
     useState<SingleValue<ReactSelectOption>>(null);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
-  const [comment, setComment] = useState("");
+  const [comment, setComment] = useState('');
   const [resetKey, setResetKey] = useState(0);
   const [data, setData] = useState<RowData[]>([]);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
   const [search, setSearch] = useState<Search>({
-    search: "",
-    company_id: "",
-    status: "",
-    type_id: "",
-    start_date: "",
-    end_date: "",
+    search: '',
+    company_id: '',
+    status: '',
+    type_id: '',
+    start_date: '',
+    end_date: '',
   });
 
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
@@ -104,8 +102,8 @@ export default function Page() {
   const [selectedAssign, setSelectedAssign] = useState(null);
 
   const formatDateThai = (dateString?: string) => {
-    if (!dateString) return "-";
-    return dayjs(dateString).format("DD/MM/BBBB HH:mm") + " น.";
+    if (!dateString) return '-';
+    return dayjs(dateString).format('DD/MM/BBBB HH:mm') + ' น.';
   };
 
   const fetchData = useCallback(
@@ -118,23 +116,23 @@ export default function Page() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || "",
+        order: sortColumn || '',
         sort: sortDirection,
-        search: search.search ?? "",
-        repair_type_id: search.type_id ?? "",
-        serviceStatus_id: search.status ?? "",
-        start_date: search.start_date ?? "",
-        end_date: search.end_date ?? "",
+        search: search.search ?? '',
+        repair_type_id: search.type_id ?? '',
+        serviceStatus_id: search.status ?? '',
+        start_date: search.start_date ?? '',
+        end_date: search.end_date ?? '',
       });
 
       const response = await callApi<ResponseServiceRecords>(
-        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}&includes_services=1`
+        `${API_BASE_URL}/v1/repair-service-records/list?${query.toString()}&includes_services=1`,
       );
       const enrichedData = response.data.map((serviceRecords, index) => ({
         ...serviceRecords,
@@ -145,7 +143,7 @@ export default function Page() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger]
+    [refetchTrigger],
   );
 
   // const handlePrint = (id: string | number) => {
@@ -196,17 +194,17 @@ export default function Page() {
     // setIsPickAssignOpen(false);
     // setIsOpenPrint(true);
     setSelectedAssign(assign);
-    setIsPrintModalOpen(true)
+    setIsPrintModalOpen(true);
   };
 
   const handleResetForm = () => {
     setSearch({
-      search: "",
-      company_id: "",
-      status: "",
-      type_id: "",
-      start_date: "",
-      end_date: "",
+      search: '',
+      company_id: '',
+      status: '',
+      type_id: '',
+      start_date: '',
+      end_date: '',
     });
 
     setSelectedOptionRepairType(null);
@@ -228,35 +226,24 @@ export default function Page() {
   };
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
-    return date.format("YYYY-MM-DD");
+    return date.format('YYYY-MM-DD');
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setSearch((prevData) => ({
       ...prevData,
-      [name]:
-        type === "radio"
-          ? parseInt(value)
-          : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+      [name]: type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
     }));
   };
 
   const loadRepairTypeOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
+    callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/repair_type`,
-      "POST",
-      {
-        search: inputValue,
-      }
-    ).then((data) => {
+    callApi<ReactSelectOption[]>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
+      search: inputValue,
+    }).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
@@ -267,15 +254,12 @@ export default function Page() {
 
   const loadRepairStatusOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
+    callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/serviceStatus`,
-      "POST",
-      {
-        search: inputValue,
-      }
-    ).then((data) => {
+    callApi<ReactSelectOption[]>(`${API_BASE_URL}/v1/select/serviceStatus`, 'POST', {
+      search: inputValue,
+      status: '1,2,3,4,5,8,10,13,14',
+    }).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
@@ -288,32 +272,32 @@ export default function Page() {
     setIsOpen(false);
 
     Swal.fire({
-      title: "ยืนยันการประเมินความพึงพอใจ?",
-      text: "คุณต้องการบันทึกประเมินความพึงพอใจใช่หรือไม่?",
-      icon: "warning",
+      title: 'ยืนยันการประเมินความพึงพอใจ?',
+      text: 'คุณต้องการบันทึกประเมินความพึงพอใจใช่หรือไม่?',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "ยืนยัน",
-      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ยืนยัน',
+      cancelButtonText: 'ยกเลิก',
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed && assessmentId !== null) {
         setLoading(true);
         try {
           const formData = new FormData();
-          formData.append("is_assessment", "1");
-          formData.append("assessment_remark", comment);
-          formData.append("assessment_star", rating.toString());
+          formData.append('is_assessment', '1');
+          formData.append('assessment_remark', comment);
+          formData.append('assessment_star', rating.toString());
           const response = await callApi(
             `${API_BASE_URL}/v1/repair-service-records/assessment/${assessmentId}`, // หรือส่งใน body ก็ได้
-            "POST",
-            formData
+            'POST',
+            formData,
           );
           if (response) {
             Swal.fire({
-              title: "ประเมินความพึงพอใจสำเร็จ",
-              text: "ดำเนินการบันทึกประเมินความพึงพอใจเรียบร้อยแล้ว",
-              icon: "success",
+              title: 'ประเมินความพึงพอใจสำเร็จ',
+              text: 'ดำเนินการบันทึกประเมินความพึงพอใจเรียบร้อยแล้ว',
+              icon: 'success',
               showConfirmButton: false,
               timer: 1500,
               timerProgressBar: true,
@@ -321,7 +305,7 @@ export default function Page() {
               setIsOpen(false);
               setRating(0);
               setHover(0);
-              setComment("");
+              setComment('');
               setAssessmentId(null);
               setRefetchTrigger((prev) => prev + 1);
             });
@@ -341,9 +325,9 @@ export default function Page() {
     setIsOpenCancel(false);
     if (!comment.trim()) {
       Swal.fire({
-        icon: "warning",
-        title: "กรุณาระบุเหตุผล",
-        text: "คุณต้องกรอกเหตุผลในการยกเลิกก่อนดำเนินการต่อ",
+        icon: 'warning',
+        title: 'กรุณาระบุเหตุผล',
+        text: 'คุณต้องกรอกเหตุผลในการยกเลิกก่อนดำเนินการต่อ',
       }).then(() => {
         setIsOpenCancel(true);
       });
@@ -351,37 +335,37 @@ export default function Page() {
     }
 
     Swal.fire({
-      title: "ยืนยันการยกเลิก?",
-      text: "คุณต้องการยกเลิกใช่หรือไม่?",
-      icon: "warning",
+      title: 'ยืนยันการยกเลิก?',
+      text: 'คุณต้องการยกเลิกใช่หรือไม่?',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "ยืนยัน",
-      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ยืนยัน',
+      cancelButtonText: 'ยกเลิก',
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed && cancelId !== null) {
         setLoading(true);
         try {
           const formData = new FormData();
-          formData.append("cancel_reason", comment);
+          formData.append('cancel_reason', comment);
           const response = await callApi(
             `${API_BASE_URL}/v1/repair-service-records/delete/${cancelId}`, // หรือส่งใน body ก็ได้
-            "POST",
-            formData
+            'POST',
+            formData,
           );
           if (response) {
             Swal.fire({
-              title: "ยกเลิกสำเร็จ",
-              text: "ดำเนินการยกเลิกเรียบร้อยแล้ว",
-              icon: "success",
+              title: 'ยกเลิกสำเร็จ',
+              text: 'ดำเนินการยกเลิกเรียบร้อยแล้ว',
+              icon: 'success',
               showConfirmButton: false,
               timer: 1500,
               timerProgressBar: true,
             }).then(() => {
               setActiveRow(null);
               setIsOpenCancel(false);
-              setComment("");
+              setComment('');
               setCancelId(null); // clear ID หลังยกเลิก
               setRefetchTrigger((prev) => prev + 1);
             });
@@ -399,7 +383,7 @@ export default function Page() {
 
   const handleCloseCancelModal = () => {
     setIsOpenCancel(false);
-    setComment("");
+    setComment('');
     setActiveRow(null);
     setCancelId(null);
   };
@@ -409,9 +393,8 @@ export default function Page() {
     setRating(0);
     setHover(0);
     setAssessmentId(null);
-    setComment("");
+    setComment('');
   };
-
 
   return (
     <div className="p-2 md:p-4">
@@ -437,9 +420,7 @@ export default function Page() {
                 onClick={() => proceedPrintWithAssign(assign)}
                 className="w-full rounded-md border px-4 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700"
               >
-                <div className="font-medium">
-                  {assign?.ticket_no_assign || '-'}
-                </div>
+                <div className="font-medium">{assign?.ticket_no_assign || '-'}</div>
                 <div className="text-xs text-gray-500">
                   วันที่มอบหมาย: {formatDateThai(assign?.assigned_date) ?? '-'}
                 </div>
@@ -471,9 +452,9 @@ export default function Page() {
 
       <PrintModal
         key={
-          (selectedRecord as any)?.ticket_no_assign
-          || (selectedRecord as any)?.ticket_no
-          || 'no-ticket'
+          (selectedRecord as any)?.ticket_no_assign ||
+          (selectedRecord as any)?.ticket_no ||
+          'no-ticket'
         }
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
@@ -509,8 +490,10 @@ export default function Page() {
             ticket_no_assign_alt: (selectedRecord as any)?.ticket_no_assign || undefined,
 
             // วันเวลาจาก assignment ถ้ามี (จะถูก set ตอน proceedPrintWithAssign)
-            assigned_date: (selectedRecord as any)?.assigned_date || selectedRecord?.assigned_date || '-',
-            estimate_date: (selectedRecord as any)?.estimate_date || selectedRecord?.estimate_date || '-',
+            assigned_date:
+              (selectedRecord as any)?.assigned_date || selectedRecord?.assigned_date || '-',
+            estimate_date:
+              (selectedRecord as any)?.estimate_date || selectedRecord?.estimate_date || '-',
 
             status: selectedRecord?.status || '-',
 
@@ -520,22 +503,23 @@ export default function Page() {
               : [],
 
             diagnosis: (selectedRecord as any)?.diagnosis ?? selectedRecord?.diagnosis ?? '-',
-            carry_out_repairs: (selectedRecord as any)?.carry_out_repairs ?? selectedRecord?.carry_out_repairs ?? '-',
+            carry_out_repairs:
+              (selectedRecord as any)?.carry_out_repairs ??
+              selectedRecord?.carry_out_repairs ??
+              '-',
 
             serviceReq_date: selectedRecord?.serviceReq_date || '-',
             staff_list: Array.isArray((selectedRecord as any)?.staff_list)
-              ? (selectedRecord as any).staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+              ? (selectedRecord as any).staff_list.map(
+                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`,
+                )
               : [],
           },
           section2: data,
         }}
       />
 
-      <Modal
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        className="max-w-[584px] p-5 lg:p-8"
-      >
+      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} className="max-w-[584px] p-5 lg:p-8">
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           ประเมินความพึงพอใจ
         </h4>
@@ -551,10 +535,9 @@ export default function Page() {
               className="focus:outline-none"
             >
               <svg
-                className={`h-8 w-8 transition-colors ${(hover || rating) >= star
-                  ? "text-yellow-400"
-                  : "text-gray-300"
-                  }`}
+                className={`h-8 w-8 transition-colors ${
+                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
+                }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >
@@ -595,9 +578,7 @@ export default function Page() {
         onClose={handleCloseCancelModal}
         className="max-w-[584px] p-5 lg:p-8"
       >
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
-          ยกเลิก
-        </h4>
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
 
         <p>เลขที่แจ้งซ่อม : {activeRow?.ticket_no}</p>
         <p>วันที่แจ้ง : {activeRow?.create_date}</p>
@@ -610,7 +591,7 @@ export default function Page() {
         <TextArea
           rows={4}
           placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
-          value={comment || ""}
+          value={comment || ''}
           onChange={(value) => setComment(value)}
         />
 
@@ -635,8 +616,8 @@ export default function Page() {
 
       <PageBreadCrumb
         pageTitle="บันทึกรายการแจ้งซ่อม"
-        pageName={["แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์", "บันทึกรายการแจ้งซ่อม"]}
-        paths={["", ""]}
+        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกรายการแจ้งซ่อม']}
+        paths={['', '']}
       />
       <div className="rounded-lg bg-white p-2 md:p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
@@ -678,9 +659,7 @@ export default function Page() {
                   value={selectedOptionRepairType}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -704,9 +683,7 @@ export default function Page() {
                   value={selectedOptionRepairStatus}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -795,7 +772,7 @@ export default function Page() {
               size="sm"
               variant="secondary"
               className="mt-6"
-              onClick={() => router.push("/repair-service-records/form/new")}
+              onClick={() => router.push('/repair-service-records/form/new')}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -805,11 +782,7 @@ export default function Page() {
                 stroke="currentColor"
                 className="size-6"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4.5v15m7.5-7.5h-15"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
               เพิ่มข้อมูล
             </Button>
@@ -821,16 +794,16 @@ export default function Page() {
             id="user-groups-table"
             columns={[
               {
-                id: "id",
-                label: "ลำดับ",
-                align: "center",
+                id: 'id',
+                label: 'ลำดับ',
+                align: 'center',
                 sortable: true,
-                sortField: "running_no",
+                sortField: 'running_no',
               },
               {
-                id: "ticket_no",
-                label: "เลขที่แจ้งซ่อม",
-                align: "left",
+                id: 'ticket_no',
+                label: 'เลขที่แจ้งซ่อม',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
@@ -838,61 +811,53 @@ export default function Page() {
                     href={`/repair-service-records/tracking/${value}`} // Adjust URL as needed
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "#0d6efd", textDecoration: "underline" }}
+                    style={{ color: '#0d6efd', textDecoration: 'underline' }}
                   >
                     {value}
                   </a>
                 ),
               },
               {
-                id: "create_date",
-                label: "วันที่แจ้งซ่อม",
-                align: "left",
+                id: 'create_date',
+                label: 'วันที่แจ้งซ่อม',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <p>{value && `${value} น.`}</p>,
               },
               {
-                id: "action_name",
-                label: "ผู้ขอรับบริการ",
-                align: "left",
+                id: 'action_name',
+                label: 'ผู้ขอรับบริการ',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
-                          ตำแหน่ง ${row.positions || "-"}<br />
-                          <span style="color:#858585">แผนก ${row.department_name || "-"
-                    }</span><br />
-                          <span style="color:#858585">โทร. ${row.user_phone || "-"
-                    }</span>`;
+                          ตำแหน่ง ${row.positions || '-'}<br />
+                          <span style="color:#858585">แผนก ${
+                            row.department_name || '-'
+                          }</span><br />
+                          <span style="color:#858585">โทร. ${row.user_phone || '-'}</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
               },
               {
-                id: "service_items",
-                label: "จำนวนรายการ",
-                align: "center",
+                id: 'service_items',
+                label: 'จำนวนรายการ',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "status",
-                label: "สถานะ",
-                align: "center",
+                id: 'status',
+                label: 'สถานะ',
+                align: 'center',
                 sortable: true,
                 renderCell: (value, row: RowData) => (
                   <>
-                    {value ? (
-                      <StatusServiceBadge status={value.toString()} />
-                    ) : (
-                      ""
-                    )}
+                    {value ? <StatusServiceBadge status={value.toString()} /> : ''}
                     <br />
-                    {row.is_assessment ? (
-                      <Star rating={row.assessment_star} />
-                    ) : (
-                      ""
-                    )}
+                    {row.is_assessment ? <Star rating={row.assessment_star} /> : ''}
 
                     <div className="relative group max-w-[200px]">
                       <div
@@ -900,18 +865,18 @@ export default function Page() {
                         dangerouslySetInnerHTML={{
                           __html:
                             row.serviceStatus_id === 5
-                              ? row.cancel_reason ?? ""
+                              ? row.cancel_reason ?? ''
                               : row.serviceStatus_id === 1
-                                ? row.send_back_reason ?? ""
-                                : row.serviceStatus_id === 10
-                                  ? row.approve_remark ?? ""
-                                  : "",
+                              ? row.send_back_reason ?? ''
+                              : row.serviceStatus_id === 10
+                              ? row.approve_remark ?? ''
+                              : '',
                         }}
                       />
 
                       {(row.serviceStatus_id === 5 && row.cancel_reason) ||
-                        (row.serviceStatus_id === 1 && row.send_back_reason) ||
-                        (row.serviceStatus_id === 10 && row.approve_remark) ? (
+                      (row.serviceStatus_id === 1 && row.send_back_reason) ||
+                      (row.serviceStatus_id === 10 && row.approve_remark) ? (
                         <div
                           className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2"
                           dangerouslySetInnerHTML={{
@@ -919,10 +884,10 @@ export default function Page() {
                               row.serviceStatus_id === 5
                                 ? row.cancel_reason
                                 : row.serviceStatus_id === 1
-                                  ? row.send_back_reason
-                                  : row.serviceStatus_id === 10
-                                    ? row.approve_remark
-                                    : "",
+                                ? row.send_back_reason
+                                : row.serviceStatus_id === 10
+                                ? row.approve_remark
+                                : '',
                           }}
                         />
                       ) : null}
@@ -931,61 +896,43 @@ export default function Page() {
                 ),
               },
               {
-                id: "percen",
-                label: "% งานแล้วเสร็จ",
-                align: "center",
+                id: 'percen',
+                label: '% งานแล้วเสร็จ',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => (
-                  <ProgressBar
-                    value={(value ?? 0) as number}
-                    height="6"
-                    displayText={true}
-                  />
+                  <ProgressBar value={(value ?? 0) as number} height="6" displayText={true} />
                 ),
               },
               {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center",
+                id: 'actions',
+                label: 'ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row: RowData) =>
-                  row.status === "ดำเนินการเสร็จแล้ว" ? (
+                  row.status === 'ดำเนินการเสร็จแล้ว' ? (
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs
-                      viewHref={
-                        read_p ? "/repair-service-records/view" : undefined
-                      }
+                      viewHref={read_p ? '/repair-service-records/view' : undefined}
                       onPrint={read_p ? (id) => handlePrint(id) : undefined}
-                      onRate={
-                        update_p && !row.is_assessment
-                          ? (id) => handleRate(id)
-                          : undefined
-                      }
+                      onRate={update_p && !row.is_assessment ? (id) => handleRate(id) : undefined}
                     />
                   ) : (
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs\
-                      viewHref={
-                        read_p ? "/repair-service-records/view" : undefined
-                      }
+                      viewHref={read_p ? '/repair-service-records/view' : undefined}
                       editHref={
-                        update_p &&
-                          row.serviceStatus_id != 5 &&
-                          row.serviceStatus_id === 1
-                          ? "/repair-service-records/form"
+                        update_p && row.serviceStatus_id != 5 && row.serviceStatus_id === 1
+                          ? '/repair-service-records/form'
                           : undefined
                       }
                       onPrint={
-                        update_p && row.serviceStatus_id !== 5
-                          ? (id) => handlePrint(id)
-                          : undefined
+                        update_p && row.serviceStatus_id !== 5 ? (id) => handlePrint(id) : undefined
                       }
                       onCancel={
-                        update_p &&
-                          row.serviceStatus_id !== 5 &&
-                          row.serviceStatus_id === 1
+                        update_p && row.serviceStatus_id !== 5 && row.serviceStatus_id === 1
                           ? () => onCancel(row)
                           : undefined
                       }

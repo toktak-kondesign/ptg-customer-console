@@ -827,7 +827,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     return '';
   }
 
-
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-[1200px] p-2 lg:p-4" showCloseButton={false} disableBackdropClose={true} disableEscClose={true}>
       <div className="modal-body" style={{ overflowY: 'auto', maxHeight: '80vh' }}>
@@ -1007,11 +1006,37 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                         </span>
                       </div>
                       <div style={{ display: 'flex', padding: '2px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>
-                        <div style={{ width: '55%', border: 'none', boxShadow: 'none' }}>
+                        <div style={{ width: '35%', border: 'none', boxShadow: 'none' }}>
                           <UnderlineField label="หมายเลขทะเบียน" value={item.xVehicleID_c || ''} />
                         </div>
-                        <div style={{ width: '45%', border: 'none', boxShadow: 'none' }}>
-                          <UnderlineField label="เบอร์ :" value={item.EquipDescription || ''} />
+                        <div style={{ width: '65%', border: 'none', boxShadow: 'none' }}>
+                          <UnderlineField
+                            label="เบอร์ :"
+                            value={(() => {
+                              const parts: string[] = [];
+
+                              // ค่าหลัก: EquipDescription
+                              if (item.EquipDescription) {
+                                parts.push(item.EquipDescription);
+                              }
+
+                              // ถ้ามีเลขไมล์ทั้งก่อนหน้าและปัจจุบัน (> 0)
+                              if (item.latest_mileage > 0 && item.actual_mileage > 0) {
+                                parts.push(`เลขไมล์ก่อนหน้า ${item.latest_mileage}`);
+                                parts.push(`เลขไมล์ปัจจุบัน ${item.actual_mileage}`);
+                              }
+                              // ถ้ามีเลขไมล์ปัจจุบัน (> 0) แต่ก่อนหน้าไม่มี
+                              else if (item.actual_mileage > 0) {
+                                parts.push(`เลขไมล์ปัจจุบัน ${item.actual_mileage}`);
+                              }
+                              // ถ้ามีชั่วโมงการทำงาน (> 0) และไม่มีเลขไมล์
+                              else if (item.working_hours > 0 && item.latest_mileage === 0 && item.actual_mileage === 0) {
+                                parts.push(`ชั่วโมงการทำงาน ${item.working_hours}`);
+                              }
+
+                              return parts.join(' | ');
+                            })()}
+                          />
                         </div>
                       </div>
                       <div style={{ padding: '2px 8px 8px 8px', display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 0, border: 'none', boxShadow: 'none' }}>
@@ -1039,11 +1064,38 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                         </span>
                       </div>
                       <div style={{ display: 'flex', padding: '2px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>
-                        <div style={{ width: '55%', border: 'none', boxShadow: 'none' }}>
+                        <div style={{ width: '35%', border: 'none', boxShadow: 'none' }}>
                           <UnderlineField label="หมายเลขทะเบียน" value={item.xVehicleID_c || ''} />
                         </div>
-                        <div style={{ width: '45%', border: 'none', boxShadow: 'none' }}>
-                          <UnderlineField label="เบอร์ :" value={item.EquipDescription || ''} />
+                        <div style={{ width: '65%', border: 'none', boxShadow: 'none' }}>
+                          {/* <UnderlineField label="เบอร์ :" value={item.EquipDescription || ''} /> */}
+                          <UnderlineField
+                            label="เบอร์ :"
+                            value={(() => {
+                              const parts: string[] = [];
+
+                              // ค่าหลัก: EquipDescription
+                              if (item.EquipDescription) {
+                                parts.push(item.EquipDescription);
+                              }
+
+                              // ถ้ามีเลขไมล์ทั้งก่อนหน้าและปัจจุบัน (> 0)
+                              if (item.latest_mileage > 0 && item.actual_mileage > 0) {
+                                parts.push(`เลขไมล์ก่อนหน้า ${item.latest_mileage}`);
+                                parts.push(`เลขไมล์ปัจจุบัน ${item.actual_mileage}`);
+                              }
+                              // ถ้ามีเลขไมล์ปัจจุบัน (> 0) แต่ก่อนหน้าไม่มี
+                              else if (item.actual_mileage > 0) {
+                                parts.push(`เลขไมล์ปัจจุบัน ${item.actual_mileage}`);
+                              }
+                              // ถ้ามีชั่วโมงการทำงาน (> 0) และไม่มีเลขไมล์
+                              else if (item.working_hours > 0 && item.latest_mileage === 0 && item.actual_mileage === 0) {
+                                parts.push(`ชั่วโมงการทำงาน ${item.working_hours}`);
+                              }
+
+                              return parts.join(' | ');
+                            })()}
+                          />
                         </div>
                       </div>
                       <div style={{ padding: '2px 8px 8px 8px', display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 0, border: 'none', boxShadow: 'none' }}>
@@ -1067,7 +1119,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                     <>
                       <div style={{ padding: 8, border: 'none', boxShadow: 'none' }}>ระบุประเภท</div>
                       <div style={{ display: 'flex', padding: 8, border: 'none', boxShadow: 'none' }}>
-                        <div style={{ width: '55%', border: 'none', boxShadow: 'none' }}>
+                        <div style={{ width: '35%', border: 'none', boxShadow: 'none' }}>
                           <UnderlineField
                             label="หมายเลขทะเบียน"
                             value={
@@ -1075,7 +1127,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                             }
                           />
                         </div>
-                        <div style={{ width: '45%', border: 'none', boxShadow: 'none' }}>
+                        <div style={{ width: '65%', border: 'none', boxShadow: 'none' }}>
                           <UnderlineField
                             label="เบอร์ :"
                             value={

@@ -259,12 +259,12 @@ interface WorkNote {
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const isEditMode = id !== 'new';
   const searchParams = useSearchParams();
-  const isViewMode = searchParams.get('mode') === 'view';
-  const isViewModeType = searchParams.get('type') === 'external';
-  const assignNoFromQuery = searchParams.get('no');
+  const isViewMode = searchParams?.get('mode') === 'view';
+  const isViewModeType = searchParams?.get('type') === 'external';
+  const assignNoFromQuery = searchParams?.get('no');
   const [images, setImages] = useState<File[]>([]);
   const [imagesModal, setImagesModal] = useState<File[]>([]);
   const [checked, setChecked] = useState<number>(0);

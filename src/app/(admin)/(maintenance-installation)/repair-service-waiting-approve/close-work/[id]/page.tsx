@@ -218,11 +218,11 @@ interface SearchResultItem {
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const isEditMode = id !== 'new';
   const [checked, setChecked] = useState<number>(0);
   const searchParams = useSearchParams();
-  const assignNoFromQuery = searchParams.get('no');
+  const assignNoFromQuery = searchParams?.get('no');
 
   const [userData, setUserData] = useState<User>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
@@ -503,10 +503,11 @@ export default function UserGroupFormPage() {
       return;
     }
 
-    const isRetroact = Number(assignList?.is_retroact) === 1;
+    // const isRetroact = Number(assignList?.is_retroact) === 1;
 
     let finish_date: string | undefined;
-    if (isRetroact && checked === 4) {
+    // if (isRetroact && checked === 4) {
+    if (checked === 4) {
       const dt = dayjs(
         `${startDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
         'YYYY-MM-DD HH:mm'
@@ -563,7 +564,8 @@ export default function UserGroupFormPage() {
 
 
   useEffect(() => {
-    if (Number(assignList?.is_retroact) === 1 && assignList.reqClose_date) {
+    // if (Number(assignList?.is_retroact) === 1 && assignList.reqClose_date) {
+    if (assignList.reqClose_date) {
       const d = parseReqCloseDate(String(assignList.reqClose_date));
       if (d) {
         setStartDate(d.format('YYYY-MM-DD'));
@@ -955,7 +957,8 @@ export default function UserGroupFormPage() {
 
               </div>
 
-              {assignList?.is_retroact === 1 && checked === 4 && (
+              {/* {assignList?.is_retroact === 1 && checked === 4 && ( */}
+              {checked === 4 && (
                 <div className="mt-4 flex gap-4 relative z-50">
                   <div>
                     <label className="mb-1 block text-sm font-medium">

@@ -312,15 +312,15 @@ interface EvaluationAnswerResponse {
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const searchParams = useSearchParams();
   const isEditMode = id !== 'new';
-  const isViewMode = searchParams.get('mode') === 'view';
-  const isCloseMode = searchParams.get('mode') === 'close';
-  const isViewModeType = searchParams.get('type') === 'external';
+  const isViewMode = searchParams?.get('mode') === 'view';
+  const isCloseMode = searchParams?.get('mode') === 'close';
+  const isViewModeType = searchParams?.get('type') === 'external';
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
-  const assignNoFromQuery = searchParams.get('no');
+  const assignNoFromQuery = searchParams?.get('no');
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
     null
