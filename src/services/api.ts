@@ -18,10 +18,23 @@ import {
 //export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 let API_BASE_URL: string;
 
-if (process.env.NEXT_PUBLIC_ENV === 'development') {
-  API_BASE_URL = 'https://www.kdsdev.ptgpms.com/api';  // URL ของ dev
+// ตรวจสอบโดเมนแทน environment variable
+if (typeof window !== 'undefined') {
+  // ทำงานเฉพาะบน client side
+  const hostname = window.location.hostname;
+  
+  if (hostname.includes('kdsdev.ptgpms.com')) {
+    API_BASE_URL = 'https://www.kdsdev.ptgpms.com/api';  // URL ของ dev
+  } else {
+    API_BASE_URL = 'https://www.ptgpms.com/api';  // URL ของ production
+  }
 } else {
-  API_BASE_URL = 'https://www.ptgpms.com/api';  // URL ของ production
+  // กรณีรันบน server side หรือระหว่าง build
+  if (process.env.NEXT_PUBLIC_ENV === 'development') {
+    API_BASE_URL = 'https://www.kdsdev.ptgpms.com/api';  // URL ของ dev
+  } else {
+    API_BASE_URL = 'https://www.ptgpms.com/api';  // URL ของ production
+  }
 }
 
 
