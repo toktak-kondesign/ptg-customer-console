@@ -15,7 +15,16 @@ import {
   clearAllTokens,
 } from "@/services/authStorage";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+//export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+let API_BASE_URL: string;
+
+if (process.env.NEXT_PUBLIC_ENV === 'development') {
+  API_BASE_URL = 'https://www.kdsdev.ptgpms.com/api';  // URL ของ dev
+} else {
+  API_BASE_URL = 'https://www.ptgpms.com/api';  // URL ของ production
+}
+
+export { API_BASE_URL };
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
 });
