@@ -6,16 +6,17 @@ CURRENT_DIR=$(pwd)
 if [[ "$CURRENT_DIR" == "/var/www/html" ]]; then
   echo "กำลังรันสคริปต์จากโฟลเดอร์ปลายทาง (/var/www/html)"
   # รันคำสั่งบิลด์อย่างเดียว
-  npm run build:prod
+  NODE_ENV=production npm run build:prod
 else
   # รันจากที่อื่น - ต้องบิลด์และคัดลอกไฟล์
   echo "กำลังรันสคริปต์จาก: $CURRENT_DIR"
-  npm run build:prod
+  NODE_ENV=production npm run build:prod
   
   # คำสั่งคัดลอกไฟล์ไปยัง destination
   echo "กำลังคัดลอกไฟล์ไปยัง /var/www/html/"
   cp -rf .next /var/www/html/
   cp -rf public /var/www/html/
   cp package.json /var/www/html/
+  cp .env.production /var/www/html/.env.production
   cp .env.production /var/www/html/.env
 fi
