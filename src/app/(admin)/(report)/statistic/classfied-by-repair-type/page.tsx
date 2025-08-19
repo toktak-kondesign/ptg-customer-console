@@ -4,7 +4,7 @@ import { faChartBar } from "@fortawesome/free-regular-svg-icons";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
 import { useEffect, useState, useCallback, useRef } from "react";
-import callApi, { API_BASE_URL } from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import SearchForm from "./searchForm";
 import Button from "@/components/ui/button/Button";
@@ -65,7 +65,7 @@ export default function Dashboard() {
     number[]
   >([]);
   const printRef = useRef<HTMLDivElement>(null);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const parseThaiDate = (d: string) => {
     const dd = dayjs(d, "D MMMM BBBB", "th");

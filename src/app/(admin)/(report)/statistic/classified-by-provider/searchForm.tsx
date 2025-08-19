@@ -13,7 +13,7 @@ import Select from "@/components/form/Select";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import Select2 from "@/components/ui/select/Select2Api";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from "@/context/auth/AuthContext";
 import axios, { AxiosError } from "axios";
 import { User } from "@/app/(admin)/(maintenance-installation)/repair-service-approve/form/[id]/page";
@@ -68,7 +68,7 @@ export default function SearchForm({
   >([]);
   const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>("");
 
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -419,16 +419,14 @@ function DatePickerCalendar({
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-                            : ""
-                        }
-                        ${
-                          isSelected
-                            ? "bg-blue-500 text-white"
-                            : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                        }
+                        ${isToday
+              ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+              : ""
+            }
+                        ${isSelected
+              ? "bg-blue-500 text-white"
+              : "hover:bg-gray-100 dark:hover:bg-gray-700"
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);

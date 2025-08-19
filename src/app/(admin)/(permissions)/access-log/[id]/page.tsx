@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Link from "next/link";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import { usePermissions } from "@/context/PermissionContext";
 
 export interface Log {
@@ -57,7 +57,7 @@ export default function UserAccessLogDetailPage() {
   const router = useRouter();
   const { id } = params;
   const [logData, setLogData] = useState<Log>();
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Load data if in edit mode
   useEffect(() => {

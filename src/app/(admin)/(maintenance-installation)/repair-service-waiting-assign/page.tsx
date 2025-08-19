@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import SearchForm from './searchForm';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
@@ -37,7 +37,7 @@ export default function ServiceTypePage() {
   const [isOpenReturn, setIsOpenReturn] = useState<boolean>(false);
   const [commentCancel, setCommentCancel] = useState('');
   const [commentReturn, setCommentReturn] = useState('');
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);

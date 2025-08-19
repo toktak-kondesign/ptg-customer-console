@@ -7,7 +7,7 @@ import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import Select2 from '@/components/ui/select/Select2Api';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import axios, { AxiosError } from 'axios';
 
@@ -70,7 +70,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [summary, setSummary] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const { user } = useAuth();
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);

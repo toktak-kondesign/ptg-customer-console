@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Input from "@/components/form/input/InputField";
 import Button from "@/components/ui/button/Button";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from "@/services/api";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 import Swal from "sweetalert2";
 
@@ -62,7 +62,7 @@ export default function ContractorCompanyFormPage() {
   const router = useRouter();
   const id = (params?.id as string) || "new";
   const isEditMode = id !== "new";
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [groupData, setGroupData] = useState<OptionLocal[]>([
@@ -138,10 +138,10 @@ export default function ContractorCompanyFormPage() {
           type === "radio"
             ? parseInt(value)
             : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+              ? checked
+                ? 1
+                : 0
+              : value,
       }));
     }
   };
@@ -241,9 +241,8 @@ export default function ContractorCompanyFormPage() {
       if (response) {
         Swal.fire({
           title: "สำเร็จ!",
-          text: `${
-            isEditMode ? "แก้ไข" : "เพิ่ม"
-          }บริษัทผู้รับเหมาเรียบร้อยแล้ว`,
+          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"
+            }บริษัทผู้รับเหมาเรียบร้อยแล้ว`,
           icon: "success",
           showConfirmButton: false,
           timer: 1500,
@@ -559,8 +558,8 @@ export default function ContractorCompanyFormPage() {
                 {isLoading
                   ? "กำลังบันทึก..."
                   : isEditMode
-                  ? "บันทึกการแก้ไข"
-                  : "บันทึกข้อมูล"}
+                    ? "บันทึกการแก้ไข"
+                    : "บันทึกข้อมูล"}
               </Button>
               <Button
                 type="button"

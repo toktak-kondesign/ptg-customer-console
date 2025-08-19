@@ -1,9 +1,10 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { setAccessToken, setRefreshToken, clearAllTokens } from '@/services/authStorage';
-import callApi from '@/services/api';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { setAccessToken, setRefreshToken, clearAllTokens, getAccessToken } from '@/services/authStorage';
+import callApi, { API_BASE_URL } from '@/services/api';
 import Cookies from 'js-cookie';
+
 
 type User = {
   running_no?: number;
@@ -91,7 +92,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const login = async (credentials: Credentials): Promise<boolean> => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+    console.log('Using API_BASE_URL for login:', API_BASE_URL);
     const loginEndpoint = `${API_BASE_URL}/v1/auth/login`;
     const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
 
@@ -148,7 +149,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const loginAD = async (credentials: ADCredentials): Promise<boolean> => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
     const loginEndpoint = `${API_BASE_URL}/v1/auth/login-ad`;
     const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
 
@@ -239,6 +239,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const checkTokenExpiration = useCallback(() => {
+    const token = getAccessToken();
+    if (!token) return false;
+
+    try {
+      // ถ้าใช้ JWT สามารถตรวจสอบ expiration ได้โดยไม่ต้องเรียก API
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.exp > Date.now() / 1000;
+    } catch (error) {
+      console.error('Failed to check token expiration:', error);
+      return false;
+    }
+  }, []);
+
+  // เพิ่มการเรียกใช้ใน useEffect
+  useEffect(() => {
+    // เช็คทุก 5 นาที
+    const intervalId = setInterval(() => {
+      if (!checkTokenExpiration()) {
+        clearAllTokens();
+        setUser(null);
+        // สามารถเพิ่ม redirect ที่นี่ได้ถ้าต้องการ
+      }
+    }, 5 * 60 * 1000);
+
+    return () => clearInterval(intervalId);
+  }, [checkTokenExpiration]);
   // const updateUser = (updatedData: Partial<User>) => {
   //   if (user) {
   //     // Create updated user object

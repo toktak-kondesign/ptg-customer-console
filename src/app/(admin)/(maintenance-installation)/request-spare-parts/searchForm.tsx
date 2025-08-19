@@ -5,7 +5,7 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import Select2 from '@/components/ui/select/Select2';
 import SelectAutoKey from '@/components/ui/select/SelectAutoKey';
 
@@ -38,7 +38,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const loadEquipmentOptions = useCallback(async (searchValue: string = '') => {
     try {
       setIsLoadingEquipment(true);
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+      // const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
       const query = new URLSearchParams({
         search: searchValue || '',
         page: '1',

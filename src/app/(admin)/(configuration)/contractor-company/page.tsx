@@ -11,7 +11,7 @@ import Button from "@/components/ui/button/Button";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import TableActions from "@/components/ui/table/TableActions";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import { usePermissions } from "@/context/PermissionContext";
 export interface ResponseContractorCompany {
   data: ContractorCompany[];
@@ -71,7 +71,7 @@ export default function ContractorCompanyPage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState<string>("");
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [provinces, setProvinces] = useState<Province[]>([]);
 
   // State for search filters

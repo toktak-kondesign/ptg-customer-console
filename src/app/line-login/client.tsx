@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Cookies from 'js-cookie';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 
 // Define types for our state objects
 type RequestParams = {
@@ -136,7 +136,7 @@ export default function LineLoginClient() {
         console.log('Extracted parameters:', { empCode, hashcode, serviceReqId });
 
         // Prepare the API request
-        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+        //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
         // Create the endpoint URL based on the method used
         let loginEndpoint;
@@ -174,7 +174,7 @@ export default function LineLoginClient() {
             localStorage.setItem('refreshToken', data.refresh_token);
 
             // Now verify the token
-            const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+            //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
             const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
 
             console.log('Verifying token with endpoint:', verifyEndpoint);

@@ -14,7 +14,7 @@ import ProgressBar from "@/components/ui/progressbar/ProgressBar";
 import { encryptId } from "@/utils/idEncryption";
 import SearchForm from "./searchForm";
 import { useRouter } from "next/navigation";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -31,7 +31,7 @@ export default function ExternalRepairListPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [data, setData] = useState<RowData[]>([]);
   const [filters, setFilters] = useState<any>(null);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  // const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [now, setNow] = useState(dayjs());
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
@@ -109,9 +109,8 @@ export default function ExternalRepairListPage() {
             service_contact: `
           ${item.create_by_name ?? ""}<br/>
           ตำแหน่ง ${item.positions ?? "-"}<br/>
-          <span style="color:#858585">แผนก ${
-            item.department_name ?? "-"
-          }</span><br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? "-"
+              }</span><br/>
           <span style="color:#858585">โทร. ${item.user_phone ?? "-"}</span>
         `,
             detail: item.detail || "",
@@ -177,7 +176,7 @@ export default function ExternalRepairListPage() {
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
         <SearchForm onSearch={handleSearch} />
-    
+
         <div className="mt-3">
           <DataTable
             key={refetchTrigger}
@@ -419,7 +418,7 @@ export default function ExternalRepairListPage() {
                       viewType={{
                         type:
                           Array.isArray(row.supplier_list) &&
-                          row.supplier_list.length > 0
+                            row.supplier_list.length > 0
                             ? "external"
                             : "internal",
                       }}
@@ -433,7 +432,7 @@ export default function ExternalRepairListPage() {
                       closeType={{
                         type:
                           Array.isArray(row.supplier_list) &&
-                          row.supplier_list.length > 0
+                            row.supplier_list.length > 0
                             ? "external"
                             : "internal",
                       }}
@@ -486,8 +485,8 @@ export default function ExternalRepairListPage() {
             serviceReq_date: selectedRecord?.serviceReq_date || "-",
             staff_list: Array.isArray(selectedRecord?.staff_list)
               ? selectedRecord.staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
-                )
+                (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+              )
               : [],
           },
           section2: data,

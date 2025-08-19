@@ -8,7 +8,7 @@ import Button from "@/components/ui/button/Button";
 import TableActions from "@/components/ui/table/TableActions";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { usePermissions } from "@/context/PermissionContext";
@@ -53,7 +53,7 @@ export default function UserGroupPage() {
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   // Use original data with numeric IDs for display
 
   const fetchData = useCallback(

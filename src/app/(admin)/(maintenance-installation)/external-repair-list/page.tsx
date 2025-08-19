@@ -14,7 +14,7 @@ import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { useRouter } from 'next/navigation';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
@@ -31,7 +31,7 @@ export default function ExternalRepairListPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [data, setData] = useState<RowData[]>([]);
   const [filters, setFilters] = useState<any>({ status: '4,8' });
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [now, setNow] = useState(dayjs());
   const [selectedRecord, setSelectedRecord] = useState<any>(null);

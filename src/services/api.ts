@@ -19,24 +19,38 @@ import {
 let API_BASE_URL: string;
 
 // ตรวจสอบโดเมนแทน environment variable
-const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || 'www.kdsdev.ptgpms.com';
-const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || 'www.ptgpms.com';
+const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || 'kdsdev.ptgpms.com';
+const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || 'ptgpms.com';
 
 if (typeof window !== 'undefined') {
   // ทำงานเฉพาะบน client side
   const hostname = window.location.hostname;
   
-   if (hostname.includes(DOMAIN_DEV)) {
-    API_BASE_URL = `https://www.${DOMAIN_DEV}/api`;  // URL ของ dev
+  console.log('hostname', hostname);
+  console.log('DOMAIN_DEV', DOMAIN_DEV);
+  console.log('DOMAIN_PROD', DOMAIN_PROD);
+  console.log('is dev', hostname.includes(DOMAIN_DEV));
+  
+  if (hostname === 'localhost' || hostname.includes('127.0.0.1')) {
+    console.log('เข้าเงื่อนไข localhost');
+    API_BASE_URL = `https://www.${DOMAIN_DEV}/api/`;  // URL ของ dev เมื่อรันบน localhost
+    console.log('API_BASE_URL', API_BASE_URL);
+  } else if (hostname.includes(DOMAIN_DEV)) {
+    console.log('เข้าเงื่อนไข dev domain', process.env.NEXT_PUBLIC_ENV);
+    API_BASE_URL = `https://www.${DOMAIN_DEV}/api/`;  // URL ของ dev
+    console.log('API_BASE_URL', API_BASE_URL);
   } else {
-    API_BASE_URL = `https://www.${DOMAIN_PROD}/api`;  // URL ของ production
+    console.log('เข้าเงื่อนไข production', process.env.NEXT_PUBLIC_ENV);
+    API_BASE_URL = `https://www.${DOMAIN_PROD}/api/`;  // URL ของ production
+    console.log('API_BASE_URL', API_BASE_URL);
   }
 } else {
   // กรณีรันบน server side หรือระหว่าง build
+  console.log('ไม่เข้าเงื่อนไข process.env.NEXT_PUBLIC_ENV::', process.env.NEXT_PUBLIC_ENV);
   if (process.env.NEXT_PUBLIC_ENV === 'development') {
-    API_BASE_URL = `https://www.${DOMAIN_DEV}/api`;  // URL ของ dev
+    API_BASE_URL = `https://www.${DOMAIN_DEV}/api/`;  // URL ของ dev
   } else {
-    API_BASE_URL = `https://www.${DOMAIN_PROD}/api`;  // URL ของ production
+    API_BASE_URL = `https://www.${DOMAIN_PROD}/api/`;  // URL ของ production
   }
 }
 
@@ -80,6 +94,8 @@ api.interceptors.response.use(
 
       const refreshToken = getRefreshToken();
 
+       console.log('check refreshToken ->', refreshToken);
+
       if (refreshToken) {
         try {
           const refreshResponse = await axios.post<{
@@ -100,9 +116,10 @@ api.interceptors.response.use(
           }
           return api(originalRequest);
         } catch (refreshError: any) {
+          console.log('refreshError ->', refreshError);
           clearAllTokens();
           if (typeof window !== "undefined") {
-            window.location.href = "/login";
+            window.location.href = "/login?session_expired=true";
           }
           return Promise.reject(refreshError);
         }

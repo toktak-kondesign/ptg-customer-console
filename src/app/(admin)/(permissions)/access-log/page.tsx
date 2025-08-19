@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, ChangeEvent } from "react";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import DatepickerSearch from "@/components/form/DatepickerSearch";
 import dayjs from "dayjs";
 import Input from "@/components/form/input/InputField";
@@ -60,7 +60,7 @@ export interface Parant {
 export default function UserAccessLogPage() {
   const { read_p, add_p, update_p, delete_p, error } = usePermissions();
   // States for date values
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [loading, setLoading] = useState(false);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [accesslogData, setAccesslogData] = useState<AccessLog[]>([]);
@@ -158,10 +158,10 @@ export default function UserAccessLogPage() {
         type === "radio"
           ? parseInt(value)
           : type === "checkbox"
-          ? checked
-            ? 1
-            : 0
-          : value,
+            ? checked
+              ? 1
+              : 0
+            : value,
     }));
   };
 

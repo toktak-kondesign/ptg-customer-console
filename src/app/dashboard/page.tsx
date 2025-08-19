@@ -276,7 +276,6 @@ const BarChart = ({
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [allCount, setAllCount] = useState<number>(0);
   const [statusCounts, setStatusCounts] = useState<ServiceStatus[]>([]);
   const [repairTypes, setRepairTypes] = useState<RepairType[]>([]);
@@ -287,6 +286,7 @@ export default function Dashboard() {
   const [show, setShow] = useState<boolean>(false);
   const [chart, setChart] = useState<boolean>(false);
   const [group_level, setgroup_level] = useState<number>(0);
+
 
   const fetchDashboardData = useCallback(async () => {
     try {

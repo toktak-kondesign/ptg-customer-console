@@ -13,7 +13,7 @@ import { useModal } from '@/hooks/useModal';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import Radio from '@/components/form/input/Radio';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 interface DepartmentFormData {
   part_id?: string;
   id?: number;
@@ -70,7 +70,7 @@ export interface Department {
 }
 
 export default function DepartmentPage() {
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
