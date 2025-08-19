@@ -21,6 +21,17 @@ let API_BASE_URL: string;
 // ตรวจสอบโดเมนแทน environment variable
 const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || 'kdsdev.ptgpms.com';
 const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || 'ptgpms.com';
+const getApiBaseUrl = () => {
+  const hostname = window.location.hostname;
+  
+  if (hostname === 'localhost' || hostname.includes('127.0.0.1')) {
+    return `https://www.${DOMAIN_DEV}/api/`;
+  } else if (hostname.includes(DOMAIN_DEV)) {
+    return `https://www.${DOMAIN_DEV}/api/`;
+  } else {
+    return `https://www.${DOMAIN_PROD}/api/`;
+  }
+ };
 
 if (typeof window !== 'undefined') {
   // ทำงานเฉพาะบน client side
@@ -41,32 +52,34 @@ if (typeof window !== 'undefined') {
   // ใช้งาน
 logger.log('hostname', hostname);
 logger.log('is dev', hostname.includes(DOMAIN_DEV));
-  
-  if (hostname === 'localhost' || hostname.includes('127.0.0.1')) {
-    console.log('เข้าเงื่อนไข localhost');
-    API_BASE_URL = `https://www.${DOMAIN_DEV}/api/`;  // URL ของ dev เมื่อรันบน localhost
-    console.log('API_BASE_URL', API_BASE_URL);
-  } else if (hostname.includes(DOMAIN_DEV)) {
-    console.log('เข้าเงื่อนไข dev domain', process.env.NEXT_PUBLIC_ENV);
-    API_BASE_URL = `https://www.${DOMAIN_DEV}/api/`;  // URL ของ dev
-    console.log('API_BASE_URL', API_BASE_URL);
-  } else {
-    console.log('เข้าเงื่อนไข production', process.env.NEXT_PUBLIC_ENV);
-    API_BASE_URL = `https://www.${DOMAIN_PROD}/api/`;  // URL ของ production
-    console.log('API_BASE_URL', API_BASE_URL);
-  }
+
+  API_BASE_URL = getApiBaseUrl();
+  // if (hostname === 'localhost' || hostname.includes('127.0.0.1')) {
+  //   console.log('เข้าเงื่อนไข localhost');
+  //   API_BASE_URL = `https://www.${DOMAIN_DEV}/api/`;  // URL ของ dev เมื่อรันบน localhost
+  //   console.log('API_BASE_URL', API_BASE_URL);
+  // } else if (hostname.includes(DOMAIN_DEV)) {
+  //   console.log('เข้าเงื่อนไข dev domain', process.env.NEXT_PUBLIC_ENV);
+  //   API_BASE_URL = `https://www.${DOMAIN_DEV}/api/`;  // URL ของ dev
+  //   console.log('API_BASE_URL', API_BASE_URL);
+  // } else {
+  //   console.log('เข้าเงื่อนไข production', process.env.NEXT_PUBLIC_ENV);
+  //   API_BASE_URL = `https://www.${DOMAIN_PROD}/api/`;  // URL ของ production
+  //   console.log('API_BASE_URL', API_BASE_URL);
+  // }
 } else {
+  API_BASE_URL = getApiBaseUrl();
   // กรณีรันบน server side หรือระหว่าง build
-  console.log('ไม่เข้าเงื่อนไข process.env.NEXT_PUBLIC_ENV::', process.env.NEXT_PUBLIC_ENV);
-  if (process.env.NEXT_PUBLIC_ENV === 'development') {
-    API_BASE_URL = `https://www.${DOMAIN_DEV}/api/`;  // URL ของ dev
-  } else {
-    API_BASE_URL = `https://www.${DOMAIN_PROD}/api/`;  // URL ของ production
-  }
+  // console.log('ไม่เข้าเงื่อนไข process.env.NEXT_PUBLIC_ENV::', process.env.NEXT_PUBLIC_ENV);
+  // if (process.env.NEXT_PUBLIC_ENV === 'development') {
+  //   API_BASE_URL = `https://www.${DOMAIN_DEV}/api/`;  // URL ของ dev
+  // } else {
+  //   API_BASE_URL = `https://www.${DOMAIN_PROD}/api/`;  // URL ของ production
+  // }
 }
 
-
 export { API_BASE_URL };
+  
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
 });
