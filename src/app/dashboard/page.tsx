@@ -456,13 +456,13 @@ export default function Dashboard() {
   return (
     <>
       <div className="mb-4">
-        <h1 className="text-2xl font-semibold">ยินดีต้อนรับ ::  {user?.name} </h1>
+        <h1 className="text-2xl font-semibold">ยินดีต้อนรับ {user?.name} </h1>
       </div>
       {show && (
         <div className="grid grid-cols-12 gap-4 md:gap-6">
           <div className="col-span-12">
             <div className="mb-4">
-              <h3 className="text-lg font-medium mb-2">ข้อมูลงานซ่อม ...{API_BASE_URL}</h3>
+              <h3 className="text-lg font-medium mb-2">ข้อมูลงานซ่อม</h3>
             </div>
 
             {/* Metrics row */}
