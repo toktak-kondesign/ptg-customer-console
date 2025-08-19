@@ -462,7 +462,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-12 gap-4 md:gap-6">
           <div className="col-span-12">
             <div className="mb-4">
-              <h3 className="text-lg font-medium mb-2">ข้อมูลงานซ่อม {API_BASE_URL}</h3>
+              <h3 className="text-lg font-medium mb-2">ข้อมูลงานซ่อม ...{API_BASE_URL}</h3>
             </div>
 
             {/* Metrics row */}
