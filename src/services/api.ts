@@ -20,6 +20,15 @@ import {
 // ตรวจสอบโดเมนแทน environment variable
 const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || 'kdsdev.ptgpms.com';
 const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || 'ptgpms.com';
+
+  const logger = {
+  log: (message: string, ...args: any[]) => {
+    // ตรวจสอบว่าเป็น production หรือไม่ แล้วจึงแสดง log
+    if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_DEBUG === 'true') {
+      console.log(message, ...args);
+    }
+  }
+};
 const getApiBaseUrl = () => {
   // ตรวจสอบว่าอยู่ใน client-side หรือไม่
   if (typeof window !== 'undefined') {
@@ -34,6 +43,11 @@ const getApiBaseUrl = () => {
     }
   } else {
     // กรณีอยู่ใน server-side
+
+
+// ใช้งาน
+logger.log('is dev', process.env.NEXT_PUBLIC_ENV);
+
     return process.env.NEXT_PUBLIC_ENV === 'development' 
     ? `https://www.${DOMAIN_DEV}/api/`
     : `https://www.${DOMAIN_PROD}/api/`;
