@@ -10,7 +10,7 @@ import TableActions from "@/components/ui/table/TableActions";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import Input from "@/components/form/input/InputField";
 import { usePermissions } from "@/context/PermissionContext";
 export interface ResponseOilType {
@@ -47,7 +47,7 @@ export default function OilTypePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [search, setSearch] = useState<string>("");
 
   const fetchData = useCallback(

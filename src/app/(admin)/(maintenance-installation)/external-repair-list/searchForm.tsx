@@ -6,7 +6,7 @@ import 'dayjs/locale/th';
 import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import Select2 from '@/components/ui/select/Select2Api';
 
@@ -63,7 +63,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const startDateRef = useRef<HTMLInputElement>(null);
   const endDateRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  // const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const { user } = useAuth();
   const [insertData, setInsertData] = useState<InsertItem>({
     supplier_id: ''

@@ -17,5 +17,6 @@ else
   cp -rf .next /var/www/devhtml/
   cp -rf public /var/www/devhtml/
   cp package.json /var/www/devhtml/
+  cp .env.development /var/www/devhtml/.env.development
   cp .env.development /var/www/devhtml/.env
 fi

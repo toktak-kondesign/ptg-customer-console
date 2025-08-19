@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import ImageUpload from "../../component/ImageUpload";
 import Button from "@/components/ui/button/Button";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import Swal from "sweetalert2";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 
@@ -29,7 +29,7 @@ export default function ServiceTypeFormPage() {
   const router = useRouter();
   const id = (params?.id as string) || "new";
   const isEditMode = id !== "new";
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [insertData, setInsertData] = useState<InsertItem>({
@@ -38,7 +38,7 @@ export default function ServiceTypeFormPage() {
     responsible: "",
     deleteFile: 0,
     status: 0,
-    is_flagtype:0,
+    is_flagtype: 0,
   });
   const [responsibleData, setResponsibleData] = useState<ResponsibleItem[]>([]);
 
@@ -98,21 +98,21 @@ export default function ServiceTypeFormPage() {
           type === "radio"
             ? parseInt(value)
             : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+              ? checked
+                ? 1
+                : 0
+              : value,
       }));
     }
   };
 
-// const handleInputChangeisflagtype = (e) => {
-//   const { value } = e.target;
-//   setInsertData((prev) => ({
-//     ...prev,
-//     is_flagtype: Number(value), // แปลงเป็น number
-//   }));
-// };
+  // const handleInputChangeisflagtype = (e) => {
+  //   const { value } = e.target;
+  //   setInsertData((prev) => ({
+  //     ...prev,
+  //     is_flagtype: Number(value), // แปลงเป็น number
+  //   }));
+  // };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,8 +296,8 @@ export default function ServiceTypeFormPage() {
                 {isLoading
                   ? "กำลังบันทึก..."
                   : isEditMode
-                  ? "บันทึกการแก้ไข"
-                  : "บันทึก"}
+                    ? "บันทึกการแก้ไข"
+                    : "บันทึก"}
               </Button>
               <Button
                 type="button"

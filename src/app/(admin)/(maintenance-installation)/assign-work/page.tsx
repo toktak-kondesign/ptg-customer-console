@@ -11,7 +11,7 @@ import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { useRouter } from 'next/navigation';
 import { Modal } from '@/components/ui/modal';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import { useAuth } from '@/context/auth/AuthContext';
@@ -44,7 +44,7 @@ export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
   const [filters, setFilters] = useState<any>({ statusFilter: '3,4,6,7,8,9,11,12', });
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [now, setNow] = useState(dayjs());

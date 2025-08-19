@@ -13,7 +13,7 @@ import { useModal } from "@/hooks/useModal";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import Radio from "@/components/form/input/Radio";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import { usePermissions } from "@/context/PermissionContext";
 
 interface DepartmentFormData {
@@ -73,7 +73,7 @@ export interface Department {
 
 export default function DepartmentPage() {
   const { add_p, update_p, delete_p } = usePermissions();
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
@@ -195,7 +195,7 @@ export default function DepartmentPage() {
         title: "เกิดข้อผิดพลาด",
         text:
           error.code != "ERR_NETWORK" &&
-          error.response.data.messages.error === "Duplicate"
+            error.response.data.messages.error === "Duplicate"
             ? "มีข้อมูลอยู่แล้วในระบบ"
             : JSON.stringify(error.code),
         icon: "error",
@@ -240,7 +240,7 @@ export default function DepartmentPage() {
             title: "เกิดข้อผิดพลาด",
             text:
               error.code != "ERR_NETWORK" &&
-              error.response.data.messages.error === "Duplicate"
+                error.response.data.messages.error === "Duplicate"
                 ? "มีข้อมูลอยู่แล้วในระบบ"
                 : JSON.stringify(error.code),
             icon: "error",

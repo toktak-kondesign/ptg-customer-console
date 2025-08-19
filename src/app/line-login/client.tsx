@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Cookies from 'js-cookie';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 
 // Define types for our state objects
 type RequestParams = {
@@ -136,7 +136,7 @@ export default function LineLoginClient() {
         console.log('Extracted parameters:', { empCode, hashcode, serviceReqId });
 
         // Prepare the API request
-        const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+        //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
         // Create the endpoint URL based on the method used
         let loginEndpoint;
@@ -174,7 +174,7 @@ export default function LineLoginClient() {
             localStorage.setItem('refreshToken', data.refresh_token);
 
             // Now verify the token
-            const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+            //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
             const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
 
             console.log('Verifying token with endpoint:', verifyEndpoint);
@@ -282,36 +282,41 @@ export default function LineLoginClient() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
-      <div className="bg-white shadow-lg rounded-lg p-8 max-w-xl w-full">
-        <div className="flex flex-col items-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
-          <p className="text-gray-600">กำลังตรวจสอบข้อมูล กรุณารอสักครู่...</p>
-
-          <p className="font-medium mt-4">Request Parameters:</p>
-          {requestParams && (
-            <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto max-h-40 w-full">
-              {JSON.stringify(requestParams, null, 2)}
-            </pre>
-          )}
-
-          {apiUrl && (
-            <>
-              <p className="font-medium mt-4">API URL:</p>
-              <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
-                {apiUrl}
-              </pre>
-            </>
-          )}
-          {responseData && (
-            <>
-              <p className="font-medium mt-4">Response Data:</p>
-              <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
-                {JSON.stringify(responseData, null, 2)}
-              </pre>
-            </>
-          )}
-        </div>
+      <div className="flex justify-center">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500"></div>
       </div>
     </div>
+    // <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
+    //   <div className="bg-white shadow-lg rounded-lg p-8 max-w-xl w-full">
+    //     <div className="flex flex-col items-center">
+    //       <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
+    //       <p className="text-gray-600">กำลังตรวจสอบข้อมูล กรุณารอสักครู่...</p>
+
+    //       <p className="font-medium mt-4">Request Parameters:</p>
+    //       {requestParams && (
+    //         <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto max-h-40 w-full">
+    //           {JSON.stringify(requestParams, null, 2)}
+    //         </pre>
+    //       )}
+
+    //       {apiUrl && (
+    //         <>
+    //           <p className="font-medium mt-4">API URL:</p>
+    //           <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
+    //             {apiUrl}
+    //           </pre>
+    //         </>
+    //       )}
+    //       {responseData && (
+    //         <>
+    //           <p className="font-medium mt-4">Response Data:</p>
+    //           <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
+    //             {JSON.stringify(responseData, null, 2)}
+    //           </pre>
+    //         </>
+    //       )}
+    //     </div>
+    //   </div>
+    // </div>
   );
 }

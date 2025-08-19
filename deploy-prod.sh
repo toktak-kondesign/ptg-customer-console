@@ -17,5 +17,6 @@ else
   cp -rf .next /var/www/html/
   cp -rf public /var/www/html/
   cp package.json /var/www/html/
+  cp .env.production /var/www/html/.env.production
   cp .env.production /var/www/html/.env
 fi

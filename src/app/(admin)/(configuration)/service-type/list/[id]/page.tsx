@@ -9,7 +9,7 @@ import Button from "@/components/ui/button/Button";
 import TableActions from "@/components/ui/table/TableActions";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import Input from "@/components/form/input/InputField";
 import Image from "next/image";
 import { fas } from "@fortawesome/free-solid-svg-icons";
@@ -65,7 +65,7 @@ export default function ServiceTypeListPage() {
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [serviceType, setServiceType] = useState<InsertItem>();
 
   useEffect(() => {
@@ -296,9 +296,8 @@ export default function ServiceTypeListPage() {
                 sortable: true,
                 renderCell: (_, row) => (
                   <p>
-                    {`${row.hour?.toString().padStart(2, "0") || "00"}:${
-                      row.minute?.toString().padStart(2, "0") || "00"
-                    } ชม.`}
+                    {`${row.hour?.toString().padStart(2, "0") || "00"}:${row.minute?.toString().padStart(2, "0") || "00"
+                      } ชม.`}
                   </p>
                 ),
               },

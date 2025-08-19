@@ -12,7 +12,7 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import Star from '@/components/ui/badges/StarDisplay';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
@@ -38,7 +38,7 @@ export default function ExternalRepairListPage() {
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   // const [filters, setFilters] = useState<any>(null);
   const [filters, setFilters] = useState<any>({ status: '9,11,7' })
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [now, setNow] = useState(dayjs());

@@ -9,7 +9,7 @@ import TableActions from "@/components/ui/table/TableActions";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { usePermissions } from "@/context/PermissionContext";
@@ -62,7 +62,7 @@ export default function CompanyPage() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  // const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const fetchData = useCallback(
     async ({
@@ -268,9 +268,8 @@ export default function CompanyPage() {
               align: "left",
               sortable: true,
               renderCell: (_: unknown, row: RowData) => (
-                <p>{`${row.address ?? ""} ${row.SubDistrict ?? ""} ${
-                  row.District ?? ""
-                } ${row.ProvinceName ?? ""} ${row.zipcode ?? ""}`}</p>
+                <p>{`${row.address ?? ""} ${row.SubDistrict ?? ""} ${row.District ?? ""
+                  } ${row.ProvinceName ?? ""} ${row.zipcode ?? ""}`}</p>
               ),
             },
             {

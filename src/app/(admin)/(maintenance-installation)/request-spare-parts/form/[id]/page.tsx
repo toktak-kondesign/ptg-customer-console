@@ -10,7 +10,7 @@ import ProjectModal from '@/components/ui/modal/ProjectModal';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import { depwn2021Service, ReasonCodeRequest } from '@/services/depwn2021Service'
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import { getCompanyCode } from '@/utils/getCompanyCode';
 
@@ -26,12 +26,12 @@ interface EquipmentData {
 }
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
-  const {  user } = useAuth();
+  const { user } = useAuth();
   const params = useParams();
   const searchParams = useSearchParams();
   const id = params.id as string;
   const isEditMode = id !== 'new';
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  // const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const isViewMode = searchParams.get('mode') === 'view';
 
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
@@ -172,9 +172,9 @@ export default function BuildingNConstructionFormPage() {
 
   useEffect(() => {
     if (companyCode !== '') {
-    handleGetByQuery()
-    handleGetPart()
-    repairList()
+      handleGetByQuery()
+      handleGetPart()
+      repairList()
     }
   }, [companyCode])
 
@@ -264,7 +264,7 @@ export default function BuildingNConstructionFormPage() {
         ticket_no_assign: ticketNoAssign,
       }
       const response = await callApi(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
-      
+
       if (response) {
         Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
         setTimeout(() => {
@@ -273,7 +273,7 @@ export default function BuildingNConstructionFormPage() {
       }
       return;
     } catch (error) {
-      
+
       Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
     }
 

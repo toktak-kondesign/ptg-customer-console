@@ -659,11 +659,11 @@ export default function LineApproveForm() {
                             />
                         </div>
                     )}
-                    <div className="flex justify-end space-x-4 border-t pt-6">
+                    <div className="flex justify-center space-x-4 border-t pt-6">
                         {!isViewMode && (
                             <button
                                 type="submit"
-                                className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                                className="primary-root flex justify-center items-center w-1/2 rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
                             >
                                 บันทึก
                             </button>
@@ -673,7 +673,7 @@ export default function LineApproveForm() {
                             <button
                                 type="button"
                                 onClick={() => window.close()}
-                                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+                                className="flex items-center w-1/2 rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
                             >
                                 ปิด
                             </button>
@@ -681,7 +681,7 @@ export default function LineApproveForm() {
                             <button
                                 type="button"
                                 onClick={handleCancel}
-                                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+                                className="flex items-center w-1/2 rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
                             >
                                 ยกเลิก
                             </button>

@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb'
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import { useParams } from 'next/navigation';
 import Select2 from '@/components/ui/select/Select2';
 import { depwn2021Service, ReasonCodeRequest } from '@/services/depwn2021Service'
@@ -20,7 +20,7 @@ interface PageProps {
 }
 
 export default function SparePartsPage() {
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const params = useParams();
   const id = params.id as string;
   const { user } = useAuth();

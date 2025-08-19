@@ -4,8 +4,9 @@ module.exports = {
       name: "nextjs-prod",
       script: "npm",
       args: "run start",
-      instances: 1,
+      cwd: "/var/www/html",
       env: {
+        NEXT_PUBLIC_ENV: "production",
         PORT: 3000
       }
     },
@@ -13,10 +14,11 @@ module.exports = {
       name: "nextjs-dev",
       script: "npm",
       args: "run start-dev",
-      instances: 1,
+      cwd: "/var/www/devhtml",
       env: {
+        NEXT_PUBLIC_ENV: "development",
         PORT: 3001
       }
     }
   ]
-};
+}

@@ -6,7 +6,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import SearchForm from './searchForm';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
@@ -33,7 +33,7 @@ interface ServiceStatus {
 }
 
 export default function ClassifiedByProvider() {
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [filters, setFilters] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<ProviderStat[]>([]);
@@ -174,10 +174,9 @@ export default function ClassifiedByProvider() {
             onClick={exportToExcel}
             disabled={loading || data.length === 0}
             className={`rounded px-4 py-2 text-sm font-medium text-white transition
-              ${
-                loading || data.length === 0
-                  ? 'bg-gray-400 cursor-not-allowed'
-                  : 'bg-green-600 hover:bg-green-700'
+              ${loading || data.length === 0
+                ? 'bg-gray-400 cursor-not-allowed'
+                : 'bg-green-600 hover:bg-green-700'
               }`}
           >
             Download Excel

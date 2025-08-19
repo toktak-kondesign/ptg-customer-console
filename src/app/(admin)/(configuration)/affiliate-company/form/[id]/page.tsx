@@ -7,7 +7,7 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Input from '@/components/form/input/InputField';
 
 import Button from '@/components/ui/button/Button';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 
 import Swal from 'sweetalert2';
 
@@ -54,7 +54,7 @@ export default function AffiliateCompanyFormPage() {
   const router = useRouter();
   const id = (params?.id as string) || 'new';
   const isEditMode = id !== 'new';
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   // const [, setStatusFilter] = useState<string>('');
 
   const [isLoading, setIsLoading] = useState<boolean>(false);

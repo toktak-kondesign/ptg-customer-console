@@ -7,7 +7,7 @@ import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Select2 from "@/components/ui/select/Select2";
 import Input from "@/components/form/input/InputField";
 import Button from "@/components/ui/button/Button";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import Swal from "sweetalert2";
 
 export interface Select2Option {
@@ -61,7 +61,7 @@ export default function CompanyFormPage() {
   const router = useRouter();
   const id = (params?.id as string) || "new";
   const isEditMode = id !== "new";
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Form states
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -177,10 +177,10 @@ export default function CompanyFormPage() {
           type === "radio"
             ? parseInt(value)
             : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+              ? checked
+                ? 1
+                : 0
+              : value,
       }));
     }
   };
@@ -362,7 +362,7 @@ export default function CompanyFormPage() {
         title: "เกิดข้อผิดพลาด",
         text:
           error.code != "ERR_NETWORK" &&
-          error.response.data.messages.error === "Duplicate"
+            error.response.data.messages.error === "Duplicate"
             ? "มีข้อมูลอยู่แล้วในระบบ"
             : JSON.stringify(error.code),
         icon: "error",
@@ -719,8 +719,8 @@ export default function CompanyFormPage() {
               {isLoading
                 ? "กำลังบันทึก..."
                 : isEditMode
-                ? "บันทึกการแก้ไข"
-                : "บันทึกข้อมูล"}
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึกข้อมูล"}
             </Button>
             <Button
               type="button"

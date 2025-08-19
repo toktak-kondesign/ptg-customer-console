@@ -6,7 +6,7 @@ import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Swal from "sweetalert2";
 import Button from "@/components/ui/button/Button";
 import ImageUpload from "../../../../component/ImageUpload";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 import TimeDurationSelector, {
   Duration,
 } from "@/components/form/TimeDurationSelector";
@@ -49,7 +49,7 @@ export default function ServiceTypeListFormPage() {
   const id = (params?.id as string) || "new";
   const main = params?.main as string;
   const isEditMode = id !== "new";
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [serviceType, setServiceType] = useState<ServiceType>();
@@ -116,10 +116,10 @@ export default function ServiceTypeListFormPage() {
           type === "radio"
             ? parseInt(value)
             : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+              ? checked
+                ? 1
+                : 0
+              : value,
       }));
     }
   };
@@ -280,8 +280,8 @@ export default function ServiceTypeListFormPage() {
                 {isLoading
                   ? "กำลังบันทึก..."
                   : isEditMode
-                  ? "บันทึกการแก้ไข"
-                  : "บันทึก"}
+                    ? "บันทึกการแก้ไข"
+                    : "บันทึก"}
               </Button>
               <Button
                 type="button"

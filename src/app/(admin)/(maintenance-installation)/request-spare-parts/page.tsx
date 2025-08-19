@@ -11,7 +11,7 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import Button from '@/components/ui/button/Button';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import Swal from 'sweetalert2';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
@@ -27,7 +27,7 @@ export default function AssignTaskPage() {
   const [loading, setLoading] = useState<boolean>(false);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [refetchTrigger, setRefetchTrigger] = useState(0);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [search, setSearch] = useState<string>('');
   const [isViewModalOpen, setIsViewModalOpen] = useState<boolean>(false);
   const [viewData, setViewData] = useState<any>(null);
@@ -214,7 +214,7 @@ export default function AssignTaskPage() {
   return (
     console.log('isViewModalOpen', viewData),
     <>
-           {/* Custom Modal */}
+      {/* Custom Modal */}
 
       {isViewModalOpen && viewData && (
         <div style={{
@@ -258,19 +258,19 @@ export default function AssignTaskPage() {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   เลขที่ขอเบิก : {viewData?.serviceReqMaterial_no}
                 </label>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment : 
-                  {viewData?.Equipments?.xVehicleID_c } | {viewData?.Equipments?.Description} <a href="#"><span style={{color:'#0000FF'}}></span></a>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment :
+                  {viewData?.Equipments?.xVehicleID_c} | {viewData?.Equipments?.Description} <a href="#"><span style={{ color: '#0000FF' }}></span></a>
                 </label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.PersonName}</label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">สถานะ : <StatusServiceBadge status={viewData.status as string} /></label>
-                
+
               </div>
               <div className="flex flex-row gap-4">
                 <div className="md:col-span-2">
-                  
+
                 </div>
               </div>
             </div>
@@ -329,146 +329,146 @@ export default function AssignTaskPage() {
           </div>
         </div>
       )}
-    <div className="p-4">
-      {/* View Modal */}
-     
-      <PageBreadCrumb
-        pageTitle="บันทึกเบิกอะไหล่"
-        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกเบิกอะไหล่']}
-        paths={['', '']}
-      />
-      <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-        {/* Search and Filter */}
-        <SearchForm onSearch={handleSearch} />
-        {/* Search and Filter */}
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push('/request-spare-parts/form/new')}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
+      <div className="p-4">
+        {/* View Modal */}
+
+        <PageBreadCrumb
+          pageTitle="บันทึกเบิกอะไหล่"
+          pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'บันทึกเบิกอะไหล่']}
+          paths={['', '']}
+        />
+        <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
+          {/* Search and Filter */}
+          <SearchForm onSearch={handleSearch} />
+          {/* Search and Filter */}
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-6"
+              onClick={() => router.push('/request-spare-parts/form/new')}
             >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            สร้างคำขอเบิก
-          </Button>
-        </div>
-        <div className="mt-5">
-          <DataTable
-            className="w-full text-sm"
-            id="user-groups-table"
-            columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
-              {
-                id: 'request_no',
-                label: 'เลขที่ขอเบิก',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: 'equ',
-                label: 'ใช้งานกับ Equipment',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-              },
-              {
-                id: 'for',
-                label: 'เพื่อ',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center',
-                sortable: true,
-                renderCell: (value) => <StatusServiceBadge status={value as string} />,
-              },
-              {
-                id: 'name',
-                label: 'ผู้บันทึก',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: 'date',
-                label: 'วันที่บันทึกเบิก',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: 'actions',
-                label: 'ดำเนินการ',
-                align: 'center',
-                nowrap: true,
-                sortable: false,
-                renderCell: (_, row) => {
-                  const raw = String(row.ticket_no_assign ?? '');
-                  return (
-                    <TableActions
-                      id={row.serviceReqMaterial_id}
-                      // viewHref="#"
-                      // viewType={{
-                      //   type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
-                      // }}
-                      onView={(id) => {
-                        console.log('id', id)
-                        onView(id);
-                      }}
-                      // viewNo={raw}
-                      onCancel={
-                        row.status === 'รออนุมัติ'
-                          ? (id) => handleCancel(id, row)
-                          : undefined
-                      }
-                    />
-                  )
-                }
-                // serviceReqMaterial_id
-                // renderCell: (_, row) =>{
-                //   row.status === 'รออนุมัติ' ? (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-6"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              สร้างคำขอเบิก
+            </Button>
+          </div>
+          <div className="mt-5">
+            <DataTable
+              className="w-full text-sm"
+              id="user-groups-table"
+              columns={[
+                { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+                {
+                  id: 'request_no',
+                  label: 'เลขที่ขอเบิก',
+                  align: 'left',
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: 'equ',
+                  label: 'ใช้งานกับ Equipment',
+                  align: 'left',
+                  nowrap: true,
+                  sortable: true,
+                  renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                },
+                {
+                  id: 'for',
+                  label: 'เพื่อ',
+                  align: 'center',
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: 'status',
+                  label: 'สถานะ',
+                  align: 'center',
+                  sortable: true,
+                  renderCell: (value) => <StatusServiceBadge status={value as string} />,
+                },
+                {
+                  id: 'name',
+                  label: 'ผู้บันทึก',
+                  align: 'center',
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: 'date',
+                  label: 'วันที่บันทึกเบิก',
+                  align: 'center',
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: 'actions',
+                  label: 'ดำเนินการ',
+                  align: 'center',
+                  nowrap: true,
+                  sortable: false,
+                  renderCell: (_, row) => {
+                    const raw = String(row.ticket_no_assign ?? '');
+                    return (
+                      <TableActions
+                        id={row.serviceReqMaterial_id}
+                        // viewHref="#"
+                        // viewType={{
+                        //   type: Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal',
+                        // }}
+                        onView={(id) => {
+                          console.log('id', id)
+                          onView(id);
+                        }}
+                        // viewNo={raw}
+                        onCancel={
+                          row.status === 'รออนุมัติ'
+                            ? (id) => handleCancel(id, row)
+                            : undefined
+                        }
+                      />
+                    )
+                  }
+                  // serviceReqMaterial_id
+                  // renderCell: (_, row) =>{
+                  //   row.status === 'รออนุมัติ' ? (
 
-                //     <TableActions
-                //       id={row.id} // Encrypt the ID for security in URLs
-                //       onCancel={(id) => handleCancel(id, row)}
-                //     />
-                //   ) : (
-                //     <TableActions
-                //       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                //       viewHref="/"
-                //     />
-                //   ),}
-              },
-            ]}
-            data={data}
-            hasPagination={true}
-            totalCount={totalCount}
-            isLoading={loading}
-            initialPageSize={10}
-            pageSizeOptions={[10, 25, 50, 100]}
-            onFetchData={fetchData}
-            defaultSortColumn="create_date"
-            defaultSortDirection="desc"
-          />
+                  //     <TableActions
+                  //       id={row.id} // Encrypt the ID for security in URLs
+                  //       onCancel={(id) => handleCancel(id, row)}
+                  //     />
+                  //   ) : (
+                  //     <TableActions
+                  //       id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                  //       viewHref="/"
+                  //     />
+                  //   ),}
+                },
+              ]}
+              data={data}
+              hasPagination={true}
+              totalCount={totalCount}
+              isLoading={loading}
+              initialPageSize={10}
+              pageSizeOptions={[10, 25, 50, 100]}
+              onFetchData={fetchData}
+              defaultSortColumn="create_date"
+              defaultSortDirection="desc"
+            />
+          </div>
         </div>
+
+
       </div>
-
-
-    </div>
     </>
   );
 }

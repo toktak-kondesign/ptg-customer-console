@@ -9,11 +9,33 @@ export default function HomePage() {
   const { user, loading } = useAuth();
 
   useEffect(() => {
+
+    // กรณีกำลังโหลดข้อมูลอยู่ จะยังไม่ทำอะไร
+    if (loading) return;
     // ถ้ายังไม่ได้ล็อกอินและไม่ได้โหลด ให้ไปที่หน้า login
-    if (!loading && !user) {
+    // if (!loading && !user) {
+    //   router.push('/login');
+    // }
+    // กรณีไม่มี user หรือ token หมดอายุแล้ว ให้ redirect ไป login
+    if (!user) {
       router.push('/login');
+      return;
     }
+    // กรณีมี user แล้ว ให้ redirect ไปที่ dashboard
+    router.push('/dashboard');
+
   }, [loading, user, router]);
+
+  useEffect(() => {
+    // ป้องกันไม่ให้ค้างที่หน้า loading เกิน 10 วินาที
+    const timeoutId = setTimeout(() => {
+      if (!user) {
+        router.push('/login');
+      }
+    }, 10000); // 10 วินาที
+
+    return () => clearTimeout(timeoutId);
+  }, []);
 
   // แสดงหน้าโหลดระหว่างกำลังโหลด
   if (loading) {
@@ -36,7 +58,7 @@ export default function HomePage() {
         <div className="mb-4">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
         </div>
-        <p className="text-gray-500">กำลังโหลด...</p>
+        <p className="text-gray-500">...กำลังโหลด...</p>
       </div>
     </div>
   );

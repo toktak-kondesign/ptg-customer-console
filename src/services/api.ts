@@ -15,7 +15,49 @@ import {
   clearAllTokens,
 } from "@/services/authStorage";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+//export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
+// ตรวจสอบโดเมนแทน environment variable
+const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || 'kdsdev.ptgpms.com';
+const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || 'ptgpms.com';
+
+  const logger = {
+  log: (message: string, ...args: any[]) => {
+    // ตรวจสอบว่าเป็น production หรือไม่ แล้วจึงแสดง log
+    if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_DEBUG === 'true') {
+      console.log(message, ...args);
+    }
+  }
+};
+const getApiBaseUrl = () => {
+  // ตรวจสอบว่าอยู่ใน client-side หรือไม่
+  if (typeof window !== 'undefined') {
+    const hostname = window.location.hostname;
+    
+    if (hostname === 'localhost' || hostname.includes('127.0.0.1')) {
+      return `https://www.${DOMAIN_DEV}/api/`;
+    } else if (hostname.includes(DOMAIN_DEV)) {
+      return `https://www.${DOMAIN_DEV}/api/`;
+    } else {
+      return `https://www.${DOMAIN_PROD}/api/`;
+    }
+  } else {
+    // กรณีอยู่ใน server-side
+
+
+// ใช้งาน
+logger.log('is dev', process.env.NEXT_PUBLIC_ENV);
+
+    return process.env.NEXT_PUBLIC_ENV === 'development' 
+    ? `https://www.${DOMAIN_DEV}/api/`
+    : `https://www.${DOMAIN_PROD}/api/`;
+  }
+};
+
+// ใช้งาน
+const API_BASE_URL: string = getApiBaseUrl();
+export { API_BASE_URL };
+  
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
 });
@@ -54,6 +96,8 @@ api.interceptors.response.use(
 
       const refreshToken = getRefreshToken();
 
+       console.log('check refreshToken ->', refreshToken);
+
       if (refreshToken) {
         try {
           const refreshResponse = await axios.post<{
@@ -74,9 +118,10 @@ api.interceptors.response.use(
           }
           return api(originalRequest);
         } catch (refreshError: any) {
+          console.log('refreshError ->', refreshError);
           clearAllTokens();
           if (typeof window !== "undefined") {
-            window.location.href = "/login";
+            window.location.href = "/login?session_expired=true";
           }
           return Promise.reject(refreshError);
         }

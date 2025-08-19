@@ -8,7 +8,7 @@ import Swal from "sweetalert2";
 import Button from "@/components/ui/button/Button";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import { FaPlus } from "react-icons/fa";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from '@/services/api';
 
 export interface PermissionList {
   group: Group;
@@ -75,7 +75,7 @@ export default function UserGroupSettingsPage() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // State for user group details
   const [permissionsData, setPermissionsData] = useState<PermissionList>();
@@ -431,8 +431,7 @@ const AccordionItem: React.FC<AccordionItemProps> = ({
     className="border-b"
     buttonProps={{
       className: ({ isEnter }) =>
-        `flex w-full p-4 text-left hover:bg-slate-100 ${
-          isEnter && "bg-slate-200"
+        `flex w-full p-4 text-left hover:bg-slate-100 ${isEnter && "bg-slate-200"
         }`,
     }}
     contentProps={{

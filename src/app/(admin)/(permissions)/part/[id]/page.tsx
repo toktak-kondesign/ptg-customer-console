@@ -14,7 +14,7 @@ import { useModal } from '@/hooks/useModal';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import Radio from '@/components/form/input/Radio';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import { usePermissions } from '@/context/PermissionContext';
 interface PartFormData {
   company_id?: string;
@@ -66,7 +66,7 @@ interface Company {
 
 export default function PartPage() {
   const { add_p, update_p, delete_p } = usePermissions();
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;

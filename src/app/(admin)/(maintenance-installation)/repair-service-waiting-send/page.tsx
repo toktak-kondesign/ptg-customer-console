@@ -11,7 +11,7 @@ import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { Modal } from '@/components/ui/modal';
 import Swal, { SweetAlertResult } from 'sweetalert2';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
@@ -27,7 +27,7 @@ export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  // const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [commentStartWork, setCommentStartWork] = useState('');
