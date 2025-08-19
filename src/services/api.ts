@@ -35,23 +35,23 @@ const getApiBaseUrl = () => {
 
 if (typeof window !== 'undefined') {
   // ทำงานเฉพาะบน client side
-  const hostname = window.location.hostname;
+  // const hostname = window.location.hostname;
   
  
-  console.log('DOMAIN_DEV', DOMAIN_DEV);
-  console.log('DOMAIN_PROD', DOMAIN_PROD);
-  const logger = {
-  log: (message: string, ...args: any[]) => {
-    // ตรวจสอบว่าเป็น production หรือไม่ แล้วจึงแสดง log
-    if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_DEBUG === 'true') {
-      console.log(message, ...args);
-    }
-  }
-};
+//   console.log('DOMAIN_DEV', DOMAIN_DEV);
+//   console.log('DOMAIN_PROD', DOMAIN_PROD);
+//   const logger = {
+//   log: (message: string, ...args: any[]) => {
+//     // ตรวจสอบว่าเป็น production หรือไม่ แล้วจึงแสดง log
+//     if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_DEBUG === 'true') {
+//       console.log(message, ...args);
+//     }
+//   }
+// };
 
   // ใช้งาน
-logger.log('hostname', hostname);
-logger.log('is dev', hostname.includes(DOMAIN_DEV));
+// logger.log('hostname', hostname);
+// logger.log('is dev', hostname.includes(DOMAIN_DEV));
 
   API_BASE_URL = getApiBaseUrl();
   // if (hostname === 'localhost' || hostname.includes('127.0.0.1')) {
