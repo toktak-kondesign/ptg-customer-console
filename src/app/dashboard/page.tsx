@@ -156,13 +156,13 @@ const DataTable = ({ title }: { title: string }) => {
 
 // Define color mappings for different service statuses
 const statusColorsForPie: Record<string, string> = {
-  รอผู้จัดการฝ่ายอนุมัติ: '#00C6FF',
-  รอมอบหมายงานช่าง: '#FF69B4',
-  อยู่ระหว่างดำเนินการ: '#F9C730',
-  ดำเนินการเสร็จแล้ว: '#2ECC71',
-  ยกเลิก: '#E74C3C',
-  ส่งซ่อมภายนอก: '#10B981',
-  รออนุมัติปิดงาน: '#F59E0B',
+  รอผู้จัดการฝ่ายอนุมัติ: 'oklch(62.3% 0.214 259.815)',
+  รอมอบหมายงานช่าง: 'oklch(45.7% 0.24 277.023)',
+  อยู่ระหว่างดำเนินการ: 'oklch(65.6% 0.241 354.308)',
+  ดำเนินการเสร็จแล้ว: 'oklch(62.7% 0.194 149.214)',
+  ยกเลิก: 'oklch(57.7% 0.245 27.325)',
+  ส่งซ่อมภายนอก: 'oklch(55.8% 0.288 302.321)',
+  รออนุมัติปิดงาน: '#98a2b3',
 };
 
 // Pie Chart component
@@ -287,7 +287,6 @@ export default function Dashboard() {
   const [chart, setChart] = useState<boolean>(false);
   const [group_level, setgroup_level] = useState<number>(0);
 
-
   const fetchDashboardData = useCallback(async () => {
     try {
       const data = await callApi<{
@@ -357,7 +356,6 @@ export default function Dashboard() {
   useEffect(() => {
     fetchDashboardData();
   }, [fetchDashboardData]);
-
 
   const statusColors: Record<string, string> = {
     รอผู้จัดการฝ่ายอนุมัติ: 'bg-blue-500',
