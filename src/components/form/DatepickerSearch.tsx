@@ -139,8 +139,9 @@ function DatepickerSearch({
           id="dateInput"
           ref={inputRef}
           value={selectedDate ? formatToBuddhistDate(selectedDate) : ''}
-          onChange={() => { }} // Empty onChange handler to prevent React warning
+          onChange={() => {}} // Empty onChange handler to prevent React warning
           onClick={openCalendar}
+          autoComplete="off"
           placeholder="วัน/เดือน/ปี"
           readOnly={readonly} // Always readOnly - date selection happens through the calendar
           className="w-full p-2 border rounded-md cursor-pointer bg-white"
@@ -219,14 +220,16 @@ function DatePickerCalendar({ onSelect, initialDate }: DatePickerCalendarProps) 
           key={`day-${day}`}
           className={`
                             flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                            ${isToday
-              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-              : ''
-            }
-                            ${isSelected
-              ? 'bg-blue-500 text-white'
-              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-            }
+                            ${
+                              isToday
+                                ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+                                : ''
+                            }
+                            ${
+                              isSelected
+                                ? 'bg-blue-500 text-white'
+                                : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                            }
                           `}
           onClick={() => {
             setSelectedDate(date);
