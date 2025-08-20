@@ -359,7 +359,14 @@ export default function DeviceListPage() {
                 align: 'center',
                 sortable: true,
                 nowrap: true,
-                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
+                renderCell: (value: string | number) => (
+                  <div className="flex flex-col items-center">
+                    <StatusBadge status={value.toString()} />
+                    {value.toString() === '1' && (
+                      <span className="text-xs text-red-500 mt-1">Inactive</span>
+                    )}
+                  </div>
+                ),
               },
               {
                 id: 'actions',
