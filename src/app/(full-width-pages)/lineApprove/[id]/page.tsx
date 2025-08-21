@@ -364,6 +364,12 @@ export default function LineApproveForm() {
                         <div className="grid grid-cols-1 gap-1 md:grid-cols-2">
                             <div className="mb-0">
                                 <label className="block text-sm font-medium">
+                                    <h6 className="text-md mb-2 font-semibold">เลขที่เอกสาร</h6>
+                                    {mainData?.ticket_no ?? ""}
+                                </label>
+                            </div>
+                            <div className="mb-0">
+                                <label className="block text-sm font-medium">
                                     <span className="text-[#8E8E8EFF]">วันที่แจ้งซ่อม : </span>{formatDateTime(currentTime)}
                                 </label>
                             </div>
