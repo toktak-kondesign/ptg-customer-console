@@ -660,20 +660,12 @@ export default function LineApproveForm() {
                         </div>
                     )}
                     <div className="flex justify-center space-x-4 border-t pt-6">
-                        {!isViewMode && (
-                            <button
-                                type="submit"
-                                className="primary-root flex justify-center items-center w-1/2 rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-                            >
-                                บันทึก
-                            </button>
-                        )}
 
                         {isViewMode ? (
                             <button
                                 type="button"
                                 onClick={() => window.close()}
-                                className="flex items-center w-1/2 rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
+                                className="flex items-center w-1/3 rounded-lg border border-gray-300 bg-gray-600 px-3 py-3 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
                             >
                                 ปิด
                             </button>
@@ -681,9 +673,19 @@ export default function LineApproveForm() {
                             <button
                                 type="button"
                                 onClick={handleCancel}
-                                className="flex items-center w-1/2 rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
+                                className="flex items-center w-1/3 rounded-lg border border-gray-300 bg-gray-600 px-3 py-3 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
                             >
                                 ยกเลิก
+                            </button>
+                        )}
+
+                        {!isViewMode && (
+                            <button
+                                type="submit"
+                                className="primary-root flex justify-center items-center w-2/3 rounded-lg px-3 py-3 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path d="M64 32C28.7 32 0 60.7 0 96L0 416c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-242.7c0-17-6.7-33.3-18.7-45.3L352 50.7C340 38.7 323.7 32 306.7 32L64 32zm32 96c0-17.7 14.3-32 32-32l160 0c17.7 0 32 14.3 32 32l0 64c0 17.7-14.3 32-32 32l-160 0c-17.7 0-32-14.3-32-32l0-64zM224 288a64 64 0 1 1 0 128 64 64 0 1 1 0-128z" /></svg>
+                                บันทึก
                             </button>
                         )}
                     </div>
