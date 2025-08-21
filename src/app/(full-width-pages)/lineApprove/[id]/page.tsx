@@ -371,6 +371,11 @@ export default function LineApproveForm() {
                             </div>
                             <h3 className="text-lg font-semibold text-red-700 mb-1">ไม่อนุมัติ</h3>
                             <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้รับการอนุมัติจากผู้จัดการฝ่าย</p>
+                            {mainData?.approve_remark && (
+                                <blockquote className="text-sm italic text-gray-900 dark:text-white mt-2 mb-4">
+                                    <p>&ldquo;{mainData.approve_remark}&rdquo;</p>
+                                </blockquote>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => window.close()}
@@ -390,6 +395,11 @@ export default function LineApproveForm() {
                             </div>
                             <h3 className="text-lg font-semibold text-green-700 mb-1">อนุมัติเรียบร้อยแล้ว</h3>
                             <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ได้รับการอนุมัติเรียบร้อยแล้ว</p>
+                            {mainData?.approve_remark && (
+                                <blockquote className="text-sm italic text-gray-900 dark:text-white mt-2 mb-4">
+                                    <p>&ldquo;{mainData.approve_remark}&rdquo;</p>
+                                </blockquote>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => window.close()}
