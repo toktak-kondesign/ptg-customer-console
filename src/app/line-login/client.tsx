@@ -130,7 +130,7 @@ export default function LineLoginClient() {
           empCode = empCodeMatch ? empCodeMatch[1] : null;
           hashcode = hashcodeMatch ? hashcodeMatch[1] : null;
           serviceReqId = serviceReqIdMatch ? serviceReqIdMatch[1] : null;
-          repairMode = repairModeMatch ? repairModeMatch[1] : null;
+          repairMode = repairModeMatch ? repairModeMatch[1] : 'normal';
         }
 
         if (!empCode || !hashcode || !serviceReqId) {
