@@ -21,7 +21,7 @@ import Select, { SingleValue } from "react-select";
 import TextArea from "@/components/form/input/TextArea";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 import PrintModal from "@/components/pdf/PrintModal";
-import buddhistEra from 'dayjs/plugin/buddhistEra';
+import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
 
 dayjs.extend(buddhistEra);
@@ -85,7 +85,6 @@ export default function Page() {
     if (!dateString) return "-";
     return dayjs(dateString).format("DD/MM/BBBB HH:mm") + " น.";
   };
-
 
   const [search, setSearch] = useState<Search>({
     search: "",
@@ -176,7 +175,8 @@ export default function Page() {
       estimate_date: a?.estimate_date || (pendingRecord as any)?.estimate_date,
       serviceReq_assignList: a?.serviceReq_assignList || [],
       diagnosis: a?.diagnosis ?? (pendingRecord as any)?.diagnosis,
-      carry_out_repairs: a?.carry_out_repairs ?? (pendingRecord as any)?.carry_out_repairs,
+      carry_out_repairs:
+        a?.carry_out_repairs ?? (pendingRecord as any)?.carry_out_repairs,
       serviceReqAssign_id: a?.serviceReqAssign_id,
     };
 
@@ -185,7 +185,7 @@ export default function Page() {
     // setIsPickAssignOpen(false);
     // setIsOpenPrint(true);
     setSelectedAssign(assign);
-    setIsPrintModalOpen(true)
+    setIsPrintModalOpen(true);
   };
 
   const onCancel = (rowData: RowData) => {
@@ -222,10 +222,10 @@ export default function Page() {
         type === "radio"
           ? parseInt(value)
           : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+          ? checked
+            ? 1
+            : 0
+          : value,
     }));
   };
 
@@ -362,17 +362,18 @@ export default function Page() {
                 className="w-full rounded-md border px-4 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700"
               >
                 <div className="font-medium">
-                  {assign?.ticket_no_assign || '-'}
+                  {assign?.ticket_no_assign || "-"}
                 </div>
                 <div className="text-xs text-gray-500">
-                  วันที่มอบหมาย: {formatDateThai(assign?.assigned_date) ?? '-'}
+                  วันที่มอบหมาย: {formatDateThai(assign?.assigned_date) ?? "-"}
                 </div>
                 <div className="text-xs text-gray-500">
-                  ประเมินเสร็จ: {formatDateThai(assign?.estimate_date) ?? '-'}
+                  ประเมินเสร็จ: {formatDateThai(assign?.estimate_date) ?? "-"}
                 </div>
                 {assign?.finish_date && (
                   <div className="text-xs text-gray-500">
-                    เสร็จสิ้นภายในวันที่ {formatDateThai(assign?.finish_date) ?? '-'}
+                    เสร็จสิ้นภายในวันที่{" "}
+                    {formatDateThai(assign?.finish_date) ?? "-"}
                   </div>
                 )}
               </button>
@@ -395,9 +396,9 @@ export default function Page() {
 
       <PrintModal
         key={
-          (selectedRecord as any)?.ticket_no_assign
-          || (selectedRecord as any)?.ticket_no
-          || 'no-ticket'
+          (selectedRecord as any)?.ticket_no_assign ||
+          (selectedRecord as any)?.ticket_no ||
+          "no-ticket"
         }
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
@@ -408,47 +409,65 @@ export default function Page() {
             id: selectedRecord?.serviceReq_id,
 
             create_date: selectedRecord?.create_date
-              ? selectedRecord.create_date.split(' ')[0]
-              : '-',
+              ? selectedRecord.create_date.split(" ")[0]
+              : "-",
             create_time: selectedRecord?.create_date
-              ? selectedRecord.create_date.split(' ')[1] || '-'
-              : '-',
+              ? selectedRecord.create_date.split(" ")[1] || "-"
+              : "-",
 
-            username: selectedRecord?.create_by_name || '-',
-            user_code: selectedRecord?.empCode || '-',
-            position: selectedRecord?.positions || '-',
-            part_name: selectedRecord?.part_name || '-',
-            department: selectedRecord?.department_name || '-',
-            phone: selectedRecord?.user_phone || '-',
+            username: selectedRecord?.create_by_name || "-",
+            user_code: selectedRecord?.empCode || "-",
+            position: selectedRecord?.positions || "-",
+            part_name: selectedRecord?.part_name || "-",
+            department: selectedRecord?.department_name || "-",
+            phone: selectedRecord?.user_phone || "-",
 
             // ใช้ ticket_no_assign ถ้ามี ไม่งั้น fallback ไป ticket_no เดิม
             ticket_no: (selectedRecord as any)?.ticket_no_assign
               ? (selectedRecord as any).ticket_no_assign
-              : (selectedRecord as any)?.ticket_no || '-',
+              : (selectedRecord as any)?.ticket_no || "-",
 
             // เก็บช่องนี้ไว้เผื่อ Template ภายใน PrintModal ต้องการแยกแสดง
-            ticket_no_assign: (selectedRecord as any)?.ticket_no_assign || '-',
-            ticket_no_assign_origin: (selectedRecord as any)?.ticket_no_assign || null,
+            ticket_no_assign: (selectedRecord as any)?.ticket_no_assign || "-",
+            ticket_no_assign_origin:
+              (selectedRecord as any)?.ticket_no_assign || null,
 
-            ticket_no_assign_alt: (selectedRecord as any)?.ticket_no_assign || undefined,
+            ticket_no_assign_alt:
+              (selectedRecord as any)?.ticket_no_assign || undefined,
 
             // วันเวลาจาก assignment ถ้ามี (จะถูก set ตอน proceedPrintWithAssign)
-            assigned_date: (selectedRecord as any)?.assigned_date || selectedRecord?.assigned_date || '-',
-            estimate_date: (selectedRecord as any)?.estimate_date || selectedRecord?.estimate_date || '-',
+            assigned_date:
+              (selectedRecord as any)?.assigned_date ||
+              selectedRecord?.assigned_date ||
+              "-",
+            estimate_date:
+              (selectedRecord as any)?.estimate_date ||
+              selectedRecord?.estimate_date ||
+              "-",
 
-            status: selectedRecord?.status || '-',
+            status: selectedRecord?.status || "-",
 
             // รายการงาน แทนที่ด้วยของ assignment ที่เลือกถ้ามี
-            serviceReq_assignList: Array.isArray((selectedRecord as any)?.serviceReq_assignList)
+            serviceReq_assignList: Array.isArray(
+              (selectedRecord as any)?.serviceReq_assignList
+            )
               ? (selectedRecord as any).serviceReq_assignList
               : [],
 
-            diagnosis: (selectedRecord as any)?.diagnosis ?? selectedRecord?.diagnosis ?? '-',
-            carry_out_repairs: (selectedRecord as any)?.carry_out_repairs ?? selectedRecord?.carry_out_repairs ?? '-',
+            diagnosis:
+              (selectedRecord as any)?.diagnosis ??
+              selectedRecord?.diagnosis ??
+              "-",
+            carry_out_repairs:
+              (selectedRecord as any)?.carry_out_repairs ??
+              selectedRecord?.carry_out_repairs ??
+              "-",
 
-            serviceReq_date: selectedRecord?.serviceReq_date || '-',
+            serviceReq_date: selectedRecord?.serviceReq_date || "-",
             staff_list: Array.isArray((selectedRecord as any)?.staff_list)
-              ? (selectedRecord as any).staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+              ? (selectedRecord as any).staff_list.map(
+                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+                )
               : [],
           },
           section2: data,
@@ -689,11 +708,59 @@ export default function Page() {
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
                           ตำแหน่ง ${row.positions || "-"}<br />
-                          <span style="color:#858585">แผนก ${row.department_name || "-"
-                    }</span><br />
-                          <span style="color:#858585">โทร. ${row.user_phone || "-"
-                    }</span>`;
+                          <span style="color:#858585">แผนก ${
+                            row.department_name || "-"
+                          }</span><br />
+                          <span style="color:#858585">โทร. ${
+                            row.user_phone || "-"
+                          }</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
+                },
+              },
+              {
+                id: "detail",
+                label: "รายละเอียด",
+                align: "left",
+                width: "200px",
+                sortable: true,
+                renderCell: (_, row) => {
+                  const assignList = row.serviceReqList;
+
+                  if (!Array.isArray(assignList) || assignList.length === 0) {
+                    return <span>-</span>;
+                  }
+
+                  return (
+                    <div
+                      style={{ minWidth: 200, maxWidth: 360, width: 360 }}
+                      className="whitespace-normal break-words"
+                    >
+                      {assignList.map((assign: any, idx: number) => (
+                        <div key={idx} className="mb-2">
+                          <div className="font-medium text-gray-900">
+                            {assign.xVehicleID_c} | {assign.EquipDescription}
+                          </div>
+                          <div className=" text-gray-900">
+                            {assign.problem_detail}
+                          </div>
+                          {/* bullet repair list */}
+                          {Array.isArray(assign.repair_list) &&
+                            assign.repair_list.length > 0 && (
+                              <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                {assign.repair_list.map((r: any, i: number) => (
+                                  <li key={i}>{r.repair_list_name}</li>
+                                ))}
+                              </ul>
+                            )}
+
+                          {/* คั่นระหว่างรายการ */}
+                          {idx < assignList.length - 1 && (
+                            <hr className="my-2 border-t border-gray-200" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  );
                 },
               },
               {
@@ -725,16 +792,16 @@ export default function Page() {
                             row.serviceStatus_id === 5
                               ? row.cancel_reason ?? ""
                               : row.serviceStatus_id === 1
-                                ? row.send_back_reason ?? ""
-                                : row.serviceStatus_id === 10
-                                  ? row.approve_remark ?? ""
-                                  : "",
+                              ? row.send_back_reason ?? ""
+                              : row.serviceStatus_id === 10
+                              ? row.approve_remark ?? ""
+                              : "",
                         }}
                       />
 
                       {(row.serviceStatus_id === 5 && row.cancel_reason) ||
-                        (row.serviceStatus_id === 1 && row.send_back_reason) ||
-                        (row.serviceStatus_id === 10 && row.approve_remark) ? (
+                      (row.serviceStatus_id === 1 && row.send_back_reason) ||
+                      (row.serviceStatus_id === 10 && row.approve_remark) ? (
                         <div
                           className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2"
                           dangerouslySetInnerHTML={{
@@ -742,10 +809,10 @@ export default function Page() {
                               row.serviceStatus_id === 5
                                 ? row.cancel_reason
                                 : row.serviceStatus_id === 1
-                                  ? row.send_back_reason
-                                  : row.serviceStatus_id === 10
-                                    ? row.approve_remark
-                                    : "",
+                                ? row.send_back_reason
+                                : row.serviceStatus_id === 10
+                                ? row.approve_remark
+                                : "",
                           }}
                         />
                       ) : null}
