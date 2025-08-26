@@ -15,6 +15,7 @@ import { usePermissions } from '@/context/PermissionContext';
 import Select2 from '@/components/ui/select/Select2Api';
 export interface DeviceList {
   id: number;
+  InActive: number;
   Equipments_id: string;
   EquipID: string;
   Description: string;
@@ -359,10 +360,10 @@ export default function DeviceListPage() {
                 align: 'center',
                 sortable: true,
                 nowrap: true,
-                renderCell: (value: string | number) => (
+                renderCell: (_, row) => (
                   <div className="flex flex-col items-center">
-                    <StatusBadge status={value.toString()} />
-                    {value.toString() === '1' && (
+                    <StatusBadge status={row['StatusID-text']?.toString()} />
+                    {row.InActive === 1 && (
                       <span className="text-xs text-red-500 mt-1">Inactive</span>
                     )}
                   </div>

@@ -3,11 +3,32 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth/AuthContext';
+// import { initLineLiff } from '@/utils/lineLiff';
 
 export default function HomePage() {
   const router = useRouter();
   const { user, loading } = useAuth();
+  const liffId = process.env.NEXT_PUBLIC_LIFF_ID
 
+  /* init line liff */
+  useEffect(() => {
+    // Define async function inside
+    const initLiff = async () => {
+      const liff = (await import('@line/liff')).default
+      try {
+        await liff.init({ liffId });
+      } catch (error) {
+        console.error('liff init error', error instanceof Error ? error.message : 'Unknown error occurred');
+      }
+      if (!liff.isLoggedIn()) {
+        liff.login();
+      }
+    }
+
+    // Call the async function
+    initLiff();
+  }, [liffId]) // Add empty dependency array to run only once
+  /* init line liff */
   useEffect(() => {
 
     // กรณีกำลังโหลดข้อมูลอยู่ จะยังไม่ทำอะไร
