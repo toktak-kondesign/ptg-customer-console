@@ -350,8 +350,13 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     setStatusFilter('');
     setDeptFilter(null);
     setDivisionFilter(null);
+
+    // ล้างค่าวันที่และ calendar states
     setStartDate('');
     setEndDate('');
+    setCalendarOpen(false);
+    setActiveCalendar(null);
+
     setInsertData({
       company_id: '',
       part_id: '',

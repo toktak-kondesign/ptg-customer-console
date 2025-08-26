@@ -37,8 +37,10 @@ const SearchParamsHandler = ({
 
   useEffect(() => {
     const urlStatus = searchParams?.get('status');
-    if (urlStatus) {
+    if (urlStatus && urlStatus !== '') {
       onFiltersChange({ statusFilter: urlStatus });
+    } else {
+      onFiltersChange({ statusFilter: '' });
     }
   }, [searchParams, onFiltersChange]);
 
@@ -104,10 +106,10 @@ export default function ServiceTypePage() {
           ...(merged.searchTerm && { search: merged.searchTerm }),
           ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
           ...(merged.startDate && {
-            create_date_start: parseThaiDate(merged.startDate),
+            startDate: parseThaiDate(merged.startDate),
           }),
           ...(merged.endDate && {
-            create_date_end: parseThaiDate(merged.endDate, true),
+            endDate: parseThaiDate(merged.endDate, true),
           }),
           ...(merged.company_id && { company_id: merged.company_id }),
           ...(merged.part_id && { part_id: merged.part_id }),
@@ -121,7 +123,7 @@ export default function ServiceTypePage() {
 
         // If no status filter is provided, default to status 2 (รอมอบหมายงานช่าง)
         if (!merged.statusFilter) {
-          apiUrl += '&serviceStatus_id=2';
+          apiUrl += '&serviceStatus_id=';
         }
 
         const response = await callApi<{
@@ -173,12 +175,12 @@ export default function ServiceTypePage() {
 
   const handleSearch = useCallback(
     (newFilters: FilterData) => {
-      const mergedFilters = { ...filters, ...newFilters };
-      setFilters(mergedFilters);
+      // แทนที่จะ merge ให้ใช้ newFilters โดยตรง เพื่อให้การ reset ทำงานได้ถูกต้อง
+      setFilters(newFilters);
       setRefetchTrigger((prev: number) => prev + 1);
-      fetchServiceList({ page: 1, pageSize: 10, ...mergedFilters });
+      fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
     },
-    [filters, fetchServiceList],
+    [fetchServiceList],
   );
 
   const handlePrint = (id: string | number) => {
