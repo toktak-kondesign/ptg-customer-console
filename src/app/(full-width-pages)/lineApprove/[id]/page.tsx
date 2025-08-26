@@ -394,12 +394,7 @@ export default function LineApproveForm() {
                                 </svg>
                             </div>
                             <h3 className="text-lg font-semibold text-green-700 mb-1">สถานะใบแจ้งซ่อมปัจจุบัน</h3>
-                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะ &quot;รอผู้จัดการฝ่ายอนุมัติ&quot;</p>
-                            {mainData?.approve_remark && (
-                                <blockquote className="text-sm italic text-gray-900 dark:text-white mt-2 mb-4">
-                                    <p>&ldquo;{mainData.approve_remark}&rdquo;</p>
-                                </blockquote>
-                            )}
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะ <br></br>&quot;รอผู้จัดการฝ่ายอนุมัติ&quot;</p>
                             <button
                                 type="button"
                                 onClick={() => window.close()}
@@ -770,6 +765,6 @@ export default function LineApproveForm() {
                     </form>
                 )}
             </div>
-        </div>
+        </div >
     );
 }
