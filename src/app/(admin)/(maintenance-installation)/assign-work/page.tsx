@@ -9,7 +9,7 @@ import Star from '@/components/ui/badges/StarDisplay';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Modal } from '@/components/ui/modal';
 import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
@@ -35,6 +35,7 @@ function parseThaiDate(thaiDateString: string, isEndDate = false): string {
 
 export default function ExternalRepairListPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const [isOpenReturnWork, setIsOpenReturnWork] = useState<boolean>(false);
   const [isOpenBreakWork, setIsOpenBreakWork] = useState<boolean>(false);
@@ -43,7 +44,12 @@ export default function ExternalRepairListPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
-  const [filters, setFilters] = useState<any>({ statusFilter: '3,4,6,7,8,9,11,12', });
+
+  // Get status from URL query parameter
+  const statusFromUrl = searchParams?.get('status');
+  const defaultStatusFilter = statusFromUrl || '3,4,6,7,8,9,11,12';
+
+  const [filters, setFilters] = useState<any>({ statusFilter: defaultStatusFilter });
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
@@ -121,12 +127,12 @@ export default function ExternalRepairListPage() {
 
   useEffect(() => {
     if (user?.running_no) {
-      setFilters({ statusFilter: '3,4,6,7,8,9,11,12' }); // กำหนด filters เริ่มต้นว่าง
+      setFilters({ statusFilter: defaultStatusFilter }); // กำหนด filters เริ่มต้นตาม URL parameter
       setRefetchTrigger((prev) => prev + 1);
-      // fetchServiceList({ page: 1, pageSize: 10 });
-
     }
-  }, [user?.running_no]);
+  }, [user?.running_no, defaultStatusFilter]);
+
+
 
   const fetchServiceList = useCallback(async ({
     page = 1,
@@ -210,6 +216,13 @@ export default function ExternalRepairListPage() {
       setLoading(false);
     }
   }, [filters, user?.running_no]);
+
+  // เรียก fetchServiceList เมื่อมี status จาก URL
+  useEffect(() => {
+    if (user?.running_no && statusFromUrl) {
+      fetchServiceList({ page: 1, pageSize: 10, statusFilter: defaultStatusFilter });
+    }
+  }, [user?.running_no, statusFromUrl, defaultStatusFilter, fetchServiceList]);
 
   // useEffect(() => {
   //   fetchServiceList({ page: 1, pageSize: 10 ,...newFilters});
@@ -559,7 +572,7 @@ export default function ExternalRepairListPage() {
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
         {/* <SearchForm /> */}
-        <SearchForm onSearch={handleSearch} />
+        <SearchForm onSearch={handleSearch} initialStatusFilter={defaultStatusFilter} />
         {/* Search and Filter */}
         {/* <div className="flex justify-end">
           <Button
