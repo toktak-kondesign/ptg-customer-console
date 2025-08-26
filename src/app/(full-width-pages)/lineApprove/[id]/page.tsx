@@ -297,10 +297,30 @@ export default function LineApproveForm() {
         }
     }, [createdDate]);
 
+    // Handle window closing with LIFF support
+    const handleCloseWindow = async () => {
+        try {
+            // Import and check if we're in Line browser
+            const liff = (await import('@line/liff')).default;
+            const isInClient = await liff.isInClient();
+            if (isInClient) {
+                // We're in Line browser, use LIFF API
+                liff.closeWindow();
+            } else {
+                // Regular browser
+                window.close();
+            }
+        } catch (error) {
+            console.error('Error closing window:', error instanceof Error ? error.message : 'Unknown error');
+            // Fallback to window.close() if error occurs
+            window.close();
+        }
+    };
+
     // Handle cancel
     const handleCancel = () => {
         // Close window since this is for LINE approval
-        window.close();
+        handleCloseWindow();
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -331,7 +351,7 @@ export default function LineApproveForm() {
                     showConfirmButton: false,
                     timer: 1500,
                     timerProgressBar: true,
-                }).then(() => window.close());
+                }).then(() => handleCloseWindow());
             }
         } catch (error: any) {
             showApiErrorAlert(error);
@@ -397,7 +417,7 @@ export default function LineApproveForm() {
                             <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะ <br></br>&quot;รอผู้จัดการฝ่ายอนุมัติ&quot;</p>
                             <button
                                 type="button"
-                                onClick={() => window.close()}
+                                onClick={handleCloseWindow}
                                 className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
                             >
                                 ปิดหน้านี้
@@ -722,7 +742,7 @@ export default function LineApproveForm() {
                             {isViewMode ? (
                                 <button
                                     type="button"
-                                    onClick={() => window.close()}
+                                    onClick={handleCloseWindow}
                                     className="flex items-center w-1/3 rounded-lg border border-gray-300 bg-gray-600 px-3 py-3 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
                                 >
                                     ปิด
