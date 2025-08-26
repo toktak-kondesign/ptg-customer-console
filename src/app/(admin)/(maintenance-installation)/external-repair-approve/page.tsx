@@ -424,7 +424,7 @@ export default function ExternalRepairListPage() {
                       }}
                       viewNo={raw}
                       approveHref={
-                        row.status === "ดำเนินการเสร็จแล้ว"
+                        row.status === "ส่งซ่อมภายนอก" ||  row.status === "ดำเนินการเสร็จแล้ว"
                           ? undefined
                           : "/external-repair-approve/form"
                       }

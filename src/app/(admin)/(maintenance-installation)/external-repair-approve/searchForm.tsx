@@ -1,18 +1,18 @@
-"use client";
-import React, { useState, useRef, useEffect, useCallback } from "react";
-import dayjs from "dayjs";
-import buddhistEra from "dayjs/plugin/buddhistEra";
-import "dayjs/locale/th";
-import Select from "@/components/form/Select";
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
+'use client';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import 'dayjs/locale/th';
+import Select from '@/components/form/Select';
+import Label from '@/components/form/Label';
+import Input from '@/components/form/input/InputField';
 import callApi, { API_BASE_URL } from '@/services/api';
-import { useAuth } from "@/context/auth/AuthContext";
-import Select2 from "@/components/ui/select/Select2Api";
+import { useAuth } from '@/context/auth/AuthContext';
+import Select2 from '@/components/ui/select/Select2Api';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
-dayjs.locale("th");
+dayjs.locale('th');
 
 export interface Option {
   text: string;
@@ -43,32 +43,20 @@ interface ReactSelectOption {
   label: string;
 }
 
-export default function SearchForm({
-  onSearch,
-}: {
-  onSearch: (filters: any) => void;
-}) {
+export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
   // States for date values
-  const [startDate, setStartDate] = useState<string>("");
-  const [endDate, setEndDate] = useState<string>("");
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
-  const [activeCalendar, setActiveCalendar] = useState<"start" | "end" | null>(
-    null
-  );
-  const [serviceTypeFilter, setServiceTypeFilter] = useState<
-    string | null | undefined
-  >(null);
-  const [statusFilter, setStatusFilter] = useState<ReactSelectOption | null>(
-    null
-  );
+  const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
+  const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
+  const [statusFilter, setStatusFilter] = useState<ReactSelectOption | null>(null);
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
-  const [repairCode, setRepairCode] = useState<string>("");
-  const [companyName, setCompanyName] = useState<string>("");
+  const [repairCode, setRepairCode] = useState<string>('');
+  const [companyName, setCompanyName] = useState<string>('');
   // const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
-  const [repairTypeOptions, setRepairTypeOptions] = useState<
-    ReactSelectOption[]
-  >([]);
-  const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>("");
+  const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
+  const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>('');
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -77,29 +65,29 @@ export default function SearchForm({
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const { user } = useAuth();
   const [insertData, setInsertData] = useState<InsertItem>({
-    supplier_id: "",
+    supplier_id: '',
   });
   const [summary, setSummary] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
-    if (!date) return "";
-    return date.format("DD MMMM BBBB"); // BBBB is Buddhist year in Thai
+    if (!date) return '';
+    return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
   };
 
   // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
-    if (activeCalendar === "start") {
+    if (activeCalendar === 'start') {
       setStartDate(formatToBuddhistDate(date));
-    } else if (activeCalendar === "end") {
+    } else if (activeCalendar === 'end') {
       setEndDate(formatToBuddhistDate(date));
     }
     setCalendarOpen(false);
   };
 
   // Open calendar for specific input
-  const openCalendar = (type: "start" | "end") => {
+  const openCalendar = (type: 'start' | 'end') => {
     setActiveCalendar(type);
     setCalendarOpen(true);
   };
@@ -109,7 +97,7 @@ export default function SearchForm({
       setIsLoading(true);
       const response = await callApi<any[]>(
         `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/group-by-service-status-id`,
-        "GET"
+        'GET',
       );
       setSummary(response);
       setIsLoading(false);
@@ -122,27 +110,27 @@ export default function SearchForm({
     const statusColor = (id: number) => {
       switch (id) {
         case 2:
-          return "bg-orange-500"; // รอมอบหมายงานช่าง
+          return 'bg-orange-500'; // รอมอบหมายงานช่าง
         case 3:
-          return "bg-blue-500"; // อยู่ระหว่างดำเนินการ
+          return 'bg-blue-500'; // อยู่ระหว่างดำเนินการ
         case 4:
-          return "bg-green-500"; // ดำเนินการเสร็จแล้ว
+          return 'bg-green-500'; // ดำเนินการเสร็จแล้ว
         case 6:
-          return "bg-yellow-500"; // พักใบงาน
+          return 'bg-yellow-500'; // พักใบงาน
         case 7:
-          return "bg-pink-500"; // รออนุมัติพักใบงาน
+          return 'bg-pink-500'; // รออนุมัติพักใบงาน
         case 8:
-          return "bg-cyan-500"; // ส่งซ่อมภายนอก
+          return 'bg-cyan-500'; // ส่งซ่อมภายนอก
         case 9:
-          return "bg-purple-500"; // รออนุมัติคืนงาน
+          return 'bg-purple-500'; // รออนุมัติคืนงาน
         case 11:
-          return "bg-gray-500"; // รออนุมัติปิดงาน
+          return 'bg-gray-500'; // รออนุมัติปิดงาน
         case 12:
-          return "bg-teal-500"; // คืนงาน
+          return 'bg-teal-500'; // คืนงาน
         case 13:
-          return "bg-yellow-500";
+          return 'bg-yellow-500';
         default:
-          return "bg-gray-400";
+          return 'bg-gray-400';
       }
     };
 
@@ -167,10 +155,8 @@ export default function SearchForm({
     };
 
     // Filter เฉพาะ status ที่อยู่ใน statusFilter
-    const statusIds = "13,8".split(",").map(Number);
-    const filteredSummary = summary.filter((item) =>
-      statusIds.includes(item.serviceStatus_id)
-    );
+    const statusIds = '13,8'.split(',').map(Number);
+    const filteredSummary = summary.filter((item) => statusIds.includes(item.serviceStatus_id));
 
     return (
       <div className="flex flex-wrap items-center gap-4 py-2 w-full justify-end min-h-[32px]">
@@ -178,26 +164,19 @@ export default function SearchForm({
           <React.Fragment key={item.serviceStatus_id}>
             <div
               className="flex items-center gap-1 whitespace-nowrap text-xs min-w-max cursor-pointer"
-              onClick={() =>
-                handleStatusClick(
-                  item.serviceStatus_id,
-                  item.serviceStatus_name
-                )
-              }
-              style={{ userSelect: "none" }}
+              onClick={() => handleStatusClick(item.serviceStatus_id, item.serviceStatus_name)}
+              style={{ userSelect: 'none' }}
             >
               <span>{item.serviceStatus_name}</span>
               <span
                 className={`ml-1 ${statusColor(
-                  item.serviceStatus_id
+                  item.serviceStatus_id,
                 )} text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold`}
               >
                 {item.count}
               </span>
             </div>
-            {idx < filteredSummary.length - 1 && (
-              <span className="mx-2 text-gray-300">|</span>
-            )}
+            {idx < filteredSummary.length - 1 && <span className="mx-2 text-gray-300">|</span>}
           </React.Fragment>
         ))}
       </div>
@@ -209,24 +188,21 @@ export default function SearchForm({
     const handleClickOutside = (event: MouseEvent) => {
       // Check if the click was on a calendar button
       const target = event.target as HTMLElement;
-      const isPrevNextBtn = target.closest("button[data-calendar-nav]");
+      const isPrevNextBtn = target.closest('button[data-calendar-nav]');
 
       if (isPrevNextBtn) {
         // Don't close if clicking on prev/next buttons
         return;
       }
 
-      if (
-        calendarRef.current &&
-        !calendarRef.current.contains(event.target as Node)
-      ) {
+      if (calendarRef.current && !calendarRef.current.contains(event.target as Node)) {
         setCalendarOpen(false);
       }
     };
 
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
 
@@ -234,7 +210,7 @@ export default function SearchForm({
   useEffect(() => {
     if (!calendarOpen || !activeCalendar) return;
     const positionCalendar = () => {
-      const inputRef = activeCalendar === "start" ? startDateRef : endDateRef;
+      const inputRef = activeCalendar === 'start' ? startDateRef : endDateRef;
       const calendarElement = calendarRef.current;
       const inputElement = inputRef.current;
 
@@ -247,38 +223,34 @@ export default function SearchForm({
     };
 
     positionCalendar();
-    window.addEventListener("resize", positionCalendar);
+    window.addEventListener('resize', positionCalendar);
 
     return () => {
-      window.removeEventListener("resize", positionCalendar);
+      window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
 
   const fetchRepairType = async () => {
     try {
-      const response = await callApi<Option>(
-        `${API_BASE_URL}/v1/select/repair_type`,
-        "POST",
-        { length: "-1" }
-      );
+      const response = await callApi<Option>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
+        length: '-1',
+      });
 
       if (Array.isArray(response)) {
-        const formattedOptions = response.map(
-          (item: { id: string; text: string }) => ({
-            value: item.id,
-            label: item.text,
-          })
-        );
-        const allValue = formattedOptions.map((opt) => opt.value).join(",");
-        const allOption = { value: allValue, label: "ทั้งหมด" };
+        const formattedOptions = response.map((item: { id: string; text: string }) => ({
+          value: item.id,
+          label: item.text,
+        }));
+        const allValue = formattedOptions.map((opt) => opt.value).join(',');
+        const allOption = { value: allValue, label: 'ทั้งหมด' };
 
         setAllRepairTypeValue(allValue);
         setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
-        console.warn("Unexpected response format", response);
+        console.warn('Unexpected response format', response);
       }
     } catch (error) {
-      console.error("Failed to fetch repair types", error);
+      console.error('Failed to fetch repair types', error);
     }
   };
 
@@ -287,35 +259,35 @@ export default function SearchForm({
       try {
         const res = await callApi<CompanyApiResponse>(
           `${API_BASE_URL}/v1/supplier/list?&order=running_no&sort=asc&search=${encodeURIComponent(
-            query
+            query,
           )}&provinceCode`,
-          "GET"
+          'GET',
         );
 
         if (!res || !Array.isArray(res.data)) {
-          console.warn("Unexpected API response format.");
+          console.warn('Unexpected API response format.');
           return [];
         }
         return res.data.map((item: any) => ({
-          value: item.supplier_id ?? "",
-          label: `[${item.supplier_code ?? "-"}] ${item.supplier_name ?? "-"}`,
+          value: item.supplier_id ?? '',
+          label: `[${item.supplier_code ?? '-'}] ${item.supplier_name ?? '-'}`,
         }));
       } catch (error: any) {
-        console.error("Failed to fetch companies:", error);
+        console.error('Failed to fetch companies:', error);
         return [];
       }
     },
-    [API_BASE_URL, user?.is_admin]
+    [API_BASE_URL, user?.is_admin],
   );
 
   const resetAllFields = useCallback(() => {
-    const allOption = repairTypeOptions.find((opt) => opt.label === "ทั้งหมด");
-    setServiceTypeFilter(allOption?.value || "");
-    setStatusFilter({ value: "4,8", label: "ทั้งหมด" });
-    setSearchTerm("");
-    setStartDate("");
-    setEndDate("");
-    setInsertData({ supplier_id: "" });
+    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+    setServiceTypeFilter(allOption?.value || '');
+    setStatusFilter({ value: '13', label: 'รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก' });
+    setSearchTerm('');
+    setStartDate('');
+    setEndDate('');
+    setInsertData({ supplier_id: '' });
     onSearch({});
   }, [repairTypeOptions, onSearch]);
 
@@ -330,7 +302,7 @@ export default function SearchForm({
   };
 
   useEffect(() => {
-    const allOption = repairTypeOptions.find((opt) => opt.label === "ทั้งหมด");
+    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
     if (allOption) {
       setServiceTypeFilter(allOption.value);
     }
@@ -341,7 +313,7 @@ export default function SearchForm({
       repairCode,
       companyName,
       serviceTypeFilter,
-      statusFilter: statusFilter?.value || "",
+      statusFilter: statusFilter?.value || '13',
       searchTerm,
       startDate,
       endDate,
@@ -355,7 +327,7 @@ export default function SearchForm({
       companyName,
       searchTerm,
       serviceTypeFilter,
-      statusFilter: statusFilter?.value || "",
+      statusFilter: statusFilter?.value || '13',
       startDate,
       endDate,
       ...insertData,
@@ -375,10 +347,10 @@ export default function SearchForm({
             <Input
               placeholder="เลขที่แจ้งซ่อม"
               type="text"
-              value={searchTerm || ""}
+              value={searchTerm || ''}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === 'Enter') {
                   e.preventDefault();
                   handleSubmit();
                 }
@@ -398,24 +370,15 @@ export default function SearchForm({
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              value={statusFilter?.value || ""}
+              defaultValue="13"
+              value={statusFilter?.value || '13'}
               options={[
-                { value: "4,8,13", label: "ทั้งหมด" },
-                { value: "13", label: "รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก" },
-                { value: "8", label: "ส่งซ่อมภายนอก" },
-                { value: "4", label: "ดำเนินการเสร็จแล้ว" },
+                { value: '4,8,13', label: 'ทั้งหมด' },
+                { value: '13', label: 'รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก' },
+                { value: '8', label: 'ส่งซ่อมภายนอก' },
+                { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
               ]}
-              onChange={(value) =>
-                setStatusFilter(value ? { value, label: value } : null)
-              }
-            // onChange={(value) => {
-            //   const selected = [
-            //     { value: '4,8', label: 'ทั้งหมด' },
-            //     { value: '8', label: 'ส่งซ่อมภายนอก' },
-            //     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
-            //   ].find((opt) => opt.value === value);
-            //   setStatusFilter(selected ?? null);
-            // }}
+              onChange={(value) => setStatusFilter(value ? { value, label: value } : null)}
             />
           </div>
         </div>
@@ -428,7 +391,7 @@ export default function SearchForm({
                 if (!value) {
                   setInsertData((prevData) => ({
                     ...prevData,
-                    supplier_id: "",
+                    supplier_id: '',
                   }));
                 } else {
                   setInsertData((prevData) => ({
@@ -441,7 +404,7 @@ export default function SearchForm({
               className="w-8/8 p-0"
               fetchOptions={fetchCompaniesData}
               isSearchable={true}
-            // required={true}
+              // required={true}
             />
             {/* <Input
               placeholder="บริษัท/ร้านซ่อม"
@@ -464,7 +427,7 @@ export default function SearchForm({
                 id="startDate"
                 ref={startDateRef}
                 value={startDate}
-                onClick={() => openCalendar("start")}
+                onClick={() => openCalendar('start')}
                 onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
                 // readOnly
@@ -472,7 +435,7 @@ export default function SearchForm({
               />
               <div
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar("start")}
+                onClick={() => openCalendar('start')}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -499,7 +462,7 @@ export default function SearchForm({
                 id="endDate"
                 ref={endDateRef}
                 value={endDate}
-                onClick={() => openCalendar("end")}
+                onClick={() => openCalendar('end')}
                 onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
                 // readOnly
@@ -507,7 +470,7 @@ export default function SearchForm({
               />
               <div
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar("end")}
+                onClick={() => openCalendar('end')}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -527,7 +490,7 @@ export default function SearchForm({
             <div
               ref={calendarRef}
               className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
-              style={{ position: "fixed" }}
+              style={{ position: 'fixed' }}
             >
               <DatePickerCalendar onSelect={handleDateSelect} />
             </div>
@@ -538,7 +501,7 @@ export default function SearchForm({
           <div></div>
           <div
             className="flex items-center justify-end pt-4 gap-2"
-            style={{ gridColumnEnd: "end", width: "fit-content" }}
+            style={{ gridColumnEnd: 'end', width: 'fit-content' }}
           >
             <button
               type="button"
@@ -595,21 +558,17 @@ export default function SearchForm({
 }
 
 // Date Picker Calendar Component
-function DatePickerCalendar({
-  onSelect,
-}: {
-  onSelect: (date: dayjs.Dayjs) => void;
-}) {
+function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => void }) {
   const [currentMonth, setCurrentMonth] = useState<dayjs.Dayjs>(dayjs());
   const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(null);
 
   // Ensure Thai locale is applied
-  dayjs.locale("th");
+  dayjs.locale('th');
 
   // Generate calendar days
   const generateCalendarDays = () => {
-    const startOfMonth = currentMonth.startOf("month");
-    const endOfMonth = currentMonth.endOf("month");
+    const startOfMonth = currentMonth.startOf('month');
+    const endOfMonth = currentMonth.endOf('month');
     const startDay = startOfMonth.day(); // Day of week (0-6)
     const daysInMonth = endOfMonth.date();
 
@@ -623,25 +582,25 @@ function DatePickerCalendar({
     // Add cells for each day in the month
     for (let day = 1; day <= daysInMonth; day++) {
       const date = currentMonth.date(day);
-      const isToday =
-        date.format("YYYY-MM-DD") === dayjs().format("YYYY-MM-DD");
+      const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
       const isSelected =
-        selectedDate &&
-        date.format("YYYY-MM-DD") === selectedDate.format("YYYY-MM-DD");
+        selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
 
       calendarDays.push(
         <div
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${isToday
-              ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-              : ""
-            }
-                        ${isSelected
-              ? "bg-blue-500 text-white"
-              : "hover:bg-gray-100 dark:hover:bg-gray-700"
-            }
+                        ${
+                          isToday
+                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+                            : ''
+                        }
+                        ${
+                          isSelected
+                            ? 'bg-blue-500 text-white'
+                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                        }
                     `}
           onClick={() => {
             setSelectedDate(date);
@@ -649,7 +608,7 @@ function DatePickerCalendar({
           }}
         >
           {day}
-        </div>
+        </div>,
       );
     }
 
@@ -658,32 +617,32 @@ function DatePickerCalendar({
 
   // Previous month
   const prevMonth = () => {
-    setCurrentMonth(currentMonth.subtract(1, "month"));
+    setCurrentMonth(currentMonth.subtract(1, 'month'));
   };
 
   // Next month
   const nextMonth = () => {
-    setCurrentMonth(currentMonth.add(1, "month"));
+    setCurrentMonth(currentMonth.add(1, 'month'));
   };
 
   // Thai month names manually defined
   const thMonths = [
-    "มกราคม",
-    "กุมภาพันธ์",
-    "มีนาคม",
-    "เมษายน",
-    "พฤษภาคม",
-    "มิถุนายน",
-    "กรกฎาคม",
-    "สิงหาคม",
-    "กันยายน",
-    "ตุลาคม",
-    "พฤศจิกายน",
-    "ธันวาคม",
+    'มกราคม',
+    'กุมภาพันธ์',
+    'มีนาคม',
+    'เมษายน',
+    'พฤษภาคม',
+    'มิถุนายน',
+    'กรกฎาคม',
+    'สิงหาคม',
+    'กันยายน',
+    'ตุลาคม',
+    'พฤศจิกายน',
+    'ธันวาคม',
   ];
 
   // Day names
-  const dayNames = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+  const dayNames = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 
   return (
     <div className="select-none">
@@ -713,8 +672,7 @@ function DatePickerCalendar({
 
         <h3 className="text-lg font-medium">
           {/* Display month name and Buddhist year */}
-          {thMonths[currentMonth.month()]}{" "}
-          {parseInt(currentMonth.format("YYYY")) + 543}
+          {thMonths[currentMonth.month()]} {parseInt(currentMonth.format('YYYY')) + 543}
         </h3>
 
         <button
