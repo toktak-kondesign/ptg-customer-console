@@ -558,6 +558,7 @@ export default function SearchForm({ onSearch, initialStatusFilter }: { onSearch
           <div>
             <Label>สถานะ</Label>
             <Select
+              key={statusFilter} // Force re-render when statusFilter changes
               placeholder="สถานะ"
               value={statusFilter}
               options={[
