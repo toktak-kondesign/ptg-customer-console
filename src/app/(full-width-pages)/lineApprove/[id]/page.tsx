@@ -208,9 +208,28 @@ export default function LineApproveForm() {
         []
     );
     const [lightbox, setLightbox] = useState<{ isOpen: boolean, imageUrl: string }>({ isOpen: false, imageUrl: "" });
-
+    const liffId = process.env.NEXT_PUBLIC_LIFF_ID
     const isValid = (val: any) => val !== null && val !== "" && val !== undefined;
 
+    /* init line liff */
+    useEffect(() => {
+        // Define async function inside
+        const initLiff = async () => {
+            const liff = (await import('@line/liff')).default
+            try {
+                await liff.init({ liffId });
+            } catch (error) {
+                console.error('liff init error', error instanceof Error ? error.message : 'Unknown error occurred');
+            }
+            if (!liff.isLoggedIn()) {
+                liff.login();
+            }
+        }
+
+        // Call the async function
+        initLiff();
+    }, [liffId]) // Add empty dependency array to run only once
+    /* init line liff */
     useEffect(() => {
         const fetchEditData = async () => {
             try {
