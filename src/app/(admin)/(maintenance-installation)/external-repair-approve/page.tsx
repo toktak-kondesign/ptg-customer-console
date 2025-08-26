@@ -14,7 +14,7 @@ import ProgressBar from "@/components/ui/progressbar/ProgressBar";
 import { encryptId } from "@/utils/idEncryption";
 import SearchForm from "./searchForm";
 import { useRouter } from "next/navigation";
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL } from "@/services/api";
 import dayjs from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -109,8 +109,9 @@ export default function ExternalRepairListPage() {
             service_contact: `
           ${item.create_by_name ?? ""}<br/>
           ตำแหน่ง ${item.positions ?? "-"}<br/>
-          <span style="color:#858585">แผนก ${item.department_name ?? "-"
-              }</span><br/>
+          <span style="color:#858585">แผนก ${
+            item.department_name ?? "-"
+          }</span><br/>
           <span style="color:#858585">โทร. ${item.user_phone ?? "-"}</span>
         `,
             detail: item.detail || "",
@@ -145,7 +146,7 @@ export default function ExternalRepairListPage() {
   );
 
   useEffect(() => {
-    fetchServiceList({ page: 1, pageSize: 10 });
+    fetchServiceList({ statusFilter: "13", page: 1, pageSize: 10 });
   }, []);
 
   const handleSearch = (filters: any) => {
@@ -161,7 +162,6 @@ export default function ExternalRepairListPage() {
     setIsOpenPrint(true);
     console.log("HANDLE PRINT CLICKED :::", id);
   };
-
 
   return (
     <div className="p-4">
@@ -418,12 +418,13 @@ export default function ExternalRepairListPage() {
                       viewType={{
                         type:
                           Array.isArray(row.supplier_list) &&
-                            row.supplier_list.length > 0
+                          row.supplier_list.length > 0
                             ? "external"
                             : "internal",
                       }}
                       viewNo={raw}
                       approveHref={
+                        row.status === "ส่งซ่อมภายนอก" ||
                         row.status === "ดำเนินการเสร็จแล้ว"
                           ? undefined
                           : "/external-repair-approve/form"
@@ -432,7 +433,7 @@ export default function ExternalRepairListPage() {
                       closeType={{
                         type:
                           Array.isArray(row.supplier_list) &&
-                            row.supplier_list.length > 0
+                          row.supplier_list.length > 0
                             ? "external"
                             : "internal",
                       }}
@@ -485,8 +486,8 @@ export default function ExternalRepairListPage() {
             serviceReq_date: selectedRecord?.serviceReq_date || "-",
             staff_list: Array.isArray(selectedRecord?.staff_list)
               ? selectedRecord.staff_list.map(
-                (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
-              )
+                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+                )
               : [],
           },
           section2: data,

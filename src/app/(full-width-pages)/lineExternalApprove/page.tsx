@@ -5,6 +5,27 @@ import { getAccessToken, getRefreshToken } from "@/services/authStorage";
 export default function TokenCheckPage() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
+  const liffId = process.env.NEXT_PUBLIC_LIFF_ID
+
+  /* init line liff */
+  useEffect(() => {
+    // Define async function inside
+    const initLiff = async () => {
+      const liff = (await import('@line/liff')).default
+      try {
+        await liff.init({ liffId });
+      } catch (error) {
+        console.error('liff init error', error instanceof Error ? error.message : 'Unknown error occurred');
+      }
+      if (!liff.isLoggedIn()) {
+        liff.login();
+      }
+    }
+
+    // Call the async function
+    initLiff();
+  }, [liffId]) // Add empty dependency array to run only once
+  /* init line liff */
 
   useEffect(() => {
     // Get tokens from localStorage
