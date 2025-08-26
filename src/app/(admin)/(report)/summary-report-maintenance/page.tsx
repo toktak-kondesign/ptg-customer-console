@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
@@ -33,7 +33,6 @@ export default function ServiceTypePage() {
   dayjs.extend(customParseFormat);
   dayjs.locale('th');
 
-  const searchParams = useSearchParams();
   const [filters, setFilters] = useState<FilterData>({});
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -44,16 +43,22 @@ export default function ServiceTypePage() {
   const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
-  // Initialize filters from URL parameters
-  useEffect(() => {
-    const urlStatus = searchParams?.get('status');
-    if (urlStatus) {
-      setFilters((prev: FilterData) => ({
-        ...prev,
-        statusFilter: urlStatus,
-      }));
-    }
-  }, [searchParams]);
+  // SearchParamsHandler component that uses the useSearchParams hook
+  const SearchParamsHandler = () => {
+    const searchParams = useSearchParams();
+    
+    useEffect(() => {
+      const urlStatus = searchParams?.get('status');
+      if (urlStatus) {
+        setFilters((prev: FilterData) => ({
+          ...prev,
+          statusFilter: urlStatus,
+        }));
+      }
+    }, [searchParams]);
+    
+    return null; // This component doesn't render anything
+  };
 
   const formatDateThai = (dateString?: string) => {
     if (!dateString) return '-';
@@ -208,6 +213,9 @@ export default function ServiceTypePage() {
 
   return (
     <div className="p-4">
+      <Suspense fallback={null}>
+        <SearchParamsHandler />
+      </Suspense>
       <Modal
         isOpen={isPickAssignOpen}
         onClose={() => {
