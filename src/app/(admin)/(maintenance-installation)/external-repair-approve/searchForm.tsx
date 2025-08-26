@@ -6,7 +6,7 @@ import "dayjs/locale/th";
 import Select from "@/components/form/Select";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL } from "@/services/api";
 import { useAuth } from "@/context/auth/AuthContext";
 import Select2 from "@/components/ui/select/Select2Api";
 
@@ -58,9 +58,10 @@ export default function SearchForm({
   const [serviceTypeFilter, setServiceTypeFilter] = useState<
     string | null | undefined
   >(null);
-  const [statusFilter, setStatusFilter] = useState<ReactSelectOption | null>(
-    null
-  );
+  const [statusFilter, setStatusFilter] = useState<ReactSelectOption | null>({
+    value: "13",
+    label: "รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก",
+  });
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [repairCode, setRepairCode] = useState<string>("");
   const [companyName, setCompanyName] = useState<string>("");
@@ -259,7 +260,9 @@ export default function SearchForm({
       const response = await callApi<Option>(
         `${API_BASE_URL}/v1/select/repair_type`,
         "POST",
-        { length: "-1" }
+        {
+          length: "-1",
+        }
       );
 
       if (Array.isArray(response)) {
@@ -311,12 +314,15 @@ export default function SearchForm({
   const resetAllFields = useCallback(() => {
     const allOption = repairTypeOptions.find((opt) => opt.label === "ทั้งหมด");
     setServiceTypeFilter(allOption?.value || "");
-    setStatusFilter({ value: "4,8", label: "ทั้งหมด" });
+    setStatusFilter({
+      value: "13",
+      label: "รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก",
+    });
     setSearchTerm("");
     setStartDate("");
     setEndDate("");
     setInsertData({ supplier_id: "" });
-    onSearch({});
+    onSearch({ statusFilter: "13" });
   }, [repairTypeOptions, onSearch]);
 
   const handleResetForm = () => {
@@ -341,7 +347,7 @@ export default function SearchForm({
       repairCode,
       companyName,
       serviceTypeFilter,
-      statusFilter: statusFilter?.value || "",
+      statusFilter: statusFilter?.value || "13",
       searchTerm,
       startDate,
       endDate,
@@ -355,7 +361,7 @@ export default function SearchForm({
       companyName,
       searchTerm,
       serviceTypeFilter,
-      statusFilter: statusFilter?.value || "",
+      statusFilter: statusFilter?.value || "13",
       startDate,
       endDate,
       ...insertData,
@@ -398,7 +404,8 @@ export default function SearchForm({
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              value={statusFilter?.value || ""}
+              defaultValue="13"
+              value={statusFilter?.value || "13"}
               options={[
                 { value: "4,8,13", label: "ทั้งหมด" },
                 { value: "13", label: "รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก" },
@@ -408,14 +415,6 @@ export default function SearchForm({
               onChange={(value) =>
                 setStatusFilter(value ? { value, label: value } : null)
               }
-            // onChange={(value) => {
-            //   const selected = [
-            //     { value: '4,8', label: 'ทั้งหมด' },
-            //     { value: '8', label: 'ส่งซ่อมภายนอก' },
-            //     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
-            //   ].find((opt) => opt.value === value);
-            //   setStatusFilter(selected ?? null);
-            // }}
             />
           </div>
         </div>
@@ -441,7 +440,7 @@ export default function SearchForm({
               className="w-8/8 p-0"
               fetchOptions={fetchCompaniesData}
               isSearchable={true}
-            // required={true}
+              // required={true}
             />
             {/* <Input
               placeholder="บริษัท/ร้านซ่อม"
@@ -634,14 +633,16 @@ function DatePickerCalendar({
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${isToday
-              ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-              : ""
-            }
-                        ${isSelected
-              ? "bg-blue-500 text-white"
-              : "hover:bg-gray-100 dark:hover:bg-gray-700"
-            }
+                        ${
+                          isToday
+                            ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+                            : ""
+                        }
+                        ${
+                          isSelected
+                            ? "bg-blue-500 text-white"
+                            : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                        }
                     `}
           onClick={() => {
             setSelectedDate(date);

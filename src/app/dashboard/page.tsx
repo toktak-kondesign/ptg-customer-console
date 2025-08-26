@@ -12,13 +12,22 @@ type MetricCardProps = {
   title: string;
   count: string | number;
   color: string;
+  urlLink: string;
+  status: string | number;
 };
 
-const MetricCard = ({ title, count, color }: MetricCardProps) => {
+const MetricCard = ({ title, count, color, urlLink, status }: MetricCardProps) => {
   return (
     <div className="flex flex-col justify-between h-full rounded-md overflow-hidden shadow-sm border border-gray-200 bg-white">
       <div className="p-4 flex flex-col items-center justify-center">
-        <div className="text-2xl font-medium text-gray-600">{count}</div>
+        <a
+          href={urlLink ? urlLink + status : '#'}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-2xl font-medium text-gray-600 hover:text-blue-600 transition-colors cursor-pointer"
+        >
+          {count}
+        </a>
       </div>
       <div className={`py-2 px-4 ${color} text-center`}>
         <span className="text-sm font-medium text-white">{title}</span>
@@ -286,6 +295,7 @@ export default function Dashboard() {
   const [show, setShow] = useState<boolean>(false);
   const [chart, setChart] = useState<boolean>(false);
   const [group_level, setgroup_level] = useState<number>(0);
+  const [urlLink, seturlLink] = useState<string>('#');
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -294,6 +304,7 @@ export default function Dashboard() {
         countAllServiceReq: number;
         countServicestatus: ServiceStatus[];
         counRrepair_type: RepairType[];
+        urlLink: string;
       }>(`${API_BASE_URL}/v1/dashboard`, 'GET');
       console.log(`data`, data);
       if (data.group_level === 1) {
@@ -308,6 +319,7 @@ export default function Dashboard() {
         }
       }
       setgroup_level(data.group_level);
+      seturlLink(data.urlLink);
       setAllCount(data.countAllServiceReq);
       setStatusCounts(data.countServicestatus);
       setRepairTypes(data.counRrepair_type);
@@ -379,16 +391,24 @@ export default function Dashboard() {
       title: 'รายการแจ้งซ่อมทั้งหมด',
       count: allCount,
       color: 'bg-orange-500',
+      urlLink: urlLink,
+      status: 0,
     },
   ];
+  console.log('urlLink', urlLink);
+
   // if (group_level == 3 || group_level == 6) {
   statusCounts.forEach((item) => {
     firstRow.push({
       title: item.serviceStatus_name,
       count: item.request_count ?? 0, // ถ้าไม่มี request_count ให้เป็น 0
       color: statusColors[item.serviceStatus_name] ?? 'bg-gray-400', // ถ้าไม่มีใน statusColors ให้สี default
+      urlLink: urlLink,
+      status: item.running_no,
     });
   });
+  console.log(`firstRow`, firstRow);
+
   // } else {
   //   firstRow.push(
   //     {
@@ -466,7 +486,14 @@ export default function Dashboard() {
             {/* Metrics row */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-4">
               {firstRow.map((item, idx) => (
-                <MetricCard key={idx} title={item.title} count={item.count} color={item.color} />
+                <MetricCard
+                  key={idx}
+                  title={item.title}
+                  count={item.count}
+                  color={item.color}
+                  urlLink={item.urlLink}
+                  status={item.status || ''}
+                />
               ))}
             </div>
 
