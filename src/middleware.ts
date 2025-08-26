@@ -9,6 +9,7 @@ const publicPaths = [
   '/images',
   '/favicon.ico',
   '/lineApprove',
+  '/lineExternalApprove',
   '/auth-bridge',
   '/line-login',
 ];
