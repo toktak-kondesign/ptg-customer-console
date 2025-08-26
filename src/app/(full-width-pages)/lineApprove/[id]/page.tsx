@@ -385,7 +385,7 @@ export default function LineApproveForm() {
                             </button>
                         </div>
                     </div>
-                ) : mainData?.serviceStatus_id === 4 ? (
+                ) : mainData?.serviceStatus_id !== 1 ? (
                     <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
                         <div className="flex flex-col items-center text-center">
                             <div className="rounded-full bg-green-100 p-3 text-green-500 mb-3">
@@ -393,8 +393,8 @@ export default function LineApproveForm() {
                                     <path d="M20 6L9 17l-5-5"></path>
                                 </svg>
                             </div>
-                            <h3 className="text-lg font-semibold text-green-700 mb-1">อนุมัติเรียบร้อยแล้ว</h3>
-                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ได้รับการอนุมัติเรียบร้อยแล้ว</p>
+                            <h3 className="text-lg font-semibold text-green-700 mb-1">สถานะใบแจ้งซ่อมปัจจุบัน</h3>
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะ &quot;รอผู้จัดการฝ่ายอนุมัติ&quot;</p>
                             {mainData?.approve_remark && (
                                 <blockquote className="text-sm italic text-gray-900 dark:text-white mt-2 mb-4">
                                     <p>&ldquo;{mainData.approve_remark}&rdquo;</p>
@@ -410,7 +410,11 @@ export default function LineApproveForm() {
                         </div>
                     </div>
                 ) : null}
-                {mainData?.serviceStatus_id !== 10 && (
+
+
+
+
+                {mainData?.serviceStatus_id === 1 && (
                     <div className="space-y-3">
                         <div className="rounded-md border p-2 md:p-4">
                             <div className="grid grid-cols-1 gap-1 md:grid-cols-2">
@@ -677,7 +681,7 @@ export default function LineApproveForm() {
                         </div>
                     </div>
                 )}
-                {mainData?.serviceStatus_id !== 10 && mainData?.serviceStatus_id !== 4 && (
+                {mainData?.serviceStatus_id === 1 && (
                     <form onSubmit={handleSubmit}>
                         {!isViewMode && (
                             <div className="rounded-md mt-5 border p-4">
