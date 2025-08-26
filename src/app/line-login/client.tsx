@@ -13,6 +13,7 @@ type RequestParams = {
     hashcode: string;
     serviceReqId: string;
     timestamp?: string | null;
+    repairMode?: string;
   };
   raw?: string;
   decoded?: string;
@@ -78,25 +79,28 @@ export default function LineLoginClient() {
         const directHashcode = searchParams.get('hashcode');
         const directServiceReqId = searchParams.get('serviceReq_id');
         const directTimestamp = searchParams.get('timestamp');
+        const directRepairMode = searchParams.get('repairMode');
 
         let empCode: string | null = null;
         let hashcode: string | null = null;
         let serviceReqId: string | null = null;
         let usedMethod: 'direct' | 'liff.state' = 'direct';
+        let repairMode: string | null = null;
 
         // Store the parameters for debugging
         const allParams = Object.fromEntries(searchParams.entries());
         console.log('All URL parameters:', allParams);
 
         // If direct parameters exist, use them
-        if (directEmpCode && directHashcode && directServiceReqId) {
+        if (directEmpCode && directHashcode && directServiceReqId && directRepairMode == 'normal') {
           empCode = directEmpCode;
           hashcode = directHashcode;
           serviceReqId = directServiceReqId;
+          repairMode = directRepairMode;
 
           setRequestParams({
             method: usedMethod,
-            params: { empCode, hashcode, serviceReqId, timestamp: directTimestamp }
+            params: { empCode, hashcode, serviceReqId, timestamp: directTimestamp, repairMode }
           });
         }
         // Otherwise try to use liff.state if it exists
@@ -121,10 +125,12 @@ export default function LineLoginClient() {
           const empCodeMatch = decodedState.match(/empCode=([^&]+)/);
           const hashcodeMatch = decodedState.match(/hashcode=([^&]+)/);
           const serviceReqIdMatch = decodedState.match(/serviceReq_id=([^&]+)/);
+          const repairModeMatch = decodedState.match(/repairMode=([^&]+)/);
 
           empCode = empCodeMatch ? empCodeMatch[1] : null;
           hashcode = hashcodeMatch ? hashcodeMatch[1] : null;
           serviceReqId = serviceReqIdMatch ? serviceReqIdMatch[1] : null;
+          repairMode = repairModeMatch ? repairModeMatch[1] : null;
         }
 
         if (!empCode || !hashcode || !serviceReqId) {
@@ -141,14 +147,14 @@ export default function LineLoginClient() {
         // Create the endpoint URL based on the method used
         let loginEndpoint;
         if (usedMethod === 'direct') {
-          loginEndpoint = `${API_BASE_URL}/v1/auth/login-line?empCode=${empCode}&hashcode=${hashcode}&serviceReq_id=${serviceReqId}`;
+          loginEndpoint = `${API_BASE_URL}v1/auth/login-line?empCode=${empCode}&hashcode=${hashcode}&serviceReq_id=${serviceReqId}&repairMode=${repairMode}`;
           if (directTimestamp) {
             console.log('Adding timestamp to login endpoint block1:', loginEndpoint);
             loginEndpoint += `&timestamp=${directTimestamp}`;
           }
         } else {
           const liffState = searchParams.get('liff.state');
-          loginEndpoint = `${API_BASE_URL}/v1/auth/login-line?liff.state=${encodeURIComponent(liffState!)}`;
+          loginEndpoint = `${API_BASE_URL}v1/auth/login-line?liff.state=${encodeURIComponent(liffState!)}`;
           console.log('Adding timestamp to login endpoint block2:', loginEndpoint);
         }
 
@@ -175,7 +181,7 @@ export default function LineLoginClient() {
 
             // Now verify the token
             //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-            const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
+            const verifyEndpoint = `${API_BASE_URL}v1/auth/verify`;
 
             console.log('Verifying token with endpoint:', verifyEndpoint);
             try {
@@ -229,7 +235,11 @@ export default function LineLoginClient() {
                     serviceReqId
                   });
                   // Redirect to the approval page with serviceReqId
-                  router.push(`/lineApprove/${serviceReqId}`);
+                  if (repairMode === 'normal') {
+                    router.push(`/lineApprove/${serviceReqId}`);
+                  } else if (repairMode === 'external') {
+                    router.push(`/lineExternalApprove/${serviceReqId}`);
+                  }
                 }, 500);
               } else {
                 console.error('Token verification failed - not valid');
@@ -281,12 +291,14 @@ export default function LineLoginClient() {
   }, [searchParams, router]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
-      <div className="flex justify-center">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500"></div>
+    <>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
+        <div className="flex justify-center flex-col items-center">
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500 mb-2"></div>
+          <p className="text-gray-600">กำลังตรวจสอบข้อมูล กรุณารอสักครู่...</p>
+        </div>
       </div>
-    </div>
-    // <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
+      {/* // <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
     //   <div className="bg-white shadow-lg rounded-lg p-8 max-w-xl w-full">
     //     <div className="flex flex-col items-center">
     //       <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
@@ -298,25 +310,30 @@ export default function LineLoginClient() {
     //           {JSON.stringify(requestParams, null, 2)}
     //         </pre>
     //       )}
+ */}
+      {apiUrl && (
+        <>
+          <p className="font-medium mt-4">API URL:</p>
+          <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
+            {apiUrl}
+          </pre>
+        </>
+      )}
 
-    //       {apiUrl && (
-    //         <>
-    //           <p className="font-medium mt-4">API URL:</p>
-    //           <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
-    //             {apiUrl}
-    //           </pre>
-    //         </>
-    //       )}
-    //       {responseData && (
-    //         <>
-    //           <p className="font-medium mt-4">Response Data:</p>
-    //           <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
-    //             {JSON.stringify(responseData, null, 2)}
-    //           </pre>
-    //         </>
-    //       )}
+
+      {responseData && (
+        <>
+          <p className="font-medium mt-4">Response Data:</p>
+          <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
+            {JSON.stringify(responseData, null, 2)}
+          </pre>
+        </>
+      )}
+
+      {/*
     //     </div>
     //   </div>
-    // </div>
+              // </div> */}
+    </>
   );
 }
