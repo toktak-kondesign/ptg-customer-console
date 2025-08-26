@@ -1,38 +1,133 @@
 'use client';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, ChangeEvent, useCallback } from 'react';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
+import Select2 from '@/components/ui/select/Select2Api';
+import callApi, { API_BASE_URL } from '@/services/api';
+import { useAuth } from '@/context/auth/AuthContext';
+import axios, { AxiosError } from 'axios';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
-export default function SearchForm() {
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface CompanyApiResponseItem {
+  id: string;
+  text: string;
+}
+
+export interface Option {
+  text: string;
+  id: string;
+}
+
+interface InsertItem {
+  company_id: string;
+  part_id: string;
+  subdepartment_id: string;
+  department_id: string;
+}
+
+interface ReactSelectOption {
+  value: string;
+  label: string;
+}
+
+interface SearchFormProps {
+  onSearch: (filters: FilterData) => void;
+  initialFilters?: FilterData;
+}
+
+interface FilterData {
+  searchTerm?: string;
+  serviceTypeFilter?: string;
+  statusFilter?: string;
+  startDate?: string;
+  endDate?: string;
+  company_id?: string;
+  part_id?: string;
+  department_id?: string;
+  subdepartment_id?: string;
+}
+
+export default function SearchForm({ onSearch, initialFilters = {} }: SearchFormProps) {
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
-  const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
-  const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
+  const [serviceTypeFilter, setServiceTypeFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [deptFilter, setDeptFilter] = useState<string | null | undefined>(null);
+  const [divisionFilter, setDivisionFilter] = useState<string | null | undefined>(null);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [partOptions, setPartOptions] = useState<Option[]>([]);
+  const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
+  const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>([]);
+  const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
+
+  const [insertData, setInsertData] = useState<InsertItem>({
+    company_id: '',
+    part_id: '',
+    subdepartment_id: '',
+    department_id: '',
+  });
+
+  // Initialize with URL parameters
+  useEffect(() => {
+    if (initialFilters.statusFilter) {
+      setStatusFilter(initialFilters.statusFilter);
+    }
+    if (initialFilters.searchTerm) {
+      setSearchTerm(initialFilters.searchTerm);
+    }
+    if (initialFilters.serviceTypeFilter) {
+      setServiceTypeFilter(initialFilters.serviceTypeFilter);
+    }
+    if (initialFilters.startDate) {
+      setStartDate(initialFilters.startDate);
+    }
+    if (initialFilters.endDate) {
+      setEndDate(initialFilters.endDate);
+    }
+    if (initialFilters.company_id) {
+      setInsertData((prev) => ({ ...prev, company_id: initialFilters.company_id || '' }));
+    }
+    if (initialFilters.part_id) {
+      setInsertData((prev) => ({ ...prev, part_id: initialFilters.part_id || '' }));
+    }
+    if (initialFilters.department_id) {
+      setInsertData((prev) => ({ ...prev, department_id: initialFilters.department_id || '' }));
+    }
+    if (initialFilters.subdepartment_id) {
+      setInsertData((prev) => ({
+        ...prev,
+        subdepartment_id: initialFilters.subdepartment_id || '',
+      }));
+    }
+  }, [initialFilters]);
+  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+  const { user } = useAuth();
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
   const endDateRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
 
-  // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
     if (!date) return '';
     return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
   };
 
-  // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
     if (activeCalendar === 'start') {
       setStartDate(formatToBuddhistDate(date));
@@ -94,16 +189,348 @@ export default function SearchForm() {
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
+  const fetchCompaniesData = useCallback(
+    async (query: string): Promise<SelectOption[]> => {
+      try {
+        const res = await callApi<CompanyApiResponseItem[]>(
+          `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
+          'POST',
+          { length: '-1', search: query },
+        );
+
+        if (!Array.isArray(res)) {
+          console.warn('Unexpected API response format.');
+          return [];
+        }
+
+        return res.map((item) => ({
+          value: item.id,
+          label: item.text,
+        }));
+      } catch (error: any) {
+        console.error('Failed to fetch companies:', error);
+        return [];
+      }
+    },
+    [API_BASE_URL, user?.is_admin],
+  );
+
+  const fetchDepartmentData = async (part_id: string) => {
+    try {
+      const responseDepartment = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/departmentsBypart/${part_id}`,
+        'POST',
+      );
+
+      if (Array.isArray(responseDepartment)) {
+        setDepartmentOptions(responseDepartment); // ✅ if already Option[]
+      }
+    } catch (error: any) {
+      console.error('Error loading subdepartment data :::: ', error.response.data);
+      if (error.response.data.status === 404) {
+        setInsertData((prevData) => ({
+          ...prevData,
+          department_id: '',
+        }));
+      }
+    }
+  };
+
+  const fetchPartData = async (company_id: string) => {
+    try {
+      const responsePart = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
+        'POST',
+      );
+
+      if (Array.isArray(responsePart)) {
+        setPartOptions(responsePart);
+      }
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        const axiosError = error as AxiosError;
+        const message =
+          typeof axiosError.response?.data === 'string'
+            ? axiosError.response.data
+            : (axiosError.response?.data as any)?.message || axiosError.message || 'เกิดข้อผิดพลาด';
+        console.log(error, 'API Error:', message);
+
+        // console.error("API Error:", message);
+      } else {
+        // console.error("Unexpected Error:", error);
+        console.log('Unexpected Error:', error);
+      }
+    }
+  };
+
+  const fetchSubdepartmentData = async (department_id: string) => {
+    try {
+      const responseSubdepartment = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/subdepartmentsBydepartment/${department_id}`,
+        'POST',
+      );
+      if (Array.isArray(responseSubdepartment)) {
+        setSubdepartmentOptions(responseSubdepartment);
+      }
+    } catch (error: any) {
+      console.log(error);
+      // console.error(
+      //   "Error loading subdepartment data :::: ",
+      //   error.response.data
+      // );
+      if (error.response.data.status === 404) {
+        setInsertData((prevData) => ({
+          ...prevData,
+          subdepartment_id: '',
+        }));
+      }
+    }
+  };
+
+  const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    if (name === 'company_id') {
+      fetchPartData(value);
+      setInsertData((prevParams) => ({
+        ...prevParams,
+        part_id: '',
+      }));
+    }
+
+    if (name === 'part_id') {
+      fetchDepartmentData(value);
+      setInsertData((prevParams) => ({
+        ...prevParams,
+        department_id: '',
+      }));
+      setDepartmentOptions([]);
+    }
+
+    if (name === 'department_id') {
+      fetchSubdepartmentData(value);
+      setInsertData((prevParams) => ({
+        ...prevParams,
+        subdepartment_id: '',
+      }));
+    }
+
+    setInsertData((prevParams) => ({
+      ...prevParams,
+      [name]: value,
+    }));
+  };
+
+  const fetchRepairType = async () => {
+    try {
+      const response = await callApi<Option>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
+        length: '-1',
+      });
+
+      if (Array.isArray(response)) {
+        const formattedOptions = response.map((item: { id: string; text: string }) => ({
+          value: item.id,
+          label: item.text,
+        }));
+        const allValue = formattedOptions.map((opt) => opt.value).join(',');
+        const allOption = { value: allValue, label: 'ทั้งหมด' };
+        setRepairTypeOptions([allOption, ...formattedOptions]);
+      } else {
+        console.warn('Unexpected response format', response);
+      }
+    } catch (error) {
+      console.error('Failed to fetch repair types', error);
+    }
+  };
+
+  const handleResetForm = useCallback(() => {
+    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
+    setServiceTypeFilter(allOption?.value || '');
+
+    setSearchTerm('');
+    setStatusFilter('');
+    setDeptFilter(null);
+    setDivisionFilter(null);
+    setStartDate('');
+    setEndDate('');
+    setInsertData({
+      company_id: '',
+      part_id: '',
+      department_id: '',
+      subdepartment_id: '',
+    });
+    setPartOptions([]);
+    setDepartmentOptions([]);
+    setSubdepartmentOptions([]);
+    onSearch({});
+  }, [repairTypeOptions, onSearch]);
+
+  const handleSubmit = () => {
+    onSearch({
+      searchTerm,
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+      ...insertData,
+    });
+  };
+  useEffect(() => {
+    fetchRepairType();
+  }, []);
+
   return (
-    <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
+    <div className="rounded-lg border border-gray-100 bg-gray-50 px-6 py-2 text-sm shadow-sm dark:bg-gray-800">
       <form>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4">
+          <div>
+            <Label>ค้นหา</Label>
+            <Input
+              placeholder="เลขที่แจ้งซ่อม"
+              type="text"
+              value={searchTerm || ''}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
+            />
+          </div>
+          <div>
+            <Label>ประเภทงานซ่อม</Label>
+            <Select
+              placeholder="เลือกประเภทงานซ่อม"
+              value={serviceTypeFilter || ''}
+              options={repairTypeOptions}
+              onChange={(value) => setServiceTypeFilter(value)}
+            />
+          </div>
+          <div>
+            <Label>สถานะ</Label>
+            <Select
+              placeholder="เลือกสถานะ"
+              value={statusFilter || ''}
+              options={[
+                { value: '', label: 'ทั้งหมด' },
+                { value: '1', label: 'รอตรวจสอบ' },
+                { value: '2', label: 'รอมอบหมายงานช่าง' },
+                { value: '3', label: 'กำลังดำเนินงาน' },
+                { value: '4', label: 'รอตรวจรับงาน' },
+                { value: '5', label: 'เสร็จสิ้น' },
+                { value: '6', label: 'ยกเลิก' },
+                { value: '7', label: 'รอประเมินผล' },
+              ]}
+              onChange={(value) => setStatusFilter(value || '')}
+            />
+          </div>
+          <div>
+            <Label>บริษัท</Label>
+            <Select2
+              value={insertData.company_id}
+              onChange={(value) => {
+                if (!value) {
+                  setInsertData((prevData) => ({
+                    ...prevData,
+                    company_id: '',
+                    part_id: '',
+                    department_id: '',
+                  }));
+                  setPartOptions([]); // ล้างรายการฝ่าย
+                  setDepartmentOptions([]); // ล้างรายการแผนก
+                } else {
+                  setInsertData((prevData) => ({
+                    ...prevData,
+                    company_id: value,
+                    part_id: '',
+                    department_id: '',
+                  }));
+                  setDepartmentOptions([]); // ล้างแผนกทุกครั้งก่อนโหลดใหม่
+                  fetchPartData(value); // โหลดฝ่ายใหม่จากบริษัท
+                }
+              }}
+              placeholder="เลือกบริษัท"
+              className="w-8/8 p-0"
+              fetchOptions={fetchCompaniesData}
+              isSearchable={true}
+              // required={true}
+            />
+            {/* <Select
+              placeholder="บริษัท"
+              defaultValue={divisionFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+                { value: '1', label: 'บริษัท ทดสอบ จำกัด' },
+              ]}
+              onChange={(value) => setDivisionFilter(value)}
+            /> */}
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4">
+          <div>
+            <Label>ฝ่าย</Label>
+            <select
+              className="w-8/8 p-2 border rounded-md"
+              name="part_id"
+              value={insertData?.part_id}
+              onChange={handleSelectInputChange}
+              required
+            >
+              <option value="" disabled>
+                เลือกฝ่าย
+              </option>
+              {partOptions &&
+                partOptions.map((part: Option, index: number) => (
+                  <option key={index} value={part.id}>
+                    {part.text}
+                  </option>
+                ))}
+            </select>
+            {/* <Select
+              placeholder="ฝ่าย"
+              defaultValue={deptFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+                { value: '1', label: 'Development' },
+              ]}
+              onChange={(value) => setDeptFilter(value)}
+            /> */}
+          </div>
+          <div>
+            <Label>แผนก</Label>
+            <select
+              className="w-8/8 p-2 border rounded-md"
+              name="department_id"
+              value={insertData?.department_id}
+              onChange={handleSelectInputChange}
+            >
+              <option value="" disabled>
+                เลือกแผนก
+              </option>
+              {departmentOptions &&
+                departmentOptions.map((department: Option, index: number) => (
+                  <option key={index} value={department.id}>
+                    {department.text}
+                  </option>
+                ))}
+            </select>
+            {/* <Select
+              placeholder="แผนก"
+              defaultValue={divisionFilter || undefined}
+              options={[
+                { value: '0', label: 'ทั้งหมด' },
+                { value: '1', label: 'IT' },
+              ]}
+              onChange={(value) => setDivisionFilter(value)}
+            /> */}
+          </div>
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
               htmlFor="startDate"
             >
-              วันที่
+              วันที่แจ้งซ่อม
             </label>
             <div className="relative">
               <input
@@ -111,13 +538,14 @@ export default function SearchForm() {
                 id="startDate"
                 ref={startDateRef}
                 value={startDate}
-                readOnly
                 onClick={() => openCalendar('start')}
+                onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
-                className="w-full p-2 border rounded-md cursor-pointer"
+                // readOnly
+                className="w-full cursor-pointer rounded-md border p-2"
               />
               <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 transform cursor-pointer items-center justify-center text-gray-400"
                 onClick={() => openCalendar('start')}
               >
                 <svg
@@ -135,24 +563,25 @@ export default function SearchForm() {
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="startDate"
+              htmlFor="endDate"
             >
               ถึงวันที่
             </label>
             <div className="relative">
               <input
                 type="text"
-                id="startDate"
-                ref={startDateRef}
-                value={startDate}
-                onClick={() => openCalendar('start')}
+                id="endDate"
+                ref={endDateRef}
+                value={endDate}
+                onClick={() => openCalendar('end')}
+                onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
-                readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
+                // readOnly
+                className="w-full cursor-pointer rounded-md border p-2"
               />
               <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('start')}
+                className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 transform cursor-pointer items-center justify-center text-gray-400"
+                onClick={() => openCalendar('end')}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -166,11 +595,28 @@ export default function SearchForm() {
               </div>
             </div>
           </div>
-          <div className="pt-6">
+
+          {/* Calendar Popup */}
+          {calendarOpen && (
+            <div
+              ref={calendarRef}
+              className="absolute z-50 rounded-lg border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+              style={{ position: 'fixed' }}
+            >
+              <DatePickerCalendar onSelect={handleDateSelect} />
+            </div>
+          )}
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
+          <div style={{ gridColumnEnd: 'end' }} className="flex gap-2">
             <button
               type="button"
               id="search"
-              className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
+              onClick={handleSubmit}
+              className="flex items-center justify-center gap-2 w-full sm:w-40 primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -178,7 +624,7 @@ export default function SearchForm() {
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="size-6 me-2"
+                className="w-5 h-5"
               >
                 <path
                   strokeLinecap="round"
@@ -186,20 +632,32 @@ export default function SearchForm() {
                   d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
                 />
               </svg>
-              ค้นหา
+              <span className="text-sm md:text-base">ค้นหา</span>
+            </button>
+
+            {/* 🔶 ปุ่มล้างค่า */}
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 w-full sm:w-40 bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm md:text-base">ล้างค่า</span>
             </button>
           </div>
-
-          {/* Calendar Popup */}
-          {calendarOpen && (
-            <div
-              ref={calendarRef}
-              className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
-              style={{ position: 'fixed' }}
-            >
-              <DatePickerCalendar onSelect={handleDateSelect} />
-            </div>
-          )}
         </div>
       </form>
     </div>
@@ -238,19 +696,9 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
       calendarDays.push(
         <div
           key={`day-${day}`}
-          className={`
-                        flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${
-                          isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }
-                    `}
+          className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full ${
+            isToday ? 'bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300' : ''
+          } ${isSelected ? 'bg-blue-500 text-white' : 'hover:bg-gray-100 dark:hover:bg-gray-700'} `}
           onClick={() => {
             setSelectedDate(date);
             onSelect(date);
@@ -295,7 +743,7 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
 
   return (
     <div className="select-none">
-      <div className="flex justify-between items-center mb-4">
+      <div className="mb-4 flex items-center justify-between">
         <button
           data-calendar-nav="prev"
           onClick={(e) => {
@@ -303,7 +751,7 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
             e.preventDefault();
             prevMonth();
           }}
-          className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+          className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -331,7 +779,7 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
             e.preventDefault();
             nextMonth();
           }}
-          className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+          className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-700"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -348,7 +796,7 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 mb-2">
+      <div className="mb-2 grid grid-cols-7 gap-1">
         {dayNames.map((day, index) => (
           <div
             key={`dayname-${index}`}
@@ -371,7 +819,7 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
             setSelectedDate(today);
             onSelect(today);
           }}
-          className="px-3 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600"
+          className="rounded bg-gray-100 px-3 py-1 text-xs hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600"
         >
           วันนี้
         </button>
