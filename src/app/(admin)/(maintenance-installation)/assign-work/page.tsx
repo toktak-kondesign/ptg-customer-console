@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
@@ -35,7 +35,6 @@ function parseThaiDate(thaiDateString: string, isEndDate = false): string {
 
 export default function ExternalRepairListPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user } = useAuth();
   const [isOpenReturnWork, setIsOpenReturnWork] = useState<boolean>(false);
   const [isOpenBreakWork, setIsOpenBreakWork] = useState<boolean>(false);
@@ -45,9 +44,22 @@ export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
 
-  // Get status from URL query parameter
-  const statusFromUrl = searchParams?.get('status');
-  const defaultStatusFilter = statusFromUrl || '3,4,6,7,8,9,11,12';
+  // Default status filter
+  const defaultStatusFilter = '3,4,6,7,8,9,11,12';
+  
+  // Create a SearchParamsHandler component to handle URL parameters
+  const SearchParamsHandler = () => {
+    const searchParams = useSearchParams();
+    
+    useEffect(() => {
+      const statusFromUrl = searchParams?.get('status');
+      if (statusFromUrl) {
+        setFilters((prev: any) => ({ ...prev, statusFilter: statusFromUrl }));
+      }
+    }, [searchParams]);
+    
+    return null;
+  };
 
   const [filters, setFilters] = useState<any>({ statusFilter: defaultStatusFilter });
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -217,12 +229,12 @@ export default function ExternalRepairListPage() {
     }
   }, [filters, user?.running_no]);
 
-  // เรียก fetchServiceList เมื่อมี status จาก URL
+  // เรียก fetchServiceList เมื่อมีข้อมูล user
   useEffect(() => {
-    if (user?.running_no && statusFromUrl) {
+    if (user?.running_no) {
       fetchServiceList({ page: 1, pageSize: 10, statusFilter: defaultStatusFilter });
     }
-  }, [user?.running_no, statusFromUrl, defaultStatusFilter, fetchServiceList]);
+  }, [user?.running_no, defaultStatusFilter, fetchServiceList]);
 
   // useEffect(() => {
   //   fetchServiceList({ page: 1, pageSize: 10 ,...newFilters});
@@ -391,6 +403,9 @@ export default function ExternalRepairListPage() {
 
   return (
     <div className="p-4">
+      <Suspense fallback={null}>
+        <SearchParamsHandler />
+      </Suspense>
       <PrintModal
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
