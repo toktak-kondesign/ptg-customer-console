@@ -117,7 +117,7 @@ export default function ServiceTypePage() {
         });
 
         // Build API URL with dynamic status filter
-        let apiUrl = `${API_BASE_URL}/v1/repair-service-records/listData?${query.toString()}&includes_services=1`;
+        let apiUrl = `${API_BASE_URL}/v1/repair-service-records/listDataDashboard?${query.toString()}&includes_services=1`;
 
         // If no status filter is provided, default to status 2 (รอมอบหมายงานช่าง)
         if (!merged.statusFilter) {
