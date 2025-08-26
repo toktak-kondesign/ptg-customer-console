@@ -413,13 +413,15 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               value={statusFilter || ''}
               options={[
                 { value: '', label: 'ทั้งหมด' },
-                { value: '1', label: 'รอตรวจสอบ' },
+                { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
                 { value: '2', label: 'รอมอบหมายงานช่าง' },
-                { value: '3', label: 'กำลังดำเนินงาน' },
-                { value: '4', label: 'รอตรวจรับงาน' },
-                { value: '5', label: 'เสร็จสิ้น' },
-                { value: '6', label: 'ยกเลิก' },
-                { value: '7', label: 'รอประเมินผล' },
+                { value: '3', label: 'อยู่ระหว่างดำเนินการ' },
+                { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
+                { value: '5', label: 'ยกเลิก' },
+                // { value: '6', label: 'พักใบงาน' },
+                // { value: '7', label: 'รออนุมัติพักใบงาน' },
+                { value: '8', label: 'ส่งซ่อมภายนอก' },
+                { value: '11', label: 'รออนุมัติปิดงาน' },
               ]}
               onChange={(value) => setStatusFilter(value || '')}
             />
