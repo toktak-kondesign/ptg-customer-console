@@ -28,6 +28,23 @@ interface FilterData {
   subdepartment_id?: string;
 }
 
+const SearchParamsHandler = ({
+  onFiltersChange,
+}: {
+  onFiltersChange: (filters: FilterData) => void;
+}) => {
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const urlStatus = searchParams?.get('status');
+    if (urlStatus) {
+      onFiltersChange({ statusFilter: urlStatus });
+    }
+  }, [searchParams, onFiltersChange]);
+
+  return null; // This component doesn't render anything
+};
+
 export default function ServiceTypePage() {
   dayjs.extend(buddhistEra);
   dayjs.extend(customParseFormat);
@@ -43,22 +60,13 @@ export default function ServiceTypePage() {
   const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
-  // SearchParamsHandler component that uses the useSearchParams hook
-  const SearchParamsHandler = () => {
-    const searchParams = useSearchParams();
-    
-    useEffect(() => {
-      const urlStatus = searchParams?.get('status');
-      if (urlStatus) {
-        setFilters((prev: FilterData) => ({
-          ...prev,
-          statusFilter: urlStatus,
-        }));
-      }
-    }, [searchParams]);
-    
-    return null; // This component doesn't render anything
-  };
+  // Callback function to handle filter changes from URL params
+  const handleFiltersChange = useCallback((newFilters: FilterData) => {
+    setFilters((prev: FilterData) => ({
+      ...prev,
+      ...newFilters,
+    }));
+  }, []);
 
   const formatDateThai = (dateString?: string) => {
     if (!dateString) return '-';
@@ -214,7 +222,7 @@ export default function ServiceTypePage() {
   return (
     <div className="p-4">
       <Suspense fallback={null}>
-        <SearchParamsHandler />
+        <SearchParamsHandler onFiltersChange={handleFiltersChange} />
       </Suspense>
       <Modal
         isOpen={isPickAssignOpen}
@@ -250,11 +258,13 @@ export default function ServiceTypePage() {
                 <div className="text-xs text-gray-500">
                   ประเมินเสร็จ: {formatDateThai(assign?.estimate_date as string) ?? '-'}
                 </div>
-                {assign?.finish_date && (
-                  <div className="text-xs text-gray-500">
-                    เสร็จสิ้นภายในวันที่ {formatDateThai(String(assign.finish_date)) ?? '-'}
-                  </div>
-                )}
+                {
+                  (assign?.finish_date && (
+                    <div className="text-xs text-gray-500">
+                      เสร็จสิ้นภายในวันที่ {formatDateThai(String(assign.finish_date)) ?? '-'}
+                    </div>
+                  )) as React.ReactNode
+                }
               </button>
             ))}
         </div>
@@ -275,8 +285,8 @@ export default function ServiceTypePage() {
 
       <PrintModal
         key={
-          (selectedRecord as Record<string, unknown>)?.ticket_no_assign ||
-          (selectedRecord as Record<string, unknown>)?.ticket_no ||
+          String((selectedRecord as Record<string, unknown>)?.ticket_no_assign) ||
+          String((selectedRecord as Record<string, unknown>)?.ticket_no) ||
           'no-ticket'
         }
         isOpen={isPrintModalOpen}
