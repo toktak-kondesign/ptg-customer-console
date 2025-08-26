@@ -218,6 +218,8 @@ export default function LineApproveForm() {
                     `${API_BASE_URL}/v1/repair-service-approve/view/${id}`,
                     "GET"
                 );
+
+                console.log('check response:::', responseEditData);
                 setMainData(responseEditData);
                 setCreatedDate(responseEditData.create_date);
                 setRequestDate(new Date(responseEditData.serviceReq_date));
