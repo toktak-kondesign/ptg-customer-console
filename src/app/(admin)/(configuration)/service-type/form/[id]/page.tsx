@@ -15,6 +15,7 @@ interface InsertItem {
   responsible: string;
   status: number;
   is_flagtype: number;
+  is_manager_not_pprove: number;
   deleteFile?: 0 | 1;
   [key: string]: any;
 }
@@ -39,6 +40,7 @@ export default function ServiceTypeFormPage() {
     deleteFile: 0,
     status: 0,
     is_flagtype: 0,
+    is_manager_not_pprove: 0,
   });
   const [responsibleData, setResponsibleData] = useState<ResponsibleItem[]>([]);
 
@@ -185,7 +187,7 @@ export default function ServiceTypeFormPage() {
             </div>
             <div className="flex items-center space-x-4">
               <label className="w-1/6 text-gray-700">
-                หมวดหมู่ :<span className="text-red-500"> *</span>
+                กลุ่มอุปกรณ์ :<span className="text-red-500"> *</span>
               </label>
               <input
                 type="radio"
@@ -243,6 +245,20 @@ export default function ServiceTypeFormPage() {
                   ))}
                 </select>
               </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              <label className="w-1/6 text-gray-700"></label>
+              <input
+                type="checkbox"
+                className="ml-2"
+                name="is_manager_not_pprove"
+                id="is_manager_not_pprove"
+                value={1}
+                required
+                checked={insertData?.is_manager_not_pprove === 1}
+                onChange={handleInputChange}
+              />
+              <label className="text-gray-700">ผู้จัดการฝ่ายไม่ต้องอนุมัติ</label>
             </div>
             <div className="flex items-center space-x-4">
               <label className="w-1/6 text-gray-700">
