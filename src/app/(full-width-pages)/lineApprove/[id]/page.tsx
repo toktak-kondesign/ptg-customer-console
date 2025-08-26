@@ -433,7 +433,7 @@ export default function LineApproveForm() {
                                             <path d="M20 6L9 17l-5-5"></path>
                                         </svg>
                                     </div>
-                                    <h3 className="text-lg font-semibold text-green-700 mb-1">สถานะใบแจ้งซ่อมปัจจุบัน {mainData?.serviceStatus_id}</h3>
+                                    <h3 className="text-lg font-semibold text-green-700 mb-1">สถานะใบแจ้งซ่อมปัจจุบัน</h3>
                                     <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะ <br></br>&quot;รอผู้จัดการฝ่ายอนุมัติ&quot;</p>
                                     <button
                                         type="button"
