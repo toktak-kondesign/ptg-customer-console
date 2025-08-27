@@ -202,7 +202,8 @@ const PieChart = ({ title, hasLink, data }: { title: string; hasLink: boolean; d
           events: {
             click: hasLink ? function (this: any) {
               if (this.options?.linkurl) {
-                location.href = this.options.linkurl;
+                // location.href = this.options.linkurl;
+                window.open(this.options.linkurl, '_blank');
               }
             } : undefined
           }
