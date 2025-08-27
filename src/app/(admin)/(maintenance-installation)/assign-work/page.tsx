@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense, useRef } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
@@ -26,6 +26,34 @@ dayjs.extend(buddhistEra);
 dayjs.extend(customParseFormat);
 dayjs.locale('th');
 
+interface FilterData {
+  searchTerm?: string;
+  serviceTypeFilter?: string;
+  statusFilter?: string;
+  startDate?: string;
+  endDate?: string;
+  company_id?: string;
+  part_id?: string;
+  department_id?: string;
+  subdepartment_id?: string;
+}
+
+const SearchParamsHandler = ({ onFiltersChange }: { onFiltersChange: (f: FilterData) => void; }) => {
+  const searchParams = useSearchParams();
+  const appliedRef = React.useRef(false);
+
+  useEffect(() => {
+    if (appliedRef.current) return; // กันยิงซ้ำ
+    const urlStatus = searchParams?.get('status');
+    if (urlStatus && urlStatus !== '') {
+      onFiltersChange({ statusFilter: urlStatus });
+      appliedRef.current = true;
+    }
+  }, [searchParams, onFiltersChange]);
+
+  return null;
+};
+
 function parseThaiDate(thaiDateString: string, isEndDate = false): string {
   const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
   if (!date.isValid()) return '';
@@ -46,24 +74,23 @@ export default function ExternalRepairListPage() {
 
   // Default status filter
   const defaultStatusFilter = '3,4,6,7,8,9,11,12';
-  
-  // Create a SearchParamsHandler component to handle URL parameters
-  const SearchParamsHandler = () => {
-    const searchParams = useSearchParams();
-    
-    useEffect(() => {
-      const statusFromUrl = searchParams?.get('status');
-      if (statusFromUrl) {
-        setFilters((prev: any) => ({ ...prev, statusFilter: statusFromUrl }));
-      }
-    }, [searchParams]);
-    
-    return null;
-  };
 
-  const [filters, setFilters] = useState<any>({ statusFilter: defaultStatusFilter });
+
+
+  const [filters, setFilters] = useState<FilterData>({ statusFilter: defaultStatusFilter });
+  // const filtersRef = useRef<FilterData>({ statusFilter: defaultStatusFilter });
+  const fetchServiceListRef = useRef<any>(null);
+
+  // Callback function to handle filter changes from URL params
+  const handleFiltersChange = useCallback((newFilters: FilterData) => {
+    setFilters((prev: FilterData) => {
+      const updated = { ...prev, ...newFilters };
+      return updated;
+    });
+  }, []);
+
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-  const [refetchTrigger, setRefetchTrigger] = useState(0);
+  // const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [now, setNow] = useState(dayjs());
   const [commentReturn, setCommentReturn] = useState('');
@@ -139,10 +166,14 @@ export default function ExternalRepairListPage() {
 
   useEffect(() => {
     if (user?.running_no) {
-      setFilters({ statusFilter: defaultStatusFilter }); // กำหนด filters เริ่มต้นตาม URL parameter
-      setRefetchTrigger((prev) => prev + 1);
+      // Get status from URL query parameter
+      const urlParams = new URLSearchParams(window.location.search);
+      const statusFromUrl = urlParams.get('status');
+      const initialStatusFilter = statusFromUrl || defaultStatusFilter;
+
+      setFilters({ statusFilter: initialStatusFilter }); // กำหนด filters เริ่มต้นตาม URL parameter
     }
-  }, [user?.running_no, defaultStatusFilter]);
+  }, [user?.running_no]);
 
 
 
@@ -162,7 +193,7 @@ export default function ExternalRepairListPage() {
     if (!user?.running_no) return;
     setLoading(true);
     try {
-      const merged = { ...filters, ...extraFilters };
+      const merged = { ...filters, ...extraFilters }
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
@@ -171,18 +202,14 @@ export default function ExternalRepairListPage() {
         ...(merged.searchTerm && { search: merged.searchTerm }),
         ...(merged.statusFilter && { status: merged.statusFilter }),
         ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
-        ...(merged.startDate && {
-          create_date_start: parseThaiDate(merged.startDate),
-        }),
-        ...(merged.endDate && {
-          create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
-        }),
+        ...(merged.startDate && { create_date_start: parseThaiDate(merged.startDate) }),
+        ...(merged.endDate && { create_date_end: parseThaiDate(merged.endDate, true) }),
         ...(merged.company_id && { company_id: merged.company_id }),
         ...(merged.part_id && { part_id: merged.part_id }),
         ...(merged.department_id && { department_id: merged.department_id }),
         ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
         staff_id: user.running_no.toString(),
-        is_assign_work: 1,
+        is_assign_work: '1',
       });
 
       const response = await callApi<{ data: any[]; total: number }>(
@@ -219,7 +246,6 @@ export default function ExternalRepairListPage() {
         responsible_person: item.action_name || '',
         service_progress: Number(item.service_progress ?? 0),
       }));
-
       setData(enrichedData);
       setTotalCount(response.total);
     } catch (error) {
@@ -227,23 +253,32 @@ export default function ExternalRepairListPage() {
     } finally {
       setLoading(false);
     }
-  }, [filters, user?.running_no]);
+  }, [user?.running_no, filters]);
 
-  // เรียก fetchServiceList เมื่อมีข้อมูล user
+  // อัปเดต fetchServiceListRef เมื่อ fetchServiceList ถูกสร้าง
   useEffect(() => {
-    if (user?.running_no) {
-      fetchServiceList({ page: 1, pageSize: 10, statusFilter: defaultStatusFilter });
+    fetchServiceListRef.current = fetchServiceList;
+  }, [fetchServiceList]);
+
+  // อัปเดต filtersRef เมื่อ filters เปลี่ยน
+  // useEffect(() => {
+  //   console.log('Updating filtersRef.current:', filters);
+  //   filtersRef.current = filters;
+  // }, [filters]);
+
+  // เรียก fetchServiceList เมื่อ filters เปลี่ยน
+  useEffect(() => {
+    if (user?.running_no && fetchServiceListRef.current) {
+      fetchServiceListRef.current({ page: 1, pageSize: 10, ...filters });
     }
-  }, [user?.running_no, defaultStatusFilter, fetchServiceList]);
+  }, [user?.running_no, JSON.stringify(filters)]);
 
   // useEffect(() => {
   //   fetchServiceList({ page: 1, pageSize: 10 ,...newFilters});
   // }, []);
 
   const handleSearch = (newFilters: any) => {
-    setFilters((prev: any) => ({ ...prev, ...newFilters }));
-    setRefetchTrigger((prev) => prev + 1);
-    fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
+    setFilters(prev => ({ ...prev, ...newFilters }));
   };
 
   // Use original data with numeric IDs for display
@@ -299,7 +334,9 @@ export default function ExternalRepairListPage() {
       setCommentReturn('');
       setSelectedRecord(null);
 
-      fetchServiceList();
+      if (fetchServiceListRef.current) {
+        fetchServiceListRef.current({ page: 1, pageSize: 10, ...filters });
+      }
     } catch (error) {
       console.error(" คืนงานรายการแจ้งซ่อมล้มเหลว", error);
       Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถ คืนงานรายการแจ้งซ่อมได้', 'error');
@@ -347,7 +384,6 @@ export default function ExternalRepairListPage() {
             timer: 1500,
             showConfirmButton: false,
           });
-          setRefetchTrigger((prev) => prev + 1);
           fetchServiceList({ ...filters, page: 1, pageSize: 10 });
         } else {
           throw new Error(response?.message || 'ไม่สามารถดำเนินการได้');
@@ -388,7 +424,9 @@ export default function ExternalRepairListPage() {
       setSelectedRecord(null);
 
       // รีเฟรชตาราง
-      fetchServiceList();
+      if (fetchServiceListRef.current) {
+        fetchServiceListRef.current({ page: 1, pageSize: 10, ...filters });
+      }
     } catch (error) {
       console.error("บันทึกพักใบงานล้มเหลว", error);
       Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถบันทึกพักใบงานได้', 'error');
@@ -404,8 +442,9 @@ export default function ExternalRepairListPage() {
   return (
     <div className="p-4">
       <Suspense fallback={null}>
-        <SearchParamsHandler />
+        <SearchParamsHandler onFiltersChange={handleFiltersChange} />
       </Suspense>
+
       <PrintModal
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
@@ -587,7 +626,7 @@ export default function ExternalRepairListPage() {
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
         {/* <SearchForm /> */}
-        <SearchForm onSearch={handleSearch} initialStatusFilter={defaultStatusFilter} />
+        <SearchForm onSearch={handleSearch} initialFilters={filters} />
         {/* Search and Filter */}
         {/* <div className="flex justify-end">
           <Button
@@ -611,7 +650,7 @@ export default function ExternalRepairListPage() {
         </div> */}
         <div className="mt-3">
           <DataTable
-            key={refetchTrigger}
+            // key={refetchTrigger}
             className="w-full text-sm"
             id="user-groups-table"
             columns={[

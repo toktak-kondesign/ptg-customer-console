@@ -43,7 +43,7 @@ interface ReactSelectOption {
   value: string;
   label: string;
 }
-export default function SearchForm({ onSearch, initialStatusFilter }: { onSearch: (filters: any) => void; initialStatusFilter?: string }) {
+export default function SearchForm({ onSearch, initialFilters }: { onSearch: (filters: any) => void; initialFilters?: any }) {
   const router = useRouter();
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
@@ -51,7 +51,7 @@ export default function SearchForm({ onSearch, initialStatusFilter }: { onSearch
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string>(initialStatusFilter || '3,4,6,7,8,9,11,12');
+  const [statusFilter, setStatusFilter] = useState<string>(initialFilters?.statusFilter || '3,4,6,7,8,9,11,12');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [hasUserChangedStatus, setHasUserChangedStatus] = useState(false);
@@ -455,22 +455,12 @@ export default function SearchForm({ onSearch, initialStatusFilter }: { onSearch
 
 
   const handleSubmit = () => {
-    // Only clear URL if it's not initial load
+    const payload = { searchTerm, serviceTypeFilter, statusFilter, startDate, endDate, ...insertData };
+    onSearch(payload);
     if (!isInitialLoad) {
       router.replace('/assign-work/');
-      // Mark that user has changed status
-      setHasUserChangedStatus(true);
     }
-
-    onSearch({
-      searchTerm,
-      serviceTypeFilter,
-      statusFilter,
-      startDate,
-      endDate,
-      ...insertData,
-    });
-  }
+  };
 
   useEffect(() => {
     if (serviceTypeFilter && !isInitialLoad) {
@@ -487,16 +477,6 @@ export default function SearchForm({ onSearch, initialStatusFilter }: { onSearch
         endDate,
         ...insertData,
       });
-    } else if (serviceTypeFilter && isInitialLoad) {
-      // On initial load, just call onSearch without clearing URL
-      onSearch({
-        searchTerm,
-        serviceTypeFilter,
-        statusFilter,
-        startDate,
-        endDate,
-        ...insertData,
-      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serviceTypeFilter, isInitialLoad]);
@@ -505,13 +485,13 @@ export default function SearchForm({ onSearch, initialStatusFilter }: { onSearch
     fetchRepairType();
   }, []);
 
-  // Update statusFilter when initialStatusFilter changes
+  // Update statusFilter when initialFilters changes
   useEffect(() => {
-    if (initialStatusFilter && !hasUserChangedStatus) {
-      setStatusFilter(initialStatusFilter);
+    if (initialFilters?.statusFilter && !hasUserChangedStatus) {
+      setStatusFilter(initialFilters.statusFilter);
       setHasUserChangedStatus(false);
     }
-  }, [initialStatusFilter, hasUserChangedStatus]);
+  }, [initialFilters?.statusFilter, hasUserChangedStatus]);
 
 
 
