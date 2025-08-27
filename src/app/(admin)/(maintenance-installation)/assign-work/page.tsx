@@ -40,7 +40,6 @@ interface FilterData {
 
 const SearchParamsHandler = ({ onFiltersChange }: { onFiltersChange: (f: FilterData) => void; }) => {
   const searchParams = useSearchParams();
-
   const appliedRef = React.useRef(false);
 
   useEffect(() => {
@@ -76,15 +75,8 @@ export default function ExternalRepairListPage() {
   // Default status filter
   const defaultStatusFilter = '3,4,6,7,8,9,11,12';
 
-  const searchParams = useSearchParams();
-  const initialStatusFromUrl = React.useMemo(
-    () => searchParams?.get('status') || defaultStatusFilter,
-    [searchParams]
-  );
-
-
-
-  const [filters, setFilters] = useState<FilterData>({ statusFilter: initialStatusFromUrl });
+  // Filters state with default value - will be updated by SearchParamsHandler
+  const [filters, setFilters] = useState<FilterData>({ statusFilter: defaultStatusFilter });
   // const filtersRef = useRef<FilterData>({ statusFilter: defaultStatusFilter });
   const fetchServiceListRef = useRef<any>(null);
 
