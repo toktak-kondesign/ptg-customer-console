@@ -175,7 +175,7 @@ const statusColorsForPie: Record<string, string> = {
 };
 
 // Pie Chart component
-const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
+const PieChart = ({ title, hasLink, data }: { title: string; hasLink: boolean; data: PieData[] }) => {
   const options = {
     chart: {
       type: 'pie',
@@ -197,6 +197,15 @@ const PieChart = ({ title, data }: { title: string; data: PieData[] }) => {
         dataLabels: {
           enabled: true,
           format: '{point.name}: {point.percentage:.1f} %',
+        },
+        point: {
+          events: {
+            click: hasLink ? function (this: any) {
+              if (this.options?.linkurl) {
+                location.href = this.options.linkurl;
+              }
+            } : undefined
+          }
         },
       },
     },
@@ -350,6 +359,7 @@ export default function Dashboard() {
         name: `${item.serviceStatus_name} (${item.request_count})`,
         y: item.request_count,
         color: statusColorsForPie[item.serviceStatus_name] || '#6B7280', // Default to gray if color not found
+        linkurl: urlLink + item.running_no,
       }));
 
       // Filter out "รออนุมัติปิดงาน" from statusPieData
@@ -518,6 +528,7 @@ export default function Dashboard() {
                     <PieChart
                       title="สรุปสถานะงานซ่อมบำรุง/ติดตั้งอุปกรณ์"
                       data={serviceStatusPieData}
+                      hasLink={true}
                     />
                   </div>
                 </div>
@@ -531,7 +542,7 @@ export default function Dashboard() {
                     />
                   </div>
                   <div>
-                    <PieChart title="สัดส่วนประเภทงานซ่อม" data={repairTypePieData} />
+                    <PieChart title="สัดส่วนประเภทงานซ่อม" hasLink={false} data={repairTypePieData} />
                   </div>
                 </div>
               </>
