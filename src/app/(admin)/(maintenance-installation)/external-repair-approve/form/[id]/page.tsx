@@ -176,6 +176,8 @@ interface ServiceReqData {
   assessment_remark: string;
   assessment_star: string | number | null;
   serviceReqListData: ServiceReqListData[];
+  is_retroact: number;
+  ticket_no_assign: string;
 }
 
 interface ServiceReqListData {
@@ -244,17 +246,17 @@ interface SearchResultItem {
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const [checked, setChecked] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(false);
   const [reason, setReason] = useState<string>(''); // textarea value
   const searchParams = useSearchParams();
   const isEditMode = id !== 'new';
-  const isViewMode = searchParams.get('mode') === 'view';
-  const isViewModeType = searchParams.get('type') === 'external';
+  const isViewMode = searchParams?.get('mode') === 'view';
+  const isViewModeType = searchParams?.get('type') === 'external';
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
-  const assignNoFromQuery = searchParams.get('no');
+  const assignNoFromQuery = searchParams?.get('no');
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [mainData, setMainData] = useState<ServiceReqData>();
@@ -648,9 +650,9 @@ export default function UserGroupFormPage() {
   const canSave = isEditMode
     ? checked !== 1
     : diagnosis.trim() !== '' &&
-      repairOrder.trim() !== '' &&
-      operationalDetails.trim() !== '' &&
-      status;
+    repairOrder.trim() !== '' &&
+    operationalDetails.trim() !== '' &&
+    status;
 
   if (loading) return <LoadingScreen />;
 
@@ -665,6 +667,9 @@ export default function UserGroupFormPage() {
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             {/* <div className="w-full max-w-2xl"> */}
+            <div className="rounded-md border p-4">
+              <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no} {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+            </div>
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
@@ -840,16 +845,16 @@ export default function UserGroupFormPage() {
                               <td className="border border-gray-300 p-2 ">
                                 {problem.FileData?.length > 0
                                   ? problem.FileData.map((att: any, idx: number) => (
-                                      <a
-                                        key={idx}
-                                        href={att?.linkFile}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                      >
-                                        {att.file_name}
-                                      </a>
-                                    ))
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  ))
                                   : ''}
                               </td>
                             </tr>
@@ -1253,17 +1258,17 @@ export default function UserGroupFormPage() {
                       ระยะเวลาซ่อม :{' '}
                       {assignList?.assigned_date
                         ? (() => {
-                            const { label, isOverdue } =
-                              calculateElapsedTimeWithOverdue(assignList);
-                            return (
-                              <span style={{ color: '#0070f3' }}>
-                                {label}
-                                {isOverdue && (
-                                  <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
-                                )}
-                              </span>
-                            );
-                          })()
+                          const { label, isOverdue } =
+                            calculateElapsedTimeWithOverdue(assignList);
+                          return (
+                            <span style={{ color: '#0070f3' }}>
+                              {label}
+                              {isOverdue && (
+                                <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
+                              )}
+                            </span>
+                          );
+                        })()
                         : '-'}
                     </p>{' '}
                     <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
@@ -1309,17 +1314,17 @@ export default function UserGroupFormPage() {
                       ระยะเวลาซ่อม :{' '}
                       {assignList?.assigned_date
                         ? (() => {
-                            const { label, isOverdue } =
-                              calculateElapsedTimeWithOverdue(assignList);
-                            return (
-                              <span style={{ color: '#0070f3' }}>
-                                {label}
-                                {isOverdue && (
-                                  <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
-                                )}
-                              </span>
-                            );
-                          })()
+                          const { label, isOverdue } =
+                            calculateElapsedTimeWithOverdue(assignList);
+                          return (
+                            <span style={{ color: '#0070f3' }}>
+                              {label}
+                              {isOverdue && (
+                                <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
+                              )}
+                            </span>
+                          );
+                        })()
                         : '-'}
                     </p>
                     <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
@@ -1453,10 +1458,9 @@ export default function UserGroupFormPage() {
                 type="submit"
                 disabled={!canSave}
                 className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                  ${
-                    canSave
-                      ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
-                      : 'bg-gray-400 cursor-not-allowed'
+                  ${canSave
+                    ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
+                    : 'bg-gray-400 cursor-not-allowed'
                   }
                 `}
               >

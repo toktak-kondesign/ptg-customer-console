@@ -196,6 +196,8 @@ interface ServiceReqData {
   assessment_remark: string;
   assessment_star: string | number | null;
   serviceReqListData: ServiceReqListData[];
+  ticket_no_assign: string;
+  is_retroact: number;
 }
 
 interface ServiceReqListData {
@@ -1001,10 +1003,10 @@ export default function UserGroupFormPage() {
     const hasRequired = isEditMode
       ? operationalDetails.trim() !== '' && status && finishDate // *edit*  ต้องมีแค่ 3 ช่องนี้
       : diagnosis.trim() !== '' &&
-        repairOrder.trim() !== '' &&
-        operationalDetails.trim() !== '' &&
-        status &&
-        finishDate;
+      repairOrder.trim() !== '' &&
+      operationalDetails.trim() !== '' &&
+      status &&
+      finishDate;
 
     if (!hasRequired) {
       Swal.fire({
@@ -1106,11 +1108,10 @@ export default function UserGroupFormPage() {
 
         Swal.fire({
           title: 'บันทึกสำเร็จ!',
-          text: `${
-            isEditMode && isViewModeType
+          text: `${isEditMode && isViewModeType
               ? 'บันทึกปิดงานซ่อมภายนอกเรียบร้อยแล้ว'
               : 'บันทึกข้อมูลเรียบร้อยแล้ว'
-          }`,
+            }`,
           icon: 'success',
           confirmButtonText: 'ตกลง',
         }).then(() => {
@@ -1182,10 +1183,10 @@ export default function UserGroupFormPage() {
       const rawRows: any[] = Array.isArray(ansRes?.data)
         ? ansRes.data
         : Array.isArray(ansRes)
-        ? ansRes
-        : Array.isArray(ansRes?.rows)
-        ? ansRes.rows
-        : [];
+          ? ansRes
+          : Array.isArray(ansRes?.rows)
+            ? ansRes.rows
+            : [];
 
       // 3) map คำตอบเป็น question_id -> { choice_id, score }
       const answersByQ = new Map<number, { choice_id: number; score: number }>();
@@ -1236,8 +1237,8 @@ export default function UserGroupFormPage() {
         typeof ansRes?.total_score === 'number'
           ? ansRes.total_score
           : typeof ansRes?.data?.total_score === 'number'
-          ? ansRes.data.total_score
-          : merged.reduce((s, r) => s + (Number.isFinite(r.score) ? r.score : 0), 0);
+            ? ansRes.data.total_score
+            : merged.reduce((s, r) => s + (Number.isFinite(r.score) ? r.score : 0), 0);
 
       const grd = (ansRes?.grade ?? ansRes?.data?.grade ?? assignList?.evaluation_grade ?? null) as
         | string
@@ -1269,16 +1270,16 @@ export default function UserGroupFormPage() {
 
   const canSave = isEditMode
     ? operationalDetails.trim() !== '' &&
-      status &&
-      finishDate &&
-      (status !== '4' || isEvaluationComplete()) // ถ้าสถานะเป็น '4' ต้องประเมินครบถ้วน
+    status &&
+    finishDate &&
+    (status !== '4' || isEvaluationComplete()) // ถ้าสถานะเป็น '4' ต้องประเมินครบถ้วน
     : diagnosis.trim() !== '' &&
-      repairOrder.trim() !== '' &&
-      operationalDetails.trim() !== '' &&
-      status &&
-      finishDate &&
-      (status !== '4' || isEvaluationComplete()) &&
-      !finishError;
+    repairOrder.trim() !== '' &&
+    operationalDetails.trim() !== '' &&
+    status &&
+    finishDate &&
+    (status !== '4' || isEvaluationComplete()) &&
+    !finishError;
 
   useEffect(() => {
     if (isEvalModalOpen) {
@@ -1355,6 +1356,9 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
+            <div className="rounded-md border p-4">
+              <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no} {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+            </div>
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -1531,16 +1535,16 @@ export default function UserGroupFormPage() {
                               <td className="border border-gray-300 p-2 ">
                                 {problem.FileData?.length > 0
                                   ? problem.FileData.map((att: any, idx: number) => (
-                                      <a
-                                        key={idx}
-                                        href={att?.linkFile}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                      >
-                                        {att.file_name}
-                                      </a>
-                                    ))
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  ))
                                   : ''}
                               </td>
                             </tr>
@@ -2487,17 +2491,17 @@ export default function UserGroupFormPage() {
                       ระยะเวลาซ่อม :{' '}
                       {assignList?.assigned_date
                         ? (() => {
-                            const { label, isOverdue } =
-                              calculateElapsedTimeWithOverdue(assignList);
-                            return (
-                              <span style={{ color: '#0070f3' }}>
-                                {label}
-                                {isOverdue && (
-                                  <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
-                                )}
-                              </span>
-                            );
-                          })()
+                          const { label, isOverdue } =
+                            calculateElapsedTimeWithOverdue(assignList);
+                          return (
+                            <span style={{ color: '#0070f3' }}>
+                              {label}
+                              {isOverdue && (
+                                <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
+                              )}
+                            </span>
+                          );
+                        })()
                         : '-'}
                     </p>
                     <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
@@ -2574,17 +2578,17 @@ export default function UserGroupFormPage() {
                       ระยะเวลาซ่อม :{' '}
                       {assignList?.assigned_date
                         ? (() => {
-                            const { label, isOverdue } =
-                              calculateElapsedTimeWithOverdue(assignList);
-                            return (
-                              <span style={{ color: '#0070f3' }}>
-                                {label}
-                                {isOverdue && (
-                                  <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
-                                )}
-                              </span>
-                            );
-                          })()
+                          const { label, isOverdue } =
+                            calculateElapsedTimeWithOverdue(assignList);
+                          return (
+                            <span style={{ color: '#0070f3' }}>
+                              {label}
+                              {isOverdue && (
+                                <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
+                              )}
+                            </span>
+                          );
+                        })()
                         : '-'}
                     </p>
                     <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
@@ -2722,10 +2726,9 @@ export default function UserGroupFormPage() {
                 type="submit"
                 disabled={!canSave}
                 className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                  ${
-                    canSave
-                      ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
-                      : 'bg-gray-400 cursor-not-allowed'
+                  ${canSave
+                    ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
+                    : 'bg-gray-400 cursor-not-allowed'
                   }
                 `}
               >

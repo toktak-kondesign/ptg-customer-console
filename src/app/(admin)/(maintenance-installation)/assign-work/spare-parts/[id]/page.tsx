@@ -22,7 +22,7 @@ interface PageProps {
 export default function SparePartsPage() {
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const { user } = useAuth();
   const [repairDetail, setRepairDetail] = useState<any>();
   const [selectedReasonCode, setSelectedReasonCode] = useState<string>('');
@@ -536,6 +536,9 @@ export default function SparePartsPage() {
         <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
           <form onSubmit={handleSubmit}>
             <div className="space-y-6">
+              <div className="rounded-md border p-4">
+                <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {repairDetail?.ticket_no_assign ? repairDetail?.ticket_no_assign : repairDetail?.ticket_no} {repairDetail?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+              </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="flex items-center gap-2">
                   <label className="text-sm font-medium">เลขที่แจ้งซ่อม : </label>

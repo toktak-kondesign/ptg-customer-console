@@ -119,6 +119,8 @@ interface ServiceReqData {
   assessment_remark: string;
   assessment_star: string | number | null;
   serviceReqListData: ServiceReqListData[];
+  ticket_no_assign: string;
+  is_retroact: number;
 }
 
 interface Department {
@@ -241,12 +243,12 @@ interface UnderTakerOption {
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const isEditMode = id !== 'new';
   const searchParams = useSearchParams();
-  const isViewMode = searchParams.get('mode') === 'view';
-  const isViewModeType = searchParams.get('type') === 'external';
-  const assignNoFromQuery = searchParams.get('no');
+  const isViewMode = searchParams?.get('mode') === 'view';
+  const isViewModeType = searchParams?.get('type') === 'external';
+  const assignNoFromQuery = searchParams?.get('no');
 
   const [workNotes, setWorkNotes] = useState<
     Array<{
@@ -716,6 +718,9 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
+            <div className="rounded-md border p-4">
+              <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {assignList?.ticket_no_assign ? assignList?.ticket_no_assign : assignList?.ticket_no} {assignList?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+            </div>
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -893,16 +898,16 @@ export default function UserGroupFormPage() {
                               <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
                                 {problem.FileData?.length > 0
                                   ? problem.FileData.map((att: any, idx: number) => (
-                                      <a
-                                        key={idx}
-                                        href={att?.linkFile}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                      >
-                                        {att.file_name}
-                                      </a>
-                                    ))
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  ))
                                   : ''}
                               </td>
                             </tr>
