@@ -312,7 +312,7 @@ export default function Dashboard() {
         setChart(false);
       } else {
         setShow(true);
-        if (data.group_level === 4 || data.group_level === 5 || data.group_level === 3) {
+        if (data.group_level === 4 || data.group_level === 5) {
           setChart(true);
         } else {
           setChart(false);

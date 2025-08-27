@@ -130,7 +130,7 @@ export default function LineLoginClient() {
           empCode = empCodeMatch ? empCodeMatch[1] : null;
           hashcode = hashcodeMatch ? hashcodeMatch[1] : null;
           serviceReqId = serviceReqIdMatch ? serviceReqIdMatch[1] : null;
-          repairMode = repairModeMatch ? repairModeMatch[1] : null;
+          repairMode = repairModeMatch ? repairModeMatch[1] : 'normal';
         }
 
         if (!empCode || !hashcode || !serviceReqId) {
@@ -298,42 +298,6 @@ export default function LineLoginClient() {
           <p className="text-gray-600">กำลังตรวจสอบข้อมูล กรุณารอสักครู่...</p>
         </div>
       </div>
-      {/* // <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-4">
-    //   <div className="bg-white shadow-lg rounded-lg p-8 max-w-xl w-full">
-    //     <div className="flex flex-col items-center">
-    //       <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
-    //       <p className="text-gray-600">กำลังตรวจสอบข้อมูล กรุณารอสักครู่...</p>
-
-    //       <p className="font-medium mt-4">Request Parameters:</p>
-    //       {requestParams && (
-    //         <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto max-h-40 w-full">
-    //           {JSON.stringify(requestParams, null, 2)}
-    //         </pre>
-    //       )}
- */}
-      {apiUrl && (
-        <>
-          <p className="font-medium mt-4">API URL:</p>
-          <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
-            {apiUrl}
-          </pre>
-        </>
-      )}
-
-
-      {responseData && (
-        <>
-          <p className="font-medium mt-4">Response Data:</p>
-          <pre className="bg-gray-100 p-3 mt-2 rounded text-xs overflow-auto w-full">
-            {JSON.stringify(responseData, null, 2)}
-          </pre>
-        </>
-      )}
-
-      {/*
-    //     </div>
-    //   </div>
-              // </div> */}
     </>
   );
 }

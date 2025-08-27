@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
@@ -9,7 +9,7 @@ import Star from '@/components/ui/badges/StarDisplay';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Modal } from '@/components/ui/modal';
 import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
@@ -43,7 +43,25 @@ export default function ExternalRepairListPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
-  const [filters, setFilters] = useState<any>({ statusFilter: '3,4,6,7,8,9,11,12', });
+
+  // Default status filter
+  const defaultStatusFilter = '3,4,6,7,8,9,11,12';
+  
+  // Create a SearchParamsHandler component to handle URL parameters
+  const SearchParamsHandler = () => {
+    const searchParams = useSearchParams();
+    
+    useEffect(() => {
+      const statusFromUrl = searchParams?.get('status');
+      if (statusFromUrl) {
+        setFilters((prev: any) => ({ ...prev, statusFilter: statusFromUrl }));
+      }
+    }, [searchParams]);
+    
+    return null;
+  };
+
+  const [filters, setFilters] = useState<any>({ statusFilter: defaultStatusFilter });
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
@@ -121,12 +139,12 @@ export default function ExternalRepairListPage() {
 
   useEffect(() => {
     if (user?.running_no) {
-      setFilters({ statusFilter: '3,4,6,7,8,9,11,12' }); // กำหนด filters เริ่มต้นว่าง
+      setFilters({ statusFilter: defaultStatusFilter }); // กำหนด filters เริ่มต้นตาม URL parameter
       setRefetchTrigger((prev) => prev + 1);
-      // fetchServiceList({ page: 1, pageSize: 10 });
-
     }
-  }, [user?.running_no]);
+  }, [user?.running_no, defaultStatusFilter]);
+
+
 
   const fetchServiceList = useCallback(async ({
     page = 1,
@@ -210,6 +228,13 @@ export default function ExternalRepairListPage() {
       setLoading(false);
     }
   }, [filters, user?.running_no]);
+
+  // เรียก fetchServiceList เมื่อมีข้อมูล user
+  useEffect(() => {
+    if (user?.running_no) {
+      fetchServiceList({ page: 1, pageSize: 10, statusFilter: defaultStatusFilter });
+    }
+  }, [user?.running_no, defaultStatusFilter, fetchServiceList]);
 
   // useEffect(() => {
   //   fetchServiceList({ page: 1, pageSize: 10 ,...newFilters});
@@ -378,6 +403,9 @@ export default function ExternalRepairListPage() {
 
   return (
     <div className="p-4">
+      <Suspense fallback={null}>
+        <SearchParamsHandler />
+      </Suspense>
       <PrintModal
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
@@ -559,7 +587,7 @@ export default function ExternalRepairListPage() {
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
         {/* <SearchForm /> */}
-        <SearchForm onSearch={handleSearch} />
+        <SearchForm onSearch={handleSearch} initialStatusFilter={defaultStatusFilter} />
         {/* Search and Filter */}
         {/* <div className="flex justify-end">
           <Button

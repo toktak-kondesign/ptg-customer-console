@@ -10,6 +10,7 @@ import Select2 from '@/components/ui/select/Select2Api';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import axios, { AxiosError } from 'axios';
+import { useRouter } from 'next/navigation';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -42,15 +43,18 @@ interface ReactSelectOption {
   value: string;
   label: string;
 }
-export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
+export default function SearchForm({ onSearch, initialStatusFilter }: { onSearch: (filters: any) => void; initialStatusFilter?: string }) {
+  const router = useRouter();
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('3,4,6,7,8,9,11,12');
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatusFilter || '3,4,6,7,8,9,11,12');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [hasUserChangedStatus, setHasUserChangedStatus] = useState(false);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>(
@@ -128,6 +132,12 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     // onClick: setStatusFilter และ handleSubmit เพื่อฟิลเตอร์จริง
     const handleStatusClick = (id: number) => {
       setStatusFilter(String(id));
+      // Clear URL query parameters when clicking status summary (but not on initial load)
+      if (!isInitialLoad) {
+        router.replace('/assign-work/');
+        // Mark that user has changed status
+        setHasUserChangedStatus(true);
+      }
       // เรียก handleSubmit หลัง setStatusFilter
       setTimeout(() => {
         handleSubmitWithStatus(String(id));
@@ -422,6 +432,11 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     setPartOptions([]);
     setDepartmentOptions([]);
     setSubdepartmentOptions([]);
+
+    // Clear URL query parameters and reset user change flag
+    router.replace('/assign-work/');
+    setHasUserChangedStatus(false);
+
     onSearch({
       searchTerm: '',
       serviceTypeFilter: allOption?.value || '',
@@ -435,11 +450,18 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         subdepartment_id: '',
       },
     });
-  }, [repairTypeOptions, onSearch]);
+  }, [repairTypeOptions, onSearch, router]);
 
-  console.log(statusFilter)
+
 
   const handleSubmit = () => {
+    // Only clear URL if it's not initial load
+    if (!isInitialLoad) {
+      router.replace('/assign-work/');
+      // Mark that user has changed status
+      setHasUserChangedStatus(true);
+    }
+
     onSearch({
       searchTerm,
       serviceTypeFilter,
@@ -451,7 +473,22 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   }
 
   useEffect(() => {
-    if (serviceTypeFilter) {
+    if (serviceTypeFilter && !isInitialLoad) {
+      // Clear URL query parameters when serviceTypeFilter changes (but not on initial load)
+      router.replace('/assign-work/');
+      // Mark that user has changed status
+      setHasUserChangedStatus(true);
+
+      onSearch({
+        searchTerm,
+        serviceTypeFilter,
+        statusFilter,
+        startDate,
+        endDate,
+        ...insertData,
+      });
+    } else if (serviceTypeFilter && isInitialLoad) {
+      // On initial load, just call onSearch without clearing URL
       onSearch({
         searchTerm,
         serviceTypeFilter,
@@ -462,11 +499,33 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serviceTypeFilter]);
+  }, [serviceTypeFilter, isInitialLoad]);
 
   useEffect(() => {
     fetchRepairType();
   }, []);
+
+  // Update statusFilter when initialStatusFilter changes
+  useEffect(() => {
+    if (initialStatusFilter && !hasUserChangedStatus) {
+      setStatusFilter(initialStatusFilter);
+      setHasUserChangedStatus(false);
+    }
+  }, [initialStatusFilter, hasUserChangedStatus]);
+
+
+
+  // Set initial load to false after component mounts
+  useEffect(() => {
+    // Delay setting isInitialLoad to false to prevent URL clearing during initial load
+    const timer = setTimeout(() => {
+      setIsInitialLoad(false);
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+
 
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
@@ -499,6 +558,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           <div>
             <Label>สถานะ</Label>
             <Select
+              key={statusFilter} // Force re-render when statusFilter changes
               placeholder="สถานะ"
               value={statusFilter}
               options={[
@@ -512,7 +572,15 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 { value: '11', label: 'รออนุมัติปิดงาน' },
                 { value: '12', label: 'คืนงาน' },
               ]}
-              onChange={(value) => setStatusFilter(value)}
+              onChange={(value) => {
+                setStatusFilter(value);
+                // Clear URL when changing status (but not on initial load)
+                if (!isInitialLoad) {
+                  router.replace('/assign-work/');
+                  // Mark that user has changed status
+                  setHasUserChangedStatus(true);
+                }
+              }}
             />
           </div>
         </div>
