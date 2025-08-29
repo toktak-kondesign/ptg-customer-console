@@ -194,7 +194,7 @@ export default function UserGroupFormPage() {
   const { user } = useAuth();
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const isEditMode = id !== "new";
   const [createdDate, setCreatedDate] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -299,7 +299,10 @@ export default function UserGroupFormPage() {
       return;
     }
 
-    if (String(isFlagtype) === "1" && !actualMileage) {
+    if (
+      String(isFlagtype) === "1" &&
+      (!actualMileage || parseInt(actualMileage) <= 0)
+    ) {
       Swal.fire({
         icon: "warning",
         title: "กรุณาระบุเลขไมล์ปัจจุบัน",
