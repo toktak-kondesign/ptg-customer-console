@@ -862,6 +862,7 @@ export default function UserGroupFormPage() {
                         </label>
                         <Input
                           type="number"
+                          min="0"
                           value={latestMileage || ""}
                           disabled
                           onChange={(e) => setLatestMileage(e.target.value)}
@@ -891,6 +892,7 @@ export default function UserGroupFormPage() {
                         </label>
                         <Input
                           type="number"
+                          min="0"
                           value={workingHours || ""}
                           onChange={(e) => setWorkingHours(e.target.value)}
                           className="w-full rounded-md border border-gray-300 px-3 py-2"
