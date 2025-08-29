@@ -80,6 +80,7 @@ export default function LineLoginClient() {
         const directServiceReqId = searchParams.get('serviceReq_id');
         const directTimestamp = searchParams.get('timestamp');
         const directRepairMode = searchParams.get('repairMode');
+        const ticketNo = searchParams.get('no');
 
         let empCode: string | null = null;
         let hashcode: string | null = null;

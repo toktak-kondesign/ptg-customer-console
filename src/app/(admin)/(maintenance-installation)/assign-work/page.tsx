@@ -75,8 +75,7 @@ export default function ExternalRepairListPage() {
   // Default status filter
   const defaultStatusFilter = '3,4,6,7,8,9,11,12';
 
-
-
+  // Filters state with default value - will be updated by SearchParamsHandler
   const [filters, setFilters] = useState<FilterData>({ statusFilter: defaultStatusFilter });
   // const filtersRef = useRef<FilterData>({ statusFilter: defaultStatusFilter });
   const fetchServiceListRef = useRef<any>(null);
@@ -175,7 +174,7 @@ export default function ExternalRepairListPage() {
     }
   }, [user?.running_no]);
 
-
+  const lastRequestId = useRef(0);
 
   const fetchServiceList = useCallback(async ({
     page = 1,
@@ -191,6 +190,7 @@ export default function ExternalRepairListPage() {
     [key: string]: any;
   } = {}) => {
     if (!user?.running_no) return;
+    const reqId = ++lastRequestId.current;
     setLoading(true);
     try {
       const merged = { ...filters, ...extraFilters }
@@ -215,6 +215,8 @@ export default function ExternalRepairListPage() {
       const response = await callApi<{ data: any[]; total: number }>(
         `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`
       );
+
+      if (reqId !== lastRequestId.current) return;
 
       const enrichedData = response.data.map((item, idx) => ({
         ...item,
@@ -251,7 +253,7 @@ export default function ExternalRepairListPage() {
     } catch (error) {
       console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
     } finally {
-      setLoading(false);
+      if (reqId === lastRequestId.current) setLoading(false);
     }
   }, [user?.running_no, filters]);
 

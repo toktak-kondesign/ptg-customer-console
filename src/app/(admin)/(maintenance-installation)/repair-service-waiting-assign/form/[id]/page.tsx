@@ -173,6 +173,8 @@ interface ServiceReqData {
   assessment_remark: string;
   assessment_star: string | number | null;
   serviceReqListData: ServiceReqListData[];
+  is_retroact: number;
+  ticket_no_assign: string;
 }
 
 interface ServiceReqListData {
@@ -767,6 +769,9 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
+            <div className="rounded-md border p-4">
+              <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no} {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+            </div>
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -903,7 +908,7 @@ export default function UserGroupFormPage() {
                                           : prev.filter((id) => id !== val),
                                       );
                                     }}
-                                    // disabled={problem.is_assign === 1}
+                                  // disabled={problem.is_assign === 1}
                                   />
                                 </td>
                               )}
@@ -972,16 +977,16 @@ export default function UserGroupFormPage() {
                               <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
                                 {problem.FileData?.length > 0
                                   ? problem.FileData.map((att: any, idx: number) => (
-                                      <a
-                                        key={idx}
-                                        href={att?.linkFile}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                      >
-                                        {att.file_name}
-                                      </a>
-                                    ))
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  ))
                                   : ''}
                               </td>
                             </tr>
@@ -1220,17 +1225,16 @@ export default function UserGroupFormPage() {
                   {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
                   <button
                     type="submit"
-                    className={`mt-2 rounded-md px-4 py-2 text-white ${
-                      selectedProblems.length > 0 &&
+                    className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 &&
                       selectedOptions.length > 0 &&
                       diagnosis &&
                       repairOrder &&
                       selectedTime &&
                       ((usedHour && parseInt(usedHour) > 0) ||
                         (usedMinute && parseInt(usedMinute) > 0))
-                        ? 'bg-blue-500 hover:bg-blue-600'
-                        : 'bg-gray-400 cursor-not-allowed'
-                    }`}
+                      ? 'bg-blue-500 hover:bg-blue-600'
+                      : 'bg-gray-400 cursor-not-allowed'
+                      }`}
                     disabled={
                       selectedProblems.length === 0 ||
                       selectedOptions.length === 0 ||

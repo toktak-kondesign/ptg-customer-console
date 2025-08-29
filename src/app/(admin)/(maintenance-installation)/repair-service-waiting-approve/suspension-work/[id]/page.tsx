@@ -211,11 +211,11 @@ interface UnderTakerOption {
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const isEditMode = id !== 'new';
   const [checked, setChecked] = useState<number>(0);
   const searchParams = useSearchParams();
-  const assignNoFromQuery = searchParams.get('no');
+  const assignNoFromQuery = searchParams?.get('no');
 
   const [userData, setUserData] = useState<User>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
@@ -231,6 +231,9 @@ export default function UserGroupFormPage() {
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
     null
   );
+  const [ticketNoAssign, setTicketNoAssign] = useState<string>('');
+  const [ticketNo, setTicketNo] = useState<string>('');
+  const [isRetroact, setIsRetroact] = useState<number>(0);
 
   useEffect(() => {
     if (assignList?.staff_list) {
@@ -335,7 +338,9 @@ export default function UserGroupFormPage() {
       setFormattedCurrentDate(response?.create_date);
       const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
       setFormattedRequestDate(reqDateOnly);
-
+      setTicketNoAssign(response?.ticket_no_assign);
+      setTicketNo(response?.ticket_no);
+      setIsRetroact(response?.is_retroact);
       // setFormattedRequestDate(res_main?.serviceReq_date);
       // handleSelectResult(res_main?.ticket_no);
       // setMainData(res_main);
@@ -499,6 +504,9 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
+            <div className="rounded-md border p-4">
+              <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {ticketNoAssign ? ticketNoAssign : ticketNo} {isRetroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+            </div>
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

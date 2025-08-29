@@ -151,7 +151,7 @@ interface Part {
 export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
   const isEditMode = id !== 'new';
   const { user } = useAuth();
 
@@ -192,6 +192,9 @@ export default function UserGroupFormPage() {
   const [hourInput, setHourInput] = useState<string>('00');
   const [minuteInput, setMinuteInput] = useState<string>('00');
   const [selectedTime, setSelectedTime] = useState<string>('00:00');
+  const [ticketNo, setTicketNo] = useState<string>('');
+  const [isRetroact, setIsRetroact] = useState<number>(0);
+  const [ticketNoAssign, setTicketNoAssign] = useState<string>('');
   useEffect(() => setIsClient(true), []);
   // const [problemDetails, setProblemDetails] = useState<Problem[]>([
   //   {
@@ -304,6 +307,9 @@ export default function UserGroupFormPage() {
       const res_main = response
       const res_sub = response?.serviceReq_assignList[0]
       setFormattedCurrentDate(res_main?.create_date);
+      setTicketNo(res_main?.ticket_no);
+      setIsRetroact(res_main?.is_retroact);
+      setTicketNoAssign(res_main?.ticket_no_assign);
       const reqDateOnly = res_main?.serviceReq_date?.split(' ')[0] ?? '';
       setFormattedRequestDate(reqDateOnly);
       // setFormattedRequestDate(res_main?.serviceReq_date);
@@ -695,6 +701,9 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
+            <div className="rounded-md border p-4">
+              <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {ticketNoAssign ? ticketNoAssign : ticketNo} {isRetroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+            </div>
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
