@@ -276,13 +276,15 @@ import * as React from "react";
 
 export interface Column {
   id: string;
-  label: string;
+  // label: string;
+  label: React.ReactNode;
   align?: "left" | "center" | "right";
   nowrap?: boolean;
   width?: string;
   sortable?: boolean;
   renderCell?: (value: string | number, row: RowData) => React.ReactNode;
   sortField?: string; // เพิ่ม sortField ที่เป็น optional
+  children?: Column[];
 }
 
 export interface RowData {
@@ -310,6 +312,7 @@ interface DataTableProps {
   }) => void;
   defaultSortColumn?: string;
   defaultSortDirection?: "asc" | "desc";
+  withBorders?: boolean;
 }
 
 const DataTable: React.FC<DataTableProps> = ({
@@ -327,30 +330,45 @@ const DataTable: React.FC<DataTableProps> = ({
   onFetchData,
   defaultSortColumn,
   defaultSortDirection = "asc",
+  withBorders = false,
 }) => {
+  const hasGroups = React.useMemo(
+    () => columns.some((c) => (c.children?.length ?? 0) > 0),
+    [columns]
+  );
+
+  const getLeafColumns = React.useCallback((cols: Column[]): Column[] => {
+    const out: Column[] = [];
+    cols.forEach((c) => {
+      if (c.children?.length) out.push(...c.children);
+      else out.push(c);
+    });
+    return out;
+  }, []);
+
+  const leafColumns = React.useMemo(() => getLeafColumns(columns), [columns, getLeafColumns]);
+
+  const countLeafs = (c: Column): number =>
+    c.children?.length ? c.children.length : 1;
+
   const initialSortColumn = React.useMemo(() => {
     if (defaultSortColumn) {
-      const foundColumn = columns.find((col) => col.id === defaultSortColumn);
-      if (foundColumn) {
-        return foundColumn.sortField || foundColumn.id;
-      }
+      const top = columns.find((col) => col.id === defaultSortColumn);
+      const leaf = leafColumns.find((col) => col.id === defaultSortColumn);
+      const found = leaf || top;
+      if (found) return found.sortField || found.id;
     }
     return null;
-  }, [columns, defaultSortColumn]);
+  }, [columns, leafColumns, defaultSortColumn]);
 
-  const [sortColumn, setSortColumn] = React.useState<string | null>(
-    initialSortColumn
-  );
+  const [sortColumn, setSortColumn] = React.useState<string | null>(initialSortColumn);
   const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
     initialSortColumn ? defaultSortDirection : "asc"
   );
   const [currentPage, setCurrentPage] = React.useState<number>(1);
   const [pageSize, setPageSize] = React.useState<number>(initialPageSize);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil((totalCount || data.length) / pageSize)
-  );
+  const totalPages = Math.max(1, Math.ceil((totalCount || data.length) / pageSize));
 
   const handleSort = React.useCallback(
     (columnId: string) => {
@@ -372,64 +390,104 @@ const DataTable: React.FC<DataTableProps> = ({
   return (
     <div className="overflow-x-auto">
       <table
-        className={`table-hover dataTable table-striped w-full ${className}`}
+        className={`table-hover dataTable table-striped w-full ${className} ${withBorders ? "border border-gray-300 border-collapse" : ""
+          }`}
         id={id}
         aria-describedby={`${id}_info`}
       >
+        {/* ใช้ความกว้างจาก leaf columns */}
         <colgroup>
-          {columns.map((col) => (
+          {leafColumns.map((col) => (
             <col key={col.id} style={{ width: col.width || "auto" }} />
           ))}
         </colgroup>
 
         <thead>
           <tr>
-            {columns.map((column) => (
-              <th
-                key={column.id}
-                className={`text-${column.align || "center"} ${column.sortable ? "cursor-pointer" : ""
-                  } ${sortColumn === (column.sortField || column.id)
-                    ? `dt-ordering-${sortDirection}`
-                    : ""
-                  } ${column.nowrap ? "whitespace-nowrap" : ""}`}
-                onClick={
-                  column.sortable
-                    ? () => handleSort(column.sortField || column.id)
-                    : undefined
-                }
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    column.sortable &&
-                      handleSort(column.sortField || column.id);
+            {columns.map((column) => {
+              const isGroup = (column.children?.length ?? 0) > 0;
+              const align = column.align || "center";
+              const isSorted =
+                !isGroup &&
+                sortColumn === (column.sortField || column.id);
+
+              const thClass = `text-${align} ${!isGroup && column.sortable ? "cursor-pointer" : ""} ${isSorted ? `dt-ordering-${sortDirection}` : ""
+                } ${column.nowrap ? "whitespace-nowrap" : ""} ${withBorders ? "border border-gray-300 bg-gray-100" : ""
+                }`;
+
+              return (
+                <th
+                  key={column.id}
+                  colSpan={isGroup ? countLeafs(column) : 1}
+                  rowSpan={isGroup ? 1 : hasGroups ? 2 : 1}
+                  className={thClass}
+                  onClick={
+                    !isGroup && column.sortable
+                      ? () => handleSort(column.sortField || column.id)
+                      : undefined
                   }
-                }}
-                aria-sort={
-                  sortColumn === (column.sortField || column.id)
-                    ? sortDirection === "asc"
-                      ? "ascending"
-                      : "descending"
-                    : undefined
-                }
-                tabIndex={column.sortable ? 0 : -1}
-              >
-                <span className="dt-column-title">{column.label}</span>
-              </th>
-            ))}
+                  onKeyDown={(e) => {
+                    if (!isGroup && column.sortable && (e.key === "Enter" || e.key === " ")) {
+                      handleSort(column.sortField || column.id);
+                    }
+                  }}
+                  tabIndex={!isGroup && column.sortable ? 0 : -1}
+                  aria-sort={
+                    isSorted ? (sortDirection === "asc" ? "ascending" : "descending") : undefined
+                  }
+                >
+                  <span className="dt-column-title">{column.label}</span>
+                </th>
+              );
+            })}
           </tr>
+
+          {hasGroups && (
+            <tr>
+              {columns.flatMap((col) =>
+                col.children?.length ? col.children : []
+              ).map((child) => {
+                const align = child.align || "center";
+                const isSorted = sortColumn === (child.sortField || child.id);
+                return (
+                  <th
+                    key={child.id}
+                    className={`text-${align} ${child.sortable ? "cursor-pointer" : ""} ${isSorted ? `dt-ordering-${sortDirection}` : ""
+                      } ${child.nowrap ? "whitespace-nowrap" : ""} ${withBorders ? "border border-gray-300 bg-gray-100" : ""
+                      }`}
+                    onClick={
+                      child.sortable ? () => handleSort(child.sortField || child.id) : undefined
+                    }
+                    onKeyDown={(e) => {
+                      if (child.sortable && (e.key === "Enter" || e.key === " ")) {
+                        handleSort(child.sortField || child.id);
+                      }
+                    }}
+                    tabIndex={child.sortable ? 0 : -1}
+                    aria-sort={
+                      isSorted ? (sortDirection === "asc" ? "ascending" : "descending") : undefined
+                    }
+                  >
+                    <span className="dt-column-title">{child.label}</span>
+                  </th>
+                );
+              })}
+            </tr>
+          )}
         </thead>
 
         <tbody>
           {isLoading ? (
             <tr key="loading-row">
-              <td colSpan={columns.length} className="text-center py-4">
+              <td colSpan={leafColumns.length} className="text-center py-4">
                 <div className="flex justify-center items-center">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-800 dark:border-white"></div>
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-800 dark:border-white" />
                 </div>
               </td>
             </tr>
           ) : data.length === 0 ? (
             <tr key="empty-row">
-              <td colSpan={columns.length} className="text-center py-4">
+              <td colSpan={leafColumns.length} className="text-center py-4">
                 {emptyMessage}
               </td>
             </tr>
@@ -437,31 +495,16 @@ const DataTable: React.FC<DataTableProps> = ({
             data.map((row) => (
               <tr
                 key={row.id}
-                className={
-                  onRowClick
-                    ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
-                    : ""
-                }
+                className={onRowClick ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700" : ""}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
               >
-                {/* {columns.map((column) => (
+                {leafColumns.map((column) => (
                   <td
                     key={`${row.id}-${column.id}`}
-                    className={`text-${column.align || "center"}`}
+                    className={`text-${column.align || "center"} ${column.nowrap ? "whitespace-nowrap" : ""
+                      } ${withBorders ? "border border-gray-200" : ""}`}
+                    style={{ verticalAlign: "top", ...(column as any).tdStyle }}
                     {...(column.nowrap ? { nowrap: "" } : {})}
-                  >
-                    {column.renderCell
-                      ? column.renderCell(row[column.id], row)
-                      : row[column.id]}
-                  </td>
-                ))} */}
-                {columns.map((column) => (
-                  <td
-                    key={`${row.id}-${column.id}`}
-                    className={`text-${column.align || 'center'} ${column.nowrap ? 'whitespace-nowrap' : ''
-                      }`}
-                    style={{ verticalAlign: 'top', ...(column as any).tdStyle }}
-                    {...(column.nowrap ? { nowrap: '' } : {})}
                   >
                     {column.renderCell
                       ? column.renderCell(row[column.id], row)
@@ -539,8 +582,8 @@ const DataTable: React.FC<DataTableProps> = ({
                 <button
                   key={pageNum}
                   className={`px-3 py-1 rounded border ${currentPage === pageNum
-                      ? "bg-blue-500 text-white border-blue-500"
-                      : "border-gray-300 text-gray-500 hover:bg-gray-50"
+                    ? "bg-blue-500 text-white border-blue-500"
+                    : "border-gray-300 text-gray-500 hover:bg-gray-50"
                     }`}
                   onClick={() => setCurrentPage(pageNum)}
                 >
