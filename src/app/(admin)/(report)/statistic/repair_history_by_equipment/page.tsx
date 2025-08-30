@@ -1,25 +1,71 @@
 'use client';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import SearchForm from './searchForm';
 import callApi, { API_BASE_URL } from '@/services/api';
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+import DataTable from "@/components/ui/table/DataTableApi";
 
 export default function RepairHistoryByEquipment() {
     const [filters, setFilters] = useState<any>({});
     const [loading, setLoading] = useState(false);
-    const [data, setData] = useState<any>([]);
+    const [data, setData] = useState<any[]>([]);
     const [totalCount, setTotalCount] = useState<number>(0);
-    const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+    const [refetchTrigger, setRefetchTrigger] = useState(0);
 
-    const handleSearch = (f: any) => setFilters(f);
-    useEffect(() => {
-        setRefetchTrigger((prev) => prev + 1);
-    }, [filters]);
+    const fetchData = useCallback(async ({
+        page = 1,
+        pageSize = 10,
+        sortColumn = 'date',
+        sortDirection = 'desc',
+        ...extraFilters
+    }: {
+        page?: number;
+        pageSize?: number;
+        sortColumn?: string | null;
+        sortDirection?: 'asc' | 'desc';
+        [key: string]: any;
+    } = {}) => {
+        setLoading(true);
+        try {
+            const merged = { ...filters, ...extraFilters };
+            const params = new URLSearchParams({
+                page: page.toString(),
+                pageSize: pageSize.toString(),
+                order: sortColumn || '',
+                sort: sortDirection,
+                ...(merged.searchTerm && { search: merged.searchTerm }),
+                ...(merged.startDate && { start_date: merged.startDate }),
+                ...(merged.endDate && { end_date: merged.endDate }),
+            });
 
-    const handleResetForm = () => {
+            const response = await callApi<
+                {
+                    data: any[];
+                    total: number;
+                }>(`/api/repair-history-by-equipment?${params}`, "GET");
+
+            const enrichedData = response.data.map((data, index) => ({
+                ...data,
+                id: (page - 1) * pageSize + index + 1,
+            }));
+
+            setData(enrichedData);
+            setTotalCount(response.total);
+        } catch (error) {
+            console.error('Error fetching data:', error);
+            setData([]);
+            setTotalCount(0);
+        } finally {
+            setLoading(false);
+        }
+    }, [refetchTrigger]);
+
+    const handleSearch = (newFilters: any) => {
+        setFilters(newFilters);
         setRefetchTrigger((prev) => prev + 1);
+        fetchData({ page: 1, pageSize: 10, ...newFilters });
     };
+
 
     return (
         <div className="p-4">
@@ -29,23 +75,23 @@ export default function RepairHistoryByEquipment() {
                 paths={['', '']}
             />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                <SearchForm onSearch={handleSearch} onReset={handleResetForm} />
+                <SearchForm onSearch={handleSearch} />
                 <div className="overflow-x-auto mt-4">
                     <div className="flex justify-end mt-2 mb-4">
-                        {/* <button
-              onClick={exportToExcel}
-              disabled={loading || data.length === 0}
-              className={`rounded px-4 py-2 text-sm font-medium text-white transition
-            ${loading || data.length === 0
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-green-600 hover:bg-green-700"
-                }`}
-            >
-              Download Excel
-            </button> */}
+                        <button
+                            // onClick={exportToExcel}
+                            disabled={loading || data.length === 0}
+                            className={`rounded px-4 py-2 text-sm font-medium text-white transition
+                                ${loading || data.length === 0
+                                    ? "bg-gray-400 cursor-not-allowed"
+                                    : "bg-green-600 hover:bg-green-700"
+                                }`}
+                        >
+                            Download Excel
+                        </button>
                     </div>
                     <DataTable
-                        id="external-expenses"
+                        id="repair-history-equipment"
                         className="w-full text-sm"
                         withBorders
                         columns={[
@@ -53,7 +99,6 @@ export default function RepairHistoryByEquipment() {
                             { id: "ticket_no", label: "เลขที่ใบแจ้งซ่อม", align: "center", nowrap: true, sortable: true },
                             { id: "cause", label: "สาเหตุ", align: "center" },
                             { id: "repair_detail", label: "การแก้ไข", align: "center" },
-
                             {
                                 id: "time_group",
                                 label: "เวลา (นาที)",
@@ -63,16 +108,15 @@ export default function RepairHistoryByEquipment() {
                                     { id: "time_w", label: <>W<br /><small>รออะไหล่</small></>, align: "center", sortable: true },
                                 ],
                             },
-
                             { id: "responsible_person", label: "ผู้ดำเนินการ", align: "center" },
                         ]}
                         data={data}
                         hasPagination={true}
-                        // onFetchData={fetchData}
+                        onFetchData={fetchData}
                         totalCount={totalCount}
                         isLoading={loading}
                         pageSizeOptions={[10, 25, 50, 100]}
-                        defaultSortColumn="id"
+                        defaultSortColumn="date"
                         defaultSortDirection="desc"
                     />
                 </div>
