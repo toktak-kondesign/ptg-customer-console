@@ -4,14 +4,14 @@ import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
 
 export type RowItem = {
-    date?: string | Date;
-    ticket_no?: string;
-    cause?: string;
-    repair_detail?: string;
+    assign_create_date?: string | Date;
+    assign_ticket_no_assign?: string;
+    list_problem_detail?: string;
+    assign_solution_detail?: string;
     time_r?: number | string;
     time_p?: number | string;
     time_w?: number | string;
-    responsible_person?: string;
+    staff_id?: string;
     // ถ้ามีฟิลด์อื่น ๆ ก็ใส่เพิ่มได้
 };
 
@@ -199,23 +199,23 @@ export async function downloadExcel(
     const startRow = 7;
     rows.forEach((row, i) => {
         const r = ws.getRow(startRow + i);
-        const dateVal = fmtDate(pick(row as any, ['date', 'created_at', 'createdAt', 'วันที่']));
-        const noVal = pick(row as any, ['ticket_no', 'job_no', 'request_no', 'เลขที่ใบแจ้งซ่อม', 'เลขที่']);
-        const cause = pick(row as any, ['cause', 'สาเหตุ', 'อาการเสีย', 'ปัญหา']);
-        const fix = pick(row as any, ['repair_detail', 'การแก้ไข', 'ผลการซ่อม']);
-        const vR = pick(row as any, ['time_r', 'R', 'เวลาซ่อม']);
-        const vP = pick(row as any, ['time_p', 'P', 'เวลา PM', 'เวลา P.M.']);
-        const vW = pick(row as any, ['time_w', 'W', 'รออะไหล่']);
-        const owner = pick(row as any, ['responsible_person', 'ผู้ดำเนินการ', 'ผู้ซ่อม']);
+        const dateVal = fmtDate(pick(row as any, ['assign_create_date', 'created_at', 'createdAt', 'วันที่']));
+        const noVal = pick(row as any, ['assign_ticket_no_assign', 'job_no', 'request_no', 'เลขที่ใบแจ้งซ่อม', 'เลขที่']);
+        const cause = pick(row as any, ['list_problem_detail', 'สาเหตุ', 'อาการเสีย', 'ปัญหา']);
+        const fix = pick(row as any, ['assign_solution_detail', 'การแก้ไข', 'ผลการซ่อม']);
+        const serviceType = (row as any).serviceType_id;
+        const estimateTime = (row as any).assign_estimate_work_time_new;
+        const suspendMinutes = parseFloat(String((row as any).total_suspend_minutes || '').replace(',', ''));
+        const owner = pick(row as any, ['staff_id', 'ผู้ดำเนินการ', 'ผู้ซ่อม']);
 
-        r.getCell(1).value = dateVal;
-        r.getCell(2).value = noVal;
-        r.getCell(3).value = cause;
-        r.getCell(4).value = fix;
-        r.getCell(5).value = vR === '' ? '' : Number(vR);
-        r.getCell(6).value = vP === '' ? '' : Number(vP);
-        r.getCell(7).value = vW === '' ? '' : Number(vW);
-        r.getCell(8).value = owner;
+        r.getCell(1).value = dateVal ?? '-';
+        r.getCell(2).value = noVal ?? '-';
+        r.getCell(3).value = cause ?? '-';
+        r.getCell(4).value = fix ?? '-';
+        r.getCell(5).value = serviceType === 2 ? estimateTime : '-';
+        r.getCell(6).value = serviceType === 5 ? estimateTime : '-';
+        r.getCell(7).value = !isNaN(suspendMinutes) && suspendMinutes > 0 ? (row as any).total_suspend_minutes : '-';
+        r.getCell(8).value = owner ?? '-';
 
         r.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
         [5, 6, 7].forEach(c => {

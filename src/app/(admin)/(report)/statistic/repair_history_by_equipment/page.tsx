@@ -12,6 +12,7 @@ export default function RepairHistoryByEquipment() {
     const [data, setData] = useState<any[]>([]);
     const [totalCount, setTotalCount] = useState<number>(0);
     const [refetchTrigger, setRefetchTrigger] = useState(0);
+    const [equipmentDetailValue, setEquipmentDetailValue] = useState<any>(null);
 
     const fetchData = useCallback(async ({
         page = 1,
@@ -21,7 +22,7 @@ export default function RepairHistoryByEquipment() {
         ...extraFilters
     }: {
         page?: number;
-        pageSize?: number;
+        perPage?: number;
         sortColumn?: string | null;
         sortDirection?: 'asc' | 'desc';
         [key: string]: any;
@@ -31,10 +32,10 @@ export default function RepairHistoryByEquipment() {
             const merged = { ...filters, ...extraFilters };
             const params = new URLSearchParams({
                 page: page.toString(),
-                pageSize: pageSize.toString(),
+                perPage: pageSize.toString(),
                 order: sortColumn || '',
                 sort: sortDirection,
-                ...(merged.searchTerm && { search: merged.searchTerm }),
+                ...(merged.equipmentDetail && { equip_id: merged.equipmentDetail }),
                 ...(merged.startDate && { start_date: merged.startDate }),
                 ...(merged.endDate && { end_date: merged.endDate }),
             });
@@ -43,11 +44,22 @@ export default function RepairHistoryByEquipment() {
                 {
                     data: any[];
                     total: number;
-                }>(`/api/repair-history-by-equipment?${params}`, "GET");
+                }>(`/v1/report/repair-history-by-equipment?${params}`, "GET");
 
             const enrichedData = response.data.map((data, index) => ({
                 ...data,
                 id: (page - 1) * pageSize + index + 1,
+                // Format date to YYYY-MM-DD HH:mm format
+                assign_create_date: data.assign_create_date
+                    ? new Date(data.assign_create_date).toLocaleString('en-CA', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false
+                    }).replace(',', '')
+                    : data.assign_create_date,
             }));
 
             setData(enrichedData);
@@ -63,6 +75,15 @@ export default function RepairHistoryByEquipment() {
 
     const handleSearch = (newFilters: any) => {
         setFilters(newFilters);
+        if (newFilters.equipmentDetailValue) {
+            setEquipmentDetailValue({
+                equipmentName: newFilters.equipmentDetailValue.option.Description || '-',
+                departmentName: '-',
+                registerId: newFilters.equipmentDetailValue.option.xVehicleID_c || '-',
+                model: newFilters.equipmentDetailValue.option.Model || '-',
+                location: '-'
+            });
+        }
         setRefetchTrigger((prev) => prev + 1);
         fetchData({ page: 1, pageSize: 10, ...newFilters });
     };
@@ -76,30 +97,29 @@ export default function RepairHistoryByEquipment() {
         try {
             const testData = data.length > 0 ? data : [
                 {
-                    date: '27/8/2568 14:37',
-                    ticket_no: 'JR6808270062',
-                    cause: 'เปลี่ยนน้ำมันเครื่อง, เปลี่ยนน้ำมันเครื่องตามกำหนด',
-                    repair_detail: 'เปลี่ยนน้ำมันเครื่องตามกำหนด, เปลี่ยนน้ำมันเครื่องตามกำหนด',
+                    assign_create_date: '27/8/2568 14:37',
+                    assign_ticket_no_assign: 'JR6808270062',
+                    list_problem_detail: 'เปลี่ยนน้ำมันเครื่อง, เปลี่ยนน้ำมันเครื่องตามกำหนด',
+                    assign_solution_detail: 'เปลี่ยนน้ำมันเครื่องตามกำหนด, เปลี่ยนน้ำมันเครื่องตามกำหนด',
                     time_r: 0,
                     time_p: 100,
                     time_w: 0,
-                    responsible_person: 'นายสมหวัง สมใจ',
+                    staff_id: 'นายสมหวัง สมใจ',
                 },
             ];
 
             await downloadExcel(testData, {
-                equipment: filters?.equipmentName || '-',
-                department: filters?.departmentName || '-',
-                register_id: filters?.registerId || '-',
-                model: filters?.model || '-',
-                location: filters?.location || '-',
+                equipment: equipmentDetailValue?.equipmentName || '-',
+                department: equipmentDetailValue?.departmentName || '-',
+                register_id: equipmentDetailValue?.registerId || '-',
+                model: equipmentDetailValue?.model || '-',
+                location: equipmentDetailValue?.location || '-',
             }, (m) => console.log(m));
         } catch (error) {
             console.error('Error exporting to Excel:', error);
             alert('เกิดข้อผิดพลาดในการดาวน์โหลด Excel');
         }
     };
-
 
     return (
         <div className="p-4">
@@ -128,21 +148,104 @@ export default function RepairHistoryByEquipment() {
                         id="repair-history-equipment"
                         className="w-full text-sm"
                         withBorders
+                        disableLastColumnSticky={true}
+                        disableStickyForChildren={true}
                         columns={[
-                            { id: "date", label: "วันที่", align: "center", nowrap: true, sortable: true },
-                            { id: "ticket_no", label: "เลขที่ใบแจ้งซ่อม", align: "center", nowrap: true, sortable: true },
-                            { id: "cause", label: "สาเหตุ", align: "center" },
-                            { id: "repair_detail", label: "การแก้ไข", align: "center" },
+                            { id: "assign_create_date", label: "วันที่", align: "center", nowrap: true, sortable: true, width: "140px" },
+                            { id: "assign_ticket_no_assign", label: "เลขที่ใบแจ้งซ่อม", align: "center", nowrap: true, sortable: true, width: "160px" },
+                            {
+                                id: "list_problem_detail", label: "สาเหตุ", align: "center", width: "200px", renderCell: (value) => (
+                                    <div style={{ minWidth: 200, maxWidth: 360, width: 360, textAlign: 'left' }} className="whitespace-normal"
+                                        dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                                    />
+                                )
+                            },
+                            {
+                                id: "assign_solution_detail", label: "การแก้ไข", align: "center", width: "250px", renderCell: (value) => (
+                                    <div style={{ minWidth: 200, maxWidth: 360, width: 360, textAlign: 'left' }} className="whitespace-normal"
+                                        dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                                    />
+                                )
+                            },
                             {
                                 id: "time_group",
                                 label: "เวลา (นาที)",
                                 children: [
-                                    { id: "time_r", label: <>R<br /><small>เวลาซ่อม</small></>, align: "center", sortable: true },
-                                    { id: "time_p", label: <>P<br /><small>เวลา P.M.</small></>, align: "center", sortable: true },
-                                    { id: "time_w", label: <>W<br /><small>รออะไหล่</small></>, align: "center", sortable: true },
+                                    {
+                                        id: "time_r",
+                                        label: <>R<br /><small>เวลาซ่อม</small></>,
+                                        align: "center",
+                                        sortable: true,
+                                        width: "120px",
+                                        nowrap: true,
+                                        renderCell: (_, row) => {
+                                            let value = '-';
+                                            if (row.serviceType_id === 2) {
+                                                value = row.assign_estimate_work_time_new || '-';
+                                            }
+                                            return (
+                                                <div style={{ minWidth: 100, maxWidth: 120, width: 120, textAlign: 'center' }}
+                                                    className="whitespace-normal"
+                                                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                                                />
+                                            );
+                                        }
+                                    },
+                                    {
+                                        id: "time_p",
+                                        label: <>P<br /><small>เวลา P.M.</small></>,
+                                        align: "center",
+                                        sortable: true,
+                                        width: "120px",
+                                        nowrap: true,
+                                        renderCell: (_, row) => {
+                                            let value = '-';
+                                            if (row.serviceType_id === 5) {
+                                                value = row.assign_estimate_work_time_new || '-';
+                                            }
+                                            return (
+                                                <div style={{ minWidth: 100, maxWidth: 120, width: 120, textAlign: 'center' }}
+                                                    className="whitespace-normal"
+                                                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                                                />
+                                            );
+                                        }
+                                    },
+                                    {
+                                        id: "time_w",
+                                        label: <>W<br /><small>รออะไหล่</small></>,
+                                        align: "center",
+                                        sortable: true,
+                                        width: "120px",
+                                        nowrap: true,
+                                        renderCell: (_, row) => {
+                                            let value = '-';
+                                            const suspendMinutes = parseFloat(String(row.total_suspend_minutes).replace(',', ''));
+                                            if (!isNaN(suspendMinutes) && suspendMinutes > 0) {
+                                                value = row.total_suspend_minutes;
+                                            }
+                                            return (
+                                                <div style={{ minWidth: 100, maxWidth: 120, width: 120, textAlign: 'center' }}
+                                                    className="whitespace-normal"
+                                                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                                                />
+                                            );
+                                        }
+                                    },
                                 ],
                             },
-                            { id: "responsible_person", label: "ผู้ดำเนินการ", align: "center" },
+                            {
+                                id: "staff_id",
+                                label: "ผู้ดำเนินการ",
+                                align: "center",
+                                width: "150px",
+                                renderCell: (value) => (
+                                    <div style={{ minWidth: 100, maxWidth: 120, width: 120, textAlign: 'left' }}
+                                        className="whitespace-normal"
+                                        dangerouslySetInnerHTML={{ __html: String(value ?? '').replace(/\n/g, '<br />') }}
+                                    />
+                                )
+                            },
                         ]}
                         data={data}
                         hasPagination={true}
@@ -150,8 +253,9 @@ export default function RepairHistoryByEquipment() {
                         totalCount={totalCount}
                         isLoading={loading}
                         pageSizeOptions={[10, 25, 50, 100]}
-                        defaultSortColumn="date"
+                        defaultSortColumn="assign_create_date"
                         defaultSortDirection="desc"
+
                     />
                 </div>
             </div>
