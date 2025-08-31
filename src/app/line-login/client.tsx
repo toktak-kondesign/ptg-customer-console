@@ -241,8 +241,10 @@ export default function LineLoginClient() {
                   } else if (repairMode === 'external') {
                     const url = ticketNo
                       ? `/lineExternalApprove/${serviceReqId}?no=${ticketNo}`
-                      : `/lineExternalApprove/${serviceReqId}`;
-                    router.push(url);
+                      : `/lineExternalApprove/${serviceReqId}?no='null'`;
+                    console.log('url before send ::', url);
+                    return false;
+                    //router.push(url);
                   }
                 }, 500);
               } else {
