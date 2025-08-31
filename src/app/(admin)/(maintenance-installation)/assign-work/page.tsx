@@ -94,6 +94,7 @@ export default function ExternalRepairListPage() {
   const [now, setNow] = useState(dayjs());
   const [commentReturn, setCommentReturn] = useState('');
   const [commentStartWork, setCommentStartWork] = useState('');
+  const [suspendRemarkId, setSuspendRemarkId] = useState(2)
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [isReady, setIsReady] = useState(false);
@@ -413,7 +414,8 @@ export default function ExternalRepairListPage() {
       const payload = {
         serviceReqAssign_id: selectedRecord.serviceReqAssign_id,
         suspend_StartDate: dayjs().format("YYYY-MM-DD HH:mm"),
-        suspend_remark: commentStartWork
+        suspend_remark: commentStartWork,
+        suspend_remark_id: suspendRemarkId
       };
 
       await callApi(`${API_BASE_URL}/v1/repair-service-assign-records/pause-repair`, "POST", payload);
@@ -586,6 +588,41 @@ export default function ExternalRepairListPage() {
               <p>ตำแหน่ง : {selectedRecord.positions || '-'}</p>
               <p>แผนก : {selectedRecord.department_name || '-'}</p>
               <p>โทร : {selectedRecord.user_phone || '-'}</p>
+              <p>อื่น ๆ , เบิกอะไหล่ </p>
+              
+
+                <div className="flex items-center ">
+                  <label className=" ">
+                    เหตุผล :<span className="text-red-500"> </span>
+                  </label>
+
+                  <label className=" mr-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      className="mr-2 "
+                      name="status"
+                      id="statusOpen"
+                      value={1}
+                      required
+                    checked={suspendRemarkId === 1}
+                    onChange={() => setSuspendRemarkId(1)}
+                    />
+                    เบิกอะไหล่</label>
+
+                  <label className=" cursor-pointer">
+                    <input
+                      type="radio"
+                      className="mr-2"
+                      name="status"
+                      id="statusOff"
+                      value={2}
+                      required
+                    checked={suspendRemarkId === 2}
+                    onChange={() => setSuspendRemarkId(2)}
+                    />
+                    อื่น ๆ</label>
+                </div>
+              
             </>
           );
         })() : <p>ผู้ขอรับบริการ : -</p>}
