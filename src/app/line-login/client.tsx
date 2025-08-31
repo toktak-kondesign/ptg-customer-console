@@ -127,11 +127,13 @@ export default function LineLoginClient() {
           const hashcodeMatch = decodedState.match(/hashcode=([^&]+)/);
           const serviceReqIdMatch = decodedState.match(/serviceReq_id=([^&]+)/);
           const repairModeMatch = decodedState.match(/repairMode=([^&]+)/);
+          const ticketNoMatch = decodedState.match(/ticketNo=([^&]+)/);
 
           empCode = empCodeMatch ? empCodeMatch[1] : null;
           hashcode = hashcodeMatch ? hashcodeMatch[1] : null;
           serviceReqId = serviceReqIdMatch ? serviceReqIdMatch[1] : null;
           repairMode = repairModeMatch ? repairModeMatch[1] : 'normal';
+          ticketNo = ticketNoMatch ? ticketNoMatch[1] : null;
         }
 
         if (!empCode || !hashcode || !serviceReqId) {
@@ -140,7 +142,7 @@ export default function LineLoginClient() {
           return;
         }
 
-        console.log('Extracted parameters:', { empCode, hashcode, serviceReqId });
+        console.log('Extracted parameters:', { empCode, hashcode, serviceReqId, repairMode, ticketNo });
 
         // Prepare the API request
         //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
