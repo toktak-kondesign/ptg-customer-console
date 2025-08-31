@@ -129,7 +129,7 @@ export default function LineLoginClient() {
           const hashcodeMatch = decodedState.match(/hashcode=([^&]+)/);
           const serviceReqIdMatch = decodedState.match(/serviceReq_id=([^&]+)/);
           const repairModeMatch = decodedState.match(/repairMode=([^&]+)/);
-          const ticketNoMatch = decodedState.match(/ticketNo=([^&]+)/);
+          const ticketNoMatch = decodedState.match(/no=([^&]+)/);
 
           empCode = empCodeMatch ? empCodeMatch[1] : null;
           hashcode = hashcodeMatch ? hashcodeMatch[1] : null;
