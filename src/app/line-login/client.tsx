@@ -87,6 +87,7 @@ export default function LineLoginClient() {
         let serviceReqId: string | null = null;
         let usedMethod: 'direct' | 'liff.state' = 'direct';
         let repairMode: string | null = null;
+        let ticketNo: string | null = null;
 
         // Store the parameters for debugging
         const allParams = Object.fromEntries(searchParams.entries());
@@ -98,10 +99,11 @@ export default function LineLoginClient() {
           hashcode = directHashcode;
           serviceReqId = directServiceReqId;
           repairMode = directRepairMode;
+          ticketNo = ticketNo;
 
           setRequestParams({
             method: usedMethod,
-            params: { empCode, hashcode, serviceReqId, timestamp: directTimestamp, repairMode }
+            params: { empCode, hashcode, serviceReqId, timestamp: directTimestamp, repairMode, ticketNo }
           });
         }
         // Otherwise try to use liff.state if it exists
