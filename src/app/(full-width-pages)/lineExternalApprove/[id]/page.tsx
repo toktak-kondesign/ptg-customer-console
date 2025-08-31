@@ -661,7 +661,7 @@ export default function UserGroupFormPage() {
                     showConfirmButton: false,
                     timer: 1500,
                     timerProgressBar: true,
-                }).then(() => router.push('/external-repair-approve'));
+                }).then(() => handleCloseWindow());
             }
         } catch (error: any) {
             showApiErrorAlert(error);
@@ -799,45 +799,46 @@ export default function UserGroupFormPage() {
                         </div>
                     ) : null}
 
-            <div className="p-2 md:p-6">
-                <div className="rounded-lg bg-white p-2 md:p-8 shadow dark:bg-gray-800">
-                    <form onSubmit={handleSubmit}>
-                        <div className="space-y-6">
-                            {/* <div className="w-full max-w-2xl"> */}
-                            <div className="rounded-md border p-4">
-                                <div className="grid grid-cols-1 gap-1 md:gap-4 md:grid-cols-2">
-                                    <div className="mb-0">
-                                        <label className="block text-sm font-medium">
-                                            <h6 className="text-md mb-2 font-semibold">เลขที่เอกสาร : <span className="text-[#fa8c2a]">{mainData?.ticket_no ?? ""}</span></h6>
-                                        </label>
-                                    </div>
-                                    <div className="mb-0">
-                                        <label className="block text-sm font-medium">
-                                            <span className="text-[#8E8E8EFF]">วันที่แจ้งซ่อม : </span>{formatDateTime(formattedCurrentDate)}
-                                        </label>
-                                    </div>
-                                    <div className="mb-1">
-                                        <label className="block text-sm font-medium">
-                                            <span className="text-[#8E8E8EFF]">ชื่อผู้แจ้งซ่อม : </span>{mainData?.create_by_name ?? ""} [{mainData?.empCode ?? ""}]
-                                        </label>
-                                    </div>
-                                    <div className="mb-2">
-                                        <label className="block text-sm font-medium text-[#399CFFFF]">
-                                            วันที่ต้องการเข้ารับบริการ :
-                                        </label>
-                                        <input
-                                            type="text"
-                                            defaultValue={formatDateTime(formattedRequestDate)}
-                                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                                            disabled={isViewMode}
-                                            readOnly
-                                        />
+            {mainData?.serviceStatus_id === 13 && (
+                <div className="p-2 md:p-6">
+                    <div className="rounded-lg bg-white p-2 md:p-8 shadow dark:bg-gray-800">
+                        <form onSubmit={handleSubmit}>
+                            <div className="space-y-6">
+                                {/* <div className="w-full max-w-2xl"> */}
+                                <div className="rounded-md border p-4">
+                                    <div className="grid grid-cols-1 gap-1 md:gap-4 md:grid-cols-2">
+                                        <div className="mb-0">
+                                            <label className="block text-sm font-medium">
+                                                <h6 className="text-md mb-2 font-semibold">เลขที่เอกสาร : <span className="text-[#fa8c2a]">{mainData?.ticket_no ?? ""}</span></h6>
+                                            </label>
+                                        </div>
+                                        <div className="mb-0">
+                                            <label className="block text-sm font-medium">
+                                                <span className="text-[#8E8E8EFF]">วันที่แจ้งซ่อม : </span>{formatDateTime(formattedCurrentDate)}
+                                            </label>
+                                        </div>
+                                        <div className="mb-1">
+                                            <label className="block text-sm font-medium">
+                                                <span className="text-[#8E8E8EFF]">ชื่อผู้แจ้งซ่อม : </span>{mainData?.create_by_name ?? ""} [{mainData?.empCode ?? ""}]
+                                            </label>
+                                        </div>
+                                        <div className="mb-2">
+                                            <label className="block text-sm font-medium text-[#399CFFFF]">
+                                                วันที่ต้องการเข้ารับบริการ :
+                                            </label>
+                                            <input
+                                                type="text"
+                                                defaultValue={formatDateTime(formattedRequestDate)}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                                disabled={isViewMode}
+                                                readOnly
+                                            />
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* ข้อมูลผู้แจ้งซ่อม */}
-                            {/* <div className="rounded-md border p-4">
+                                {/* ข้อมูลผู้แจ้งซ่อม */}
+                                {/* <div className="rounded-md border p-4">
                                 <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
                                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                     <div className="mb-2">
@@ -908,183 +909,183 @@ export default function UserGroupFormPage() {
                                 </div>
                             </div> */}
 
-                            <div className="rounded-md border p-4">
-                                <h2 className="mb-0 md:mb-4 text-lg font-semibold">รายการที่ขอรับบริการ</h2>
-                                <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-                                    <div className="mt-4">
-                                        <div className="overflow-x-auto">
-                                            {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
-                                            <div className="space-y-4">
-                                                {assignList?.serviceReq_assignList?.length > 0 ? (
-                                                    assignList.serviceReq_assignList.map((problem: any, index: number) => (
-                                                        <div key={problem.serviceReq_assignList_id || `assign-${index}`} className="bg-white rounded-lg shadow p-4 border border-gray-200">
-                                                            <div className="flex justify-between items-center mb-2">
-                                                                <span className="bg-gray-100 text-gray-700 text-sm font-medium px-2 py-1 rounded-full">
-                                                                    ลำดับที่ {index + 1}
-                                                                </span>
-                                                            </div>
-
-                                                            <div className="space-y-3">
-                                                                {/* ข้อมูลทะเบียนและอุปกรณ์ */}
-                                                                <div className="bg-gray-50 p-3 rounded">
-                                                                    <h3 className="font-semibold text-gray-800 mb-2 text-sm">ข้อมูลยานพาหนะ/อุปกรณ์</h3>
-                                                                    <div className="text-sm space-y-1">
-                                                                        <p>
-                                                                            <strong className="text-gray-600">ทะเบียน:</strong> {problem?.xVehicleID_c || '-'}
-                                                                        </p>
-                                                                        <p>
-                                                                            <strong className="text-gray-600">อุปกรณ์:</strong> {problem?.EquipDescription || '-'}
-                                                                        </p>
-                                                                        {problem?.latest_mileage !== null &&
-                                                                            problem.latest_mileage !== '' &&
-                                                                            problem.latest_mileage !== undefined &&
-                                                                            problem.latest_mileage !== 0 &&
-                                                                            problem.latest_mileage !== '0' && (
-                                                                                <p>
-                                                                                    <strong className="text-gray-600">เลขไมล์ก่อนหน้า:</strong> {problem.latest_mileage}
-                                                                                </p>
-                                                                            )}
-                                                                        {problem?.actual_mileage !== null &&
-                                                                            problem.actual_mileage !== '' &&
-                                                                            problem.actual_mileage !== undefined &&
-                                                                            problem.actual_mileage !== 0 &&
-                                                                            problem.actual_mileage !== '0' && (
-                                                                                <p>
-                                                                                    <strong className="text-gray-600">เลขไมล์ปัจจุบัน:</strong> {problem.actual_mileage}
-                                                                                </p>
-                                                                            )}
-                                                                        {problem?.working_hours !== null &&
-                                                                            problem.working_hours !== '' &&
-                                                                            problem.working_hours !== undefined &&
-                                                                            problem.working_hours !== 0 &&
-                                                                            problem.working_hours !== '0' && (
-                                                                                <p>
-                                                                                    <strong className="text-gray-600">ชั่วโมงการทำงาน:</strong> {problem.working_hours}
-                                                                                </p>
-                                                                            )}
-                                                                        <p>
-                                                                            <strong className="text-gray-600">ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
-                                                                        </p>
-                                                                    </div>
+                                <div className="rounded-md border p-4">
+                                    <h2 className="mb-0 md:mb-4 text-lg font-semibold">รายการที่ขอรับบริการ</h2>
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                                        <div className="mt-4">
+                                            <div className="overflow-x-auto">
+                                                {/* <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3> */}
+                                                <div className="space-y-4">
+                                                    {assignList?.serviceReq_assignList?.length > 0 ? (
+                                                        assignList.serviceReq_assignList.map((problem: any, index: number) => (
+                                                            <div key={problem.serviceReq_assignList_id || `assign-${index}`} className="bg-white rounded-lg shadow p-4 border border-gray-200">
+                                                                <div className="flex justify-between items-center mb-2">
+                                                                    <span className="bg-gray-100 text-gray-700 text-sm font-medium px-2 py-1 rounded-full">
+                                                                        ลำดับที่ {index + 1}
+                                                                    </span>
                                                                 </div>
 
-                                                                {/* รายละเอียดของปัญหา */}
-                                                                <div className="bg-gray-50 p-3 rounded">
-                                                                    <h3 className="font-semibold text-gray-800 mb-2 text-sm">รายละเอียดของปัญหาที่แจ้งซ่อม</h3>
-                                                                    <div className="text-sm">
-                                                                        {Array.isArray(problem.repair_list) &&
-                                                                            problem.repair_list.length > 0 && (
-                                                                                <ul className="list-disc pl-5 mt-1 text-sm text-gray-700 mb-2">
-                                                                                    {problem.repair_list.map((item: any, idx: number) => (
-                                                                                        <li key={idx}>{item.repair_list_name}</li>
-                                                                                    ))}
-                                                                                </ul>
-                                                                            )}
-                                                                        <p>
-                                                                            <strong className="text-gray-600">รายละเอียดเพิ่มเติม:</strong> {problem.problem_detail ?? '-'}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-
-                                                                {/* เอกสารแนบ */}
-                                                                {problem.FileData && problem.FileData.length > 0 && (
-                                                                    <div>
-                                                                        <h4 className="font-medium text-sm mb-2">เอกสารแนบ</h4>
-                                                                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                                                            {problem.FileData.map((att: any, idx: number) => {
-                                                                                // Check if file is an image
-                                                                                const isImage = att.file_type?.toLowerCase().match(/\.(jpg|jpeg|png|gif|bmp|webp)$/i);
-
-                                                                                return (
-                                                                                    <div key={idx} className="flex flex-col items-center">
-                                                                                        {isImage ? (
-                                                                                            // For images
-                                                                                            <>
-                                                                                                <div
-                                                                                                    className="cursor-pointer w-full h-24 relative overflow-hidden rounded border border-gray-200"
-                                                                                                    onClick={() => setLightbox({ isOpen: true, imageUrl: att.linkFile })}
-                                                                                                >
-                                                                                                    <img
-                                                                                                        src={att.linkFile}
-                                                                                                        alt={att.file_name}
-                                                                                                        className="w-full h-full object-cover"
-                                                                                                    />
-                                                                                                </div>
-                                                                                                <span className="text-xs mt-1 text-center line-clamp-1 w-full">
-                                                                                                    {att.file_name}
-                                                                                                </span>
-                                                                                            </>
-                                                                                        ) : (
-                                                                                            // For documents
-                                                                                            <>
-                                                                                                <a
-                                                                                                    href={att.linkFile}
-                                                                                                    target="_blank"
-                                                                                                    rel="noopener noreferrer"
-                                                                                                    className="w-full flex flex-col items-center"
-                                                                                                >
-                                                                                                    <div className="w-full h-20 relative overflow-hidden rounded border border-gray-200 flex items-center justify-center bg-gray-50">
-                                                                                                        <img
-                                                                                                            src="/images/filesAttach.jpg"
-                                                                                                            alt="Document"
-                                                                                                            className="w-10 h-10 object-contain"
-                                                                                                        />
-                                                                                                    </div>
-                                                                                                    <span className="text-xs mt-1 text-center line-clamp-1 w-full text-blue-600">
-                                                                                                        {att.file_name}
-                                                                                                    </span>
-                                                                                                </a>
-                                                                                            </>
-                                                                                        )}
-                                                                                    </div>
-                                                                                );
-                                                                            })}
+                                                                <div className="space-y-3">
+                                                                    {/* ข้อมูลทะเบียนและอุปกรณ์ */}
+                                                                    <div className="bg-gray-50 p-3 rounded">
+                                                                        <h3 className="font-semibold text-gray-800 mb-2 text-sm">ข้อมูลยานพาหนะ/อุปกรณ์</h3>
+                                                                        <div className="text-sm space-y-1">
+                                                                            <p>
+                                                                                <strong className="text-gray-600">ทะเบียน:</strong> {problem?.xVehicleID_c || '-'}
+                                                                            </p>
+                                                                            <p>
+                                                                                <strong className="text-gray-600">อุปกรณ์:</strong> {problem?.EquipDescription || '-'}
+                                                                            </p>
+                                                                            {problem?.latest_mileage !== null &&
+                                                                                problem.latest_mileage !== '' &&
+                                                                                problem.latest_mileage !== undefined &&
+                                                                                problem.latest_mileage !== 0 &&
+                                                                                problem.latest_mileage !== '0' && (
+                                                                                    <p>
+                                                                                        <strong className="text-gray-600">เลขไมล์ก่อนหน้า:</strong> {problem.latest_mileage}
+                                                                                    </p>
+                                                                                )}
+                                                                            {problem?.actual_mileage !== null &&
+                                                                                problem.actual_mileage !== '' &&
+                                                                                problem.actual_mileage !== undefined &&
+                                                                                problem.actual_mileage !== 0 &&
+                                                                                problem.actual_mileage !== '0' && (
+                                                                                    <p>
+                                                                                        <strong className="text-gray-600">เลขไมล์ปัจจุบัน:</strong> {problem.actual_mileage}
+                                                                                    </p>
+                                                                                )}
+                                                                            {problem?.working_hours !== null &&
+                                                                                problem.working_hours !== '' &&
+                                                                                problem.working_hours !== undefined &&
+                                                                                problem.working_hours !== 0 &&
+                                                                                problem.working_hours !== '0' && (
+                                                                                    <p>
+                                                                                        <strong className="text-gray-600">ชั่วโมงการทำงาน:</strong> {problem.working_hours}
+                                                                                    </p>
+                                                                                )}
+                                                                            <p>
+                                                                                <strong className="text-gray-600">ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
+                                                                            </p>
                                                                         </div>
                                                                     </div>
-                                                                )}
+
+                                                                    {/* รายละเอียดของปัญหา */}
+                                                                    <div className="bg-gray-50 p-3 rounded">
+                                                                        <h3 className="font-semibold text-gray-800 mb-2 text-sm">รายละเอียดของปัญหาที่แจ้งซ่อม</h3>
+                                                                        <div className="text-sm">
+                                                                            {Array.isArray(problem.repair_list) &&
+                                                                                problem.repair_list.length > 0 && (
+                                                                                    <ul className="list-disc pl-5 mt-1 text-sm text-gray-700 mb-2">
+                                                                                        {problem.repair_list.map((item: any, idx: number) => (
+                                                                                            <li key={idx}>{item.repair_list_name}</li>
+                                                                                        ))}
+                                                                                    </ul>
+                                                                                )}
+                                                                            <p>
+                                                                                <strong className="text-gray-600">รายละเอียดเพิ่มเติม:</strong> {problem.problem_detail ?? '-'}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    {/* เอกสารแนบ */}
+                                                                    {problem.FileData && problem.FileData.length > 0 && (
+                                                                        <div>
+                                                                            <h4 className="font-medium text-sm mb-2">เอกสารแนบ</h4>
+                                                                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                                                                {problem.FileData.map((att: any, idx: number) => {
+                                                                                    // Check if file is an image
+                                                                                    const isImage = att.file_type?.toLowerCase().match(/\.(jpg|jpeg|png|gif|bmp|webp)$/i);
+
+                                                                                    return (
+                                                                                        <div key={idx} className="flex flex-col items-center">
+                                                                                            {isImage ? (
+                                                                                                // For images
+                                                                                                <>
+                                                                                                    <div
+                                                                                                        className="cursor-pointer w-full h-24 relative overflow-hidden rounded border border-gray-200"
+                                                                                                        onClick={() => setLightbox({ isOpen: true, imageUrl: att.linkFile })}
+                                                                                                    >
+                                                                                                        <img
+                                                                                                            src={att.linkFile}
+                                                                                                            alt={att.file_name}
+                                                                                                            className="w-full h-full object-cover"
+                                                                                                        />
+                                                                                                    </div>
+                                                                                                    <span className="text-xs mt-1 text-center line-clamp-1 w-full">
+                                                                                                        {att.file_name}
+                                                                                                    </span>
+                                                                                                </>
+                                                                                            ) : (
+                                                                                                // For documents
+                                                                                                <>
+                                                                                                    <a
+                                                                                                        href={att.linkFile}
+                                                                                                        target="_blank"
+                                                                                                        rel="noopener noreferrer"
+                                                                                                        className="w-full flex flex-col items-center"
+                                                                                                    >
+                                                                                                        <div className="w-full h-20 relative overflow-hidden rounded border border-gray-200 flex items-center justify-center bg-gray-50">
+                                                                                                            <img
+                                                                                                                src="/images/filesAttach.jpg"
+                                                                                                                alt="Document"
+                                                                                                                className="w-10 h-10 object-contain"
+                                                                                                            />
+                                                                                                        </div>
+                                                                                                        <span className="text-xs mt-1 text-center line-clamp-1 w-full text-blue-600">
+                                                                                                            {att.file_name}
+                                                                                                        </span>
+                                                                                                    </a>
+                                                                                                </>
+                                                                                            )}
+                                                                                        </div>
+                                                                                    );
+                                                                                })}
+                                                                            </div>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
                                                             </div>
+                                                        ))
+                                                    ) : (
+                                                        <div className="bg-white rounded-lg shadow p-4 border border-gray-200 text-center text-gray-500">
+                                                            ไม่พบข้อมูล
                                                         </div>
-                                                    ))
-                                                ) : (
-                                                    <div className="bg-white rounded-lg shadow p-4 border border-gray-200 text-center text-gray-500">
-                                                        ไม่พบข้อมูล
-                                                    </div>
-                                                )}
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            {!isViewMode && (
-                                <>
-                                    <div className="mt-6 rounded-md border p-4">
-                                        <h2 className="mb-4 text-lg font-semibold">ข้อมูลการดำเนินงาน</h2>
-                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                            {/* บริษัท/ร้านซ่อม (แสดงรายละเอียดห้ามแก้) */}
-                                            <div className="mb-2 md:col-span-2">
-                                                <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
-                                                {/* <input
+                                {!isViewMode && (
+                                    <>
+                                        <div className="mt-6 rounded-md border p-4">
+                                            <h2 className="mb-4 text-lg font-semibold">ข้อมูลการดำเนินงาน</h2>
+                                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                                {/* บริษัท/ร้านซ่อม (แสดงรายละเอียดห้ามแก้) */}
+                                                <div className="mb-2 md:col-span-2">
+                                                    <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
+                                                    {/* <input
                       type="text"
                       value="บริษัท แสงชัยเซอร์วิส จำกัด"
                       disabled
                       className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700 text-sm"
                     /> */}
-                                                <Select
-                                                    options={responsibleOptions}
-                                                    value={selectedOptions}
-                                                    isDisabled
-                                                    classNamePrefix="select"
-                                                    placeholder="ไม่พบข้อมูล"
-                                                />
-                                            </div>
+                                                    <Select
+                                                        options={responsibleOptions}
+                                                        value={selectedOptions}
+                                                        isDisabled
+                                                        classNamePrefix="select"
+                                                        placeholder="ไม่พบข้อมูล"
+                                                    />
+                                                </div>
 
-                                            {/* การวินิจฉัย */}
-                                            <div className="mb-2 md:col-span-2">
-                                                <label className="mb-1 block text-sm font-medium">
-                                                    การวินิจฉัย <span className="text-red-500">*</span>
-                                                </label>
-                                                {/* <textarea
+                                                {/* การวินิจฉัย */}
+                                                <div className="mb-2 md:col-span-2">
+                                                    <label className="mb-1 block text-sm font-medium">
+                                                        การวินิจฉัย <span className="text-red-500">*</span>
+                                                    </label>
+                                                    {/* <textarea
                       rows={4}
                       value={diagnosis}
                       onChange={(e) => setDiagnosis(e.target.value)}
@@ -1092,151 +1093,151 @@ export default function UserGroupFormPage() {
                       placeholder="กรอกรายละเอียด..."
                       required
                     /> */}
-                                                <textarea
-                                                    rows={4}
-                                                    value={assignList?.diagnosis}
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                                                    placeholder={assignList.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'}
-                                                    disabled
-                                                    required
-                                                />
-                                                {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">
+                                                    <textarea
+                                                        rows={4}
+                                                        value={assignList?.diagnosis}
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                                        placeholder={assignList.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'}
+                                                        disabled
+                                                        required
+                                                    />
+                                                    {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">
                     sample data mockup (ไม่พบข้อมูล)
                   </div> */}
-                                            </div>
+                                                </div>
 
-                                            {/* คำสั่งให้ดำเนินการซ่อม */}
-                                            <div className="mb-2 md:col-span-2">
-                                                <label className="mb-1 block text-sm font-medium">
-                                                    คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
-                                                </label>
-                                                <textarea
-                                                    rows={4}
-                                                    value={assignList?.carry_out_repairs}
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                                                    placeholder={
-                                                        assignList?.carry_out_repairs
-                                                            ? assignList?.carry_out_repairs
-                                                            : 'ไม่พบข้อมูล'
-                                                    }
-                                                    disabled
-                                                    required
+                                                {/* คำสั่งให้ดำเนินการซ่อม */}
+                                                <div className="mb-2 md:col-span-2">
+                                                    <label className="mb-1 block text-sm font-medium">
+                                                        คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
+                                                    </label>
+                                                    <textarea
+                                                        rows={4}
+                                                        value={assignList?.carry_out_repairs}
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                                        placeholder={
+                                                            assignList?.carry_out_repairs
+                                                                ? assignList?.carry_out_repairs
+                                                                : 'ไม่พบข้อมูล'
+                                                        }
+                                                        disabled
+                                                        required
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="rounded-md mt-5 border p-4">
+                                            <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
+                                            <div className="mb-2 flex items-center space-x-4">
+                                                <Radio
+                                                    label="รออนุมัติ"
+                                                    value="1"
+                                                    id="1"
+                                                    name="1"
+                                                    checked={checked === 1}
+                                                    onChange={() => setChecked(1)}
+                                                />
+                                                <Radio
+                                                    label="อนุมัติ"
+                                                    value="2"
+                                                    id="2"
+                                                    name="2"
+                                                    checked={checked === 8}
+                                                    onChange={() => setChecked(8)}
+                                                />
+                                                <Radio
+                                                    label="ไม่อนุมัติ"
+                                                    value="10"
+                                                    id="10"
+                                                    name="10"
+                                                    checked={checked === 14}
+                                                    onChange={() => setChecked(14)}
                                                 />
                                             </div>
-                                        </div>
-                                    </div>
+                                            {/* <label className="mb-4 text-lg font-semibold"></label> */}
 
-                                    <div className="rounded-md mt-5 border p-4">
-                                        <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
-                                        <div className="mb-2 flex items-center space-x-4">
-                                            <Radio
-                                                label="รออนุมัติ"
-                                                value="1"
-                                                id="1"
-                                                name="1"
-                                                checked={checked === 1}
-                                                onChange={() => setChecked(1)}
-                                            />
-                                            <Radio
-                                                label="อนุมัติ"
-                                                value="2"
-                                                id="2"
-                                                name="2"
-                                                checked={checked === 8}
-                                                onChange={() => setChecked(8)}
-                                            />
-                                            <Radio
-                                                label="ไม่อนุมัติ"
-                                                value="10"
-                                                id="10"
-                                                name="10"
-                                                checked={checked === 14}
-                                                onChange={() => setChecked(14)}
+                                            <TextArea
+                                                className="mt-2 w-full px-3 py-2"
+                                                placeholder="ระบุเหตุผล"
+                                                rows={4}
+                                                value={reason}
+                                                onChange={(value) => setReason(value)}
                                             />
                                         </div>
-                                        {/* <label className="mb-4 text-lg font-semibold"></label> */}
+                                    </>
+                                )}
+                                {isViewMode && (
+                                    <>
+                                        {isViewModeType ? (
+                                            <>
+                                                <div className="mt-6 rounded-md border p-4">
+                                                    <h2 className="mb-4 text-lg font-semibold">ข้อมูลการดำเนินงาน</h2>
+                                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                                        {/* บริษัท/ร้านซ่อม (แสดงรายละเอียดห้ามแก้) */}
+                                                        <div className="mb-2 md:col-span-2">
+                                                            <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
 
-                                        <TextArea
-                                            className="mt-2 w-full px-3 py-2"
-                                            placeholder="ระบุเหตุผล"
-                                            rows={4}
-                                            value={reason}
-                                            onChange={(value) => setReason(value)}
-                                        />
-                                    </div>
-                                </>
-                            )}
-                            {isViewMode && (
-                                <>
-                                    {isViewModeType ? (
-                                        <>
-                                            <div className="mt-6 rounded-md border p-4">
-                                                <h2 className="mb-4 text-lg font-semibold">ข้อมูลการดำเนินงาน</h2>
-                                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                                    {/* บริษัท/ร้านซ่อม (แสดงรายละเอียดห้ามแก้) */}
-                                                    <div className="mb-2 md:col-span-2">
-                                                        <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
+                                                            <Select
+                                                                options={responsibleOptions}
+                                                                value={selectedOptions}
+                                                                isDisabled
+                                                                classNamePrefix="select"
+                                                                placeholder="ไม่พบข้อมูล"
+                                                            />
+                                                        </div>
 
-                                                        <Select
-                                                            options={responsibleOptions}
-                                                            value={selectedOptions}
-                                                            isDisabled
-                                                            classNamePrefix="select"
-                                                            placeholder="ไม่พบข้อมูล"
-                                                        />
-                                                    </div>
+                                                        <div className="mb-2 md:col-span-2">
+                                                            <label className="mb-1 block text-sm font-medium">
+                                                                การวินิจฉัย <span className="text-red-500">*</span>
+                                                            </label>
+                                                            <textarea
+                                                                rows={4}
+                                                                value={assignList?.diagnosis}
+                                                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                                                placeholder={
+                                                                    assignList.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'
+                                                                }
+                                                                disabled
+                                                                required
+                                                            />
+                                                        </div>
 
-                                                    <div className="mb-2 md:col-span-2">
-                                                        <label className="mb-1 block text-sm font-medium">
-                                                            การวินิจฉัย <span className="text-red-500">*</span>
-                                                        </label>
-                                                        <textarea
-                                                            rows={4}
-                                                            value={assignList?.diagnosis}
-                                                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                                                            placeholder={
-                                                                assignList.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'
-                                                            }
-                                                            disabled
-                                                            required
-                                                        />
-                                                    </div>
+                                                        {/* คำสั่งให้ดำเนินการซ่อม */}
+                                                        <div className="mb-2 md:col-span-2">
+                                                            <label className="mb-1 block text-sm font-medium">
+                                                                คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
+                                                            </label>
+                                                            <textarea
+                                                                rows={4}
+                                                                value={assignList?.carry_out_repairs}
+                                                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                                                placeholder={
+                                                                    assignList?.carry_out_repairs
+                                                                        ? assignList?.carry_out_repairs
+                                                                        : 'ไม่พบข้อมูล'
+                                                                }
+                                                                disabled
+                                                                required
+                                                            />
+                                                        </div>
 
-                                                    {/* คำสั่งให้ดำเนินการซ่อม */}
-                                                    <div className="mb-2 md:col-span-2">
-                                                        <label className="mb-1 block text-sm font-medium">
-                                                            คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
-                                                        </label>
-                                                        <textarea
-                                                            rows={4}
-                                                            value={assignList?.carry_out_repairs}
-                                                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                                                            placeholder={
-                                                                assignList?.carry_out_repairs
-                                                                    ? assignList?.carry_out_repairs
-                                                                    : 'ไม่พบข้อมูล'
-                                                            }
-                                                            disabled
-                                                            required
-                                                        />
-                                                    </div>
+                                                        <div className="mb-2 md:col-span-2">
+                                                            <label className="mb-1 block text-sm font-medium">
+                                                                รายละเอียดการดำเนินงาน <span className="text-red-500">*</span>
+                                                            </label>
+                                                            <textarea
+                                                                rows={4}
+                                                                value={operationalDetails}
+                                                                onChange={(e) => setOperationalDetails(e.target.value)}
+                                                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                                                placeholder="กรอกรายละเอียด..."
+                                                                disabled
+                                                                required
+                                                            />
+                                                        </div>
 
-                                                    <div className="mb-2 md:col-span-2">
-                                                        <label className="mb-1 block text-sm font-medium">
-                                                            รายละเอียดการดำเนินงาน <span className="text-red-500">*</span>
-                                                        </label>
-                                                        <textarea
-                                                            rows={4}
-                                                            value={operationalDetails}
-                                                            onChange={(e) => setOperationalDetails(e.target.value)}
-                                                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                                                            placeholder="กรอกรายละเอียด..."
-                                                            disabled
-                                                            required
-                                                        />
-                                                    </div>
-
-                                                    {/* <div className="mb-2 md:col-span-2">
+                                                        {/* <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">
                       รายละเอียดการดำเนินงาน <span className="text-red-500">*</span>
                     </label>
@@ -1265,9 +1266,9 @@ export default function UserGroupFormPage() {
                       <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
                     </select>
                   </div> */}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                            {/* <div className="rounded-md border p-4">
+                                                {/* <div className="rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
                 <div className="mt-4">
                   <div className="flex items-center gap-2">
@@ -1318,363 +1319,364 @@ export default function UserGroupFormPage() {
                   </ul>
                 </div>
               </div> */}
-                                        </>
-                                    ) : (
-                                        <>
-                                            <div className="mt-6 rounded-md border p-4">
-                                                <h2 className="mb-4 text-lg font-semibold">ผู้รับผิดชอบ</h2>
-                                                <div className="mt-4">
-                                                    <div className="mb-2">
-                                                        <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบ:</label>
-                                                        <Select
-                                                            isMulti
-                                                            options={responsibleOptions}
-                                                            value={selectedOptions}
-                                                            isDisabled
-                                                            classNamePrefix="select"
-                                                            placeholder="ไม่มีผู้รับผิดชอบ"
-                                                            className="basic-multi-select"
-                                                            noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                                                        />
-                                                    </div>
-                                                    <div className="mb-2 md:col-span-2">
-                                                        <label className="mb-1 block text-sm font-medium">
-                                                            การวินิจฉัย <span className="text-red-500">*</span>
-                                                        </label>
-                                                        <textarea
-                                                            rows={4}
-                                                            value={assignList?.diagnosis}
-                                                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                                                            placeholder={
-                                                                assignList?.diagnosis ? assignList?.diagnosis : 'ไม่พบข้อมูล'
-                                                            }
-                                                            disabled
-                                                            required
-                                                        />
-                                                    </div>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <div className="mt-6 rounded-md border p-4">
+                                                    <h2 className="mb-4 text-lg font-semibold">ผู้รับผิดชอบ</h2>
+                                                    <div className="mt-4">
+                                                        <div className="mb-2">
+                                                            <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบ:</label>
+                                                            <Select
+                                                                isMulti
+                                                                options={responsibleOptions}
+                                                                value={selectedOptions}
+                                                                isDisabled
+                                                                classNamePrefix="select"
+                                                                placeholder="ไม่มีผู้รับผิดชอบ"
+                                                                className="basic-multi-select"
+                                                                noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                                                            />
+                                                        </div>
+                                                        <div className="mb-2 md:col-span-2">
+                                                            <label className="mb-1 block text-sm font-medium">
+                                                                การวินิจฉัย <span className="text-red-500">*</span>
+                                                            </label>
+                                                            <textarea
+                                                                rows={4}
+                                                                value={assignList?.diagnosis}
+                                                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                                                placeholder={
+                                                                    assignList?.diagnosis ? assignList?.diagnosis : 'ไม่พบข้อมูล'
+                                                                }
+                                                                disabled
+                                                                required
+                                                            />
+                                                        </div>
 
-                                                    {/* คำสั่งให้ดำเนินการซ่อม */}
-                                                    <div className="mb-2 md:col-span-2">
-                                                        <label className="mb-1 block text-sm font-medium">
-                                                            คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
-                                                        </label>
-                                                        <textarea
-                                                            rows={4}
-                                                            value={assignList?.carry_out_repairs}
-                                                            // onChange={(e) => setRepairOrder(e.target.value)}
-                                                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                                                            placeholder={
-                                                                assignList?.carry_out_repairs
-                                                                    ? assignList?.carry_out_repairs
-                                                                    : 'ไม่พบข้อมูล'
-                                                            }
-                                                            disabled
-                                                            required
-                                                        />
-                                                    </div>
-                                                    <div className="mb-2 md:col-span-2">
-                                                        <label className="mb-1 block text-sm font-medium">รูปภาพ :</label>
-                                                        <div className="mt-4 flex flex-wrap gap-4">
-                                                            {assignList?.image_name?.length > 0 ? (
-                                                                <Image.PreviewGroup>
-                                                                    {assignList?.image_name?.map((image: any, idx: number) => (
-                                                                        <ShowImage
-                                                                            image={image}
-                                                                            key={idx}
-                                                                            isView={true}
-                                                                            isDelete={true}
-                                                                            serviceReqAssign_id={assignList?.serviceReqAssign_id}
-                                                                        />
-                                                                    ))}
-                                                                </Image.PreviewGroup>
-                                                            ) : (
-                                                                <p>ไม่พบข้อมูลรูปภาพ</p>
-                                                            )}
+                                                        {/* คำสั่งให้ดำเนินการซ่อม */}
+                                                        <div className="mb-2 md:col-span-2">
+                                                            <label className="mb-1 block text-sm font-medium">
+                                                                คำสั่งให้ดำเนินการซ่อม <span className="text-red-500">*</span>
+                                                            </label>
+                                                            <textarea
+                                                                rows={4}
+                                                                value={assignList?.carry_out_repairs}
+                                                                // onChange={(e) => setRepairOrder(e.target.value)}
+                                                                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                                                placeholder={
+                                                                    assignList?.carry_out_repairs
+                                                                        ? assignList?.carry_out_repairs
+                                                                        : 'ไม่พบข้อมูล'
+                                                                }
+                                                                disabled
+                                                                required
+                                                            />
+                                                        </div>
+                                                        <div className="mb-2 md:col-span-2">
+                                                            <label className="mb-1 block text-sm font-medium">รูปภาพ :</label>
+                                                            <div className="mt-4 flex flex-wrap gap-4">
+                                                                {assignList?.image_name?.length > 0 ? (
+                                                                    <Image.PreviewGroup>
+                                                                        {assignList?.image_name?.map((image: any, idx: number) => (
+                                                                            <ShowImage
+                                                                                image={image}
+                                                                                key={idx}
+                                                                                isView={true}
+                                                                                isDelete={true}
+                                                                                serviceReqAssign_id={assignList?.serviceReqAssign_id}
+                                                                            />
+                                                                        ))}
+                                                                    </Image.PreviewGroup>
+                                                                ) : (
+                                                                    <p>ไม่พบข้อมูลรูปภาพ</p>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
+                                            </>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+
+                            {isViewMode && (
+                                <>
+                                    {isViewModeType ? (
+                                        <div className="mt-4">
+                                            <div className="w-full">
+                                                <p>
+                                                    วันที่เริ่ม :{' '}
+                                                    {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}
+                                                </p>
+                                                {/* <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p> */}
+                                                <p>
+                                                    วันที่คาดการณ์ว่าจะเสร็จ&nbsp;:{' '}
+                                                    {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}
+                                                </p>
+                                                {assignList?.reqClose_date && (
+                                                    <p>
+                                                        วัน/เวลา ขอปิดงาน&nbsp;:
+                                                        {assignList?.reqClose_date ? `${assignList.reqClose_date} น.` : '-'}
+                                                    </p>
+                                                )}
+                                                <p>
+                                                    ระยะเวลาซ่อม :{' '}
+                                                    {assignList?.assigned_date
+                                                        ? (() => {
+                                                            const { label, isOverdue } =
+                                                                calculateElapsedTimeWithOverdue(assignList);
+                                                            return (
+                                                                <span style={{ color: '#0070f3' }}>
+                                                                    {label}
+                                                                    {isOverdue && (
+                                                                        <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
+                                                                    )}
+                                                                </span>
+                                                            );
+                                                        })()
+                                                        : '-'}
+                                                </p>{' '}
+                                                <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                                                <p>
+                                                    ค่าใช้จ่าย (บาท) : {assignList?.expenses ? `${assignList.expenses}` : '-'}
+                                                </p>
+                                                <p className="mb-2">
+                                                    เอกสารแนบ&nbsp;:
+                                                    {assignList?.file_name ? (
+                                                        <a
+                                                            href={assignList.file_path} // ลิงก์ไปยังไฟล์
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="ml-1 text-blue-600 underline hover:text-blue-800"
+                                                        >
+                                                            {assignList.file_name}
+                                                        </a>
+                                                    ) : (
+                                                        ' -'
+                                                    )}
+                                                </p>
                                             </div>
-                                        </>
+                                        </div>
+                                    ) : (
+                                        <div className="mt-4">
+                                            <div className="w-full">
+                                                <p>
+                                                    วันที่เริ่ม :{' '}
+                                                    {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}
+                                                </p>
+                                                {/* <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p> */}
+                                                <p>
+                                                    วันที่คาดการณ์ว่าจะเสร็จ&nbsp;:{' '}
+                                                    {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}
+                                                </p>
+                                                {assignList?.reqClose_date && (
+                                                    <p>
+                                                        วัน/เวลา ขอปิดงาน&nbsp;:
+                                                        {assignList?.reqClose_date ? `${assignList.reqClose_date} น.` : '-'}
+                                                    </p>
+                                                )}
+                                                <p>
+                                                    ระยะเวลาซ่อม :{' '}
+                                                    {assignList?.assigned_date
+                                                        ? (() => {
+                                                            const { label, isOverdue } =
+                                                                calculateElapsedTimeWithOverdue(assignList);
+                                                            return (
+                                                                <span style={{ color: '#0070f3' }}>
+                                                                    {label}
+                                                                    {isOverdue && (
+                                                                        <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
+                                                                    )}
+                                                                </span>
+                                                            );
+                                                        })()
+                                                        : '-'}
+                                                </p>
+                                                <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                                            </div>
+                                        </div>
                                     )}
+                                    {workNotes.length > 0 && (
+                                        <div className="mt-6 rounded-md border p-4">
+                                            <h3 className="mb-4 text-lg font-semibold">บันทึกการปฏิบัติงาน</h3>
+                                            <div className="w-full text-sm border rounded overflow-hidden">
+                                                {/* หัวตาราง */}
+                                                <div className="flex bg-gray-100 font-medium border-b">
+                                                    <div className="w-28 flex-none p-2 border-r text-center">วันที่</div>
+                                                    <div className="w-20 flex-none p-2 border-r text-center">เวลาเริ่ม</div>
+                                                    <div className="w-20 flex-none p-2 border-r text-center">เวลาสิ้นสุด</div>
+                                                    <div className="w-30 flex-none p-2 border-r text-center">รวมเวลา</div>
+                                                    <div className="flex-1 p-2 border-r text-center">รายละเอียด</div>
+                                                    <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
+                                                </div>
+
+                                                {/* แถวข้อมูล */}
+                                                {workNotes.map((item, idx) => (
+                                                    <div className="flex border-b last:border-b-0" key={idx}>
+                                                        <div className="w-28 p-2 border-r text-center">{item.date}</div>
+                                                        <div className="w-20 p-2 border-r text-center">
+                                                            {item.startHour}:{item.startMinute}
+                                                        </div>
+                                                        <div className="w-20 p-2 border-r text-center">
+                                                            {item.endHour}:{item.endMinute}
+                                                        </div>
+                                                        <div className="w-30 p-2 border-r text-center">{item.duration}</div>
+                                                        <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
+                                                            {item.detail}
+                                                            {item?.image_name?.length > 0 && (
+                                                                <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
+                                                                    <Image.PreviewGroup>
+                                                                        {item?.image_name.map((image: any, idx: number) => (
+                                                                            <ShowImage
+                                                                                image={image}
+                                                                                key={idx}
+                                                                                isView={true}
+                                                                                isDelete={false}
+                                                                                style={{ height: '50px', width: '50px' }}
+                                                                            />
+                                                                        ))}
+                                                                    </Image.PreviewGroup>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        <div className="w-40 p-2 break-words whitespace-pre-line">
+                                                            {item.remark}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div ref={workNotesEndRef}></div>
+                                        </div>
+                                    )}
+                                    <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                        <div className="rounded-md border p-4">
+                                            <div className="mt-4">
+                                                <h3 className="text-md mb-2 font-semibold">ติดตามสถานะแจ้งซ่อม</h3>
+                                                {ticketDetails?.reqLog && ticketDetails.reqLog.length > 0 ? (
+                                                    <ul
+                                                        aria-label="Activity feed"
+                                                        className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
+                                                    >
+                                                        {ticketDetails.reqLog.map((log) => (
+                                                            <li key={log.serviceReqLog_id} className="relative pl-8">
+                                                                <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                                                                    <svg
+                                                                        xmlns="http://www.w3.org/2000/svg"
+                                                                        fill="none"
+                                                                        viewBox="0 0 24 24"
+                                                                        strokeWidth="1.5"
+                                                                        stroke="currentColor"
+                                                                        className="w-5 h-5"
+                                                                        role="presentation"
+                                                                    >
+                                                                        <path
+                                                                            strokeLinecap="round"
+                                                                            strokeLinejoin="round"
+                                                                            d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                                                                        />
+                                                                    </svg>
+                                                                </span>
+                                                                <div className="flex flex-col flex-1 gap-0">
+                                                                    <h4 className="text-base font-medium text-blue-500">
+                                                                        {log.log_title}
+                                                                        <span className="text-base text-green-500 ms-2">
+                                                                            {new Date(log.log_date).toLocaleDateString('th-TH', {
+                                                                                year: 'numeric',
+                                                                                month: '2-digit',
+                                                                                day: '2-digit',
+                                                                                hour: '2-digit',
+                                                                                minute: '2-digit',
+                                                                            })}
+                                                                        </span>
+                                                                    </h4>
+                                                                    {log.log_by_name && (
+                                                                        <p className="text-sm text-slate-500">โดย: {log.log_by_name}</p>
+                                                                    )}
+                                                                    {log.log_description && (
+                                                                        <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
+                                                                            {log.log_description}
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                ) : (
+                                                    <div className="py-12 text-center text-gray-500">ไม่พบข้อมูลการดำเนินการ</div>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="rounded-md border p-4">
+                                            <div className="mt-4">
+                                                <h3 className="text-md mb-2 font-semibold">การประเมินความพึงพอใจ</h3>
+                                                <Star rating={mainData?.assessment_star ?? 0} />
+                                                <p>ความเห็นของผู้รับบริการ : {mainData?.assessment_remark ?? '-'}</p>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </>
                             )}
-                        </div>
 
-                        {isViewMode && (
-                            <>
-                                {isViewModeType ? (
-                                    <div className="mt-4">
-                                        <div className="w-full">
-                                            <p>
-                                                วันที่เริ่ม :{' '}
-                                                {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}
-                                            </p>
-                                            {/* <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p> */}
-                                            <p>
-                                                วันที่คาดการณ์ว่าจะเสร็จ&nbsp;:{' '}
-                                                {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}
-                                            </p>
-                                            {assignList?.reqClose_date && (
-                                                <p>
-                                                    วัน/เวลา ขอปิดงาน&nbsp;:
-                                                    {assignList?.reqClose_date ? `${assignList.reqClose_date} น.` : '-'}
-                                                </p>
-                                            )}
-                                            <p>
-                                                ระยะเวลาซ่อม :{' '}
-                                                {assignList?.assigned_date
-                                                    ? (() => {
-                                                        const { label, isOverdue } =
-                                                            calculateElapsedTimeWithOverdue(assignList);
-                                                        return (
-                                                            <span style={{ color: '#0070f3' }}>
-                                                                {label}
-                                                                {isOverdue && (
-                                                                    <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
-                                                                )}
-                                                            </span>
-                                                        );
-                                                    })()
-                                                    : '-'}
-                                            </p>{' '}
-                                            <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
-                                            <p>
-                                                ค่าใช้จ่าย (บาท) : {assignList?.expenses ? `${assignList.expenses}` : '-'}
-                                            </p>
-                                            <p className="mb-2">
-                                                เอกสารแนบ&nbsp;:
-                                                {assignList?.file_name ? (
-                                                    <a
-                                                        href={assignList.file_path} // ลิงก์ไปยังไฟล์
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="ml-1 text-blue-600 underline hover:text-blue-800"
-                                                    >
-                                                        {assignList.file_name}
-                                                    </a>
-                                                ) : (
-                                                    ' -'
-                                                )}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="mt-4">
-                                        <div className="w-full">
-                                            <p>
-                                                วันที่เริ่ม :{' '}
-                                                {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}
-                                            </p>
-                                            {/* <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p> */}
-                                            <p>
-                                                วันที่คาดการณ์ว่าจะเสร็จ&nbsp;:{' '}
-                                                {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}
-                                            </p>
-                                            {assignList?.reqClose_date && (
-                                                <p>
-                                                    วัน/เวลา ขอปิดงาน&nbsp;:
-                                                    {assignList?.reqClose_date ? `${assignList.reqClose_date} น.` : '-'}
-                                                </p>
-                                            )}
-                                            <p>
-                                                ระยะเวลาซ่อม :{' '}
-                                                {assignList?.assigned_date
-                                                    ? (() => {
-                                                        const { label, isOverdue } =
-                                                            calculateElapsedTimeWithOverdue(assignList);
-                                                        return (
-                                                            <span style={{ color: '#0070f3' }}>
-                                                                {label}
-                                                                {isOverdue && (
-                                                                    <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>
-                                                                )}
-                                                            </span>
-                                                        );
-                                                    })()
-                                                    : '-'}
-                                            </p>
-                                            <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
-                                        </div>
-                                    </div>
-                                )}
-                                {workNotes.length > 0 && (
-                                    <div className="mt-6 rounded-md border p-4">
-                                        <h3 className="mb-4 text-lg font-semibold">บันทึกการปฏิบัติงาน</h3>
-                                        <div className="w-full text-sm border rounded overflow-hidden">
-                                            {/* หัวตาราง */}
-                                            <div className="flex bg-gray-100 font-medium border-b">
-                                                <div className="w-28 flex-none p-2 border-r text-center">วันที่</div>
-                                                <div className="w-20 flex-none p-2 border-r text-center">เวลาเริ่ม</div>
-                                                <div className="w-20 flex-none p-2 border-r text-center">เวลาสิ้นสุด</div>
-                                                <div className="w-30 flex-none p-2 border-r text-center">รวมเวลา</div>
-                                                <div className="flex-1 p-2 border-r text-center">รายละเอียด</div>
-                                                <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
-                                            </div>
+                            {!isViewMode ? (
+                                <div className="flex justify-end space-x-4 border-t pt-6">
 
-                                            {/* แถวข้อมูล */}
-                                            {workNotes.map((item, idx) => (
-                                                <div className="flex border-b last:border-b-0" key={idx}>
-                                                    <div className="w-28 p-2 border-r text-center">{item.date}</div>
-                                                    <div className="w-20 p-2 border-r text-center">
-                                                        {item.startHour}:{item.startMinute}
-                                                    </div>
-                                                    <div className="w-20 p-2 border-r text-center">
-                                                        {item.endHour}:{item.endMinute}
-                                                    </div>
-                                                    <div className="w-30 p-2 border-r text-center">{item.duration}</div>
-                                                    <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
-                                                        {item.detail}
-                                                        {item?.image_name?.length > 0 && (
-                                                            <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
-                                                                <Image.PreviewGroup>
-                                                                    {item?.image_name.map((image: any, idx: number) => (
-                                                                        <ShowImage
-                                                                            image={image}
-                                                                            key={idx}
-                                                                            isView={true}
-                                                                            isDelete={false}
-                                                                            style={{ height: '50px', width: '50px' }}
-                                                                        />
-                                                                    ))}
-                                                                </Image.PreviewGroup>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div className="w-40 p-2 break-words whitespace-pre-line">
-                                                        {item.remark}
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <div ref={workNotesEndRef}></div>
-                                    </div>
-                                )}
-                                <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-                                    <div className="rounded-md border p-4">
-                                        <div className="mt-4">
-                                            <h3 className="text-md mb-2 font-semibold">ติดตามสถานะแจ้งซ่อม</h3>
-                                            {ticketDetails?.reqLog && ticketDetails.reqLog.length > 0 ? (
-                                                <ul
-                                                    aria-label="Activity feed"
-                                                    className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
-                                                >
-                                                    {ticketDetails.reqLog.map((log) => (
-                                                        <li key={log.serviceReqLog_id} className="relative pl-8">
-                                                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
-                                                                <svg
-                                                                    xmlns="http://www.w3.org/2000/svg"
-                                                                    fill="none"
-                                                                    viewBox="0 0 24 24"
-                                                                    strokeWidth="1.5"
-                                                                    stroke="currentColor"
-                                                                    className="w-5 h-5"
-                                                                    role="presentation"
-                                                                >
-                                                                    <path
-                                                                        strokeLinecap="round"
-                                                                        strokeLinejoin="round"
-                                                                        d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                                                                    />
-                                                                </svg>
-                                                            </span>
-                                                            <div className="flex flex-col flex-1 gap-0">
-                                                                <h4 className="text-base font-medium text-blue-500">
-                                                                    {log.log_title}
-                                                                    <span className="text-base text-green-500 ms-2">
-                                                                        {new Date(log.log_date).toLocaleDateString('th-TH', {
-                                                                            year: 'numeric',
-                                                                            month: '2-digit',
-                                                                            day: '2-digit',
-                                                                            hour: '2-digit',
-                                                                            minute: '2-digit',
-                                                                        })}
-                                                                    </span>
-                                                                </h4>
-                                                                {log.log_by_name && (
-                                                                    <p className="text-sm text-slate-500">โดย: {log.log_by_name}</p>
-                                                                )}
-                                                                {log.log_description && (
-                                                                    <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
-                                                                        {log.log_description}
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            ) : (
-                                                <div className="py-12 text-center text-gray-500">ไม่พบข้อมูลการดำเนินการ</div>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div className="rounded-md border p-4">
-                                        <div className="mt-4">
-                                            <h3 className="text-md mb-2 font-semibold">การประเมินความพึงพอใจ</h3>
-                                            <Star rating={mainData?.assessment_star ?? 0} />
-                                            <p>ความเห็นของผู้รับบริการ : {mainData?.assessment_remark ?? '-'}</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </>
-                        )}
+                                    <button
+                                        type="button"
+                                        onClick={handleCancel}
+                                        className="flex items-center w-1/3 rounded-lg border border-gray-300 bg-gray-600 px-3 py-3 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
+                                    >
 
-                        {!isViewMode ? (
-                            <div className="flex justify-end space-x-4 border-t pt-6">
+                                        <img
+                                            src="/images/cancel.svg"
+                                            width={24}
+                                            height={24}
+                                            alt="Cancel"
+                                            className="mr-2"
+                                        />
 
-                                <button
-                                    type="button"
-                                    onClick={handleCancel}
-                                    className="flex items-center w-1/3 rounded-lg border border-gray-300 bg-gray-600 px-3 py-3 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
-                                >
+                                        ยกเลิก
+                                    </button>
 
-                                    <img
-                                        src="/images/cancel.svg"
-                                        width={24}
-                                        height={24}
-                                        alt="Cancel"
-                                        className="mr-2"
-                                    />
-
-                                    ยกเลิก
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    disabled={!canSave}
-                                    className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
+                                    <button
+                                        type="submit"
+                                        disabled={!canSave}
+                                        className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
                   ${canSave
-                                            ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
-                                            : 'bg-gray-400 cursor-not-allowed'
-                                        }
+                                                ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
+                                                : 'bg-gray-400 cursor-not-allowed'
+                                            }
                 `}
-                                >
-                                    <img
-                                        src="/images/approved.svg"
-                                        width={24}
-                                        height={24}
-                                        alt="Approved"
-                                        className="mr-2"
-                                    />
-                                    บันทึก
-                                    {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+                                    >
+                                        <img
+                                            src="/images/approved.svg"
+                                            width={24}
+                                            height={24}
+                                            alt="Approved"
+                                            className="mr-2"
+                                        />
+                                        บันทึก
+                                        {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
 
-                                </button>
+                                    </button>
 
-                            </div>
-                        ) : (
-                            <div className="flex justify-end space-x-4 border-t pt-6">
-                                {/* <button
+                                </div>
+                            ) : (
+                                <div className="flex justify-end space-x-4 border-t pt-6">
+                                    {/* <button
                 type="button"
                 onClick={() => router.back()}
                 className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
               >
                 ย้อนกลับ
               </button> */}
-                            </div>
-                        )}
-                    </form>
+                                </div>
+                            )}
+                        </form>
+                    </div>
                 </div>
-            </div>
+            )}
         </>
     );
 }

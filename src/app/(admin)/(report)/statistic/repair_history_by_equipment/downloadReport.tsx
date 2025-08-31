@@ -1,0 +1,251 @@
+'use client';
+
+import ExcelJS from 'exceljs';
+import dayjs from 'dayjs';
+
+export type RowItem = {
+    assign_create_date?: string | Date;
+    assign_ticket_no_assign?: string;
+    list_problem_detail?: string;
+    assign_solution_detail?: string;
+    time_r?: number | string;
+    time_p?: number | string;
+    time_w?: number | string;
+    staff_id?: string;
+    // ถ้ามีฟิลด์อื่น ๆ ก็ใส่เพิ่มได้
+};
+
+export type Meta = {
+    equipment?: string;   // เครื่องจักร
+    department?: string;  // สังกัดหน่วยงาน
+    register_id?: string; // ทะเบียน/ID
+    model?: string;       // รุ่น
+    location?: string;    // สถานที่
+};
+
+function pick(o: Record<string, any>, keys: string[], fallback = '') {
+    for (const k of keys) if (o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k];
+    return fallback;
+}
+
+function fmtDate(v: any) {
+    if (!v) return '';
+    const d = dayjs(v);
+    return d.isValid() ? d.format('DD/MM/YYYY HH:mm') : String(v);
+}
+
+function downloadBlob(buffer: ArrayBuffer, filename: string) {
+    const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+}
+
+// คืนค่าสตริงจาก cell.value (รองรับ richText/number/Date)
+function getCellText(v: ExcelJS.CellValue | undefined): string {
+    if (v == null) return '';
+    if (typeof v === 'string') return v;
+    if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+    if (v instanceof Date) return dayjs(v).format('YYYY-MM-DD HH:mm');
+    if ((v as any).text) return String((v as any).text);
+    // richText
+    if ((v as any).richText) {
+        return ((v as any).richText as Array<{ text: string }>).map(rt => rt.text).join('');
+    }
+    return String(v);
+}
+
+function enableWrapForBody(ws: ExcelJS.Worksheet, fromRow: number, toRow: number, cols: number[]) {
+    for (let r = fromRow; r <= toRow; r++) {
+        const row = ws.getRow(r);
+        cols.forEach(c => {
+            const cell = row.getCell(c);
+            cell.alignment = {
+                // คงค่าที่เคยตั้งไว้ (ถ้ามี)
+                ...(cell.alignment || {}),
+                wrapText: true,
+                vertical: 'top',
+                horizontal: 'left',
+            };
+        });
+    }
+}
+
+export async function downloadExcel(
+    rows: RowItem[],
+    meta: Meta = {},
+    onProgress?: (msg: string) => void
+) {
+    onProgress?.('start');
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Report', {
+        properties: { defaultColWidth: 12 },
+        pageSetup: { paperSize: 9, orientation: 'landscape' },
+        views: [{ state: 'frozen', ySplit: 6 }],
+    });
+
+    // ความกว้างคอลัมน์ A..H
+    ws.columns = [
+        { key: 'A', width: 16 }, // วันที่
+        { key: 'B', width: 22 }, // เลขที่ใบแจ้งซ่อม
+        { key: 'C', width: 28 }, // สาเหตุ
+        { key: 'D', width: 28 }, // การแก้ไข
+        { key: 'E', width: 12 }, // R
+        { key: 'F', width: 12 }, // P
+        { key: 'G', width: 12 }, // W
+        { key: 'H', width: 22 }, // ผู้ดำเนินการ
+    ];
+
+    // ===== หัวรายงาน =====
+    ws.mergeCells('A1:H1');
+    const title = ws.getCell('A1');
+    title.value = 'รายงานประวัติการซ่อมและบำรุงรักษา(แยกตาม Equipment)';
+    title.font = { bold: true, size: 16 };
+    title.alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(1).height = 24;
+
+    // สไตล์ลิงก์ (น้ำเงิน)
+    const linkFont = { color: { argb: 'FF2F75B5' } };
+
+    // ตัวอักษรเว้นวรรคความกว้างศูนย์ (มองไม่เห็น แต่กัน overflow)
+    const ZWSP = '\u200B';
+
+    // --- แถว 2 ---
+    ws.getCell('A2').value = {
+        richText: [
+            { text: 'เครื่องจักร: ', font: { bold: true } },
+            { text: meta.equipment || '', font: linkFont },
+        ],
+    };
+    ws.getCell('A2').alignment = { vertical: 'middle' };
+    ws.getCell('B2').value = ZWSP;     // กัน A2 ไหลทับ B2
+
+    ws.getCell('C2').value = {
+        richText: [
+            { text: 'ทะเบียน/ID: ', font: { bold: true } },
+            { text: meta.register_id || '', font: linkFont },
+        ],
+    };
+    ws.getCell('C2').alignment = { vertical: 'middle' };
+    ws.getCell('D2').value = ZWSP;     // กัน D2 ไหลทับ E2
+
+    ws.getCell('E2').value = {
+        richText: [
+            { text: 'รุ่น: ', font: { bold: true } },
+            { text: meta.model || '', font: linkFont },
+        ],
+    };
+    ws.getCell('E2').alignment = { vertical: 'middle' };
+    ws.getCell('F2').value = ZWSP;     // กัน F2 ไหลทับ G2
+
+    // --- แถว 3 ---
+    ws.getCell('A3').value = {
+        richText: [
+            { text: 'สังกัดหน่วยงาน: ', font: { bold: true } },
+            { text: meta.department || '', font: linkFont },
+        ],
+    };
+    ws.getCell('A3').alignment = { vertical: 'middle' };
+    ws.getCell('B3').value = ZWSP;     // กัน A3 ไหลทับ B3
+
+    ws.getCell('E3').value = {
+        richText: [
+            { text: 'สถานที่: ', font: { bold: true } },
+            { text: meta.location || '', font: linkFont },
+        ],
+    };
+    ws.getCell('E3').alignment = { vertical: 'middle' };
+    ws.getCell('F3').value = ZWSP;     // กัน F3 ไหลทับ G3
+
+    ws.getRow(4).height = 6;
+
+
+    const widthA = Math.min(
+        Math.max(
+            Math.max(getCellText(ws.getCell('A2').value).length, getCellText(ws.getCell('A3').value).length) + 2,
+            18
+        ),
+        40
+    );
+    ws.getColumn(1).width = widthA;
+
+    // ===== เฮดเดอร์ตาราง (แถว 5-6) =====
+    ws.mergeCells('A5:A6'); ws.getCell('A5').value = 'วันที่';
+    ws.mergeCells('B5:B6'); ws.getCell('B5').value = 'เลขที่ใบแจ้งซ่อม';
+    ws.mergeCells('C5:C6'); ws.getCell('C5').value = 'สาเหตุ';
+    ws.mergeCells('D5:D6'); ws.getCell('D5').value = 'การแก้ไข';
+    ws.mergeCells('E5:G5'); ws.getCell('E5').value = 'เวลา (นาที)';
+    ws.mergeCells('H5:H6'); ws.getCell('H5').value = 'ผู้ดำเนินการ';
+
+    ws.getCell('E6').value = 'R\nเวลาซ่อม';
+    ws.getCell('F6').value = 'P\nเวลา P.M.';
+    ws.getCell('G6').value = 'W\nรออะไหล่';
+
+    ['A5', 'B5', 'C5', 'D5', 'E5', 'H5', 'E6', 'F6', 'G6'].forEach(a => {
+        const c = ws.getCell(a);
+        c.font = { bold: true };
+        c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    });
+    ws.getRow(5).height = 22;
+    ws.getRow(6).height = 26;
+
+    // ===== เติมข้อมูล (แถวเริ่มที่ 7) =====
+    const startRow = 7;
+    rows.forEach((row, i) => {
+        const r = ws.getRow(startRow + i);
+        const dateVal = fmtDate(pick(row as any, ['assign_create_date', 'created_at', 'createdAt', 'วันที่']));
+        const noVal = pick(row as any, ['assign_ticket_no_assign', 'job_no', 'request_no', 'เลขที่ใบแจ้งซ่อม', 'เลขที่']);
+        const cause = pick(row as any, ['list_problem_detail', 'สาเหตุ', 'อาการเสีย', 'ปัญหา']);
+        const fix = pick(row as any, ['assign_solution_detail', 'การแก้ไข', 'ผลการซ่อม']);
+        const serviceType = (row as any).serviceType_id;
+        const estimateTime = (row as any).assign_estimate_work_time_new;
+        const suspendMinutes = parseFloat(String((row as any).total_suspend_minutes || '').replace(',', ''));
+        const owner = pick(row as any, ['staff_id', 'ผู้ดำเนินการ', 'ผู้ซ่อม']);
+
+        r.getCell(1).value = dateVal ?? '-';
+        r.getCell(2).value = noVal ?? '-';
+        r.getCell(3).value = cause ?? '-';
+        r.getCell(4).value = fix ?? '-';
+        r.getCell(5).value = serviceType === 2 ? estimateTime : '-';
+        r.getCell(6).value = serviceType === 5 ? estimateTime : '-';
+        r.getCell(7).value = !isNaN(suspendMinutes) && suspendMinutes > 0 ? (row as any).total_suspend_minutes : '-';
+        r.getCell(8).value = owner ?? '-';
+
+        r.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+        [5, 6, 7].forEach(c => {
+            r.getCell(c).alignment = { horizontal: 'center', vertical: 'middle' };
+            r.getCell(c).numFmt = '0';
+        });
+    });
+
+    // เติมแถวว่างให้เหมือนฟอร์ม
+    const MIN_BODY = 15;
+    const total = Math.max(rows.length, MIN_BODY);
+    for (let i = rows.length; i < total; i++) ws.getRow(startRow + i).height = 20;
+
+    // เส้นกรอบรอบตาราง A5:H(last)
+    const lastRow = startRow + total - 1;
+    for (let r = 5; r <= lastRow; r++) {
+        for (let c = 1; c <= 8; c++) {
+            ws.getCell(r, c).border = {
+                top: { style: 'thin' },
+                left: { style: 'thin' },
+                bottom: { style: 'thin' },
+                right: { style: 'thin' },
+            };
+        }
+    }
+
+    enableWrapForBody(ws, startRow, lastRow, [2, 3, 4, 8]);
+
+    const filename = `ประวัติการซ่อและบำรุงรักษา_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`;
+    const buf = await wb.xlsx.writeBuffer();
+    downloadBlob(buf, filename);
+    onProgress?.('done');
+}

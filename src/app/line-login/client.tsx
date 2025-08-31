@@ -80,28 +80,30 @@ export default function LineLoginClient() {
         const directServiceReqId = searchParams.get('serviceReq_id');
         const directTimestamp = searchParams.get('timestamp');
         const directRepairMode = searchParams.get('repairMode');
-        const ticketNo = searchParams.get('no');
+        const directTicketNo = searchParams.get('no');
 
         let empCode: string | null = null;
         let hashcode: string | null = null;
         let serviceReqId: string | null = null;
         let usedMethod: 'direct' | 'liff.state' = 'direct';
         let repairMode: string | null = null;
+        let ticketNo: string | null = null;
 
         // Store the parameters for debugging
         const allParams = Object.fromEntries(searchParams.entries());
         console.log('All URL parameters:', allParams);
 
         // If direct parameters exist, use them
-        if (directEmpCode && directHashcode && directServiceReqId && directRepairMode == 'normal') {
+        if (directEmpCode && directHashcode && directServiceReqId && (directRepairMode == 'normal' || directRepairMode == 'external')) {
           empCode = directEmpCode;
           hashcode = directHashcode;
           serviceReqId = directServiceReqId;
           repairMode = directRepairMode;
+          ticketNo = directTicketNo;
 
           setRequestParams({
             method: usedMethod,
-            params: { empCode, hashcode, serviceReqId, timestamp: directTimestamp, repairMode }
+            params: { empCode, hashcode, serviceReqId, timestamp: directTimestamp, repairMode, ticketNo }
           });
         }
         // Otherwise try to use liff.state if it exists
@@ -127,11 +129,13 @@ export default function LineLoginClient() {
           const hashcodeMatch = decodedState.match(/hashcode=([^&]+)/);
           const serviceReqIdMatch = decodedState.match(/serviceReq_id=([^&]+)/);
           const repairModeMatch = decodedState.match(/repairMode=([^&]+)/);
+          const ticketNoMatch = decodedState.match(/no=([^&]+)/);
 
           empCode = empCodeMatch ? empCodeMatch[1] : null;
           hashcode = hashcodeMatch ? hashcodeMatch[1] : null;
           serviceReqId = serviceReqIdMatch ? serviceReqIdMatch[1] : null;
           repairMode = repairModeMatch ? repairModeMatch[1] : 'normal';
+          ticketNo = ticketNoMatch ? ticketNoMatch[1] : null;
         }
 
         if (!empCode || !hashcode || !serviceReqId) {
@@ -140,7 +144,7 @@ export default function LineLoginClient() {
           return;
         }
 
-        console.log('Extracted parameters:', { empCode, hashcode, serviceReqId });
+        console.log('Extracted parameters:', { empCode, hashcode, serviceReqId, repairMode, ticketNo });
 
         // Prepare the API request
         //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -239,7 +243,11 @@ export default function LineLoginClient() {
                   if (repairMode === 'normal') {
                     router.push(`/lineApprove/${serviceReqId}`);
                   } else if (repairMode === 'external') {
-                    router.push(`/lineExternalApprove/${serviceReqId}`);
+                    const url = ticketNo
+                      ? `/lineExternalApprove/${serviceReqId}?no=${ticketNo}`
+                      : `/lineExternalApprove/${serviceReqId}`;
+                    // console.log('url before send ::', url);
+                    router.push(url);
                   }
                 }, 500);
               } else {

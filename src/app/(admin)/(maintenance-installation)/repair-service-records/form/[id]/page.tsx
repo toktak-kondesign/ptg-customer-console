@@ -864,7 +864,12 @@ export default function UserGroupFormPage() {
                           type="number"
                           value={latestMileage || ""}
                           disabled
-                          onChange={(e) => setLatestMileage(e.target.value)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === "" || /^[0-9]*$/.test(val)) {
+                              setLatestMileage(val);
+                            }
+                          }}
                           className="w-full rounded-md border border-gray-300 px-3 py-2"
                         />
                       </div>
@@ -874,9 +879,14 @@ export default function UserGroupFormPage() {
                           <span className="text-red-500"> *</span>
                         </label>
                         <Input
-                          type="number"
+                          type="text"
                           value={actualMileage || ""}
-                          onChange={(e) => setActualMileage(e.target.value)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === "" || /^[0-9]*$/.test(val)) {
+                              setActualMileage(val);
+                            }
+                          }}
                           className="w-full rounded-md border border-gray-300 px-3 py-2"
                         />
                       </div>
@@ -889,9 +899,14 @@ export default function UserGroupFormPage() {
                           <span className="text-red-500"> *</span>
                         </label>
                         <Input
-                          type="number"
+                          type="text"
                           value={workingHours || ""}
-                          onChange={(e) => setWorkingHours(e.target.value)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === "" || /^[0-9]*$/.test(val)) {
+                              setWorkingHours(val);
+                            }
+                          }}
                           className="w-full rounded-md border border-gray-300 px-3 py-2"
                         />
                       </div>

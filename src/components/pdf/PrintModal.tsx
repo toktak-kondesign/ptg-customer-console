@@ -171,13 +171,47 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   }
 
   // ใช้คำนวณจาก assigned_date → finish_date เท่านั้น
+  // function elapsedAssignedToFinish(assign: any) {
+  //   const start = parseThaiBuddhistDateTime(assign?.assigned_date);
+  //   const end = parseThaiBuddhistDateTime(assign?.finish_date);
+  //   if (!start.isValid() || !end.isValid()) return '';
+  //   return formatDiffLabel(start, end);
+  // }
+
   function elapsedAssignedToFinish(assign: any) {
     const start = parseThaiBuddhistDateTime(assign?.assigned_date);
-    const end = parseThaiBuddhistDateTime(assign?.finish_date);
+    const finish = parseThaiBuddhistDateTime(assign?.finish_date);   // ใช้เฉพาะ finish_date
+    if (!start.isValid() || !finish.isValid()) return '';              //  ถ้าไม่มี finish_date → ไม่แสดง
 
-    if (!start.isValid() || !end.isValid()) return ''; // ถ้าไม่มี finish_date ให้เว้นว่าง
-    return formatDiffLabel(start, end);
+    // กรณีพิเศษ: start == finish → ใช้ estimate_date เพื่อ “แสดงผล”
+    const est = parseThaiBuddhistDateTime(assign?.estimate_date);
+    const endForDisplay =
+      finish.isSame(start, 'minute') && est.isValid() && est.isAfter(start)
+        ? est
+        : finish;
+
+    return formatDiffLabel(start, endForDisplay);
   }
+
+  // function elapsedAssignedToFinish(assign: any) {
+  //   const start = parseThaiBuddhistDateTime(assign?.assigned_date);
+  //   if (!start.isValid()) return '';
+  //   // เวลาจบจริง (ถ้ามี)
+  //   const endActual = parseThaiBuddhistDateTime(assign?.finish_date);
+  //   const endReq = parseThaiBuddhistDateTime(assign?.reqClose_date);
+  //   const endEst = parseThaiBuddhistDateTime(assign?.estimate_date);
+  //   // เลือกเวลาจบพื้นฐาน: finish > reqClose
+  //   let endForDisplay: dayjs.Dayjs | null = null;
+  //   if (endActual.isValid()) endForDisplay = endActual;
+  //   else if (endReq.isValid()) endForDisplay = endReq;
+  //   else return ''; // ยังไม่จบ → ช่องนี้ปล่อยว่างเหมือนเดิม
+  //   // เฉพาะเคส start === endActual ให้ใช้ estimate_date แทน (ถ้าอยู่หลัง start)
+  //   if (endForDisplay.isSame(start, 'minute') && endEst.isValid() && endEst.isAfter(start)) {
+  //     endForDisplay = endEst;
+  //   }
+  //   return formatDiffLabel(start, endForDisplay);
+  // }
+
 
   // คืนค่าข้อความเวลา เช่น "2 ชม. 15 น." หรือถ้าเกิน 24 ชม.จะมีวันด้วย
   function formatDiffLabel(start: dayjs.Dayjs, end: dayjs.Dayjs) {
