@@ -80,7 +80,7 @@ export default function LineLoginClient() {
         const directServiceReqId = searchParams.get('serviceReq_id');
         const directTimestamp = searchParams.get('timestamp');
         const directRepairMode = searchParams.get('repairMode');
-        const ticketNo = searchParams.get('no');
+        const directTicketNo = searchParams.get('no');
 
         let empCode: string | null = null;
         let hashcode: string | null = null;
@@ -94,12 +94,12 @@ export default function LineLoginClient() {
         console.log('All URL parameters:', allParams);
 
         // If direct parameters exist, use them
-        if (directEmpCode && directHashcode && directServiceReqId && directRepairMode == 'normal') {
+        if (directEmpCode && directHashcode && directServiceReqId && (directRepairMode == 'normal' || directRepairMode == 'external')) {
           empCode = directEmpCode;
           hashcode = directHashcode;
           serviceReqId = directServiceReqId;
           repairMode = directRepairMode;
-          ticketNo = ticketNo;
+          ticketNo = directTicketNo;
 
           setRequestParams({
             method: usedMethod,
@@ -245,10 +245,9 @@ export default function LineLoginClient() {
                   } else if (repairMode === 'external') {
                     const url = ticketNo
                       ? `/lineExternalApprove/${serviceReqId}?no=${ticketNo}`
-                      : `/lineExternalApprove/${serviceReqId}?no='null'`;
+                      : `/lineExternalApprove/${serviceReqId}`;
                     console.log('url before send ::', url);
-                    return false;
-                    //router.push(url);
+                    // router.push(url);
                   }
                 }, 500);
               } else {
