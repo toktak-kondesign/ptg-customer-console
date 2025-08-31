@@ -239,7 +239,10 @@ export default function LineLoginClient() {
                   if (repairMode === 'normal') {
                     router.push(`/lineApprove/${serviceReqId}`);
                   } else if (repairMode === 'external') {
-                    router.push(`/lineExternalApprove/${serviceReqId}`);
+                    const url = ticketNo
+                      ? `/lineExternalApprove/${serviceReqId}?no=${ticketNo}`
+                      : `/lineExternalApprove/${serviceReqId}`;
+                    router.push(url);
                   }
                 }, 500);
               } else {
