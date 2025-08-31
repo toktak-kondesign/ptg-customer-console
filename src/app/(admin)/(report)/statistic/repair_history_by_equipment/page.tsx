@@ -4,6 +4,7 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import SearchForm from './searchForm';
 import callApi, { API_BASE_URL } from '@/services/api';
 import DataTable from "@/components/ui/table/DataTableApi";
+import { downloadExcel } from './downloadReport';
 
 export default function RepairHistoryByEquipment() {
     const [filters, setFilters] = useState<any>({});
@@ -66,6 +67,39 @@ export default function RepairHistoryByEquipment() {
         fetchData({ page: 1, pageSize: 10, ...newFilters });
     };
 
+    const exportToExcel = async () => {
+        if (data.length === 0) {
+            alert('ไม่มีข้อมูลให้ดาวน์โหลด');
+            return;
+        }
+
+        try {
+            const testData = data.length > 0 ? data : [
+                {
+                    date: '27/8/2568 14:37',
+                    ticket_no: 'JR6808270062',
+                    cause: 'เปลี่ยนน้ำมันเครื่อง, เปลี่ยนน้ำมันเครื่องตามกำหนด',
+                    repair_detail: 'เปลี่ยนน้ำมันเครื่องตามกำหนด, เปลี่ยนน้ำมันเครื่องตามกำหนด',
+                    time_r: 0,
+                    time_p: 100,
+                    time_w: 0,
+                    responsible_person: 'นายสมหวัง สมใจ',
+                },
+            ];
+
+            await downloadExcel(testData, {
+                equipment: filters?.equipmentName || '-',
+                department: filters?.departmentName || '-',
+                register_id: filters?.registerId || '-',
+                model: filters?.model || '-',
+                location: filters?.location || '-',
+            }, (m) => console.log(m));
+        } catch (error) {
+            console.error('Error exporting to Excel:', error);
+            alert('เกิดข้อผิดพลาดในการดาวน์โหลด Excel');
+        }
+    };
+
 
     return (
         <div className="p-4">
@@ -79,7 +113,7 @@ export default function RepairHistoryByEquipment() {
                 <div className="overflow-x-auto mt-4">
                     <div className="flex justify-end mt-2 mb-4">
                         <button
-                            // onClick={exportToExcel}
+                            onClick={exportToExcel}
                             disabled={loading || data.length === 0}
                             className={`rounded px-4 py-2 text-sm font-medium text-white transition
                                 ${loading || data.length === 0
