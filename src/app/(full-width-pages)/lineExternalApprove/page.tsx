@@ -5,8 +5,34 @@ import { getAccessToken, getRefreshToken } from "@/services/authStorage";
 export default function TokenCheckPage() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
-  const liffId = process.env.NEXT_PUBLIC_LIFF_ID
+  // ตรวจสอบโดเมนแทน environment variable
+  const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || 'kdsdev.ptgpms.com';
+  //const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || 'ptgpms.com';
 
+  const liffId_DEV = process.env.NEXT_PUBLIC_LIFF_ID_DEV || '1657442827-Gn0xNNqq';
+  const liffId_PROD = process.env.NEXT_PUBLIC_LIFF_ID_PROD || '1657602140-AKmXkNYr';
+
+  // ใช้งาน
+  // const API_BASE_URL: string = getApiBaseUrl();
+
+  // เลือก LIFF ID ตาม domain
+  const getLiffId = () => {
+    if (typeof window !== 'undefined') {
+      const hostname = window.location.hostname;
+
+      if (hostname === 'localhost' || hostname.includes('127.0.0.1') || hostname.includes(DOMAIN_DEV)) {
+        return liffId_DEV;
+      } else {
+        return liffId_PROD;
+      }
+    } else {
+      // กรณี server-side
+      return process.env.NEXT_PUBLIC_ENV === 'development' ? liffId_DEV : liffId_PROD;
+    }
+  };
+
+  const liffId = getLiffId();
+  console.log('liffId ->', liffId);
   /* init line liff */
   useEffect(() => {
     // Define async function inside
@@ -14,11 +40,17 @@ export default function TokenCheckPage() {
       const liff = (await import('@line/liff')).default
       try {
         await liff.init({ liffId });
+
+        if (!liff.isLoggedIn()) {
+          liff.login();
+        } else {
+          // หลังจาก login สำเร็จ redirect ไปหน้า line-login พร้อม query string ทั้งหมด
+          const currentUrl = new URL(window.location.href);
+          const queryString = currentUrl.search; // รวม ? ด้วย
+          window.location.href = `/line-login${queryString}`;
+        }
       } catch (error) {
         console.error('liff init error', error instanceof Error ? error.message : 'Unknown error occurred');
-      }
-      if (!liff.isLoggedIn()) {
-        liff.login();
       }
     }
 
@@ -43,9 +75,9 @@ export default function TokenCheckPage() {
   return (
     <div className="p-6 bg-gray-100 min-h-screen">
       <div className="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-lg">
-        <h1 className="text-2xl font-bold mb-6">Token Verification Page</h1>
+        <h6 className="text-2xl font-bold mb-6">ตรวจสอบข้อมูลการเข้าสู่ระบบ</h6>
 
-        <div className="space-y-6">
+        {/*<div className="space-y-6">
           <div className="border p-4 rounded-md">
             <h2 className="text-lg font-medium mb-2">Access Token:</h2>
             <div className="bg-gray-100 p-3 rounded overflow-auto max-h-48">
@@ -66,7 +98,7 @@ export default function TokenCheckPage() {
               The page has stopped execution after displaying tokens. Check the browser console for more details.
             </p>
           </div>
-        </div>
+        </div>*/}
       </div>
     </div>
   );
