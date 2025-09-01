@@ -244,7 +244,7 @@ export async function downloadExcel(
 
     enableWrapForBody(ws, startRow, lastRow, [2, 3, 4, 8]);
 
-    const filename = `ประวัติการซ่อและบำรุงรักษา_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`;
+    const filename = `ประวัติการซ่อมและบำรุงรักษา_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`;
     const buf = await wb.xlsx.writeBuffer();
     downloadBlob(buf, filename);
     onProgress?.('done');
