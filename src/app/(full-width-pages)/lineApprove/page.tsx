@@ -5,7 +5,59 @@ import { getAccessToken, getRefreshToken } from "@/services/authStorage";
 export default function TokenCheckPage() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
-  const liffId = process.env.NEXT_PUBLIC_LIFF_ID
+
+  // ตรวจสอบโดเมนแทน environment variable
+  const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || 'kdsdev.ptgpms.com';
+  const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || 'ptgpms.com';
+
+  const liffId_DEV = process.env.NEXT_PUBLIC_LIFF_ID_DEV || '1657442827-Gn0xNNqq';
+  const liffId_PROD = process.env.NEXT_PUBLIC_LIFF_ID_PROD || '1657602140-AKmXkNYr';
+
+  const getApiBaseUrl = () => {
+    // ตรวจสอบว่าอยู่ใน client-side หรือไม่
+    if (typeof window !== 'undefined') {
+      const hostname = window.location.hostname;
+
+      if (hostname === 'localhost' || hostname.includes('127.0.0.1')) {
+        return `https://www.${DOMAIN_DEV}/api/`;
+      } else if (hostname.includes(DOMAIN_DEV)) {
+        return `https://www.${DOMAIN_DEV}/api/`;
+      } else {
+        return `https://www.${DOMAIN_PROD}/api/`;
+      }
+    } else {
+      // กรณีอยู่ใน server-side
+
+
+      // ใช้งาน
+      logger.log('is dev', process.env.NEXT_PUBLIC_ENV);
+
+      return process.env.NEXT_PUBLIC_ENV === 'development'
+        ? `https://www.${DOMAIN_DEV}/api/`
+        : `https://www.${DOMAIN_PROD}/api/`;
+    }
+  };
+
+  // ใช้งาน
+  // const API_BASE_URL: string = getApiBaseUrl();
+
+  // เลือก LIFF ID ตาม domain
+  const getLiffId = () => {
+    if (typeof window !== 'undefined') {
+      const hostname = window.location.hostname;
+
+      if (hostname === 'localhost' || hostname.includes('127.0.0.1') || hostname.includes(DOMAIN_DEV)) {
+        return liffId_DEV;
+      } else {
+        return liffId_PROD;
+      }
+    } else {
+      // กรณี server-side
+      return process.env.NEXT_PUBLIC_ENV === 'development' ? liffId_DEV : liffId_PROD;
+    }
+  };
+
+  const liffId = getLiffId();
 
   /* init line liff */
   useEffect(() => {
