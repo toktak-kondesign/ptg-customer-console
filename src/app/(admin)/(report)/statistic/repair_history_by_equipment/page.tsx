@@ -124,8 +124,8 @@ export default function RepairHistoryByEquipment() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="ประวัติการซ่อและบำรุงรักษา(แยกตาม Equipment)"
-                pageName={['รายงาน', 'ประวัติการซ่อและบำรุงรักษา(แยกตาม Equipment)']}
+                pageTitle="ประวัติการซ่อมและบำรุงรักษา (แยกตาม Equipment)"
+                pageName={['รายงาน', 'ประวัติการซ่อมและบำรุงรักษา (แยกตาม Equipment)']}
                 paths={['', '']}
             />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
