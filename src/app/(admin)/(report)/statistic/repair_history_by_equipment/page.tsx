@@ -49,16 +49,17 @@ export default function RepairHistoryByEquipment() {
             const enrichedData = response.data.map((data, index) => ({
                 ...data,
                 id: (page - 1) * pageSize + index + 1,
-                // Format date to YYYY-MM-DD HH:mm format
+                // Format date to DD/MM/YYYY HH:mm น. format
                 assign_create_date: data.assign_create_date
-                    ? new Date(data.assign_create_date).toLocaleString('en-CA', {
-                        year: 'numeric',
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false
-                    }).replace(',', '')
+                    ? (() => {
+                        const date = new Date(data.assign_create_date);
+                        const day = date.getDate().toString().padStart(2, '0');
+                        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                        const year = date.getFullYear();
+                        const hours = date.getHours().toString().padStart(2, '0');
+                        const minutes = date.getMinutes().toString().padStart(2, '0');
+                        return `${day}/${month}/${year} ${hours}:${minutes} น.`;
+                    })()
                     : data.assign_create_date,
             }));
 
@@ -78,10 +79,10 @@ export default function RepairHistoryByEquipment() {
         if (newFilters.equipmentDetailValue) {
             setEquipmentDetailValue({
                 equipmentName: newFilters.equipmentDetailValue.option.Description || '-',
-                departmentName: '-',
+                departmentName: newFilters.equipmentDetailValue.option.xDepartment_c || '-',
                 registerId: newFilters.equipmentDetailValue.option.xVehicleID_c || '-',
                 model: newFilters.equipmentDetailValue.option.Model || '-',
-                location: '-'
+                location: newFilters.equipmentDetailValue.option.locid || '-'
             });
         }
         setRefetchTrigger((prev) => prev + 1);
