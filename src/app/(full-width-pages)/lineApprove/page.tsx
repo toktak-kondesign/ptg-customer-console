@@ -41,11 +41,17 @@ export default function TokenCheckPage() {
       const liff = (await import('@line/liff')).default
       try {
         await liff.init({ liffId });
+
+        if (!liff.isLoggedIn()) {
+          liff.login();
+        } else {
+          // หลังจาก login สำเร็จ redirect ไปหน้า line-login พร้อม query string ทั้งหมด
+          const currentUrl = new URL(window.location.href);
+          const queryString = currentUrl.search; // รวม ? ด้วย
+          window.location.href = `/line-login${queryString}`;
+        }
       } catch (error) {
         console.error('liff init error', error instanceof Error ? error.message : 'Unknown error occurred');
-      }
-      if (!liff.isLoggedIn()) {
-        liff.login();
       }
     }
 
