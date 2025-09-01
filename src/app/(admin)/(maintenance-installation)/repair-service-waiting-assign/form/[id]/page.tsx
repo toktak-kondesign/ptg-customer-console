@@ -579,8 +579,8 @@ export default function UserGroupFormPage() {
         'POST',
         payload,
       );
-      console.log('API Response:', response);
-      return false;
+      //console.log('API Response:', response);
+      //return false;
       if (response?.status === true && response?.message === 'Success') {
         Swal.fire({
           title: 'บันทึกสำเร็จ!',
