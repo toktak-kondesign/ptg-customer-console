@@ -76,9 +76,9 @@ export default function TokenCheckPage() {
   return (
     <div className="p-6 bg-gray-100 min-h-screen">
       <div className="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-lg">
-        <h1 className="text-2xl font-bold mb-6">Token Verification Page</h1>
+        <h1 className="text-2xl font-bold mb-6">ตรวจสอบข้อมูลการเข้าสู่ระบบ</h1>
 
-        <div className="space-y-6">
+        {/* <div className="space-y-6">
           <div className="border p-4 rounded-md">
             <h2 className="text-lg font-medium mb-2">Access Token:</h2>
             <div className="bg-gray-100 p-3 rounded overflow-auto max-h-48">
@@ -99,7 +99,7 @@ export default function TokenCheckPage() {
               The page has stopped execution after displaying tokens. Check the browser console for more details.
             </p>
           </div>
-        </div>
+        </div> */}
       </div>
     </div>
   );
