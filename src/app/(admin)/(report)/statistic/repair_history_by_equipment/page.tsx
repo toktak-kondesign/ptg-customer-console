@@ -155,11 +155,20 @@ export default function RepairHistoryByEquipment() {
                             { id: "assign_create_date", label: "วันที่", align: "center", nowrap: true, sortable: true, width: "140px" },
                             { id: "assign_ticket_no_assign", label: "เลขที่ใบแจ้งซ่อม", align: "center", nowrap: true, sortable: true, width: "160px" },
                             {
-                                id: "list_problem_detail", label: "สาเหตุ", align: "center", width: "200px", renderCell: (value) => (
+                                id: "list_problem_detail", label: "สาเหตุ", align: "center", width: "200px", renderCell: (value,record) => {
+                                    console.log(value,record);
+                                    return (
+                                        <>
                                     <div style={{ minWidth: 200, maxWidth: 360, width: 360, textAlign: 'left' }} className="whitespace-normal"
                                         dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
                                     />
-                                )
+                                        <ul>
+                                            {record.repair_list.map((r: any, i: number) => (
+                                                <li key={i}>{r.repair_list_name}</li>
+                                            ))}
+                                        </ul>
+                                        </>
+                                )}
                             },
                             {
                                 id: "assign_solution_detail", label: "การแก้ไข", align: "center", width: "250px", renderCell: (value) => (
