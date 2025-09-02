@@ -812,7 +812,7 @@ export default function UserGroupFormPage() {
                       </label>
                       <input
                         type="text"
-                        value={equipmentDetail.option.empPhone ?? ""}
+                        value={equipmentDetail.option.XEquipTD_c ?? ""}
                         disabled
                         className="w-full rounded-md border border-gray-300 px-3 py-2"
                       />
