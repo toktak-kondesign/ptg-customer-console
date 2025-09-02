@@ -162,8 +162,8 @@ export default function RepairHistoryByEquipment() {
                                     <div style={{ minWidth: 200, maxWidth: 360, width: 360, textAlign: 'left' }} className="whitespace-normal"
                                         dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
                                     />
-                                        <ul>
-                                            {record.repair_list.map((r: any, i: number) => (
+                                        <ul  style={{textAlign:'left'}}>
+                                            {record.repair_list && record.repair_list.map((r: any, i: number) => (
                                                 <li key={i}>{r.repair_list_name}</li>
                                             ))}
                                         </ul>
