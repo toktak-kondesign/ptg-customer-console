@@ -4,52 +4,108 @@ import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import SearchForm from "./searchForm";
 import { useCallback, useState } from "react";
 import callApi from "@/services/api";
-import DataTable from "@/components/ui/table/DataTableApi";
+import DataTableMaintenanceHours from "./dataTableMaintenanceHours";
 
 export default function MaintenanceHours() {
 
     const [filters, setFilters] = useState<any>({});
     const [loading, setLoading] = useState(false);
-    const [data, setData] = useState<any[]>([]);
+    const [data, setData] = useState<any[]>([{ noData: true, message: 'ไม่พบข้อมูล' }]);
     const [totalCount, setTotalCount] = useState<number>(0);
     const [refetchTrigger, setRefetchTrigger] = useState(0);
     const [equipmentDetailValue, setEquipmentDetailValue] = useState<any>(null);
 
-    const fetchData = useCallback(async ({
-        page = 1,
-        pageSize = 10,
-        sortColumn = 'date',
-        sortDirection = 'desc',
-        ...extraFilters
-    }: {
-        page?: number;
-        pageSize?: number;
-        sortColumn?: string | null;
-        sortDirection?: 'asc' | 'desc';
-        [key: string]: any;
-    } = {}) => {
+
+    const fetchData = useCallback(async (searchFilters: any = {}) => {
         setLoading(true);
         try {
-            const merged = { ...filters, ...extraFilters };
             const params = new URLSearchParams({
-                page: page.toString(),
-                perPage: pageSize.toString(),
-                order: sortColumn || '',
-                sort: sortDirection,
-                ...(merged.month && { month: merged.month }),
-                ...(merged.equipmentDetail && { equip_id: merged.equipmentDetail }),
+                ...(searchFilters.month && { create_date: searchFilters.month }),
+                ...(searchFilters.repair_type_id && { repair_type_id: searchFilters.repair_type_id }),
+                ...(searchFilters.equipType_id && { equipType_id: searchFilters.equipType_id }),
             });
             const response = await callApi<{
+                status: boolean;
+                message: string;
                 data: any[];
-                total: number;
             }>(`/v1/report/maintenance-hours?${params}`, "GET");
 
-            const enrichedData = response.data.map((data, index) => ({
-                ...data,
-                id: (page - 1) * pageSize + index + 1,
-            }));
-            setData(enrichedData);
-            setTotalCount(response.total);
+            // ตรวจสอบ status จาก API
+            if (!response.status) {
+                setData([{ noData: true, message: 'ไม่พบข้อมูล' }]);
+                setTotalCount(0);
+                return;
+            }
+
+            // จัดรูปแบบข้อมูลจาก API ให้เป็น set ตาม equip_types
+            const formattedData = response.data.map((repairType: any) => {
+                return repairType.equip_types.map((equipType: any) => {
+                    // กรอง equipments ที่มี service_requests
+                    const equipmentsWithData = equipType.equipments.filter((equipment: any) =>
+                        equipment.service_requests && equipment.service_requests.length > 0
+                    );
+
+                    // ถ้าไม่มี equipments ที่มีข้อมูล ให้ return null
+                    if (equipmentsWithData.length === 0) {
+                        return null;
+                    }
+
+                    return {
+                        title: `${repairType.type_name} : ${equipType.equipType_code} | ${equipType.equipType_name}`,
+                        vehicles: equipmentsWithData.map((equipment: any) => {
+                            // คำนวณจำนวนวันในเดือนที่เลือก
+                            const getDaysInMonth = (monthYear: string): number => {
+                                if (!monthYear) return 30;
+                                try {
+                                    const [year, month] = monthYear.split('-').map(Number);
+                                    if (isNaN(year) || isNaN(month)) return 30;
+                                    const nextMonth = new Date(year, month, 0);
+                                    return nextMonth.getDate();
+                                } catch (error) {
+                                    return 30;
+                                }
+                            };
+
+                            const dayCount = getDaysInMonth(searchFilters.month || '');
+
+                            // สร้าง array สำหรับจำนวนวันในเดือน
+                            const dailyHours = Array(dayCount).fill(0);
+                            const dailyHoursY = Array(dayCount).fill(0);
+
+                            // จัดข้อมูลจาก service_requests ตามวันที่
+                            equipment.service_requests.forEach((request: any) => {
+                                const date = new Date(request.date);
+                                const dayOfMonth = date.getDate() - 1; // array index เริ่มจาก 0
+
+                                if (dayOfMonth >= 0 && dayOfMonth < dayCount) {
+                                    dailyHours[dayOfMonth] = request.total_hours; // G
+                                    dailyHoursY[dayOfMonth] = request.suspend_hours; // Y
+                                }
+                            });
+
+                            return {
+                                id: equipment.EquipID,
+                                registration: equipment.xVehicleID_c, // ทะเบียนรถ/ทะเบียนเครื่องจักร
+                                number: equipment.Description, // No.
+                                repairMinutes: equipment.service_requests.reduce((sum: number, req: any) => sum + req.total_hours, 0),
+                                pmMinutes: 0,
+                                remarks: equipment.remark || '', // หมายเหตุ (ยังไม่ได้ทำใน API)
+                                dailyHours: dailyHours, // G ตามวันที่
+                                dailyHoursY: dailyHoursY, // Y ตามวันที่
+                            };
+                        })
+                    };
+                });
+            }).flat().filter(Boolean); // กรอง null values ออก
+
+            // ถ้าไม่มีข้อมูล ให้แสดง "ไม่พบข้อมูล"
+            if (formattedData.length === 0) {
+                setData([{ noData: true, message: 'ไม่พบข้อมูล' }]);
+                setTotalCount(0);
+            } else {
+                setData(formattedData);
+                setTotalCount(formattedData.length);
+            }
         } catch (error) {
             console.error('Error fetching data:', error);
             setData([]);
@@ -61,17 +117,24 @@ export default function MaintenanceHours() {
 
     const handleSearch = (newFilters: any) => {
         setFilters(newFilters);
+
         if (newFilters.equipmentDetailValue) {
-            setEquipmentDetailValue({
-                equipmentName: newFilters.equipmentDetailValue.option.Description || '-',
-                departmentName: '-',
-                registerId: newFilters.equipmentDetailValue.option.xVehicleID_c || '-',
-                model: newFilters.equipmentDetailValue.option.Model || '-',
-                location: '-'
-            });
+            try {
+                setEquipmentDetailValue({
+                    equipmentName: newFilters.equipmentDetailValue.option?.Description || '-',
+                    departmentName: '-',
+                    registerId: newFilters.equipmentDetailValue.option?.xVehicleID_c || '-',
+                    model: newFilters.equipmentDetailValue.option?.Model || '-',
+                    location: '-'
+                });
+            } catch (error) {
+                console.error('Error setting equipmentDetailValue:', error);
+            }
+        } else {
+            console.log('equipmentDetailValue does not exist');
         }
         setRefetchTrigger((prev) => prev + 1);
-        fetchData({ page: 1, pageSize: 10, ...newFilters });
+        fetchData(newFilters);
     };
 
     const exportToExcel = async () => {
@@ -96,22 +159,30 @@ export default function MaintenanceHours() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษา"
-                pageName={['รายงาน', 'รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษา']}
+                pageTitle="รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษาประจำเดือน"
+                pageName={['รายงาน', 'รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษาประจำเดือน']}
                 paths={['', '']}
             />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <SearchForm onSearch={handleSearch} />
                 <div className="overflow-x-auto mt-4">
                     <div className="flex justify-between mt-2 mb-4">
-                        <div>
-                            <span className="text-green-500">Green: </span>ดำเนินการซ่อม &nbsp; <span className="text-yellow-500">Yellow: </span>รออะไหล่
+                        <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1">
+                                <span className="border border-gray-300 text-center text-sm p-2 bg-green-600 font-bold flex items-center justify-center"><span className="text-white">Green</span></span>
+                                <span>ดำเนินการซ่อม</span>
+                            </div>
+                            &nbsp; &nbsp; &nbsp;
+                            <div className="flex items-center gap-1">
+                                <span className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center"><span className="text-black">Yellow</span></span>
+                                <span>รออะไหล่</span>
+                            </div>
                         </div>
                         <button
                             onClick={exportToExcel}
-                            disabled={loading || data.length === 0}
+                            disabled={loading || (data.length === 1 && (data[0] as any).noData)}
                             className={`rounded px-4 py-2 text-sm font-medium text-white transition
-                                ${loading || data.length === 0
+                                ${loading || (data.length === 1 && (data[0] as any).noData)
                                     ? "bg-gray-400 cursor-not-allowed"
                                     : "bg-green-600 hover:bg-green-700"
                                 }`}
@@ -119,27 +190,7 @@ export default function MaintenanceHours() {
                             Download Excel
                         </button>
                     </div>
-                    <DataTable
-                        id="maintenance-hours"
-                        className="w-full text-sm"
-                        withBorders
-                        disableLastColumnSticky={true}
-                        disableStickyForChildren={true}
-                        columns={[
-                            { id: "id", label: "ลำดับ", align: "center", nowrap: true },
-                            { id: "month", label: "เดือน/ปี", align: "left", nowrap: true },
-                            { id: "equipmentDetail", label: "Equipment", align: "left", nowrap: true },
-                            { id: "totalHours", label: "ชั่วโมงการซ่อม/บำรุงรักษา", align: "right", nowrap: true },
-                        ]}
-                        data={data}
-                        hasPagination={true}
-                        onFetchData={fetchData}
-                        totalCount={totalCount}
-                        isLoading={loading}
-                        pageSizeOptions={[10, 25, 50, 100]}
-                        defaultSortColumn="id"
-                        defaultSortDirection="desc"
-                    />
+                    <DataTableMaintenanceHours data={data} monthYear={filters.month} loading={loading} />
                 </div>
             </div>
         </div>
