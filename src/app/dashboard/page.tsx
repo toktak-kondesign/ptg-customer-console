@@ -148,8 +148,8 @@ const DataTable = ({ title }: { title: string }) => {
               <tr key={row.id} className="border-b">
                 <td className="px-3 py-2 border">{row.id}</td>
                 <td className="px-3 py-2 border">{row.col1}</td>
-                <td className="px-3p py-2 border">{row.col2}</td>
-                <td className="px-3 y-2 border">{row.col3}</td>
+                <td className="px-3 py-2 border">{row.col2}</td>
+                <td className="px-3 py-2 border">{row.col3}</td>
                 <td className="px-3 py-2 border">{row.col4}</td>
                 <td className="px-3 py-2 border">{row.col5}</td>
                 <td className="px-3 py-2 border">{row.col6}</td>
@@ -317,26 +317,42 @@ export default function Dashboard() {
         urlLink: string;
       }>(`${API_BASE_URL}/v1/dashboard`, 'GET');
       console.log(`data`, data);
-      if (data.group_level === 1) {
+      
+      // Add null/undefined checks for all data properties
+      const groupLevel = data?.group_level || 0;
+      const serviceReqCount = data?.countAllServiceReq || 0;
+      const serviceStatusData = data?.countServicestatus || [];
+      const repairTypeData = data?.counRrepair_type || [];
+      const urlLinkData = data?.urlLink || '#';
+      
+      if (groupLevel === 1) {
         setShow(false);
         setChart(false);
       } else {
         setShow(true);
-        if (data.group_level === 4 || data.group_level === 5) {
+        if (groupLevel === 4 || groupLevel === 5) {
           setChart(true);
         } else {
           setChart(false);
         }
       }
-      setgroup_level(data.group_level);
-      seturlLink(data.urlLink);
-      setAllCount(data.countAllServiceReq);
-      setStatusCounts(data.countServicestatus);
-      setRepairTypes(data.counRrepair_type);
-      setDynamicCategoriesType(
-        data.counRrepair_type.map((item) => `${item.type_name} (${item.request_count})`),
-      );
-      setDynamicCategoriesTypeData(data.counRrepair_type.map((item) => item.request_count));
+      
+      setgroup_level(groupLevel);
+      seturlLink(urlLinkData);
+      setAllCount(serviceReqCount);
+      setStatusCounts(serviceStatusData);
+      setRepairTypes(repairTypeData);
+      
+      // Safe mapping with null checks
+      if (repairTypeData && repairTypeData.length > 0) {
+        setDynamicCategoriesType(
+          repairTypeData.map((item) => `${item.type_name || 'Unknown'} (${item.request_count || 0})`),
+        );
+        setDynamicCategoriesTypeData(repairTypeData.map((item) => item.request_count || 0));
+      } else {
+        setDynamicCategoriesType([]);
+        setDynamicCategoriesTypeData([]);
+      }
 
       // Transform repair type data for pie chart
       // Define colors for repair types
@@ -348,20 +364,24 @@ export default function Dashboard() {
         'งานซ่อมอาคาร & ก่อสร้าง': '#FF69B4',
       };
 
-      // Create repair type pie chart data
-      const repairPieData = data.counRrepair_type.map((item) => ({
-        name: `${item.type_name} (${item.request_count})`,
-        y: item.request_count,
-        color: repairTypeColors[item.type_name as keyof typeof repairTypeColors] || '#3498DB',
-      }));
+      // Create repair type pie chart data with null checks
+      const repairPieData = repairTypeData && repairTypeData.length > 0 
+        ? repairTypeData.map((item) => ({
+            name: `${item.type_name || 'Unknown'} (${item.request_count || 0})`,
+            y: item.request_count || 0,
+            color: repairTypeColors[item.type_name as keyof typeof repairTypeColors] || '#3498DB',
+          }))
+        : [];
 
-      // Create service status pie chart data
-      const statusPieData = data.countServicestatus.map((item) => ({
-        name: `${item.serviceStatus_name} (${item.request_count})`,
-        y: item.request_count,
-        color: statusColorsForPie[item.serviceStatus_name] || '#6B7280', // Default to gray if color not found
-        linkurl: urlLink + item.running_no,
-      }));
+      // Create service status pie chart data with null checks
+      const statusPieData = serviceStatusData && serviceStatusData.length > 0
+        ? serviceStatusData.map((item) => ({
+            name: `${item.serviceStatus_name || 'Unknown'} (${item.request_count || 0})`,
+            y: item.request_count || 0,
+            color: statusColorsForPie[item.serviceStatus_name] || '#6B7280', // Default to gray if color not found
+            linkurl: urlLinkData + (item.running_no || ''),
+          }))
+        : [];
 
       // Filter out "รออนุมัติปิดงาน" from statusPieData
       const filteredStatusPieData = statusPieData.filter(
@@ -369,12 +389,20 @@ export default function Dashboard() {
       );
 
       setRepairTypePieData(repairPieData);
-      // setServiceStatusPieData(statusPieData);
       setServiceStatusPieData(filteredStatusPieData);
     } catch (error) {
       console.error('Error loading dashboard data:', error);
+      // Set default values on error
+      setAllCount(0);
+      setStatusCounts([]);
+      setRepairTypes([]);
+      setDynamicCategoriesType([]);
+      setDynamicCategoriesTypeData([]);
+      setRepairTypePieData([]);
+      setServiceStatusPieData([]);
+      seturlLink('#');
     }
-  }, [API_BASE_URL]);
+  }, []);
 
   useEffect(() => {
     fetchDashboardData();
@@ -408,16 +436,20 @@ export default function Dashboard() {
   ];
   console.log('urlLink', urlLink);
 
-  // if (group_level == 3 || group_level == 6) {
-  statusCounts.forEach((item) => {
-    firstRow.push({
-      title: item.serviceStatus_name,
-      count: item.request_count ?? 0, // ถ้าไม่มี request_count ให้เป็น 0
-      color: statusColors[item.serviceStatus_name] ?? 'bg-gray-400', // ถ้าไม่มีใน statusColors ให้สี default
-      urlLink: urlLink,
-      status: item.running_no,
+  // Safe iteration with null checks
+  if (statusCounts && statusCounts.length > 0) {
+    statusCounts.forEach((item) => {
+      if (item && item.serviceStatus_name) {
+        firstRow.push({
+          title: item.serviceStatus_name,
+          count: item.request_count ?? 0, // ถ้าไม่มี request_count ให้เป็น 0
+          color: statusColors[item.serviceStatus_name] ?? 'bg-gray-400', // ถ้าไม่มีใน statusColors ให้สี default
+          urlLink: urlLink,
+          status: item.running_no || 0,
+        });
+      }
     });
-  });
+  }
   console.log(`firstRow`, firstRow);
 
   // } else {
