@@ -159,19 +159,20 @@ export default function RepairHistoryByEquipment() {
                                     console.log(value,record);
                                     return (
                                         <>
-                                    <div style={{ minWidth: 200, maxWidth: 360, width: 360, textAlign: 'left' }} className="whitespace-normal"
-                                        dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                                    />
                                         <ul  style={{textAlign:'left'}}>
-                                            {record.repair_list && record.repair_list.map((r: any, i: number) => (
+                                            {record?.repair_list && record.repair_list.map((r: any, i: number) => (
                                                 <li key={i}>{r.repair_list_name}</li>
                                             ))}
                                         </ul>
+                                    <div style={{ minWidth: 200, maxWidth: 360, width: 360, textAlign: 'left' }} className="whitespace-normal"
+                                        dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                                    />
+                                        
                                         </>
                                 )}
                             },
                             {
-                                id: "assign_solution_detail", label: "การแก้ไข", align: "center", width: "250px", renderCell: (value) => (
+                                id: "assignTask", label: "การแก้ไข", align: "center", width: "250px", renderCell: (value) => (
                                     <div style={{ minWidth: 200, maxWidth: 360, width: 360, textAlign: 'left' }} className="whitespace-normal"
                                         dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
                                     />
