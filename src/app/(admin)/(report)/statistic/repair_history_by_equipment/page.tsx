@@ -109,6 +109,18 @@ export default function RepairHistoryByEquipment() {
                 },
             ];
 
+            // ดึงข้อมูล user จาก localStorage
+            const userData = localStorage.getItem('user');
+            let userName = 'ผู้ใช้';
+            if (userData) {
+                try {
+                    const user = JSON.parse(userData);
+                    userName = user.name || user.user_name || 'ผู้ใช้';
+                } catch (error) {
+                    console.error('Error parsing user data:', error);
+                }
+            }
+
             await downloadExcel(testData, {
                 equipment: equipmentDetailValue?.equipmentName || '-',
                 department: equipmentDetailValue?.departmentName || '-',
@@ -116,7 +128,7 @@ export default function RepairHistoryByEquipment() {
                 model: equipmentDetailValue?.model || '-',
                 location: equipmentDetailValue?.location || '-',
             }, (m) => console.log(m), {
-                name: 'นายคุปติกร ดำเนิน' // ข้อมูล user ที่ login
+                name: userName // ข้อมูล user จาก localStorage
             });
         } catch (error) {
             console.error('Error exporting to Excel:', error);
