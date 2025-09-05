@@ -942,3 +942,29 @@ body.modal-open {
   overflow: visible !important;
   position: relative;
 }
+
+.sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #fff;
+}
+
+.sticky-left { position: sticky; z-index: 30; background: #fff; }
+
+:root {
+  --col-w-1: 48px;   /* ลำดับที่ */
+  --col-w-2: 192px;  /* รายการอุปกรณ์ */
+  --col-w-3: 120px;  /* No. */
+  --col-w-4: 48px;   /* สี G/Y */
+}
+.sticky-left-1 { left: 0; }
+.sticky-left-2 { left: var(--col-w-1); }
+.sticky-left-3 { left: calc(var(--col-w-1) + var(--col-w-2)); }
+.sticky-left-4 { left: calc(var(--col-w-1) + var(--col-w-2) + var(--col-w-3)); }
+
+.table-text { font-size: clamp(12px, 0.95vw, 14px); line-height: 1.2; }
+
+.hscroll::-webkit-scrollbar { height: 10px; }
+.hscroll::-webkit-scrollbar-thumb { background: #c7c7c7; border-radius: 8px; }
+.hscroll::-webkit-scrollbar-track { background: #eee; }

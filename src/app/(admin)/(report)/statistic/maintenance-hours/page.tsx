@@ -5,9 +5,11 @@ import SearchForm from "./searchForm";
 import { useCallback, useState } from "react";
 import callApi from "@/services/api";
 import DataTableMaintenanceHours from "./dataTableMaintenanceHours";
+import FitToWidth from "./FitToWidth";
+import HorizontalScroller from "./HorizontalScroller";
 
 export default function MaintenanceHours() {
-
+    const [mode, setMode] = useState<"scroll" | "fit">("fit");
     const [filters, setFilters] = useState<any>({});
     const [loading, setLoading] = useState(false);
     const [data, setData] = useState<any[]>([{ noData: true, message: 'ไม่พบข้อมูล' }]);
@@ -190,7 +192,34 @@ export default function MaintenanceHours() {
                             Download Excel
                         </button>
                     </div>
-                    <DataTableMaintenanceHours data={data} monthYear={filters.month} loading={loading} />
+
+                    <div className="mb-3 flex items-center gap-2">
+                        <button
+                            className={`px-3 py-1 rounded border ${mode === "fit" ? "bg-blue-600 text-white" : "bg-white"}`}
+                            onClick={() => setMode("fit")}
+                        >
+                            ภาพรวม
+                        </button>
+                        <button
+                            className={`px-3 py-1 rounded border ${mode === "scroll" ? "bg-blue-600 text-white" : "bg-white"}`}
+                            onClick={() => setMode("scroll")}
+                        >
+                            ขยายตาราง
+                        </button>
+
+                    </div>
+
+                    {mode === "fit" ? (
+                        <FitToWidth forceContain minScale={0.3} maxScale={1} className="rounded border">
+                            <DataTableMaintenanceHours data={data} monthYear={filters.month} loading={loading} />
+                        </FitToWidth>
+                    ) : (
+                        // <HorizontalScroller maxHeight="70vh" wheelMode="zone" wheelZoneHeight={64} grabToPan></HorizontalScroller>
+                        <HorizontalScroller className="rounded border" maxHeight="70vh" wheelMode="shift" grabToPan={true}>
+                            <DataTableMaintenanceHours data={data} monthYear={filters.month} loading={loading} />
+                        </HorizontalScroller>
+                    )}
+
                 </div>
             </div>
         </div>
