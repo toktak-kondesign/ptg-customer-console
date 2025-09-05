@@ -7,7 +7,7 @@ import Radio from '@/components/form/input/Radio';
 import Swal from 'sweetalert2';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
-import Star from "@/components/ui/badges/StarDisplay";
+import Star from '@/components/ui/badges/StarDisplay';
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Select, { MultiValue } from 'react-select';
@@ -17,8 +17,8 @@ import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import ImageUpload from './component/ImageUpload';
 import ShowImage from '../../../repair-service-waiting-approve/ShowImage';
-import { Image } from "antd";
-dayjs.extend(customParseFormat)
+import { Image } from 'antd';
+dayjs.extend(customParseFormat);
 
 interface User {
   running_no: number;
@@ -61,7 +61,6 @@ interface User {
   empCode: string;
 }
 
-
 interface EmployeeInfo {
   name: string;
   employeeId: string;
@@ -91,7 +90,6 @@ interface Problem {
   additionalDetails: string;
   attachments: string[];
 }
-
 
 interface ServiceReqData {
   running_no: number;
@@ -289,9 +287,7 @@ export default function UserGroupFormPage() {
   const [isRetroact, setIsRetroact] = useState<number>(0);
   const [ticketNo, setTicketNo] = useState<string>('');
 
-  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(
-    null
-  );
+  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [mainData, setMainData] = useState<ServiceReqData>();
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
@@ -320,7 +316,6 @@ export default function UserGroupFormPage() {
     const d = new Date();
     return d.getHours() * 60 + d.getMinutes();
   });
-
 
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
   const [workNotes, setWorkNotes] = useState<WorkNote[]>([]);
@@ -411,13 +406,13 @@ export default function UserGroupFormPage() {
 
   useEffect(() => {
     if (isEditMode) {
-      fetchData()
+      fetchData();
       // fetchAssignList()
     }
     if (id) {
-      fetchData()
+      fetchData();
       // fetchAssignList()
-      setUrlID(id)
+      setUrlID(id);
     }
   }, [isEditMode, id]);
 
@@ -440,14 +435,15 @@ export default function UserGroupFormPage() {
   const fetchServiceTypeOptions = async () => {
     try {
       const res = await callApi<any>(
-        `${API_BASE_URL}/v1/servicetype/get-service-type-list`,
-        'GET'
+        `${API_BASE_URL}/v1/servicetype/get-service-type-list?status=0`,
+        'GET',
       );
 
-      const options = res?.data?.map((item: any) => ({
-        value: item.serviceTypeID.toString(),
-        label: item.serviceType_name,
-      })) ?? [];
+      const options =
+        res?.data?.map((item: any) => ({
+          value: item.serviceTypeID.toString(),
+          label: item.serviceType_name,
+        })) ?? [];
 
       setTypeOptions(options);
     } catch (error) {
@@ -476,19 +472,20 @@ export default function UserGroupFormPage() {
       setFormattedRequestDate(reqDateOnly);
       setAssignedDate(response?.assigned_date);
       setEstimateDate(response?.estimate_date);
-      setReqCloseDate(response?.reqClose_date)
+      setReqCloseDate(response?.reqClose_date);
       handleSelectResult(response?.ticket_no);
       setMainData(response);
 
       if (response?.create_by) {
         fetchUserData(response?.create_by);
-      } if (response?.department_id) {
+      }
+      if (response?.department_id) {
         fetchDepartmentData(response?.department_id);
       }
       // if (response?.serviceReq_id) {
       //   fetchServiceReqList(response?.serviceReq_id)
       // }
-      setAssignList(response ?? {})
+      setAssignList(response ?? {});
       // setData(response);
     }
   };
@@ -497,35 +494,33 @@ export default function UserGroupFormPage() {
     try {
       const responseData = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-waiting-records/servicereq-list?perPage=10&page=1&serviceReq_id=${serviceReq_id}`,
-        "GET"
+        'GET',
       );
 
-
       setServiceReqList(Array.isArray(responseData?.data) ? responseData?.data : []);
-
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
     }
-  }
+  };
   const fetchUserData = async (user_id: string) => {
     // console.log('fetchUserData user_id', user_id);
     try {
       const responseEditData = await callApi<User>(
         `${API_BASE_URL}/v1/users/view-by-running-no/${user_id}`,
-        "GET"
+        'GET',
       );
       // console.log("EDIT :: ", responseEditData);
       setUserData({
         ...responseEditData,
-        password: "",
-        department_id: responseEditData.department_id ?? "",
-        subdepartment_id: responseEditData.subdepartment_id ?? "",
+        password: '',
+        department_id: responseEditData.department_id ?? '',
+        subdepartment_id: responseEditData.subdepartment_id ?? '',
       });
       if (responseEditData.subdepartment_id) {
         fetchSubDepartmentData(responseEditData.subdepartment_id);
       }
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
     }
   };
 
@@ -533,7 +528,7 @@ export default function UserGroupFormPage() {
     try {
       const response = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReqAssign_id=${id}`,
-        'GET'
+        'GET',
       );
       if (response?.data) {
         setAssignList(response.data);
@@ -548,7 +543,7 @@ export default function UserGroupFormPage() {
       // setLoading(true);
       const responseDepartmentData = await callApi<Department>(
         `${API_BASE_URL}/v1/departments/view/${id}`,
-        "GET"
+        'GET',
       );
       setDepartmentData(responseDepartmentData);
       if (responseDepartmentData.part_id) {
@@ -556,24 +551,21 @@ export default function UserGroupFormPage() {
       }
       // setLoading(false);
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
       // router.push('/users');
     }
   };
   const fetchPartData = async (id: string) => {
     try {
       // setLoading(true);
-      const responsePartData = await callApi<Part>(
-        `${API_BASE_URL}/v1/parts/view/${id}`,
-        "GET"
-      );
+      const responsePartData = await callApi<Part>(`${API_BASE_URL}/v1/parts/view/${id}`, 'GET');
       setPartData(responsePartData);
       if (responsePartData.company_id) {
         fetchCompanyData(responsePartData.company_id);
       }
       // setLoading(false);
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
       // router.push('/users');
     }
   };
@@ -582,13 +574,13 @@ export default function UserGroupFormPage() {
       // setLoading(true);
       const responseDepartmentData = await callApi<SubDepartment>(
         `${API_BASE_URL}/v1/subdepartment/view/${id}`,
-        "GET"
+        'GET',
       );
       setSubDepartmentData(responseDepartmentData);
 
       // setLoading(false);
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
       // router.push('/users');
     }
   };
@@ -601,7 +593,7 @@ export default function UserGroupFormPage() {
     try {
       const data = await callApi<TicketDetails>(
         `${API_BASE_URL}/v1/track-repair-status/view/${ticket_no}`,
-        "GET"
+        'GET',
       );
       setTicketDetails(data);
     } catch (err: any) {
@@ -613,26 +605,23 @@ export default function UserGroupFormPage() {
     try {
       const responseEditData = await callApi<Company>(
         `${API_BASE_URL}/v1/companys/view/${company_id}`,
-        "GET"
+        'GET',
       );
       setCompanyData(responseEditData);
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
       // router.push('/users');
     }
   };
 
-  const canSave = isEditMode
-    && operationalDetails.trim() !== '';
+  const canSave = isEditMode && operationalDetails.trim() !== '';
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // console.log('images', images);
     // return;
-    if (
-      operationalDetails.trim() === ''
-    ) {
+    if (operationalDetails.trim() === '') {
       Swal.fire({
         icon: 'warning',
         title: 'ไม่สามารถบันทึกได้',
@@ -650,7 +639,7 @@ export default function UserGroupFormPage() {
       formData.append('serviceReqAssign_id', assignList?.serviceReqAssign_id);
       formData.append('serviceType_id', typeOption);
       formData.append('solution_detail', operationalDetails);
-      // check images is array and is not empty 
+      // check images is array and is not empty
       if (Array.isArray(images) && images.length > 0) {
         images.forEach((file) => {
           formData.append('image_name[]', file);
@@ -660,7 +649,7 @@ export default function UserGroupFormPage() {
       const response = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-assign-records/close-repair-upload`,
         'POST',
-        formData
+        formData,
       );
 
       if (response?.status === true && response?.message === 'Success') {
@@ -788,7 +777,7 @@ export default function UserGroupFormPage() {
     endMinute,
     timeTouched,
     noteDate,
-    nowMinutes,           // ให้ re-run เมื่อเวลาปัจจุบันเดิน
+    nowMinutes, // ให้ re-run เมื่อเวลาปัจจุบันเดิน
   ]);
 
   const openNoteModal = () => setIsNoteModalOpen(true);
@@ -823,7 +812,8 @@ export default function UserGroupFormPage() {
     const timesEnd = `${endHour.padStart(2, '0')}:${endMinute.padStart(2, '0')}:00`;
 
     const diffMinutes =
-      (parseInt(endHour) * 60 + parseInt(endMinute)) -
+      parseInt(endHour) * 60 +
+      parseInt(endMinute) -
       (parseInt(startHour) * 60 + parseInt(startMinute));
 
     const hours = Math.floor(diffMinutes / 60);
@@ -850,7 +840,10 @@ export default function UserGroupFormPage() {
     formData.append('descriptions', workNote.trim());
     formData.append('remark', noteRemark.trim());
     formData.append('serviceReq_id', assignList?.serviceReq_id);
-    formData.append('serviceReqList[]', assignList?.serviceReq_assignList?.map((item: any) => item.running_no) || []);
+    formData.append(
+      'serviceReqList[]',
+      assignList?.serviceReq_assignList?.map((item: any) => item.running_no) || [],
+    );
     // formData.append('image_name', imagesModal);
     if (Array.isArray(imagesModal) && imagesModal.length > 0) {
       imagesModal.forEach((file) => {
@@ -882,7 +875,7 @@ export default function UserGroupFormPage() {
     try {
       const res = await callApi<any>(
         `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=100&serviceReq_assign=${assignList?.serviceReqAssign_id}`,
-        'GET'
+        'GET',
       );
       const rows = res?.data || [];
 
@@ -931,12 +924,12 @@ export default function UserGroupFormPage() {
   const handleImageChange = (e: { target: { name: string; value: any; files?: any[] } }) => {
     if (e.target.files && e.target.files.length > 0) {
       // เพิ่มรูปใหม่
-      setImages(prev => {
+      setImages((prev) => {
         const files = Array.isArray(e.target.value) ? e.target.value : [];
-        const oldUrls = prev.filter(img => typeof img === 'string');
-        const oldFiles = prev.filter(img => img instanceof File) as File[];
+        const oldUrls = prev.filter((img) => typeof img === 'string');
+        const oldFiles = prev.filter((img) => img instanceof File) as File[];
         const newFiles = files.filter(
-          (file: File) => !oldFiles.some(f => f.name === file.name && f.size === file.size)
+          (file: File) => !oldFiles.some((f) => f.name === file.name && f.size === file.size),
         );
         return [...oldUrls, ...oldFiles, ...newFiles];
       });
@@ -948,12 +941,12 @@ export default function UserGroupFormPage() {
 
   const handleImageChangeModal = (e: { target: { name: string; value: any; files?: any[] } }) => {
     if (e.target.files && e.target.files.length > 0) {
-      setImagesModal(prev => {
+      setImagesModal((prev) => {
         const files = Array.isArray(e.target.value) ? e.target.value : [];
-        const oldUrls = prev.filter(img => typeof img === 'string');
-        const oldFiles = prev.filter(img => img instanceof File) as File[];
+        const oldUrls = prev.filter((img) => typeof img === 'string');
+        const oldFiles = prev.filter((img) => img instanceof File) as File[];
         const newFiles = files.filter(
-          (file: File) => !oldFiles.some(f => f.name === file.name && f.size === file.size)
+          (file: File) => !oldFiles.some((f) => f.name === file.name && f.size === file.size),
         );
         return [...oldUrls, ...oldFiles, ...newFiles];
       });
@@ -976,10 +969,7 @@ export default function UserGroupFormPage() {
     if (!result.isConfirmed) return;
 
     try {
-      await callApi(
-        `${API_BASE_URL}/v1/assign-task/delete/${taskId}`,
-        'DELETE'
-      );
+      await callApi(`${API_BASE_URL}/v1/assign-task/delete/${taskId}`, 'DELETE');
 
       // refresh รายการ
       await fetchWorkNotes();
@@ -1001,11 +991,11 @@ export default function UserGroupFormPage() {
   };
 
   const handleRemoveImage = (index: number) => {
-    setImages(prev => prev.filter((_, i) => i !== index));
+    setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleRemoveImageModal = (index: number) => {
-    setImagesModal(prev => prev.filter((_, i) => i !== index));
+    setImagesModal((prev) => prev.filter((_, i) => i !== index));
   };
 
   // useEffect(() => {
@@ -1034,18 +1024,18 @@ export default function UserGroupFormPage() {
     <div className="p-6 bg-gray-100 min-h-screen">
       <PageBreadCrumb
         pageTitle="ปิดงานซ่อม"
-        pageName={[
-          'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
-          'งานที่ได้รับมอบหมาย',
-          'ปิดงานซ่อม',
-        ]}
+        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'งานที่ได้รับมอบหมาย', 'ปิดงานซ่อม']}
         paths={['', '/assign-work']}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="rounded-md border p-4">
-              <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {ticketNoAssign ? ticketNoAssign : ticketNo} {isRetroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+              <label className="mb-1 block text-sm font-medium">
+                <span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span>{' '}
+                {ticketNoAssign ? ticketNoAssign : ticketNo}{' '}
+                {isRetroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}
+              </label>
             </div>
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
@@ -1082,7 +1072,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ชื่อผู้แจ้งซ่อม:</label>
                   <input
                     type="text"
-                    value={userData?.fullName_th || ""}
+                    value={userData?.fullName_th || ''}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -1092,7 +1082,7 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
                     <input
                       type="text"
-                      value={userData?.empCode || ""}
+                      value={userData?.empCode || ''}
                       readOnly
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
@@ -1101,7 +1091,7 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
                     <input
                       type="text"
-                      value={userData?.positions || ""}
+                      value={userData?.positions || ''}
                       readOnly
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
@@ -1111,7 +1101,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={companyData?.company_name || ""}
+                    value={companyData?.company_name || ''}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -1120,7 +1110,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={partData?.part_name || ""}
+                    value={partData?.part_name || ''}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -1129,7 +1119,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">แผนก:</label>
                   <input
                     type="text"
-                    value={departmentData?.department_name || ""}
+                    value={departmentData?.department_name || ''}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -1138,7 +1128,8 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={subDepartmentData?.subdepartment_name || ""} readOnly
+                    value={subDepartmentData?.subdepartment_name || ''}
+                    readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
@@ -1169,55 +1160,64 @@ export default function UserGroupFormPage() {
                               <br />
                               <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                               <br />
-                              {problem?.latest_mileage !== null && problem.latest_mileage !== "" && problem.latest_mileage !== undefined && problem.latest_mileage !== 0 && problem.latest_mileage !== "0" && (
-                                <>
-                                  <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
-                                  {problem.latest_mileage}
-                                  <br />
-                                </>
-                              )}
-                              {problem?.actual_mileage !== null && problem.actual_mileage !== "" && problem.actual_mileage !== undefined && problem.actual_mileage !== 0 && problem.actual_mileage !== "0" && (
-                                <>
-                                  <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
-                                  {problem.actual_mileage}
-                                  <br />
-                                </>
-                              )}
-                              {problem?.working_hours !== null && problem.working_hours !== "" && problem.working_hours !== undefined && problem.working_hours !== 0 && problem.working_hours !== "0" && (
-                                <>
-                                  <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                  {problem.working_hours}
-                                  <br />
-                                </>
-                              )}
+                              {problem?.latest_mileage !== null &&
+                                problem.latest_mileage !== '' &&
+                                problem.latest_mileage !== undefined &&
+                                problem.latest_mileage !== 0 &&
+                                problem.latest_mileage !== '0' && (
+                                  <>
+                                    <strong>เลขไมล์ก่อนหน้า:</strong> {problem.latest_mileage}
+                                    <br />
+                                  </>
+                                )}
+                              {problem?.actual_mileage !== null &&
+                                problem.actual_mileage !== '' &&
+                                problem.actual_mileage !== undefined &&
+                                problem.actual_mileage !== 0 &&
+                                problem.actual_mileage !== '0' && (
+                                  <>
+                                    <strong>เลขไมล์ปัจจุบัน:</strong> {problem.actual_mileage}
+                                    <br />
+                                  </>
+                                )}
+                              {problem?.working_hours !== null &&
+                                problem.working_hours !== '' &&
+                                problem.working_hours !== undefined &&
+                                problem.working_hours !== 0 &&
+                                problem.working_hours !== '0' && (
+                                  <>
+                                    <strong>ชั่วโมงการทำงาน:</strong> {problem.working_hours}
+                                    <br />
+                                  </>
+                                )}
                               <strong>ผู้รับผิดชอบ:</strong> {problem?.empName ?? '-'}
                               {/* {problem?.EquipEmpCode} */}
                             </td>
                             <td className="border p-2">
-                              {Array.isArray(problem.repair_list) && problem.repair_list.length > 0 && (
-                                <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
-                                  {problem.repair_list.map((item: any, idx: number) => (
-                                    <li key={idx}>{item.repair_list_name}</li>
-                                  ))}
-                                </ul>
-                              )}
+                              {Array.isArray(problem.repair_list) &&
+                                problem.repair_list.length > 0 && (
+                                  <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                    {problem.repair_list.map((item: any, idx: number) => (
+                                      <li key={idx}>{item.repair_list_name}</li>
+                                    ))}
+                                  </ul>
+                                )}
                               <strong>รายละเอียดเพิ่มเติม:</strong> {problem.problem_detail ?? '-'}
-
                             </td>
                             <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
-                                  <a
-                                    key={idx}
-                                    href={att?.linkFile}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                  >
-                                    {att.file_name}
-                                  </a>
-                                ))
-                                : ""}
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  ))
+                                : ''}
                             </td>
                           </tr>
                         ))
@@ -1264,7 +1264,7 @@ export default function UserGroupFormPage() {
               <h2 className="mb-4 text-lg font-semibold">ข้อมูลปิดงาน</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {/* บริษัท/ร้านซ่อม (แสดงรายละเอียดห้ามแก้) */}
-                {isViewModeType ?
+                {isViewModeType ? (
                   <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">
                       ผู้รับผิดชอบ : <span className="text-red-500">*</span>
@@ -1280,7 +1280,7 @@ export default function UserGroupFormPage() {
                       noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
                     />
                   </div>
-                  :
+                ) : (
                   <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">
                       ผู้รับผิดชอบ : <span className="text-red-500">*</span>
@@ -1293,7 +1293,7 @@ export default function UserGroupFormPage() {
                       placeholder="ไม่พบข้อมูล"
                     />
                   </div>
-                }
+                )}
                 {/* การวินิจฉัย */}
                 <div className="mb-2 md:col-span-2">
                   <label className="mb-1 block text-sm font-medium">
@@ -1303,7 +1303,7 @@ export default function UserGroupFormPage() {
                     rows={4}
                     value={assignList?.diagnosis}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder={assignList.diagnosis ? assignList.diagnosis : "ไม่พบข้อมูล"}
+                    placeholder={assignList.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'}
                     disabled
                     required
                   />
@@ -1318,7 +1318,9 @@ export default function UserGroupFormPage() {
                     rows={4}
                     value={assignList?.carry_out_repairs}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                    placeholder={assignList?.carry_out_repairs ? assignList?.carry_out_repairs : "ไม่พบข้อมูล"}
+                    placeholder={
+                      assignList?.carry_out_repairs ? assignList?.carry_out_repairs : 'ไม่พบข้อมูล'
+                    }
                     disabled
                     required
                   />
@@ -1334,7 +1336,8 @@ export default function UserGroupFormPage() {
                         type="text"
                         defaultValue={assignedDate}
                         readOnly
-                        className="w-full max-w-[220px] rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100" />
+                        className="w-full max-w-[220px] rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100"
+                      />
                     </div>
 
                     <div>
@@ -1350,9 +1353,7 @@ export default function UserGroupFormPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium mb-1">
-                        วัน/เวลา ขอปิดงาน :
-                      </label>
+                      <label className="block text-sm font-medium mb-1">วัน/เวลา ขอปิดงาน :</label>
                       <input
                         type="text"
                         // defaultValue={reqCloseDate}
@@ -1369,7 +1370,7 @@ export default function UserGroupFormPage() {
                     ประเภทบริการ <span className="text-red-500">*</span>
                   </label>
                   <Select
-                    value={typeOptions.find(o => o.value === typeOption)}
+                    value={typeOptions.find((o) => o.value === typeOption)}
                     options={typeOptions}
                     placeholder="ประเภทบริการ"
                     onChange={(option) => option && setTypeOption(option.value)}
@@ -1406,18 +1407,20 @@ export default function UserGroupFormPage() {
                     handleInputChange={handleImageChange}
                     onRemoveImage={handleRemoveImage}
                   />
-
-
                 </div>
                 <div className="mb-2 md:col-span-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    รูปภาพที่เคยเลือก :
-                  </label>
+                  <label className="mb-1 block text-sm font-medium">รูปภาพที่เคยเลือก :</label>
                   <div className="mt-4 flex flex-wrap gap-4">
                     {assignList?.image_name?.length > 0 ? (
                       <Image.PreviewGroup>
                         {assignList?.image_name?.map((image: any, idx: number) => (
-                          <ShowImage image={image} key={idx} isView={true} isDelete={true} serviceReqAssign_id={assignList?.serviceReqAssign_id} />
+                          <ShowImage
+                            image={image}
+                            key={idx}
+                            isView={true}
+                            isDelete={true}
+                            serviceReqAssign_id={assignList?.serviceReqAssign_id}
+                          />
                         ))}
                       </Image.PreviewGroup>
                     ) : (
@@ -1430,7 +1433,7 @@ export default function UserGroupFormPage() {
                     สถานะ <span className="text-red-500">*</span>
                   </label>
                   <Select
-                    value={statusOptions.find(o => o.value === status)}
+                    value={statusOptions.find((o) => o.value === status)}
                     options={statusOptions}
                     placeholder="สถานะ"
                     onChange={(option) => option && setStatus(option.value)}
@@ -1462,26 +1465,40 @@ export default function UserGroupFormPage() {
                   </div>
                   {/* ข้อมูลแต่ละแถว */}
                   {workNotes.map((item, idx) => {
-                    console.log("item?.image_name", item?.image_name);
+                    console.log('item?.image_name', item?.image_name);
                     return (
                       <div className="flex border-b last:border-b-0" key={idx}>
                         <div className="w-28 flex-none p-2 border-r text-center">{item.date}</div>
-                        <div className="w-20 flex-none p-2 border-r text-center">{item.startHour}:{item.startMinute}</div>
-                        <div className="w-20 flex-none p-2 border-r text-center">{item.endHour}:{item.endMinute}</div>
-                        <div className="w-30 flex-none p-2 border-r text-center">{item.duration}</div>
+                        <div className="w-20 flex-none p-2 border-r text-center">
+                          {item.startHour}:{item.startMinute}
+                        </div>
+                        <div className="w-20 flex-none p-2 border-r text-center">
+                          {item.endHour}:{item.endMinute}
+                        </div>
+                        <div className="w-30 flex-none p-2 border-r text-center">
+                          {item.duration}
+                        </div>
                         <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
                           {item.detail}
                           {item?.image_name?.length > 0 && (
                             <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
                               <Image.PreviewGroup>
                                 {item?.image_name.map((image: any, idx: number) => (
-                                  <ShowImage image={image} key={idx} isView={true} isDelete={false} style={{ height: '50px', width: '50px' }} />
+                                  <ShowImage
+                                    image={image}
+                                    key={idx}
+                                    isView={true}
+                                    isDelete={false}
+                                    style={{ height: '50px', width: '50px' }}
+                                  />
                                 ))}
                               </Image.PreviewGroup>
                             </div>
                           )}
                         </div>
-                        <div className="w-40 flex-none border-r p-2 break-words whitespace-pre-line">{item.remark}</div>
+                        <div className="w-40 flex-none border-r p-2 break-words whitespace-pre-line">
+                          {item.remark}
+                        </div>
                         {!isViewMode && (
                           <div className="w-24 flex-none p-2 flex items-center justify-center">
                             <Tooltip content="ลบ">
@@ -1490,19 +1507,26 @@ export default function UserGroupFormPage() {
                                 onClick={() => handleDeleteWorkNote(item.id)}
                                 className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white"
                               >
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none"
-                                  viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"
-                                  className="h-5 w-5">
-                                  <path strokeLinecap="round" strokeLinejoin="round"
-                                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="currentColor"
+                                  className="h-5 w-5"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                                  />
                                 </svg>
                               </button>
                             </Tooltip>
                           </div>
                         )}
-
                       </div>
-                    )
+                    );
                   })}
                   <div ref={workNotesEndRef}></div>
                 </div>
@@ -1524,10 +1548,13 @@ export default function UserGroupFormPage() {
                 type="submit"
                 disabled={!canSave}
                 className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                  ${canSave
-                    ? "bg-blue-600 hover:bg-blue-700 focus:ring-blue-300"
-                    : "bg-gray-400 cursor-not-allowed"}
-                `}              >
+                  ${
+                    canSave
+                      ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
+                      : 'bg-gray-400 cursor-not-allowed'
+                  }
+                `}
+              >
                 {isEditMode ? 'บันทึกปิดงาน' : 'บันทึก'}
               </button>
 
@@ -1549,11 +1576,7 @@ export default function UserGroupFormPage() {
           )}
         </form>
       </div>
-      <Modal
-        isOpen={isNoteModalOpen}
-        onClose={closeNoteModal}
-        className="max-w-[584px] p-5 lg:p-8"
-      >
+      <Modal isOpen={isNoteModalOpen} onClose={closeNoteModal} className="max-w-[584px] p-5 lg:p-8">
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           บันทึกการปฏิบัติงาน
         </h4>
@@ -1585,7 +1608,9 @@ export default function UserGroupFormPage() {
         </div>
         <div className="mb-2 grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-sm font-medium">เวลาที่เริ่ม : <span className="text-red-500">*</span></label>
+            <label className="block text-sm font-medium">
+              เวลาที่เริ่ม : <span className="text-red-500">*</span>
+            </label>
             <div className="flex gap-2 items-center">
               <input
                 type="text"
@@ -1646,7 +1671,9 @@ export default function UserGroupFormPage() {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium">เวลาที่สิ้นสุด : <span className="text-red-500">*</span> </label>
+            <label className="block text-sm font-medium">
+              เวลาที่สิ้นสุด : <span className="text-red-500">*</span>{' '}
+            </label>
             <div className="flex gap-2 items-center">
               <input
                 type="text"
@@ -1713,17 +1740,21 @@ export default function UserGroupFormPage() {
             type="text"
             value={durationError ? durationError : duration}
             readOnly
-            className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 ${durationError ? 'text-red-600 border-red-400' : ''}`}
+            className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 ${
+              durationError ? 'text-red-600 border-red-400' : ''
+            }`}
           />
         </div>
         <div className="mb-2">
-          <label className="block text-sm font-medium">รายละเอียดการดำเนินการ : <span className="text-red-500">*</span></label>
+          <label className="block text-sm font-medium">
+            รายละเอียดการดำเนินการ : <span className="text-red-500">*</span>
+          </label>
           <textarea
             className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
             rows={4}
             placeholder="กรอกรายละเอียดการดำเนินการ..."
             value={workNote}
-            onChange={e => setWorkNote(e.target.value)}
+            onChange={(e) => setWorkNote(e.target.value)}
           />
         </div>
         <div className="mb-2">
@@ -1741,7 +1772,7 @@ export default function UserGroupFormPage() {
             rows={2}
             placeholder="กรอกหมายเหตุ..."
             value={noteRemark}
-            onChange={e => setNoteRemark(e.target.value)}
+            onChange={(e) => setNoteRemark(e.target.value)}
           />
         </div>
         <div className="flex justify-end gap-2 mt-4">
@@ -1762,14 +1793,15 @@ export default function UserGroupFormPage() {
               !isValidTime(startHour, startMinute) ||
               !isValidTime(endHour, endMinute)
             }
-            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition  ${!workNote.trim() ||
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition  ${
+              !workNote.trim() ||
               !timeTouched ||
               !!durationError ||
               !isValidTime(startHour, startMinute) ||
               !isValidTime(endHour, endMinute)
-              ? 'bg-gray-400 cursor-not-allowed text-white'
-              : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'
-              }`}
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'
+            }`}
           >
             บันทึก
           </button>
