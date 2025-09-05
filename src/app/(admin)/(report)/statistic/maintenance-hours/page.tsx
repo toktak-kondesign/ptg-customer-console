@@ -7,6 +7,8 @@ import callApi from "@/services/api";
 import DataTableMaintenanceHours from "./dataTableMaintenanceHours";
 import FitToWidth from "./FitToWidth";
 import HorizontalScroller from "./HorizontalScroller";
+import { downloadExcel, MaintenanceSection } from "./downloadReport";
+import dayjs from "dayjs";
 
 export default function MaintenanceHours() {
     const [mode, setMode] = useState<"scroll" | "fit">("fit");
@@ -140,23 +142,121 @@ export default function MaintenanceHours() {
     };
 
     const exportToExcel = async () => {
-        if (data.length === 0) {
+        if (data.length === 0 || (data.length === 1 && (data[0] as any).noData)) {
             alert('ไม่มีข้อมูลให้ดาวน์โหลด');
             return;
         }
+
         try {
-            const testData = data.length > 0 ? data : [
-                {
-                    month: '2025-01',
-                    equipmentDetail: 'Equipment 1',
-                    totalHours: 100,
-                },
+            // ดึงข้อมูล user จาก localStorage
+            const userData = localStorage.getItem('user');
+            let userName = 'ผู้ใช้';
+            if (userData) {
+                try {
+                    const user = JSON.parse(userData);
+                    userName = user.name || user.user_name || 'ผู้ใช้';
+                } catch (error) {
+                    console.error('Error parsing user data:', error);
+                }
+            }
+
+            // แปลงข้อมูลให้ตรงกับ format ที่ต้องการ
+            console.log('Raw data for Excel:', data);
+
+            // ตรวจสอบว่าข้อมูลมีโครงสร้างที่ถูกต้องหรือไม่
+            if (!Array.isArray(data) || data.length === 0) {
+                throw new Error('ไม่มีข้อมูลให้ประมวลผล');
+            }
+
+            const sections: MaintenanceSection[] = data.map((section: any) => {
+                console.log('Processing section:', section);
+
+                // ตรวจสอบว่ามี vehicles หรือไม่
+                if (!section.vehicles || !Array.isArray(section.vehicles)) {
+                    console.warn('Section has no vehicles:', section);
+                    return {
+                        title: section.title || 'ไม่ระบุประเภท',
+                        data: []
+                    };
+                }
+
+                const maintenanceData = section.vehicles.map((vehicle: any) => {
+                    console.log('Processing vehicle:', vehicle);
+
+                    // สร้างข้อมูล G row (ดำเนินการซ่อม)
+                    const gDailyMinutes: { [key: string]: number } = {};
+                    if (vehicle.dailyHours && Array.isArray(vehicle.dailyHours)) {
+                        vehicle.dailyHours.forEach((hours: number, index: number) => {
+                            gDailyMinutes[(index + 1).toString()] = hours || 0;
+                        });
+                    }
+
+                    // สร้างข้อมูล Y row (รออะไหล่)
+                    const yDailyMinutes: { [key: string]: number } = {};
+                    if (vehicle.dailyHoursY && Array.isArray(vehicle.dailyHoursY)) {
+                        vehicle.dailyHoursY.forEach((hours: number, index: number) => {
+                            yDailyMinutes[(index + 1).toString()] = hours || 0;
+                        });
+                    } else {
+                        // ถ้าไม่มี dailyHoursY ให้สร้าง array ของ 0
+                        for (let i = 1; i <= 31; i++) {
+                            yDailyMinutes[i.toString()] = 0;
+                        }
+                    }
+
+                    // คำนวณรวมสำหรับ G row
+                    const gRepairTotal = vehicle.dailyHours ? vehicle.dailyHours.reduce((sum: number, hours: number) => sum + (hours || 0), 0) : 0;
+                    const gPmTotal = vehicle.pmMinutes || 0;
+
+                    // คำนวณรวมสำหรับ Y row
+                    const yRepairTotal = vehicle.dailyHoursY ? vehicle.dailyHoursY.reduce((sum: number, hours: number) => sum + (hours || 0), 0) : 0;
+                    const yPmTotal = 0; // Y row ไม่มี PM
+
+                    return {
+                        id: vehicle.id || 0,
+                        vehicle_id: vehicle.registration || '-',
+                        no: vehicle.number || '-',
+                        // เก็บข้อมูล G และ Y แยกกัน
+                        gDailyMinutes: gDailyMinutes,
+                        yDailyMinutes: yDailyMinutes,
+                        gRepairMinutes: gRepairTotal,
+                        gPmMinutes: gPmTotal,
+                        yRepairMinutes: yRepairTotal,
+                        yPmMinutes: yPmTotal,
+                        gNote: vehicle.remarksG || vehicle.remarks || '',
+                        yNote: vehicle.remarksY || ''
+                    };
+                });
+
+                return {
+                    title: section.title || 'ไม่ระบุประเภท',
+                    data: maintenanceData
+                };
+            });
+
+            // แปลงเดือนและปี
+            const monthYear = filters.month || dayjs().format('YYYY-MM');
+            const [year, month] = monthYear.split('-');
+            const monthNames = [
+                'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+                'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
             ];
+            const monthName = monthNames[parseInt(month) - 1] || 'ไม่ระบุ';
+            const thaiYear = (parseInt(year) + 543).toString();
+
+            console.log('Final sections for Excel:', sections);
+            await downloadExcel(
+                sections,
+                { month: monthName, year: thaiYear, monthYear: monthYear },
+                (msg) => console.log('Progress:', msg),
+                { name: userName }
+            );
         } catch (error) {
             console.error('Error exporting to Excel:', error);
             alert('เกิดข้อผิดพลาดในการดาวน์โหลด Excel');
         }
     };
+
 
     return (
         <div className="p-4">

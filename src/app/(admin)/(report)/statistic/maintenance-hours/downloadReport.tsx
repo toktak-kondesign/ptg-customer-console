@@ -1,0 +1,859 @@
+'use client';
+
+import ExcelJS from 'exceljs';
+import dayjs from 'dayjs';
+
+export type MaintenanceData = {
+    id?: number;
+    vehicle_id?: string;
+    no?: string;
+    // เก็บข้อมูล G และ Y แยกกัน
+    gDailyMinutes?: { [key: string]: number }; // วันที่ -> นาที (G)
+    yDailyMinutes?: { [key: string]: number }; // วันที่ -> นาที (Y)
+    gRepairMinutes?: number;
+    gPmMinutes?: number;
+    yRepairMinutes?: number;
+    yPmMinutes?: number;
+    gNote?: string;
+    yNote?: string;
+};
+
+export type MaintenanceSection = {
+    title: string;
+    data: MaintenanceData[];
+};
+
+export type MaintenanceMeta = {
+    month?: string;
+    year?: string;
+    monthYear?: string; // format: "2025-02"
+};
+
+function downloadBlob(buffer: ArrayBuffer, filename: string) {
+    const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+}
+
+// คำนวณจำนวนวันในเดือนที่เลือก
+const getDaysInMonth = (monthYear: string): number => {
+    if (!monthYear) return 30; // default fallback
+
+    try {
+        const [year, month] = monthYear.split('-').map(Number);
+        if (isNaN(year) || isNaN(month)) return 30;
+
+        // สร้าง Date object สำหรับวันที่ 1 ของเดือนถัดไป แล้วลบ 1 วัน
+        const nextMonth = new Date(year, month, 0);
+        return nextMonth.getDate();
+    } catch (error) {
+        return 30; // fallback
+    }
+};
+
+export async function downloadExcel(
+    sections: MaintenanceSection[],
+    meta: MaintenanceMeta = {},
+    onProgress?: (msg: string) => void,
+    userInfo?: { name?: string }
+) {
+    try {
+        onProgress?.('start');
+        console.log('Starting Excel generation with sections:', sections);
+
+        // คำนวณจำนวนวันในเดือน
+        const dayCount = getDaysInMonth(meta.monthYear || '');
+        console.log('Day count for month:', dayCount);
+
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('Report', {
+            properties: { defaultColWidth: 8 },
+            pageSetup: { paperSize: 9, orientation: 'landscape' },
+            views: [{ state: 'frozen', ySplit: 6 }],
+        });
+
+        // กำหนดความกว้างคอลัมน์
+        const columnWidths = [
+            { key: 'A', width: 6 },  // ที่
+            { key: 'B', width: 20 }, // ทะเบียนรถ/ทะเบียนเครื่องจักร
+            { key: 'C', width: 10 }, // No.
+            { key: 'D', width: 8 },  // สถานะ
+        ];
+
+        // สร้างคอลัมน์วันที่ตามจำนวนวันในเดือน
+        const allColumns = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'AA', 'AB', 'AC', 'AD', 'AE', 'AF', 'AG', 'AH', 'AI', 'AJ', 'AK', 'AL', 'AM', 'AN', 'AO', 'AP', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AV', 'AW', 'AX', 'AY', 'AZ'];
+
+        // เพิ่มคอลัมน์วันที่ตามจำนวนวันในเดือน
+        const dayColumns = allColumns.slice(4, 4 + dayCount); // เริ่มจาก E (index 4)
+        dayColumns.forEach(col => {
+            columnWidths.push({ key: col, width: 6 });
+        });
+
+        // เพิ่มคอลัมน์สรุป
+        const summaryStartCol = allColumns[4 + dayCount]; // คอลัมน์ถัดจากวันสุดท้าย
+        const summaryCols = allColumns.slice(4 + dayCount, 4 + dayCount + 3); // 3 คอลัมน์สรุป
+        summaryCols.forEach(col => {
+            columnWidths.push({ key: col, width: 15 });
+        });
+
+        ws.columns = columnWidths;
+
+        // คำนวณคอลัมน์สุดท้าย
+        const lastColumn = allColumns[4 + dayCount + 2]; // A, B, C, D + วันที่ + 3 คอลัมน์สรุป
+
+        // ===== หัวรายงาน =====
+        ws.mergeCells(`A1:${lastColumn}1`);
+        const title = ws.getCell('A1');
+        title.value = 'รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษาประจำเดือน';
+        title.font = { bold: true, size: 16 };
+        title.alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(1).height = 24;
+
+        // คำอธิบายสี
+        ws.getCell('A2').value = 'Green';
+        ws.getCell('A2').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF008001' } // เขียวเข้ม #008001
+        };
+        ws.getCell('A2').font = { color: { argb: 'FFFFFFFF' }, bold: true };
+        ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('A2').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        ws.getCell('B2').value = ': ดำเนินการซ่อม';
+        ws.getCell('B2').font = { bold: true };
+
+        ws.getCell('C2').value = 'Yellow';
+        ws.getCell('C2').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFFEFF00' } // เหลือง #feff00
+        };
+        ws.getCell('C2').font = { color: { argb: 'FF000000' }, bold: true };
+        ws.getCell('C2').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('C2').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        ws.getCell('D2').value = ': รออะไหล่';
+        ws.getCell('D2').font = { bold: true };
+
+        // ข้อความประจำเดือน
+        ws.getCell('A3').value = 'ประจำเดือน';
+        ws.getCell('A3').font = { bold: true };
+        ws.getCell('A3').alignment = { horizontal: 'right', vertical: 'middle' };
+        ws.getCell('B3').value = `: ${meta.month} ${meta.year}`;
+        ws.getCell('B3').font = { bold: true };
+        ws.getCell('B3').alignment = { horizontal: 'left', vertical: 'middle' };
+
+        // หัวตาราง - แถว 4-5 (รวมช่อง A4-A5)
+        ws.mergeCells('A4:A5');
+        ws.getCell('A4').value = 'ที่';
+        ws.getCell('A4').font = { bold: true };
+        ws.getCell('A4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('A4').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF2F2F2' } // สี #f2f2f2
+        };
+        ws.getCell('A4').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+        ws.getRow(4).height = 20;
+        ws.getRow(5).height = 20;
+
+        // หัวตาราง - แถว 4-5 (รวมช่อง B4-B5)
+        ws.mergeCells('B4:B5');
+        ws.getCell('B4').value = 'ทะเบียนรถ/ทะเบียนเครื่องจักร';
+        ws.getCell('B4').font = { bold: true };
+        ws.getCell('B4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('B4').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF2F2F2' } // สี #f2f2f2
+        };
+        ws.getCell('B4').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // หัวตาราง - แถว 4-5 (รวมช่อง C4-C5)
+        ws.mergeCells('C4:C5');
+        ws.getCell('C4').value = 'No.';
+        ws.getCell('C4').font = { bold: true };
+        ws.getCell('C4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('C4').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF2F2F2' } // สี #f2f2f2
+        };
+        ws.getCell('C4').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // หัวตาราง - แถว 4-5 (รวมช่อง D4-D5)
+        ws.mergeCells('D4:D5');
+        ws.getCell('D4').value = 'สี';
+        ws.getCell('D4').font = { bold: true };
+        ws.getCell('D4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('D4').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF2F2F2' } // สี #f2f2f2
+        };
+        ws.getCell('D4').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // หัวตาราง - แถว 4 (รวมช่องวันที่ + ช่องว่าง 2 ช่อง)
+        ws.mergeCells(`${dayColumns[0]}4:${summaryCols[1]}4`);
+        ws.getCell(`${dayColumns[0]}4`).value = 'ระบุชั่วโมงการซ่อม/บำรุงรักษา';
+        ws.getCell(`${dayColumns[0]}4`).font = { bold: true };
+        ws.getCell(`${dayColumns[0]}4`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`${dayColumns[0]}4`).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF2F2F2' } // สี #f2f2f2
+        };
+        ws.getCell(`${dayColumns[0]}4`).border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // หัวตาราง - แถว 5 (วันที่ 1-30)
+        for (let day = 1; day <= dayCount; day++) {
+            const columnIndex = day - 1;
+            const columnLetter = dayColumns[columnIndex];
+            if (columnLetter) {
+                const dayCell = ws.getCell(`${columnLetter}5`);
+                dayCell.value = day.toString();
+                dayCell.font = { bold: true };
+                dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                dayCell.fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FFF2F2F2' } // สี #f2f2f2
+                };
+                dayCell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+            }
+        }
+
+        // คอลัมน์สรุป - แถว 5
+        ws.getCell(`${summaryCols[0]}5`).value = 'รวมงานซ่อม (นาที)';
+        ws.getCell(`${summaryCols[0]}5`).font = { bold: true };
+        ws.getCell(`${summaryCols[0]}5`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`${summaryCols[0]}5`).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF2F2F2' } // สี #f2f2f2
+        };
+        ws.getCell(`${summaryCols[0]}5`).border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        ws.getCell(`${summaryCols[1]}5`).value = 'รวมงาน PM (นาที)';
+        ws.getCell(`${summaryCols[1]}5`).font = { bold: true };
+        ws.getCell(`${summaryCols[1]}5`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`${summaryCols[1]}5`).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF2F2F2' } // สี #f2f2f2
+        };
+        ws.getCell(`${summaryCols[1]}5`).border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // หัวตาราง - แถว 4-5 (รวมช่อง หมายเหตุ)
+        ws.mergeCells(`${summaryCols[2]}4:${summaryCols[2]}5`);
+        ws.getCell(`${summaryCols[2]}4`).value = 'หมายเหตุ';
+        ws.getCell(`${summaryCols[2]}4`).font = { bold: true };
+        ws.getCell(`${summaryCols[2]}4`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`${summaryCols[2]}4`).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFF2F2F2' } // สี #f2f2f2
+        };
+        ws.getCell(`${summaryCols[2]}4`).border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // ตรึงแถว 1-5 ไว้
+        ws.views = [{
+            state: 'frozen',
+            ySplit: 5, // ตรึงแถว 1-5
+            topLeftCell: 'A6'
+        }];
+
+        let currentRow = 6;
+        let totalRepairMinutes = 0;
+        let totalPmMinutes = 0;
+
+        // ===== สร้างตารางสำหรับแต่ละส่วน =====
+        sections.forEach((section, sectionIndex) => {
+            // หัวข้อส่วน
+            ws.mergeCells(`A${currentRow}:${lastColumn}${currentRow}`);
+            ws.getCell(`A${currentRow}`).value = `ประเภทเครื่อง/เครื่องจักร: ${section.title}`;
+            ws.getCell(`A${currentRow}`).font = { bold: true, size: 12 };
+            ws.getCell(`A${currentRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+            ws.getCell(`A${currentRow}`).fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFFEEAD9' } // สี #feead9
+            };
+            ws.getRow(currentRow).height = 20;
+            currentRow++;
+
+
+            // ข้อมูลแต่ละรายการ (2 แถวต่อรถ: G และ Y)
+            section.data.forEach((item, itemIndex) => {
+                // รวมช่อง A, B, C สำหรับแถว G และ Y
+                ws.mergeCells(`A${currentRow}:A${currentRow + 1}`);
+                ws.mergeCells(`B${currentRow}:B${currentRow + 1}`);
+                ws.mergeCells(`C${currentRow}:C${currentRow + 1}`);
+
+                // ===== แถว G (เขียว) =====
+                const gRow = ws.getRow(currentRow);
+
+                // ที่ (รวม 2 แถว)
+                gRow.getCell(1).value = itemIndex + 1;
+                gRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+                gRow.getCell(1).font = { bold: false };
+                gRow.getCell(1).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                // ทะเบียนรถ/ทะเบียนเครื่องจักร (รวม 2 แถว)
+                gRow.getCell(2).value = item.vehicle_id || '-';
+                gRow.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
+                gRow.getCell(2).font = { bold: false };
+                gRow.getCell(2).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                // No. (รวม 2 แถว)
+                gRow.getCell(3).value = item.no || '-';
+                gRow.getCell(3).alignment = { horizontal: 'center', vertical: 'middle' };
+                gRow.getCell(3).font = { bold: false };
+                gRow.getCell(3).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                // สถานะ G
+                const gStatusCell = gRow.getCell(4);
+                gStatusCell.value = 'G';
+                gStatusCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                gStatusCell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                gStatusCell.fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FF008001' } // เขียวเข้ม #008001
+                };
+                gStatusCell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                // ข้อมูลรายวัน G
+                for (let day = 1; day <= dayCount; day++) {
+                    const dayKey = day.toString();
+                    const minutes = item.gDailyMinutes?.[dayKey] || 0;
+                    const columnIndex = day - 1;
+                    const columnLetter = dayColumns[columnIndex];
+
+                    if (columnLetter) {
+                        const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
+                        dayCell.value = minutes > 0 ? minutes : 0;
+                        dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        dayCell.font = { bold: false };
+                        dayCell.border = {
+                            top: { style: 'thin', color: { argb: 'FF000000' } },
+                            left: { style: 'thin', color: { argb: 'FF000000' } },
+                            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                            right: { style: 'thin', color: { argb: 'FF000000' } }
+                        };
+
+                        if (minutes > 0) {
+                            dayCell.fill = {
+                                type: 'pattern',
+                                pattern: 'solid',
+                                fgColor: { argb: 'FF008001' } // เขียวเข้ม #008001
+                            };
+                            dayCell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                        }
+                    }
+                }
+
+                // รายงานซ่อม G
+                const repairMinutes = item.gRepairMinutes || 0;
+                const gRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
+                gRepairCell.value = repairMinutes > 0 ? repairMinutes : 0;
+                gRepairCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                gRepairCell.font = { bold: true };
+                gRepairCell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+                // ไม่ใส่สีพื้นหลัง
+
+                // รายงาน PM G
+                const pmMinutes = item.gPmMinutes || 0;
+                const gPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
+                gPmCell.value = pmMinutes > 0 ? pmMinutes : 0;
+                gPmCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                gPmCell.font = { bold: true };
+                gPmCell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+                // ไม่ใส่สีพื้นหลัง
+
+                // หมายเหตุ G
+                const gNoteCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
+                gNoteCell.value = item.gNote || ''; // ใช้ข้อมูลจาก gNote
+                gNoteCell.alignment = { horizontal: 'left', vertical: 'middle' };
+                gNoteCell.font = { bold: false };
+                gNoteCell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+                // ไม่ใส่สีพื้นหลัง
+
+                currentRow++;
+
+                // ===== แถว Y (เหลือง) =====
+                const yRow = ws.getRow(currentRow);
+
+                // สถานะ Y
+                const yStatusCell = yRow.getCell(4);
+                yStatusCell.value = 'Y';
+                yStatusCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                yStatusCell.font = { bold: true, color: { argb: 'FF000000' } };
+                yStatusCell.fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FFFEFF00' } // เหลือง #feff00
+                };
+                yStatusCell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                // ข้อมูลรายวัน Y
+                for (let day = 1; day <= dayCount; day++) {
+                    const dayKey = day.toString();
+                    const minutes = item.yDailyMinutes?.[dayKey] || 0;
+                    const columnIndex = day - 1;
+                    const columnLetter = dayColumns[columnIndex];
+
+                    if (columnLetter) {
+                        const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
+                        dayCell.value = minutes > 0 ? minutes : 0;
+                        dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        dayCell.font = { bold: false };
+                        dayCell.border = {
+                            top: { style: 'thin', color: { argb: 'FF000000' } },
+                            left: { style: 'thin', color: { argb: 'FF000000' } },
+                            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                            right: { style: 'thin', color: { argb: 'FF000000' } }
+                        };
+
+                        if (minutes > 0) {
+                            dayCell.fill = {
+                                type: 'pattern',
+                                pattern: 'solid',
+                                fgColor: { argb: 'FFFEFF00' } // เหลือง #feff00
+                            };
+                            dayCell.font = { bold: true, color: { argb: 'FF000000' } };
+                        }
+                    }
+                }
+
+                // รายงานซ่อม Y
+                const yRepairMinutes = item.yRepairMinutes || 0;
+                const yRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
+                yRepairCell.value = yRepairMinutes > 0 ? yRepairMinutes : 0;
+                yRepairCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                yRepairCell.font = { bold: true };
+                yRepairCell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+                // ไม่ใส่สีพื้นหลัง
+
+                // รายงาน PM Y
+                const yPmMinutes = item.yPmMinutes || 0;
+                const yPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
+                yPmCell.value = yPmMinutes > 0 ? yPmMinutes : 0;
+                yPmCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                yPmCell.font = { bold: true };
+                yPmCell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+                // ไม่ใส่สีพื้นหลัง
+
+                // หมายเหตุ Y
+                const yNoteCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
+                yNoteCell.value = item.yNote || ''; // ใช้ข้อมูลจาก yNote
+                yNoteCell.alignment = { horizontal: 'left', vertical: 'middle' };
+                yNoteCell.font = { bold: false };
+                yNoteCell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+                // ไม่ใส่สีพื้นหลัง
+
+                totalRepairMinutes += (repairMinutes + yRepairMinutes);
+                totalPmMinutes += (pmMinutes + yPmMinutes);
+                currentRow++;
+            });
+
+            // สรุปเวลารวมสำหรับส่วนนี้ (2 แถว: G และ Y)
+
+            // รวมช่อง A, B, C สำหรับแถวสรุป
+            ws.mergeCells(`A${currentRow}:C${currentRow + 1}`);
+
+            // ===== แถวสรุป G =====
+            const gSummaryRow = ws.getRow(currentRow);
+            gSummaryRow.getCell(1).value = 'สรุปเวลารวม (นาที)';
+            gSummaryRow.getCell(1).font = { bold: false };
+            gSummaryRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+            gSummaryRow.getCell(1).fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFF9FAFB' } // สี #f9fafb
+            };
+            gSummaryRow.getCell(1).border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            // สถานะ G
+            const gSummaryStatusCell = gSummaryRow.getCell(4);
+            gSummaryStatusCell.value = 'G';
+            gSummaryStatusCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            gSummaryStatusCell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            gSummaryStatusCell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FF008001' } // เขียวเข้ม #008001
+            };
+
+            // คำนวณสรุปรายวัน G
+            for (let day = 1; day <= dayCount; day++) {
+                const dayKey = day.toString();
+                let dayTotal = 0;
+                section.data.forEach(item => {
+                    dayTotal += item.gDailyMinutes?.[dayKey] || 0;
+                });
+
+                const columnIndex = day - 1;
+                const columnLetter = dayColumns[columnIndex];
+
+                if (columnLetter) {
+                    const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
+                    dayCell.value = dayTotal;
+                    dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    dayCell.font = { bold: true };
+                    dayCell.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: 'FFF9FAFB' } // สี #f9fafb
+                    };
+                    dayCell.border = {
+                        top: { style: 'thin', color: { argb: 'FF000000' } },
+                        left: { style: 'thin', color: { argb: 'FF000000' } },
+                        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                        right: { style: 'thin', color: { argb: 'FF000000' } }
+                    };
+                }
+            }
+
+            // สรุปรวมรายงานซ่อม G
+            const sectionRepairTotal = section.data.reduce((sum, item) => sum + (item.gRepairMinutes || 0), 0);
+            const gRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
+            gRepairCell.value = sectionRepairTotal;
+            gRepairCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            gRepairCell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            gRepairCell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FF008001' } // เขียว #008001
+            };
+            gRepairCell.border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            // สรุปรวมรายงาน PM G
+            const sectionPmTotal = section.data.reduce((sum, item) => sum + (item.gPmMinutes || 0), 0);
+            const gPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
+            gPmCell.value = sectionPmTotal;
+            gPmCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            gPmCell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            gPmCell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FF808080' } // เทา #808080
+            };
+            gPmCell.border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            // หมายเหตุ G
+            const gNoteCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
+            gNoteCell.value = '';
+            gNoteCell.alignment = { horizontal: 'left', vertical: 'middle' };
+            gNoteCell.font = { bold: false };
+            gNoteCell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFF9FAFB' } // สี #f9fafb
+            };
+            gNoteCell.border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            currentRow++;
+
+            // ===== แถวสรุป Y =====
+            const ySummaryRow = ws.getRow(currentRow);
+
+            // สถานะ Y
+            const ySummaryStatusCell = ySummaryRow.getCell(4);
+            ySummaryStatusCell.value = 'Y';
+            ySummaryStatusCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            ySummaryStatusCell.font = { bold: true };
+            ySummaryStatusCell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFFEFF00' } // เหลือง #feff00
+            };
+
+            // คำนวณสรุปรายวัน Y
+            for (let day = 1; day <= dayCount; day++) {
+                const dayKey = day.toString();
+                let dayTotal = 0;
+                section.data.forEach(item => {
+                    dayTotal += item.yDailyMinutes?.[dayKey] || 0;
+                });
+
+                const columnIndex = day - 1;
+                const columnLetter = dayColumns[columnIndex];
+
+                if (columnLetter) {
+                    const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
+                    dayCell.value = dayTotal;
+                    dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    dayCell.font = { bold: true };
+                    dayCell.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: 'FFF9FAFB' } // สี #f9fafb
+                    };
+                    dayCell.border = {
+                        top: { style: 'thin', color: { argb: 'FF000000' } },
+                        left: { style: 'thin', color: { argb: 'FF000000' } },
+                        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                        right: { style: 'thin', color: { argb: 'FF000000' } }
+                    };
+                }
+            }
+
+            // สรุปรวมรายงานซ่อม Y
+            const sectionYRepairTotal = section.data.reduce((sum, item) => sum + (item.yRepairMinutes || 0), 0);
+            const yRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
+            yRepairCell.value = sectionYRepairTotal;
+            yRepairCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            yRepairCell.font = { bold: true };
+            yRepairCell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFFEFF00' } // เหลือง #FFFEFF00
+            };
+            yRepairCell.border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            // สรุปรวมรายงาน PM Y
+            const sectionYPmTotal = section.data.reduce((sum, item) => sum + (item.yPmMinutes || 0), 0);
+            const yPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
+            yPmCell.value = sectionYPmTotal;
+            yPmCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            yPmCell.font = { bold: true };
+            yPmCell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFFEFF00' } // เหลือง #FFFEFF00
+            };
+            yPmCell.border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            // หมายเหตุ Y
+            const yNoteCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
+            yNoteCell.value = '';
+            yNoteCell.alignment = { horizontal: 'left', vertical: 'middle' };
+            yNoteCell.font = { bold: false };
+            yNoteCell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFF9FAFB' } // สี #f9fafb
+            };
+            yNoteCell.border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            currentRow++; // ไม่เว้นแถวระหว่างส่วน
+        });
+
+        // เส้นกรอบรอบตาราง
+        const lastRow = currentRow - 1;
+        const borderColumns = ['A', 'B', 'C', 'D', ...dayColumns, ...summaryCols];
+        for (let r = 5; r <= lastRow; r++) {
+            borderColumns.forEach(col => {
+                ws.getCell(`${col}${r}`).border = {
+                    top: { style: 'thin' },
+                    left: { style: 'thin' },
+                    bottom: { style: 'thin' },
+                    right: { style: 'thin' },
+                };
+            });
+        }
+
+        // ตั้งค่าความกว้างของคอลัมน์ให้พอดีกับเนื้อหา
+        ws.getColumn('A').width = 15; // ที่ (ขยายจาก 8 เป็น 15)
+        ws.getColumn('B').width = 25; // ทะเบียนรถ/เครื่องจักร (ขยายจาก 20 เป็น 25)
+        ws.getColumn('C').width = 20; // No. (ขยายจาก 15 เป็น 20)
+        ws.getColumn('D').width = 10; // สี (ขยายจาก 8 เป็น 10)
+
+        // ตั้งค่าความกว้างของคอลัมน์รายวัน
+        dayColumns.forEach(col => {
+            ws.getColumn(col).width = 6;
+        });
+
+        // ตั้งค่าความกว้างของคอลัมน์สรุป
+        summaryCols.forEach(col => {
+            ws.getColumn(col).width = 12;
+        });
+
+        // // เพิ่มข้อความ FM-MT-06,Rev.05 หลังจากแถวสุดท้าย 1 แถว
+        // const footerRow = lastRow + 2;
+        // const currentDate = dayjs().format('DD/MM/YY');
+        // ws.getCell(`A${footerRow}`).value = `FM-MT-06,Rev.05, ${currentDate}`;
+        // ws.getCell(`A${footerRow}`).font = { size: 10 };
+        // ws.getCell(`A${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+        // // เพิ่มข้อความพิมพ์โดยในแถวเดียวกัน ช่อง E-H
+        // const printDate = dayjs().format('DD/MM/YYYY');
+        // const printTime = dayjs().format('HH.mm');
+        // const userName = userInfo?.name || 'ผู้ใช้';
+        // const printText = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} เวลา ${printTime} น.`;
+
+        // ws.mergeCells(`E${footerRow}:H${footerRow}`);
+        // ws.getCell(`E${footerRow}`).value = printText;
+        // ws.getCell(`E${footerRow}`).font = { size: 10 };
+        // ws.getCell(`E${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+        // // ตั้งค่าให้ข้อความชิดขอบซ้ายของช่อง E
+        // ws.getColumn('E').width = 12;
+        // ws.getCell(`E${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+        const filename = `รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษาประจำเดือน_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`;
+        console.log('Generating Excel buffer...');
+        const buf = await wb.xlsx.writeBuffer();
+        console.log('Excel buffer generated, downloading...');
+        downloadBlob(buf, filename);
+        onProgress?.('done');
+        console.log('Excel download completed');
+    } catch (error) {
+        console.error('Error in downloadExcel:', error);
+        onProgress?.('error');
+        throw error;
+    }
+}
