@@ -2,6 +2,8 @@
 import * as React from "react";
 import { useState, useCallback, ChangeEvent, useEffect } from "react";
 import Swal, { SweetAlertResult } from "sweetalert2";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faPaperclip } from "@fortawesome/free-solid-svg-icons";
 import { useRouter } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
@@ -738,7 +740,15 @@ export default function Page() {
                       {assignList.map((assign: any, idx: number) => (
                         <div key={idx} className="mb-2">
                           <div className="font-medium text-gray-900">
-                            {assign.xVehicleID_c} | {assign.EquipDescription}
+                            {assign.xVehicleID_c} | {assign.EquipDescription}{" "}
+                            {assign.FileData.length > 0 ? (
+                              <FontAwesomeIcon
+                                icon={faPaperclip}
+                                className={`pr-2.5 w-5 h-5`}
+                              />
+                            ) : (
+                              ""
+                            )}
                           </div>
                           <div className=" text-gray-900">
                             {assign.problem_detail}
