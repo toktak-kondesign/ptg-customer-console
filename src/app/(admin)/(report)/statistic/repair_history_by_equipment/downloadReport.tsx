@@ -79,7 +79,8 @@ function enableWrapForBody(ws: ExcelJS.Worksheet, fromRow: number, toRow: number
 export async function downloadExcel(
     rows: RowItem[],
     meta: Meta = {},
-    onProgress?: (msg: string) => void
+    onProgress?: (msg: string) => void,
+    userInfo?: { name?: string }
 ) {
     onProgress?.('start');
 
@@ -243,6 +244,28 @@ export async function downloadExcel(
     }
 
     enableWrapForBody(ws, startRow, lastRow, [2, 3, 4, 8]);
+
+    // เพิ่มข้อความ FM-MT-06,Rev.05 หลังจากแถวสุดท้าย 1 แถว
+    const footerRow = lastRow + 2; // หลังจากแถวสุดท้าย 1 แถว
+    const currentDate = dayjs().format('DD/MM/YY');
+    ws.getCell(`A${footerRow}`).value = `FM-MT-06,Rev.05, ${currentDate}`;
+    ws.getCell(`A${footerRow}`).font = { size: 10 };
+    ws.getCell(`A${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+    // เพิ่มข้อความพิมพ์โดยในแถวเดียวกัน ช่อง E-H
+    const printDate = dayjs().format('DD/MM/YYYY');
+    const printTime = dayjs().format('HH.mm');
+    const userName = userInfo?.name || 'ผู้ใช้';
+    const printText = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} เวลา ${printTime} น.`;
+
+    ws.mergeCells(`E${footerRow}:H${footerRow}`);
+    ws.getCell(`E${footerRow}`).value = printText;
+    ws.getCell(`E${footerRow}`).font = { size: 10 };
+    ws.getCell(`E${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+    // ตั้งค่าให้ข้อความชิดขอบซ้ายของช่อง E
+    ws.getColumn('E').width = 12; // กำหนดความกว้างช่อง E
+    ws.getCell(`E${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
 
     const filename = `ประวัติการซ่อมและบำรุงรักษา_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`;
     const buf = await wb.xlsx.writeBuffer();

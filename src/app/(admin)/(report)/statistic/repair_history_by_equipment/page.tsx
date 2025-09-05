@@ -115,7 +115,9 @@ export default function RepairHistoryByEquipment() {
                 register_id: equipmentDetailValue?.registerId || '-',
                 model: equipmentDetailValue?.model || '-',
                 location: equipmentDetailValue?.location || '-',
-            }, (m) => console.log(m));
+            }, (m) => console.log(m), {
+                name: 'นายคุปติกร ดำเนิน' // ข้อมูล user ที่ login
+            });
         } catch (error) {
             console.error('Error exporting to Excel:', error);
             alert('เกิดข้อผิดพลาดในการดาวน์โหลด Excel');
@@ -155,21 +157,22 @@ export default function RepairHistoryByEquipment() {
                             { id: "assign_create_date", label: "วันที่", align: "center", nowrap: true, sortable: true, width: "140px" },
                             { id: "assign_ticket_no_assign", label: "เลขที่ใบแจ้งซ่อม", align: "center", nowrap: true, sortable: true, width: "160px" },
                             {
-                                id: "list_problem_detail", label: "สาเหตุ", align: "center", width: "200px", renderCell: (value,record) => {
-                                    console.log(value,record);
+                                id: "list_problem_detail", label: "สาเหตุ", align: "center", width: "200px", renderCell: (value, record) => {
+                                    console.log(value, record);
                                     return (
                                         <>
-                                        <ul  style={{textAlign:'left'}}>
-                                            {record?.repair_list && record.repair_list.map((r: any, i: number) => (
-                                                <li key={i}>{r.repair_list_name}</li>
-                                            ))}
-                                        </ul>
-                                    <div style={{ minWidth: 200, maxWidth: 360, width: 360, textAlign: 'left' }} className="whitespace-normal"
-                                        dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                                    />
-                                        
+                                            <ul style={{ textAlign: 'left' }}>
+                                                {record?.repair_list && record.repair_list.map((r: any, i: number) => (
+                                                    <li key={i}>{r.repair_list_name}</li>
+                                                ))}
+                                            </ul>
+                                            <div style={{ minWidth: 200, maxWidth: 360, width: 360, textAlign: 'left' }} className="whitespace-normal"
+                                                dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                                            />
+
                                         </>
-                                )}
+                                    )
+                                }
                             },
                             {
                                 id: "assignTask", label: "การแก้ไข", align: "center", width: "250px", renderCell: (value) => (
