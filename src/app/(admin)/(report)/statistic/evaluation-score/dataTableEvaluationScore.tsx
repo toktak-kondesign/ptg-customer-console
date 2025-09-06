@@ -1,0 +1,457 @@
+import React, { useEffect, useRef } from "react";
+
+interface VehicleData {
+    id: number;
+    registration: string;
+    number: string;
+    name: string;
+    operationSet: string;
+    totalScore: number;
+    averageScore: number;
+    totalCount: number; // จำนวนครั้งที่ทำงาน
+    /** scores for day 1..31 */
+    dailyScores: number[];
+}
+
+interface SectionData {
+    title: string;
+    vehicles: VehicleData[];
+}
+
+// API Response interfaces
+interface StaffPerformance {
+    staff_id: string;
+    staff_name: string;
+    total_score: number;
+    total_count: number;
+    dates: Array<{
+        date: string;
+        score: number;
+        count: number;
+    }>;
+}
+
+interface EquipType {
+    equipType_id: string;
+    equipType_code: string;
+    equipType_name: string;
+    equipments: any[];
+    staff_performance: StaffPerformance[];
+}
+
+interface RepairType {
+    repair_type_id: string;
+    type_name: string;
+    equip_types: EquipType[];
+}
+
+interface ApiResponse {
+    status: boolean;
+    message: string;
+    data: RepairType[];
+}
+
+interface DataTableEvaluationScoreProps {
+    data?: SectionData[];
+    apiData?: RepairType[]; // ข้อมูลจาก API
+    monthYear?: string; // format: "2025-02"
+    loading?: boolean;
+}
+
+// ฟังก์ชันแปลงข้อมูล API เป็นรูปแบบที่ตารางใช้ได้
+const transformApiData = (apiData: RepairType[], monthYear: string, dayCount: number): SectionData[] => {
+    if (!apiData || apiData.length === 0) return [];
+
+    const sections: SectionData[] = [];
+
+    apiData.forEach(repairType => {
+        // วนลูปผ่าน equip_types ที่มี staff_performance
+        repairType.equip_types.forEach(equipType => {
+            // ตรวจสอบว่ามี staff_performance หรือไม่
+            if (equipType.staff_performance && equipType.staff_performance.length > 0) {
+                const vehicles: VehicleData[] = [];
+
+                equipType.staff_performance.forEach((staff, index) => {
+                    // สร้าง dailyScores array สำหรับทุกวันในเดือน
+                    const dailyScores = Array(dayCount).fill(0);
+
+                    // แปลงวันที่จาก API เป็น index ของวันในเดือน
+                    staff.dates.forEach(dateItem => {
+                        const date = new Date(dateItem.date);
+                        const dayIndex = date.getDate() - 1; // วันที่ 1 = index 0
+
+                        if (dayIndex >= 0 && dayIndex < dayCount) {
+                            dailyScores[dayIndex] = dateItem.score;
+                        }
+                    });
+
+                    // คำนวณค่าเฉลี่ย
+                    const averageScore = staff.total_count > 0 ? staff.total_score / staff.total_count : 0;
+
+                    vehicles.push({
+                        id: parseInt(staff.staff_id) + index * 1000, // สร้าง unique ID
+                        registration: staff.staff_id,
+                        number: equipType.equipType_code,
+                        name: staff.staff_name,
+                        operationSet: equipType.equipType_name,
+                        totalScore: staff.total_score,
+                        averageScore: averageScore,
+                        totalCount: staff.total_count,
+                        dailyScores: dailyScores
+                    });
+                });
+
+                // สร้าง section สำหรับแต่ละ equipType ที่มี staff_performance
+                sections.push({
+                    title: equipType.equipType_name, // ใช้ equipType_name เป็น title
+                    vehicles: vehicles
+                });
+            }
+        });
+    });
+
+    return sections;
+};
+
+// ฟังก์ชันสร้าง mock data ที่ปรับตามจำนวนวัน
+const createMockData = (dayCount: number): SectionData[] => {
+    return [
+        {
+            title: "ประเภทรถ/เครื่องจักร : ซ่อม/บริการ รถคอนกรีตผสม (A5)",
+            vehicles: [
+                {
+                    id: 1,
+                    registration: "70-5286",
+                    number: "C1-21",
+                    name: "นายศุภนิตย์ รัตนบุรี",
+                    operationSet: "1",
+                    totalScore: 95,
+                    averageScore: 13.57,
+                    totalCount: 7,
+                    dailyScores: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10].slice(0, dayCount),
+                },
+                {
+                    id: 2,
+                    registration: "70-5287",
+                    number: "C1-22",
+                    name: "นายชำนงค์ ชายเขา",
+                    operationSet: "2",
+                    totalScore: 350,
+                    averageScore: 14.58,
+                    totalCount: 24,
+                    dailyScores: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15].slice(0, dayCount),
+                },
+                {
+                    id: 3,
+                    registration: "70-5288",
+                    number: "C1-23",
+                    name: "นายยุทธพงศ์ รัตนบุรี",
+                    operationSet: "1",
+                    totalScore: 338,
+                    averageScore: 13.52,
+                    totalCount: 25,
+                    dailyScores: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12].slice(0, dayCount),
+                },
+                {
+                    id: 4,
+                    registration: "70-5289",
+                    number: "C1-24",
+                    name: "นายจงรักษ์ กาญจนา",
+                    operationSet: "2",
+                    totalScore: 248,
+                    averageScore: 9.54,
+                    totalCount: 26,
+                    dailyScores: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8].slice(0, dayCount),
+                },
+            ],
+        },
+    ];
+};
+
+const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ data, apiData, monthYear, loading }) => {
+    const getDaysInMonth = (monthYear: string): number => {
+        if (!monthYear) return 30; // default fallback
+
+        try {
+            const [year, month] = monthYear.split('-').map(Number);
+            if (isNaN(year) || isNaN(month)) return 30;
+
+            // สร้าง Date object สำหรับวันที่ 1 ของเดือนถัดไป แล้วลบ 1 วัน
+            const nextMonth = new Date(year, month, 0);
+            return nextMonth.getDate();
+        } catch (error) {
+            return 30; // fallback
+        }
+    }
+
+    const dayCount = getDaysInMonth(monthYear || '');
+    const tableRef = useRef<HTMLDivElement>(null);
+
+    // เลือกข้อมูลที่จะแสดง: API data > data > ไม่มีข้อมูล
+    let displayData: SectionData[] = [];
+    let hasNoData = false;
+
+    if (apiData && apiData.length > 0) {
+        displayData = transformApiData(apiData, monthYear || '', dayCount);
+        hasNoData = displayData.length === 0;
+    } else if (data && data.length > 0) {
+        displayData = data;
+        // ตรวจสอบว่ามี vehicles จริงหรือไม่
+        hasNoData = displayData.every(section => !section.vehicles || section.vehicles.length === 0);
+    } else {
+        hasNoData = true;
+    }
+
+    // helper: ชื่อเดือนแบบไทย + ปี พ.ศ.
+    const formatThaiMonthYear = (yyyymm?: string) => {
+        if (!yyyymm) {
+            // ถ้าไม่มี monthYear ให้ใช้เดือนปัจจุบัน
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = now.getMonth() + 1;
+            const months = [
+                "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+                "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+            ];
+            return `เดือน ${months[m - 1]} ${y + 543}`;
+        }
+        const [yStr, mStr] = yyyymm.split("-");
+        const y = Number(yStr), m = Number(mStr);
+        if (isNaN(y) || isNaN(m) || m < 1 || m > 12) {
+            // ถ้า monthYear ไม่ถูกต้อง ให้ใช้เดือนปัจจุบัน
+            const now = new Date();
+            const currentY = now.getFullYear();
+            const currentM = now.getMonth() + 1;
+            const months = [
+                "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+                "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+            ];
+            return `เดือน ${months[currentM - 1]} ${currentY + 543}`;
+        }
+        const months = [
+            "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+            "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+        ];
+        return `เดือน ${months[m - 1]} ${y + 543}`;
+    };
+
+    const monthLabel = formatThaiMonthYear(monthYear);
+
+    return (
+        <div className="w-full overflow-x-auto">
+            <div className="min-w-[1600px] relative">
+                <div className="border border-gray-300 bg-white" ref={tableRef}>
+                    {/* ===== Header ===== */}
+                    <div
+                        className="
+                            grid
+                            [grid-template-rows:44px_34px]
+                                bg-gray-100
+                        "
+                        style={{
+                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                        }}
+                    >
+                        {/* ซ้าย 3 ช่อง (row-span 2) */}
+                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">
+                            ลำดับ
+                        </div>
+                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">
+                            ชื่อ-นามสกุล
+                        </div>
+                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">จำนวนครั้ง</div>
+
+                        <div
+                            className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center bg-[#dcedf3]"
+                            style={{ gridColumn: `span ${dayCount} / span ${dayCount}` }}
+                        >
+                            {monthLabel}
+                        </div>
+
+                        {/* ขวาสุด 2 ช่อง (row-span 2) */}
+                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
+                            คะแนนรวม
+                        </div>
+                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
+                            ค่าเฉลี่ย
+                        </div>
+
+                        {/* แถวล่าง: วันที่ 1..N */}
+                        {Array.from({ length: dayCount }, (_, i) => (
+                            <div
+                                key={i}
+                                className="border border-gray-300 text-center font-bold text-xs p-1.5 flex items-center justify-center bg-[#dcedf3]"
+                            >
+                                {i + 1}
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* ===== Sections ===== */}
+                    {loading ? (
+                        <div className="text-center py-8 text-gray-500 font-semibold">
+                            กำลังโหลด...
+                        </div>
+                    ) : hasNoData ? (
+                        <div className="text-center py-8 text-gray-500 font-semibold">
+                            ไม่พบข้อมูล
+                        </div>
+                    ) : (
+                        displayData.map((section: SectionData, sectionIdx: number) => {
+                            return (
+                                <React.Fragment key={sectionIdx}>
+                                    {/* section title */}
+                                    <div
+                                        className="grid"
+                                        style={{
+                                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                                        }}
+                                    >
+                                        <div
+                                            className="
+                                                col-span-3
+                                                border-start border-gray-300
+                                                text-left font-bold text-sm p-2
+                                                bg-[#dcedf3]
+                                                whitespace-nowrap
+                                                "
+                                        >
+                                            {section.title}
+                                        </div>
+                                        <div
+                                            className="border-b border-gray-300 bg-[#dcedf3]"
+                                            style={{ gridColumn: `span ${dayCount + 2}` }}
+                                        />
+                                    </div>
+
+                                    {/* vehicles */}
+                                    {(section.vehicles || []).map((v: VehicleData, rowIndex: number) => {
+                                        return (
+                                            <div
+                                                key={v.id}
+                                                className="grid border-b border-gray-300 group hover:bg-gray-50"
+                                                style={{
+                                                    gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                                                }}
+                                            >
+                                                {/* ลำดับ */}
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center group-hover:bg-gray-100">
+                                                    {rowIndex + 1}
+                                                </div>
+
+                                                {/* ชื่อ-นามสกุล */}
+                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center group-hover:bg-gray-100">
+                                                    {v.name}
+                                                </div>
+
+                                                {/* จำนวนครั้งที่ทำงาน */}
+                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center group-hover:bg-gray-100">
+                                                    {v.totalCount}
+                                                </div>
+
+                                                {/* คะแนนรายวัน */}
+                                                {(v.dailyScores || []).map((score, dayIndex) => {
+                                                    let bgColor = '';
+                                                    let textColor = '';
+
+                                                    if (score > 0) {
+                                                        bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนนที่มีค่า
+                                                        textColor = 'text-gray-800';
+                                                    } else {
+                                                        bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนน 0
+                                                        textColor = 'text-gray-400';
+                                                    }
+
+                                                    return (
+                                                        <div
+                                                            key={dayIndex}
+                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center group-hover:bg-gray-100 ${bgColor} ${textColor}`}
+                                                        >
+                                                            {score > 0 ? score : '0'}
+                                                        </div>
+                                                    );
+                                                })}
+
+                                                {/* คะแนนรวม */}
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold group-hover:bg-gray-100">
+                                                    {v.totalScore}
+                                                </div>
+
+                                                {/* ค่าเฉลี่ย */}
+                                                <div className="text-center text-sm p-2 flex items-center justify-center font-semibold group-hover:bg-gray-100">
+                                                    {v.averageScore.toFixed(1)}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+
+                                    {/* แถวสรุปสำหรับ section นี้ */}
+                                    <div
+                                        className="grid border-b-2 border-gray-400 bg-[#fac090] font-bold text-black"
+                                        style={{
+                                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                                        }}
+                                    >
+                                        {/* ลำดับ + ชื่อ-นามสกุล รวมกัน */}
+                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center col-span-2">
+                                            รวมคะแนน
+                                        </div>
+
+                                        {/* จำนวนครั้งรวม */}
+                                        <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">
+                                            {(section.vehicles || []).reduce((total, vehicle) => {
+                                                if (!vehicle) return total;
+                                                return total + (vehicle.totalCount || 0);
+                                            }, 0)}
+                                        </div>
+
+                                        {/* คะแนนรวมรายวัน */}
+                                        {Array.from({ length: dayCount }, (_, dayIndex) => {
+                                            const dayTotal = (section.vehicles || []).reduce((total, vehicle) => {
+                                                if (!vehicle || !vehicle.dailyScores) return total;
+                                                return total + (vehicle.dailyScores[dayIndex] || 0);
+                                            }, 0);
+
+                                            return (
+                                                <div
+                                                    key={dayIndex}
+                                                    className="border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center font-semibold"
+                                                >
+                                                    {dayTotal.toFixed(1)}
+                                                </div>
+                                            );
+                                        })}
+
+                                        {/* คะแนนรวมทั้งหมด */}
+                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
+                                            {(section.vehicles || []).reduce((total, vehicle) => {
+                                                if (!vehicle) return total;
+                                                return total + (vehicle.totalScore || 0);
+                                            }, 0).toFixed(1)}
+                                        </div>
+
+                                        {/* ค่าเฉลี่ยทั้งหมด */}
+                                        <div className="text-center text-sm p-2 flex items-center justify-center font-semibold bg-[#06b050] text-white">
+                                            {(() => {
+                                                const totalScore = (section.vehicles || []).reduce((total, vehicle) => {
+                                                    if (!vehicle) return total;
+                                                    return total + (vehicle.totalScore || 0);
+                                                }, 0);
+                                                const totalDays = (section.vehicles || []).length * dayCount;
+                                                return totalDays > 0 ? (totalScore / totalDays).toFixed(1) : '0.0';
+                                            })()}
+                                        </div>
+                                    </div>
+                                </React.Fragment>
+                            );
+                        })
+                    )}
+
+
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default DataTableEvaluationScore;

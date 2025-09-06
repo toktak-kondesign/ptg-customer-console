@@ -46,7 +46,7 @@ export default function RepairHistoryByEquipment() {
                     total: number;
                 }>(`/v1/report/repair-history-by-equipment?${params}`, "GET");
 
-            const enrichedData = response.data.map((data, index) => ({
+            const enrichedData = (response.data || []).map((data, index) => ({
                 ...data,
                 id: (page - 1) * pageSize + index + 1,
                 // Format date to DD/MM/YYYY HH:mm น. format

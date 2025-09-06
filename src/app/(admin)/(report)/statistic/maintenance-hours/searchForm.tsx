@@ -260,6 +260,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 placeholder="เดือน/ปี"
                 onClick={() => openCalendar("month")}
                 className="w-full p-2 border rounded-md cursor-pointer bg-white dark:bg-gray-900"
+                onChange={(e) => setMonth(e.target.value)}
               />
             </div>
           </div>
