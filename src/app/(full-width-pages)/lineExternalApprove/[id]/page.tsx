@@ -278,6 +278,7 @@ export default function UserGroupFormPage() {
     const router = useRouter();
     const params = useParams();
     const id = params.id as string;
+    const { user } = useAuth();
     const [checked, setChecked] = useState<number>(1);
     const [loading, setLoading] = useState<boolean>(false);
     const [reason, setReason] = useState<string>(''); // textarea value
@@ -285,7 +286,6 @@ export default function UserGroupFormPage() {
     const isEditMode = id !== 'new';
     const isViewMode = searchParams.get('mode') === 'view';
     const isViewModeType = searchParams.get('type') === 'external';
-    const { user } = useAuth();
     const [assignList, setAssignList] = useState<any>({});
     const assignNoFromQuery = searchParams.get('no');
 
@@ -820,6 +820,11 @@ export default function UserGroupFormPage() {
                                         <div className="mb-1">
                                             <label className="block text-sm font-medium">
                                                 <span className="text-[#8E8E8EFF]">ชื่อผู้แจ้งซ่อม : </span>{mainData?.create_by_name ?? ""} [{mainData?.empCode ?? ""}]
+                                            </label>
+                                        </div>
+                                        <div className="mb-1">
+                                            <label className="block text-sm font-medium">
+                                                <span className="text-[#8E8E8EFF]">อนุมัติใบแจ้งซ่อมโดย : </span>{user?.user_name ?? ""}
                                             </label>
                                         </div>
                                         <div className="mb-2">

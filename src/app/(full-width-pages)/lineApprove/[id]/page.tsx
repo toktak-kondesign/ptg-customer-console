@@ -10,6 +10,7 @@ import { useSearchParams } from "next/navigation";
 import Swal from "sweetalert2";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 import Image from "next/image";
+import { useAuth } from "@/context/auth/AuthContext";
 
 interface FileAttachment {
     file_id: string;
@@ -194,6 +195,7 @@ export default function LineApproveForm() {
     const params = useParams();
     const id = params.id as string;
     const isViewMode = mode === "view";
+    const { user } = useAuth();
     const [checked, setChecked] = useState<number>(1);
     const [reason, setReason] = useState<string>(""); // textarea value
     const [createdDate, setCreatedDate] = useState<string | null>(null);
@@ -466,6 +468,11 @@ export default function LineApproveForm() {
                                 <div className="mb-1">
                                     <label className="block text-sm font-medium">
                                         <span className="text-[#8E8E8EFF]">ชื่อผู้แจ้งซ่อม : </span>{mainData?.create_by_name ?? ""} [{mainData?.empCode ?? ""}]
+                                    </label>
+                                </div>
+                                <div className="mb-1">
+                                    <label className="block text-sm font-medium">
+                                        <span className="text-[#8E8E8EFF]">อนุมัติใบแจ้งซ่อมโดย : </span>{user?.user_name ?? ""}
                                     </label>
                                 </div>
                                 <div className="mb-2">
