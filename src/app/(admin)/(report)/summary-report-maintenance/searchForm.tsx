@@ -484,9 +484,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               onChange={handleSelectInputChange}
               required
             >
-              <option value="" disabled>
-                เลือกฝ่าย
-              </option>
+              <option value="">เลือกฝ่ายทั้งหมด</option>
               {partOptions &&
                 partOptions.map((part: Option, index: number) => (
                   <option key={index} value={part.id}>
@@ -512,9 +510,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               value={insertData?.department_id}
               onChange={handleSelectInputChange}
             >
-              <option value="" disabled>
-                เลือกแผนก
-              </option>
+              <option value="">เลือกแผนกทั้งหมด</option>
               {departmentOptions &&
                 departmentOptions.map((department: Option, index: number) => (
                   <option key={index} value={department.id}>
