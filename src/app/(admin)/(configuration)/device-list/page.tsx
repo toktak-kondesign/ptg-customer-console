@@ -73,7 +73,7 @@ export default function DeviceListPage() {
 
       return res.map((item) => ({
         value: item.code,
-        label: item.text,
+        label: `[${item.code}] ${item.text}`,
       }));
     } catch (error: any) {
       if (error?.response?.status === 404) {
