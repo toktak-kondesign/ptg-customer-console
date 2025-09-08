@@ -40,6 +40,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   const [section2Data, setSection2Data] = useState<any>({}); // เปลี่ยนชื่อ state สำหรับ section2
   const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false); // New loading state
   const [workNotes, setWorkNotes] = useState<any[]>([]);
+  const [suspensionList, setSuspensionList] = useState<any[]>([]);
 
   useEffect(() => {
     fetchData();
@@ -106,6 +107,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       const current = matchedRow || list[0] || {};
       setAssignList(current);
       fetchWorkNotes(current?.serviceReqAssign_id);
+      fetchSuspensionList(current?.serviceReqAssign_id);
     } catch (error) {
       console.error('Error fetching data:', error);
       setAssignList({});
@@ -113,13 +115,63 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     }
   };
 
+  const fetchSuspensionList = async (serviceReqAssignId: string) => {
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/suspend-list?serviceReqAssign_id=${serviceReqAssignId}`,
+        'GET'
+      );
+
+      const suspensionData = res?.data ?? [];
+      const formattedSuspensionData = suspensionData.map((item: any) => {
+        // แปลงวันที่เริ่มต้น
+        const startDate = dayjs(item.suspend_StartDate);
+        const startDateBuddhist = startDate.isValid()
+          ? startDate.add(543, 'year').format('DD/MM/YYYY')
+          : '';
+
+        // แปลงวันที่สิ้นสุด (ถ้ามี)
+        const endDate = item.suspend_EndDate ? dayjs(item.suspend_EndDate) : null;
+        const endDateBuddhist = endDate && endDate.isValid()
+          ? endDate.add(543, 'year').format('DD/MM/YYYY')
+          : '';
+
+        // คำนวณเวลา
+        const startTime = startDate.format('HH:mm');
+        const endTime = endDate ? endDate.format('HH:mm') : '';
+        const timeRange = endTime ? `${startTime}-${endTime}` : `${startTime}-`;
+
+        // คำนวณระยะเวลา
+        let duration = '';
+        if (endDate && endDate.isValid()) {
+          const diffMinutes = endDate.diff(startDate, 'minute');
+          const hours = Math.floor(diffMinutes / 60);
+          const minutes = diffMinutes % 60;
+          duration = `${hours} ชั่วโมง ${minutes} นาที`;
+        }
+
+        return {
+          date: startDateBuddhist,
+          time_range: timeRange,
+          duration,
+          solution_detail: item.suspend_remark || '',
+          remark: 'พักงาน',
+        };
+      });
+
+      setSuspensionList(formattedSuspensionData);
+    } catch (error) {
+      console.error('Error fetching suspension list:', error);
+      setSuspensionList([]);
+    }
+  }
+
   const fetchWorkNotes = async (serviceReqAssignId: string) => {
     try {
       const res = await callApi<any>(
         `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=10&serviceReq_assign=${serviceReqAssignId}`,
         'GET'
       );
-      // console.log(res, "ggg");
 
       const rows = res?.data ?? [];
       const formattedRows = rows.map((item: any) => {
@@ -229,7 +281,8 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     getEstimateHourColumnIndex: (v?: any) => number;
     calculateElapsedTimeWithOverdue: (v?: any) => { label: string };
     pdf?: boolean;
-  }> = ({ assignList, getEstimateHourColumnIndex, calculateElapsedTimeWithOverdue, pdf }) => {
+    suspensionList?: any[];
+  }> = ({ assignList, getEstimateHourColumnIndex, calculateElapsedTimeWithOverdue, pdf, suspensionList = [] }) => {
 
     const FZ12 = pdf ? { fontSize: 13 } : undefined;
     const H36 = pdf ? 38 : undefined;
@@ -267,8 +320,11 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       </div>
     );
     const workDetails = assignList?.workDetails ?? [];
+    const suspensionDetails = suspensionList ?? [];
 
-    const rows = workDetails.length ? workDetails : Array(7).fill({});
+    // รวมข้อมูล work details และ suspension details
+    const allDetails = [...workDetails, ...suspensionDetails];
+    const rows = allDetails.length ? allDetails : Array(7).fill({});
 
     const HRow = pdf ? 42 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
 
@@ -1241,6 +1297,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 getEstimateHourColumnIndex={getEstimateHourColumnIndex}
                 calculateElapsedTimeWithOverdue={calculateElapsedTimeWithOverdue}
                 pdf={isPdfMode}
+                suspensionList={suspensionList}
               />
 
               <div style={{ marginTop: 16, marginRight: 10, marginBottom: 10, display: 'flex', justifyContent: 'end', border: 'none', boxShadow: 'none' }}>
