@@ -19,14 +19,21 @@ export default function EvaluationScorePage() {
     const [refetchTrigger, setRefetchTrigger] = useState(0);
     const [equipmentDetailValue, setEquipmentDetailValue] = useState<any>(null);
     const [mode, setMode] = useState<"scroll" | "fit">("fit");
+    const [hasSearched, setHasSearched] = useState(false);
 
     // ตรวจสอบว่ามีข้อมูลหรือไม่ (ใช้ logic เดียวกับ dataTableEvaluationScore)
     const hasNoData = () => {
+        if (!hasSearched) {
+            return true;
+        }
+
         if (apiData && apiData.length > 0) {
-            // ตรวจสอบว่ามี equip_types ที่มี staff_performance หรือไม่
+            // ตรวจสอบว่ามี equip_types ที่มี equipments ที่มี staff_performance หรือไม่
             const hasValidData = apiData.some((repairType: any) =>
                 repairType.equip_types.some((equipType: any) =>
-                    equipType.staff_performance && equipType.staff_performance.length > 0
+                    equipType.equipments.some((equipment: any) =>
+                        equipment.staff_performance && equipment.staff_performance.length > 0
+                    )
                 )
             );
             return !hasValidData;
@@ -100,40 +107,76 @@ export default function EvaluationScorePage() {
             }
         })();
 
-        const sections = apiData.map((repairType: any) => {
-            return repairType.equip_types
-                .filter((equipType: any) => equipType.staff_performance && equipType.staff_performance.length > 0)
-                .map((equipType: any) => ({
-                    title: equipType.equipType_name,
-                    vehicles: equipType.staff_performance.map((staff: any, index: number) => {
-                        const dailyScores = Array(dayCount).fill(0);
+        const sections: any[] = [];
 
-                        staff.dates.forEach((dateItem: any) => {
-                            const date = new Date(dateItem.date);
-                            const dayIndex = date.getDate() - 1;
-                            if (dayIndex >= 0 && dayIndex < dayCount) {
-                                dailyScores[dayIndex] = dateItem.score;
-                            }
+        apiData.forEach((repairType: any) => {
+            repairType.equip_types.forEach((equipType: any) => {
+                equipType.equipments.forEach((equipment: any) => {
+                    if (equipment.staff_performance && equipment.staff_performance.length > 0) {
+                        const vehicles: any[] = [];
+
+                        equipment.staff_performance.forEach((staff: any, index: number) => {
+                            const dailyScores = Array(dayCount).fill(0);
+
+                            // แปลงข้อมูลจาก services เป็น dailyScores
+                            staff.services.forEach((service: any) => {
+                                try {
+                                    const assignedDate = new Date(service.assigned_date);
+                                    const dayIndex = assignedDate.getDate() - 1;
+
+                                    if (dayIndex >= 0 && dayIndex < dayCount) {
+                                        const timeValue = typeof service.time === 'string' ? parseFloat(service.time) : service.time;
+                                        dailyScores[dayIndex] = timeValue || 0;
+                                    }
+                                } catch (error) {
+                                    console.warn('Error parsing date:', service.assigned_date, error);
+                                }
+                            });
+
+                            // คำนวณ total score จากผลรวมของ dailyScores
+                            const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+
+                            // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
+                            const workingDays = dailyScores.filter(score => score > 0).length;
+                            const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
+
+                            vehicles.push({
+                                id: parseInt(staff.staff_id) + index * 1000,
+                                registration: staff.staff_id,
+                                number: equipment.EquipID,
+                                name: staff.staff_name,
+                                operationSet: equipment.Description,
+                                totalScore: totalScore,
+                                averageScore: averageScore,
+                                totalCount: staff.total_count,
+                                dailyScores: dailyScores
+                            });
                         });
 
-                        const averageScore = staff.total_count > 0 ? staff.total_score / staff.total_count : 0;
+                        if (vehicles.length > 0) {
+                            sections.push({
+                                title: `${equipType.equipType_name} - ${equipment.Description}`,
+                                vehicles: vehicles
+                            });
+                        }
+                    }
+                });
+            });
+        });
 
-                        return {
-                            id: parseInt(staff.staff_id) + index * 1000,
-                            registration: staff.staff_id,
-                            number: equipType.equipType_code,
-                            name: staff.staff_name,
-                            operationSet: equipType.equipType_name,
-                            totalScore: staff.total_score,
-                            averageScore: averageScore,
-                            totalCount: staff.total_count,
-                            dailyScores: dailyScores
-                        };
-                    })
-                }));
-        }).flat();
+        // ดึงข้อมูลผู้ใช้จาก local storage
+        const userData = localStorage.getItem('user');
+        let userName = 'ผู้ใช้';
+        if (userData) {
+            try {
+                const user = JSON.parse(userData);
+                userName = user.name || user.user_name || 'ผู้ใช้';
+            } catch (error) {
+                console.error('Error parsing user data:', error);
+            }
+        }
 
-        await downloadEvaluationScoreReport(sections, { monthYear: filters.month });
+        await downloadEvaluationScoreReport(sections, { monthYear: filters.month }, { name: userName });
     };
 
 
@@ -155,6 +198,7 @@ export default function EvaluationScorePage() {
         } else {
             console.log('equipmentDetailValue does not exist');
         }
+        setHasSearched(true);
         setRefetchTrigger((prev) => prev + 1);
         fetchData(newFilters);
     };

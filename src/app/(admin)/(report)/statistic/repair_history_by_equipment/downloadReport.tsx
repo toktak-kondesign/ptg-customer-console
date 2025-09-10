@@ -247,13 +247,13 @@ export async function downloadExcel(
 
     // เพิ่มข้อความ FM-MT-06,Rev.05 หลังจากแถวสุดท้าย 1 แถว
     const footerRow = lastRow + 2; // หลังจากแถวสุดท้าย 1 แถว
-    const currentDate = dayjs().format('DD/MM/YY');
+    const currentDate = dayjs().format('DD/MM/BBBB');
     ws.getCell(`A${footerRow}`).value = `FM-MT-06,Rev.05, ${currentDate}`;
     ws.getCell(`A${footerRow}`).font = { size: 10 };
     ws.getCell(`A${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
 
     // เพิ่มข้อความพิมพ์โดยในแถวเดียวกัน ช่อง E-H
-    const printDate = dayjs().format('DD/MM/YYYY');
+    const printDate = dayjs().format('DD/MM/BBBB');
     const printTime = dayjs().format('HH.mm');
     const userName = userInfo?.name || 'ผู้ใช้';
     const printText = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} เวลา ${printTime} น.`;

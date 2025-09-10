@@ -299,7 +299,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               maxWidth: "300px", // Ensures the card doesn't expand
             }}
           >
-            <MonthPicker onSelect={pickMonth} />
+            <MonthPicker onSelect={pickMonth} selectedMonth={monthAPI} />
           </div>
         )}
 
@@ -309,8 +309,11 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 }
 
 
-function MonthPicker({ onSelect }: { onSelect: (d: dayjs.Dayjs) => void }) {
-  const [cur, setCur] = useState(dayjs());
+function MonthPicker({ onSelect, selectedMonth }: { onSelect: (d: dayjs.Dayjs) => void; selectedMonth?: string }) {
+  const [cur, setCur] = useState(() => {
+    // ใช้ selectedMonth ถ้ามี หรือใช้เดือนปัจจุบัน
+    return selectedMonth ? dayjs(selectedMonth) : dayjs();
+  });
   const monthsShort = [
     "ม.ค.",
     "ก.พ.",
@@ -341,6 +344,13 @@ function MonthPicker({ onSelect }: { onSelect: (d: dayjs.Dayjs) => void }) {
     "ธันวาคม",
   ];
 
+  // อัปเดต cur เมื่อ selectedMonth เปลี่ยน
+  useEffect(() => {
+    if (selectedMonth) {
+      setCur(dayjs(selectedMonth));
+    }
+  }, [selectedMonth]);
+
   return (
     <div className="select-none w-[260px]">
       {/* ปี  */}
@@ -368,16 +378,23 @@ function MonthPicker({ onSelect }: { onSelect: (d: dayjs.Dayjs) => void }) {
 
       {/* ตารางเดือน */}
       <div className="grid grid-cols-3 gap-2">
-        {monthsShort.map((label, i) => (
-          <div
-            key={i}
-            title={monthsFull[i]}
-            onClick={() => onSelect(cur.month(i))}
-            className="cursor-pointer rounded px-2 py-1 text-center hover:bg-blue-100 dark:hover:bg-blue-900"
-          >
-            {label}
-          </div>
-        ))}
+        {monthsShort.map((label, i) => {
+          const isSelected = selectedMonth && dayjs(selectedMonth).month() === i && dayjs(selectedMonth).year() === cur.year();
+          return (
+            <div
+              key={i}
+              title={monthsFull[i]}
+              onClick={() => onSelect(cur.month(i))}
+              className={`cursor-pointer rounded px-2 py-1 text-center hover:bg-blue-100 dark:hover:bg-blue-900 ${isSelected ? 'text-white' : ''
+                }`}
+              style={{
+                backgroundColor: isSelected ? '#125dfd' : ''
+              }}
+            >
+              {label}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -822,27 +822,32 @@ export async function downloadExcel(
             ws.getColumn(col).width = 12;
         });
 
-        // // เพิ่มข้อความ FM-MT-06,Rev.05 หลังจากแถวสุดท้าย 1 แถว
-        // const footerRow = lastRow + 2;
-        // const currentDate = dayjs().format('DD/MM/YY');
-        // ws.getCell(`A${footerRow}`).value = `FM-MT-06,Rev.05, ${currentDate}`;
-        // ws.getCell(`A${footerRow}`).font = { size: 10 };
-        // ws.getCell(`A${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+        // เพิ่มข้อความ FM-MT-15,Rev.05 หลังจากแถวสุดท้าย 1 แถว
+        const footerRow = lastRow + 2; // หลังจากแถวสุดท้าย 1 แถว
+        const currentDate = dayjs().format('DD/MM/BBBB');
+        ws.getCell(`A${footerRow}`).value = `FM-MT-15,Rev.00, ${currentDate}`;
+        ws.getCell(`A${footerRow}`).font = { size: 10 };
+        ws.getCell(`A${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
 
-        // // เพิ่มข้อความพิมพ์โดยในแถวเดียวกัน ช่อง E-H
-        // const printDate = dayjs().format('DD/MM/YYYY');
-        // const printTime = dayjs().format('HH.mm');
-        // const userName = userInfo?.name || 'ผู้ใช้';
-        // const printText = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} เวลา ${printTime} น.`;
+        // เพิ่มข้อความพิมพ์โดยในแถวเดียวกัน ช่อง 5 สุดท้าย (นับจากข้างหลัง)
+        const printDate = dayjs().format('DD/MM/BBBB');
+        const printTime = dayjs().format('HH.mm');
+        const userName = userInfo?.name || 'ผู้ใช้';
+        const printText = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} เวลา ${printTime} น.`;
 
-        // ws.mergeCells(`E${footerRow}:H${footerRow}`);
-        // ws.getCell(`E${footerRow}`).value = printText;
-        // ws.getCell(`E${footerRow}`).font = { size: 10 };
-        // ws.getCell(`E${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+        // คำนวณช่อง 5 สุดท้าย (นับจากข้างหลัง) ถึงช่องสุดท้าย
+        const lastColumnIndex = 4 + dayCount + 2; // คอลัมน์สุดท้าย
+        const startPrintCol = allColumns[lastColumnIndex - 4]; // ช่อง 5 สุดท้าย
+        const endPrintCol = allColumns[lastColumnIndex]; // ช่องสุดท้าย
 
-        // // ตั้งค่าให้ข้อความชิดขอบซ้ายของช่อง E
-        // ws.getColumn('E').width = 12;
-        // ws.getCell(`E${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+        ws.mergeCells(`${startPrintCol}${footerRow}:${endPrintCol}${footerRow}`);
+        ws.getCell(`${startPrintCol}${footerRow}`).value = printText;
+        ws.getCell(`${startPrintCol}${footerRow}`).font = { size: 10 };
+        ws.getCell(`${startPrintCol}${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+        // ตั้งค่าให้ข้อความชิดขอบซ้ายของช่องเริ่มต้น
+        ws.getColumn(startPrintCol).width = 12; // กำหนดความกว้างช่องเริ่มต้น
+        ws.getCell(`${startPrintCol}${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
 
         const filename = `รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษาประจำเดือน_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`;
         console.log('Generating Excel buffer...');

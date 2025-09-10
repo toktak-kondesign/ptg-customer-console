@@ -22,21 +22,42 @@ interface SectionData {
 interface StaffPerformance {
     staff_id: string;
     staff_name: string;
-    total_score: number;
+    total_time: number;
     total_count: number;
-    dates: Array<{
-        date: string;
-        score: number;
-        count: number;
+    time: Array<{
+        datetime: string;
+        time: number | string;
     }>;
+    service_count: number;
+    services: Array<{
+        serviceReq_id: string;
+        serviceReqAssign_id: string;
+        ticket_no_assign: string;
+        assigned_date: string;
+        equipType_code: string;
+        create_date: string;
+        serviceStatus_id: number;
+        EquipID: string;
+        solution_detail: string | null;
+        datetime: string;
+        time: number | string;
+    }>;
+}
+
+interface Equipment {
+    equipType_code: string;
+    EquipID: string;
+    xVehicleID_c: string;
+    Description: string;
+    solution_detail: string;
+    staff_performance: StaffPerformance[];
 }
 
 interface EquipType {
     equipType_id: string;
     equipType_code: string;
     equipType_name: string;
-    equipments: any[];
-    staff_performance: StaffPerformance[];
+    equipments: Equipment[];
 }
 
 interface RepairType {
@@ -65,48 +86,63 @@ const transformApiData = (apiData: RepairType[], monthYear: string, dayCount: nu
     const sections: SectionData[] = [];
 
     apiData.forEach(repairType => {
-        // วนลูปผ่าน equip_types ที่มี staff_performance
+        // วนลูปผ่าน equip_types
         repairType.equip_types.forEach(equipType => {
-            // ตรวจสอบว่ามี staff_performance หรือไม่
-            if (equipType.staff_performance && equipType.staff_performance.length > 0) {
-                const vehicles: VehicleData[] = [];
+            // วนลูปผ่าน equipments ที่มี staff_performance
+            equipType.equipments.forEach(equipment => {
+                // ตรวจสอบว่ามี staff_performance หรือไม่
+                if (equipment.staff_performance && equipment.staff_performance.length > 0) {
+                    const vehicles: VehicleData[] = [];
 
-                equipType.staff_performance.forEach((staff, index) => {
-                    // สร้าง dailyScores array สำหรับทุกวันในเดือน
-                    const dailyScores = Array(dayCount).fill(0);
+                    equipment.staff_performance.forEach((staff, index) => {
+                        // สร้าง dailyScores array สำหรับทุกวันในเดือน
+                        const dailyScores = Array(dayCount).fill(0);
 
-                    // แปลงวันที่จาก API เป็น index ของวันในเดือน
-                    staff.dates.forEach(dateItem => {
-                        const date = new Date(dateItem.date);
-                        const dayIndex = date.getDate() - 1; // วันที่ 1 = index 0
+                        // แปลงข้อมูลจาก services เป็น dailyScores
+                        staff.services.forEach(service => {
+                            try {
+                                const assignedDate = new Date(service.assigned_date);
+                                const dayIndex = assignedDate.getDate() - 1; // วันที่ 1 = index 0
 
-                        if (dayIndex >= 0 && dayIndex < dayCount) {
-                            dailyScores[dayIndex] = dateItem.score;
-                        }
+                                if (dayIndex >= 0 && dayIndex < dayCount) {
+                                    // ใช้ time เป็น score (แปลงเป็น number ถ้าเป็น string)
+                                    const timeValue = typeof service.time === 'string' ? parseFloat(service.time) : service.time;
+                                    dailyScores[dayIndex] = timeValue || 0;
+                                }
+                            } catch (error) {
+                                console.warn('Error parsing date:', service.assigned_date, error);
+                            }
+                        });
+
+                        // คำนวณ total score จากผลรวมของ dailyScores
+                        const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+
+                        // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
+                        const workingDays = dailyScores.filter(score => score > 0).length;
+                        const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
+
+                        vehicles.push({
+                            id: parseInt(staff.staff_id) + index * 1000, // สร้าง unique ID
+                            registration: staff.staff_id,
+                            number: equipment.EquipID,
+                            name: staff.staff_name,
+                            operationSet: equipment.Description,
+                            totalScore: totalScore,
+                            averageScore: averageScore,
+                            totalCount: staff.total_count,
+                            dailyScores: dailyScores
+                        });
                     });
 
-                    // คำนวณค่าเฉลี่ย
-                    const averageScore = staff.total_count > 0 ? staff.total_score / staff.total_count : 0;
-
-                    vehicles.push({
-                        id: parseInt(staff.staff_id) + index * 1000, // สร้าง unique ID
-                        registration: staff.staff_id,
-                        number: equipType.equipType_code,
-                        name: staff.staff_name,
-                        operationSet: equipType.equipType_name,
-                        totalScore: staff.total_score,
-                        averageScore: averageScore,
-                        totalCount: staff.total_count,
-                        dailyScores: dailyScores
-                    });
-                });
-
-                // สร้าง section สำหรับแต่ละ equipType ที่มี staff_performance
-                sections.push({
-                    title: equipType.equipType_name, // ใช้ equipType_name เป็น title
-                    vehicles: vehicles
-                });
-            }
+                    // สร้าง section สำหรับแต่ละ equipment ที่มี staff_performance
+                    if (vehicles.length > 0) {
+                        sections.push({
+                            title: `${equipType.equipType_name} - ${equipment.Description}`,
+                            vehicles: vehicles
+                        });
+                    }
+                }
+            });
         });
     });
 
@@ -437,8 +473,14 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                     if (!vehicle) return total;
                                                     return total + (vehicle.totalScore || 0);
                                                 }, 0);
-                                                const totalDays = (section.vehicles || []).length * dayCount;
-                                                return totalDays > 0 ? (totalScore / totalDays).toFixed(1) : '0.0';
+
+                                                // นับจำนวนวันที่มีงานจริงๆ (มีคะแนน > 0)
+                                                const totalWorkingDays = (section.vehicles || []).reduce((total, vehicle) => {
+                                                    if (!vehicle || !vehicle.dailyScores) return total;
+                                                    return total + vehicle.dailyScores.filter(score => score > 0).length;
+                                                }, 0);
+
+                                                return totalWorkingDays > 0 ? (totalScore / totalWorkingDays).toFixed(1) : '0.0';
                                             })()}
                                         </div>
                                     </div>

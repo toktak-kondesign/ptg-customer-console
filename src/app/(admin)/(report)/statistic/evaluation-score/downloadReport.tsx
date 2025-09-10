@@ -85,7 +85,8 @@ const formatThaiMonthYear = (monthYear?: string) => {
 
 export async function downloadEvaluationScoreReport(
     sections: EvaluationSection[],
-    meta: EvaluationMeta
+    meta: EvaluationMeta,
+    userInfo?: { name?: string }
 ): Promise<void> {
     const workbook = new ExcelJS.Workbook();
     const ws = workbook.addWorksheet('รายงานคะแนนประเมิน');
@@ -454,6 +455,33 @@ export async function downloadEvaluationScoreReport(
             currentRow++;
         }
     });
+
+    // เพิ่มข้อความ FM-MT-17,Rev.00 หลังจากแถวสุดท้าย 1 แถว
+    const footerRow = currentRow + 2; // หลังจากแถวสุดท้าย 1 แถว
+    const currentDate = dayjs().format('DD/MM/BBBB');
+    ws.getCell(`A${footerRow}`).value = `FM-MT-17,Rev.00, ${currentDate}`;
+    ws.getCell(`A${footerRow}`).font = { size: 10 };
+    ws.getCell(`A${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+    // เพิ่มข้อความพิมพ์โดยในแถวเดียวกัน ช่อง 5 สุดท้าย (นับจากข้างหลัง) ถึงช่องสุดท้าย
+    const printDate = dayjs().format('DD/MM/BBBB');
+    const printTime = dayjs().format('HH.mm');
+    const userName = userInfo?.name || 'ผู้ใช้';
+    const printText = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} เวลา ${printTime} น.`;
+
+    // คำนวณช่อง 5 สุดท้าย (นับจากข้างหลัง) ถึงช่องสุดท้าย
+    const lastColumnIndex = 3 + dayCount + 1; // คอลัมน์สุดท้าย (A,B,C + วันที่ + 2 คอลัมน์สรุป)
+    const startPrintCol = allColumns[lastColumnIndex - 4]; // ช่อง 5 สุดท้าย
+    const endPrintCol = allColumns[lastColumnIndex]; // ช่องสุดท้าย
+
+    ws.mergeCells(`${startPrintCol}${footerRow}:${endPrintCol}${footerRow}`);
+    ws.getCell(`${startPrintCol}${footerRow}`).value = printText;
+    ws.getCell(`${startPrintCol}${footerRow}`).font = { size: 10 };
+    ws.getCell(`${startPrintCol}${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+
+    // ตั้งค่าให้ข้อความชิดขอบซ้ายของช่องเริ่มต้น
+    ws.getColumn(startPrintCol).width = 12; // กำหนดความกว้างช่องเริ่มต้น
+    ws.getCell(`${startPrintCol}${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
 
     // สร้างไฟล์ Excel
     const buffer = await workbook.xlsx.writeBuffer();
