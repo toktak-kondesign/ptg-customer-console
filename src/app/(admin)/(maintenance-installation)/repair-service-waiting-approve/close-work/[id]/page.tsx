@@ -16,6 +16,8 @@ import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import ShowImage from '../../ShowImage';
 import { Image } from "antd";
+import { Modal } from '@/components/ui/modal';
+import ImageUpload from './component/ImageUpload';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
@@ -244,6 +246,25 @@ export default function UserGroupFormPage() {
     remark: string;
   }>>([]);
   const workNotesEndRef = useRef<HTMLDivElement>(null);
+
+  // Modal states
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [images, setImages] = useState<File[]>([]);
+  const [imagesModal, setImagesModal] = useState<File[]>([]);
+  const [noteDate, setNoteDate] = useState(dayjs().format('YYYY-MM-DD'));
+  const [modalStartHour, setModalStartHour] = useState('00');
+  const [modalStartMinute, setModalStartMinute] = useState('00');
+  const [modalEndHour, setModalEndHour] = useState('00');
+  const [modalEndMinute, setModalEndMinute] = useState('00');
+  const [workNote, setWorkNote] = useState('');
+  const [noteRemark, setNoteRemark] = useState('');
+  const [duration, setDuration] = useState('');
+  const [durationError, setDurationError] = useState('');
+  const [timeTouched, setTimeTouched] = useState(false);
+  const [nowMinutes, setNowMinutes] = useState(() => {
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  });
   // const [assignList, setAssignList] = useState<any[]>([]);
   const [assignList, setAssignList] = useState<any>({});
   const [assignFirstList, setAssignFirstList] = useState<any>({});
@@ -324,6 +345,216 @@ export default function UserGroupFormPage() {
     return isFinished && colIdx1based > 0 ? pointLabels[selIdx0] : 0;
   };
 
+  // Modal functions
+  const openNoteModal = () => setIsNoteModalOpen(true);
+  const closeNoteModal = () => {
+    setIsNoteModalOpen(false);
+    clearNoteModalState();
+  };
+
+  // ฟังก์ชันเคลียร์ค่าทั้งหมดใน modal
+  function clearNoteModalState() {
+    setModalStartHour('00');
+    setModalStartMinute('00');
+    setModalEndHour('00');
+    setModalEndMinute('00');
+    setWorkNote('');
+    setNoteRemark('');
+    setDuration('');
+    setDurationError('');
+    setTimeTouched(false);
+  }
+
+  // ฟังก์ชันคำนวณเวลารวม
+  useEffect(() => {
+    if (!timeTouched) {
+      setDuration('');
+      setDurationError('');
+      return;
+    }
+
+    if (modalStartHour && modalStartMinute && modalEndHour && modalEndMinute) {
+      const sh = parseInt(modalStartHour, 10);
+      const sm = parseInt(modalStartMinute, 10);
+      const eh = parseInt(modalEndHour, 10);
+      const em = parseInt(modalEndMinute, 10);
+
+      if (!isNaN(sh) && !isNaN(sm) && !isNaN(eh) && !isNaN(em)) {
+        const start = sh * 60 + sm;
+        const end = eh * 60 + em;
+
+        const isSelectedToday = dayjs(noteDate).isSame(dayjs(), 'day');
+
+        if (end <= start) {
+          setDuration('');
+          setDurationError('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่ม');
+        } else if (
+          // เช็คเวลาปัจจุบันเฉพาะกรณีเลือก "วันนี้"
+          // และ (ไม่ใช่ retroact หรือ retroact แต่เลือกเป็นวันนี้)
+          isSelectedToday &&
+          end > nowMinutes
+        ) {
+          setDuration('');
+          setDurationError('เวลาสิ้นสุดต้องไม่เกินเวลาปัจจุบัน');
+        } else {
+          const diff = end - start;
+          const h = Math.floor(diff / 60);
+          const m = diff % 60;
+          setDuration(`${h} ชั่วโมง ${m} นาที`);
+          setDurationError('');
+        }
+      } else {
+        setDuration('');
+        setDurationError('');
+      }
+    } else {
+      setDuration('');
+      setDurationError('');
+    }
+  }, [
+    modalStartHour,
+    modalStartMinute,
+    modalEndHour,
+    modalEndMinute,
+    timeTouched,
+    noteDate,
+    nowMinutes, // ให้ re-run เมื่อเวลาปัจจุบันเดิน
+  ]);
+
+  function isValidTime(h: string, m: string, isEnd = false) {
+    if (h === '' || m === '') return false;
+    const hh = parseInt(h, 10);
+    const mm = parseInt(m, 10);
+    if (isNaN(hh) || isNaN(mm)) return false;
+    if (hh < 0 || hh > 23) return false;
+    if (mm < 0 || mm > 59) return false;
+    return true;
+  }
+
+  const handleImageChangeModal = (e: { target: { name: string; value: any; files?: any[] } }) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setImagesModal((prev) => {
+        const files = Array.isArray(e.target.value) ? e.target.value : [];
+        const oldUrls = prev.filter((img) => typeof img === 'string');
+        const oldFiles = prev.filter((img) => img instanceof File) as File[];
+        const newFiles = files.filter(
+          (file: File) => !oldFiles.some((f) => f.name === file.name && f.size === file.size),
+        );
+        return [...oldUrls, ...oldFiles, ...newFiles];
+      });
+    } else {
+      setImagesModal(e.target.value);
+    }
+  };
+
+  const handleRemoveImageModal = (index: number) => {
+    setImagesModal((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSaveWorkNote = async () => {
+    const workingDate = dayjs(noteDate).format('YYYY-MM-DD');
+    const timesStart = `${modalStartHour.padStart(2, '0')}:${modalStartMinute.padStart(2, '0')}:00`;
+    const timesEnd = `${modalEndHour.padStart(2, '0')}:${modalEndMinute.padStart(2, '0')}:00`;
+
+    const diffMinutes =
+      parseInt(modalEndHour) * 60 +
+      parseInt(modalEndMinute) -
+      (parseInt(modalStartHour) * 60 + parseInt(modalStartMinute));
+
+    const hours = Math.floor(diffMinutes / 60);
+    const minutes = diffMinutes % 60;
+    const totalTimes = parseFloat(`${hours}.${minutes.toString().padStart(2, '0')}`);
+
+    const formData = new FormData();
+    formData.append('serviceReq_assign', assignList?.serviceReqAssign_id);
+    formData.append('working_date', workingDate);
+    formData.append('times_start', timesStart);
+    formData.append('times_end', timesEnd);
+    formData.append('total_times', totalTimes.toString());
+    formData.append('descriptions', workNote.trim());
+    formData.append('remark', noteRemark.trim());
+    formData.append('serviceReq_id', assignList?.serviceReq_id);
+    formData.append(
+      'serviceReqList[]',
+      assignList?.serviceReq_assignList?.map((item: any) => item.running_no) || [],
+    );
+
+    if (Array.isArray(imagesModal) && imagesModal.length > 0) {
+      imagesModal.forEach((file) => {
+        formData.append('image_name[]', file);
+      });
+    }
+
+    try {
+      await callApi<any>(`${API_BASE_URL}/v1/assign-task/insert`, 'POST', formData);
+      await fetchWorkNotes();
+      closeNoteModal();
+
+      // หลังจากบันทึกการปฏิบัติงานเสร็จแล้ว ให้ทำการอนุมัติทันที
+      await handleApproveAfterWorkNote();
+
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: 'ไม่สามารถบันทึกบันทึกการปฏิบัติงานได้',
+      });
+      console.error(err);
+    } finally {
+      setImagesModal([]);
+    }
+  };
+
+  // ฟังก์ชันสำหรับทำการอนุมัติหลังจากบันทึกการปฏิบัติงานเสร็จ
+  const handleApproveAfterWorkNote = async () => {
+    try {
+      const score = calculateScore();
+      const finish_date = dayjs(
+        `${startDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
+        'YYYY-MM-DD HH:mm'
+      ).format('YYYY-MM-DD HH:mm');
+
+      const payload = {
+        serviceReqAssign_id: assignList?.serviceReqAssign_id || '',
+        serviceStatus_id: 4, // อนุมัติ
+        detail: reason.trim(),
+        score: score,
+        finish_date: finish_date,
+      };
+
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-head-mechanic/approve-close-repair`,
+        'POST',
+        payload
+      );
+
+      if (response?.status === true && response?.message === 'Success') {
+        Swal.fire({
+          title: 'บันทึกสำเร็จ!',
+          text: 'บันทึกการปฏิบัติงานและการอนุมัติปิดงานซ่อมเรียบร้อยแล้ว',
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => {
+          fetchServiceReqList(id);
+          fetchAssignList();
+          setDiagnosis('');
+          setRepairOrder('');
+          setSelectedOptions([]);
+          setReason('');
+          router.push('/repair-service-waiting-approve');
+        });
+      } else {
+        throw new Error('บันทึกไม่สำเร็จ');
+      }
+    } catch (error) {
+      console.error('Approve Error:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: 'ไม่สามารถบันทึกการอนุมัติได้',
+      });
+    }
+  };
 
   const fetchServiceReqList = async (serviceReq_id: string) => {
     try {
@@ -531,6 +762,22 @@ export default function UserGroupFormPage() {
       return;
     }
 
+    // ตรวจสอบว่าถ้าอนุมัติ (checked === 4) และยังไม่มี workNotes
+    if (checked === 4 && workNotes.length === 0) {
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'กรุณาบันทึกการปฏิบัติงาน',
+        text: 'ก่อนอนุมัติปิดงาน กรุณาบันทึกการปฏิบัติงานก่อน',
+        confirmButtonText: 'ตกลง',
+        showCancelButton: false,
+      });
+
+      if (result.isConfirmed) {
+        openNoteModal();
+      }
+      return;
+    }
+
     // const isRetroact = Number(assignList?.is_retroact) === 1;
 
     let finish_date: string | undefined;
@@ -610,6 +857,20 @@ export default function UserGroupFormPage() {
       fetchWorkNotes();
     }
   }, [isEditMode, assignList?.serviceReqAssign_id]);
+
+  // อัปเดตทุก 30 วินาทีเมื่อโมดอลเปิด
+  useEffect(() => {
+    if (!isNoteModalOpen) return;
+
+    const tick = () => {
+      const d = new Date();
+      setNowMinutes(d.getHours() * 60 + d.getMinutes());
+    };
+
+    tick(); // sync ทันทีตอนเปิด
+    const t = setInterval(tick, 30_000);
+    return () => clearInterval(t);
+  }, [isNoteModalOpen]);
   return (
     <div className="p-6">
       <PageBreadCrumb
@@ -1070,6 +1331,230 @@ export default function UserGroupFormPage() {
           </div>
         </form>
       </div>
+
+      {/* Modal บันทึกการปฏิบัติงาน */}
+      <Modal isOpen={isNoteModalOpen} onClose={closeNoteModal} className="max-w-[584px] p-5 lg:p-8">
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          บันทึกการปฏิบัติงาน
+        </h4>
+        <div className="mb-2">
+          <label className="block text-sm font-medium">วันที่ :</label>
+          {assignList?.is_retroact === 1 ? (
+            <DateThaiPicker
+              key={noteDate || 'empty-date'}
+              selectedDate={noteDate}
+              onDateChange={setNoteDate}
+              clearable={false}
+              isRequired
+              maxDate={dayjs().format('YYYY-MM-DD')}
+            />
+          ) : (
+            <input
+              type="text"
+              value={dayjs(noteDate).add(543, 'year').format('DD/MM/YYYY')}
+              readOnly
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100"
+            />
+          )}
+        </div>
+        <div className="mb-2 grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-sm font-medium">
+              เวลาที่เริ่ม : <span className="text-red-500">*</span>
+            </label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={modalStartHour}
+                onKeyDown={(e) => {
+                  if (
+                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setModalStartHour(raw);
+                  setTimeTouched(true);
+                }}
+                onBlur={() => {
+                  let val = modalStartHour.padStart(2, '0');
+                  let num = parseInt(val, 10);
+                  if (isNaN(num) || num < 0) num = 0;
+                  if (num > 23) num = 23;
+                  setModalStartHour(num.toString().padStart(2, '0'));
+                }}
+                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+              />
+              <span>:</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={modalStartMinute}
+                onKeyDown={(e) => {
+                  if (
+                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setModalStartMinute(raw);
+                  setTimeTouched(true);
+                }}
+                onBlur={() => {
+                  let val = modalStartMinute.padStart(2, '0');
+                  let num = parseInt(val, 10);
+                  if (isNaN(num) || num < 0) num = 0;
+                  if (num > 59) num = 59;
+                  setModalStartMinute(num.toString().padStart(2, '0'));
+                }}
+                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+              />
+              <span>น.</span>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium">
+              เวลาที่สิ้นสุด : <span className="text-red-500">*</span>{' '}
+            </label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={modalEndHour}
+                onKeyDown={(e) => {
+                  if (
+                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setModalEndHour(raw);
+                  setTimeTouched(true);
+                }}
+                onBlur={() => {
+                  let val = modalEndHour.padStart(2, '0');
+                  let num = parseInt(val, 10);
+                  if (isNaN(num) || num < 0) num = 0;
+                  if (num > 23) num = 23;
+                  setModalEndHour(num.toString().padStart(2, '0'));
+                }}
+                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+              />
+              <span>:</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={modalEndMinute}
+                onKeyDown={(e) => {
+                  if (
+                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setModalEndMinute(raw);
+                  setTimeTouched(true);
+                }}
+                onBlur={() => {
+                  let val = modalEndMinute.padStart(2, '0');
+                  let num = parseInt(val, 10);
+                  if (isNaN(num) || num < 0) num = 0;
+                  if (num > 59) num = 59;
+                  setModalEndMinute(num.toString().padStart(2, '0'));
+                }}
+                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+              />
+              <span>น.</span>
+            </div>
+          </div>
+        </div>
+        <div className="mb-2">
+          <label className="block text-sm font-medium">รวมเวลา :</label>
+          <input
+            type="text"
+            value={durationError ? durationError : duration}
+            readOnly
+            className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 ${durationError ? 'text-red-600 border-red-400' : ''
+              }`}
+          />
+        </div>
+        <div className="mb-2">
+          <label className="block text-sm font-medium">
+            รายละเอียดการดำเนินการ : <span className="text-red-500">*</span>
+          </label>
+          <textarea
+            className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+            rows={4}
+            placeholder="กรอกรายละเอียดการดำเนินการ..."
+            value={workNote}
+            onChange={(e) => setWorkNote(e.target.value)}
+          />
+        </div>
+        <div className="mb-2">
+          <ImageUpload
+            insertData={imagesModal}
+            handleInputChange={handleImageChangeModal}
+            onRemoveImage={handleRemoveImageModal}
+          />
+        </div>
+        <div className="mb-2">
+          <label className="block text-sm font-medium">หมายเหตุ :</label>
+          <textarea
+            className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+            rows={2}
+            placeholder="กรอกหมายเหตุ..."
+            value={noteRemark}
+            onChange={(e) => setNoteRemark(e.target.value)}
+          />
+        </div>
+        <div className="flex justify-end gap-2 mt-4">
+          <button
+            type="button"
+            onClick={closeNoteModal}
+            className="flex items-center rounded-lg border border-gray-300 bg-gray-400 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveWorkNote}
+            disabled={
+              !workNote.trim() ||
+              !timeTouched ||
+              !!durationError ||
+              !isValidTime(modalStartHour, modalStartMinute) ||
+              !isValidTime(modalEndHour, modalEndMinute)
+            }
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition  ${!workNote.trim() ||
+              !timeTouched ||
+              !!durationError ||
+              !isValidTime(modalStartHour, modalStartMinute) ||
+              !isValidTime(modalEndHour, modalEndMinute)
+              ? 'bg-gray-400 cursor-not-allowed text-white'
+              : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'
+              }`}
+          >
+            บันทึก
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
