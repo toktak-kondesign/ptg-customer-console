@@ -1,0 +1,485 @@
+'use client';
+
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import { useCallback, useState } from "react";
+import SearchForm from "./searchForm";
+import callApi from "@/services/api";
+import FitToWidth from "./FitToWidth";
+import HorizontalScroller from "./HorizontalScroller";
+import DataTableEvaluationScore from "../evaluation-score/dataTableEvaluationScore";
+import DataTableDailyMaintenanceRepair from "./dataTableDailyMaintenanceRepair";
+import { downloadDailyMaintenanceRepairExcel } from "./downloadReport";
+
+// API Response interfaces
+interface TimeEntry {
+    datetime: string;
+    time: string | number;
+}
+
+interface Service {
+    serviceReq_id: string;
+    serviceReqAssign_id: string;
+    ticket_no_assign: string;
+    assigned_date: string;
+    equipType_code: string;
+    create_date: string;
+    serviceStatus_id: number;
+    EquipID: string;
+    solution_detail: string | null;
+    datetime: string;
+    time: string | number;
+}
+
+interface StaffPerformance {
+    staff_id: string;
+    staff_name: string;
+    department?: string;
+    total_time: number;
+    total_count: number;
+    time: TimeEntry[];
+    service_count?: number;
+    services?: Service[];
+    remark?: string;
+}
+
+interface Equipment {
+    equipType_code: string;
+    EquipID: string;
+    xVehicleID_c: string;
+    Description: string;
+    solution_detail?: string;
+    staff_performance: StaffPerformance[];
+}
+
+interface EquipType {
+    equipType_id: string;
+    equipType_code: string;
+    equipType_name: string;
+    equipments: Equipment[];
+    EquipID: string;
+}
+
+interface RepairType {
+    repair_type_id: string;
+    type_name: string;
+    equip_types: EquipType[];
+}
+
+interface VehicleData {
+    id: string;
+    registration: string;
+    reporterName: string;
+    department: string;
+    repairType: string;
+    timeSlots: number[];
+    segments?: { start: number; end: number; sum: number }[];
+    total: number;
+    remarks: string;
+}
+
+interface SectionData {
+    title: string;
+    vehicles: VehicleData[];
+}
+
+// Transform API data to table data function
+const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
+    if (!apiData || !Array.isArray(apiData)) {
+        return [];
+    }
+
+    const DAY_START_MIN = 7 * 60;   // 07:00
+    const DAY_END_MIN = 17 * 60;  // 17:00
+
+    function parseClockToMinutes(clock: string | number) {
+        const s = String(clock);
+        if (s.includes(':')) {
+            const [hh, mm] = s.split(':').map(n => Number(n || 0));
+            return hh * 60 + mm;
+        }
+        const n = parseFloat(s);
+        const hh = Math.trunc(n);
+        const mm = Math.round((n - hh) * 100);
+        return hh * 60 + mm;
+    }
+
+    function parseDurationToMinutes(val: string | number) {
+        const n = typeof val === 'number' ? val : parseFloat(String(val).replace(':', '.'));
+        if (!Number.isFinite(n)) return 0;
+        if (n < 10) return Math.round(n * 60); // 1 -> 60 นาที
+        const hh = Math.trunc(n);
+        const mm = Math.round((n - hh) * 100);
+        return hh * 60 + mm;
+    }
+
+    function buildSegments(
+        arr: Array<number | string | null | undefined>,
+        minutesPerSlot: number,
+        sumByMinutes = false
+    ) {
+        const a = arr.map(v => {
+            if (v == null) return 0;
+            const n = typeof v === 'string' ? Number(v) : (v as number);
+            return Number.isFinite(n) ? n : 0;
+        });
+        const segs: { start: number; end: number; sum: number }[] = [];
+        let i = 0;
+        while (i < a.length) {
+            if (a[i] > 0) {
+                const start = i;
+                let sum = 0;
+                while (i < a.length && a[i] > 0) {
+                    sum += sumByMinutes ? a[i] : minutesPerSlot;
+                    i++;
+                }
+                const end = i - 1;
+                segs.push({ start, end, sum });
+            } else {
+                i++;
+            }
+        }
+        return segs;
+    }
+
+    return apiData.map(repairType => {
+        const sections: SectionData[] = [];
+
+        if (!repairType.equip_types || !Array.isArray(repairType.equip_types)) {
+            return sections;
+        }
+
+        repairType.equip_types.forEach(equipType => {
+            if (!equipType.equipments || !Array.isArray(equipType.equipments) || equipType.equipments.length === 0) {
+                return;
+            }
+
+            // ตรวจสอบว่ามี staff_performance และ staff_id อย่างน้อย 1 ตัว
+            const hasValidStaffPerformance = equipType.equipments.some(equipment =>
+                equipment.staff_performance &&
+                Array.isArray(equipment.staff_performance) &&
+                equipment.staff_performance.length > 0 &&
+                equipment.staff_performance.some(staff => staff.staff_id)
+            );
+
+            if (!hasValidStaffPerformance) {
+                return;
+            }
+
+            const vehicles: VehicleData[] = [];
+
+            equipType.equipments.forEach(equipment => {
+                if (!equipment.staff_performance || !Array.isArray(equipment.staff_performance) || equipment.staff_performance.length === 0) {
+                    return;
+                }
+
+                const validStaffPerformance = equipment.staff_performance.filter(staff => staff.staff_id);
+                if (validStaffPerformance.length === 0) {
+                    return;
+                }
+
+                validStaffPerformance.forEach(staff => {
+                    // สร้าง timeSlots array (20 ช่องสำหรับ 7.00-17.00, 2 ช่องต่อชั่วโมง)
+                    const timeSlots = new Array(20).fill(0);
+
+                    // แปลงเวลาจาก staff.time array
+                    if (!staff.time || !Array.isArray(staff.time) || staff.time.length === 0) {
+                        const emptyTimeSlots = new Array(20).fill(0);
+                        const emptySegments: { start: number; end: number; sum: number }[] = [];
+                        const emptyTotal = 0;
+
+                        vehicles.push({
+                            id: equipment.Description || '',
+                            registration: equipment.xVehicleID_c || '',
+                            reporterName: staff.staff_name || '',
+                            department: staff.department || '',
+                            repairType: equipment.solution_detail || '',
+                            timeSlots: emptyTimeSlots,
+                            segments: emptySegments,
+                            total: emptyTotal,
+                            remarks: staff.remark || '',
+                        });
+                        return;
+                    } else {
+                        for (const t of staff.time) {
+                            const startAbs = parseClockToMinutes(t.datetime);
+                            const durMin = parseDurationToMinutes(t.time);
+                            const startClamped = Math.max(startAbs, DAY_START_MIN);
+                            const endClamped = Math.min(startAbs + durMin, DAY_END_MIN);
+                            if (endClamped <= startClamped) continue;
+
+                            // เติมแบบ union ครั้งเดียว (30 นาที/ช่อง)
+                            let s = Math.floor((startClamped - DAY_START_MIN) / 30);
+                            const e = Math.ceil((endClamped - DAY_START_MIN) / 30); // exclusive
+                            for (; s < e && s < 20; s++) timeSlots[s] = 30;
+                        }
+                    }
+
+                    const segs = buildSegments(timeSlots, 30);
+                    const total = segs.reduce((sum, g) => sum + g.sum, 0);
+
+                    vehicles.push({
+                        id: equipment.Description || '',
+                        registration: equipment.xVehicleID_c || '',
+                        reporterName: staff.staff_name || '',
+                        department: staff.department || '',
+                        repairType: equipment.solution_detail || '',
+                        timeSlots,
+                        segments: segs,
+                        total,
+                        remarks: staff.remark || '',
+                    });
+                });
+            });
+
+            if (vehicles.length > 0) {
+                const title = `${repairType.type_name || 'ไม่ระบุ'} : ${equipType.equipType_code || 'ไม่ระบุ'} | ${equipType.equipType_name || 'ไม่ระบุ'}`;
+                sections.push({
+                    title: title,
+                    vehicles: vehicles
+                });
+            }
+        });
+
+        return sections;
+    }).flat();
+};
+
+export default function DailyMaintenanceRepair() {
+    const [mode, setMode] = useState<"scroll" | "fit">("fit");
+    const [hasData, setHasData] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [data, setData] = useState<any[]>([]);
+    const [apiData, setApiData] = useState<any[]>([]);
+    const [totalCount, setTotalCount] = useState<number>(0);
+    const [refetchTrigger, setRefetchTrigger] = useState(0);
+    const [filters, setFilters] = useState<any>({});
+    const [hasSearched, setHasSearched] = useState(false);
+
+    const [hasTableData, setHasTableData] = useState(false);
+
+    const isDownloadDisabled = loading || !hasTableData;
+
+    const handleExport = useCallback(() => {
+        if (isDownloadDisabled) return;
+
+        // ใช้ข้อมูลจาก API ที่แปลงแล้ว
+        if (!apiData || !Array.isArray(apiData) || apiData.length === 0) {
+            alert('ไม่มีข้อมูลสำหรับการส่งออก');
+            return;
+        }
+
+        // ดึงข้อมูลผู้ใช้จาก local storage
+        const userData = localStorage.getItem('user');
+        let userName = 'ผู้ใช้';
+        if (userData) {
+            try {
+                const user = JSON.parse(userData);
+                userName = user.name || user.user_name || 'ผู้ใช้';
+            } catch (error) {
+                console.error('Error parsing user data:', error);
+            }
+        }
+
+        try {
+            // แปลงข้อมูลจาก apiData เหมือนกับที่ทำใน DataTable component
+            const transformedData = transformApiDataToTableData(apiData);
+
+            downloadDailyMaintenanceRepairExcel(
+                transformedData, // ใช้ข้อมูลที่แปลงแล้ว
+                { // meta: ReportMeta
+                    date: filters.date || new Date().toISOString().split('T')[0],
+                    dateDisplay: filters.dateDisplay
+                },
+                { name: userName } // userInfo: UserInfo
+            );
+        } catch (error) {
+            console.error('Error in handleExport:', error);
+            alert('เกิดข้อผิดพลาดในการส่งออกไฟล์: ' + (error instanceof Error ? error.message : 'Unknown error'));
+        }
+    }, [isDownloadDisabled, filters, apiData]);
+
+
+    const fetchData = useCallback(async (searchFilters: any = {}) => {
+        setLoading(true);
+        try {
+            const params = new URLSearchParams({
+                ...(searchFilters.date && { create_date: searchFilters.date }),
+                ...(searchFilters.repair_type_id && { repair_type_id: searchFilters.repair_type_id }),
+                ...(searchFilters.equipType_id && { equipType_id: searchFilters.equipType_id }),
+            });
+            const response = await callApi<{
+                status: boolean;
+                message: string;
+                data: any[];
+            }>(`/v1/report/maintenance-score-by-user?${params}`, "GET");
+
+            if (!response.status || !response.data || response.data.length === 0) {
+                setData([]);
+                setApiData([]);
+                setTotalCount(0);
+                return;
+            }
+
+
+            setData(response.data);
+            setApiData(response.data);
+            setTotalCount(response.data.length);
+        } catch (error) {
+            console.error('Error fetching data:', error);
+            setData([]);
+            setApiData([]);
+            setTotalCount(0);
+        } finally {
+            setLoading(false);
+        }
+    }, [refetchTrigger]);
+
+    const exportToExcel = async () => {
+        // ใช้ข้อมูลจาก API ที่แปลงแล้ว
+        if (!apiData || apiData.length === 0) {
+            alert('ไม่มีข้อมูลสำหรับการส่งออก');
+            return;
+        }
+
+        try {
+            // ใช้ข้อมูลจาก DataTable component ที่แปลงแล้ว
+            // ต้องแปลงข้อมูลจาก apiData เหมือนกับที่ทำใน DataTable component
+            const transformedData = transformApiDataToTableData(apiData);
+
+            // Validate transformed data structure
+            if (!transformedData || !Array.isArray(transformedData) || transformedData.length === 0) {
+                throw new Error('ไม่มีข้อมูลที่แปลงแล้วสำหรับการส่งออก');
+            }
+
+            // ตรวจสอบข้อมูลแต่ละ section
+            transformedData.forEach((section: any, index: any) => {
+                if (!section || typeof section !== 'object') {
+                    throw new Error(`Section ${index} ไม่ถูกต้อง - ไม่ใช่ object`);
+                }
+                if (!section.title || typeof section.title !== 'string') {
+                    throw new Error(`Section ${index} ไม่มี title หรือ title ไม่ใช่ string`);
+                }
+                if (!section.vehicles || !Array.isArray(section.vehicles)) {
+                    throw new Error(`Section ${index} ไม่มี vehicles หรือ vehicles ไม่ใช่ array`);
+                }
+
+                // ตรวจสอบข้อมูลแต่ละ vehicle
+                section.vehicles.forEach((vehicle: any, vIndex: any) => {
+                    if (!vehicle || typeof vehicle !== 'object') {
+                        throw new Error(`Vehicle ${vIndex} ใน Section ${index} ไม่ถูกต้อง - ไม่ใช่ object`);
+                    }
+                    if (!vehicle.timeSlots || !Array.isArray(vehicle.timeSlots)) {
+                        console.warn(`Vehicle ${vIndex} ใน Section ${index} ไม่มี timeSlots, ใช้ array ว่าง`);
+                        vehicle.timeSlots = [];
+                    }
+                });
+            });
+
+            // ดึงข้อมูลผู้ใช้จาก local storage
+            const userData = localStorage.getItem('user');
+            let userName = 'ผู้ใช้';
+            if (userData) {
+                try {
+                    const user = JSON.parse(userData);
+                    userName = user.name || user.user_name || 'ผู้ใช้';
+                } catch (error) {
+                    console.error('Error parsing user data:', error);
+                }
+            }
+
+            await downloadDailyMaintenanceRepairExcel(transformedData, {
+                date: filters.date || new Date().toISOString().split('T')[0],
+                dateDisplay: filters.dateDisplay
+            }, { name: userName });
+        } catch (error) {
+            console.error('Error exporting to Excel:', error);
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            alert('เกิดข้อผิดพลาดในการ export ไฟล์: ' + errorMessage);
+        }
+    };
+
+    const handleSearch = (newFilters: any) => {
+        setFilters(newFilters);
+        setHasSearched(true);
+        setRefetchTrigger((prev) => prev + 1);
+        fetchData(newFilters);
+    };
+
+    const handleClear = () => {
+        setFilters({});
+        setHasSearched(false);
+        setData([]);
+        setApiData([]);
+        setTotalCount(0);
+    };
+
+
+    return (
+        <div className="p-4">
+            <PageBreadCrumb
+                pageTitle="รายงานการซ่อมและบำรุงรักษาประจำวัน"
+                pageName={["รายงาน", "รายงานการซ่อมและบำรุงรักษาประจำวัน"]}
+                paths={["", ""]}
+            />
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <SearchForm onSearch={handleSearch} onClear={handleClear} />
+                <div className="overflow-x-auto mt-4">
+
+                    <div className="flex justify-between mt-2 mb-4">
+                        <div className="flex items-center gap-2">
+                            <button
+                                className={`px-3 py-1 rounded border ${mode === "fit" ? "bg-blue-600 text-white" : "bg-white"}`}
+                                onClick={() => setMode("fit")}
+                            >
+                                ภาพรวม
+                            </button>
+                            <button
+                                className={`px-3 py-1 rounded border ${mode === "scroll" ? "bg-blue-600 text-white" : "bg-white"}`}
+                                onClick={() => setMode("scroll")}
+                            >
+                                ขยายตาราง
+                            </button>
+                        </div>
+                        <button
+                            onClick={handleExport}
+                            disabled={isDownloadDisabled}
+                            className={`rounded px-4 py-2 text-sm font-medium text-white transition
+                            ${isDownloadDisabled
+                                    ? "bg-gray-400 cursor-not-allowed"
+                                    : "bg-green-600 hover:bg-green-700"
+                                }`}
+                        >
+                            Download Excel
+                        </button>
+                    </div>
+
+
+                    {hasSearched && (
+                        <div className="mb-3 flex items-center gap-2">
+                            <div className="flex items-center gap-2">
+                                {filters.date ? (() => {
+                                    const date = new Date(filters.date);
+                                    const day = date.getDate();
+                                    const month = date.toLocaleDateString('th-TH', { month: 'long' });
+                                    const year = date.getFullYear() + 543; // แปลงเป็น พ.ศ.
+                                    return `วันที่ ${day} เดือน ${month} ${year}`;
+                                })() : 'วันที่ไม่ระบุ'}
+                            </div>
+
+                        </div>
+                    )}
+
+                    {mode === "fit" ? (
+                        <FitToWidth forceContain minScale={0.3} maxScale={1} className="rounded border">
+                            <DataTableDailyMaintenanceRepair data={data} apiData={apiData} date={filters.date} loading={loading} onHasDataChange={setHasTableData} />
+                        </FitToWidth>
+                    ) : (
+                        <HorizontalScroller className="rounded border" maxHeight="70vh" wheelMode="shift" grabToPan={true}>
+                            <DataTableDailyMaintenanceRepair data={data} apiData={apiData} date={filters.date} loading={loading} onHasDataChange={setHasTableData} />
+                        </HorizontalScroller>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
