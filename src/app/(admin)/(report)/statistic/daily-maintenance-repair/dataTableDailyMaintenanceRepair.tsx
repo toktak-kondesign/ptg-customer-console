@@ -20,35 +20,13 @@ interface SectionData {
 }
 
 // API Response interfaces
-interface TimeEntry {
-    datetime: string;
-    time: string | number;
-}
-
-interface Service {
-    serviceReq_id: string;
-    serviceReqAssign_id: string;
-    ticket_no_assign: string;
-    assigned_date: string;
-    equipType_code: string;
-    create_date: string;
-    serviceStatus_id: number;
-    EquipID: string;
-    solution_detail: string | null;
-    datetime: string;
-    time: string | number;
-}
-
-interface StaffPerformance {
-    staff_id: string;
-    staff_name: string;
-    total_time: number;
-    total_count: number;
-    time: TimeEntry[];
-    service_count?: number;
-    services?: Service[];
-    remark?: string;
-    department?: string;
+interface ServiceRequest {
+    date: string;
+    total_hours: number;
+    total_hours_5: number;
+    count: number;
+    suspend_hours: number;
+    suspend_hours_5: number;
 }
 
 interface Equipment {
@@ -56,8 +34,7 @@ interface Equipment {
     EquipID: string;
     xVehicleID_c: string;
     Description: string;
-    solution_detail?: string;
-    staff_performance: StaffPerformance[];
+    service_requests: ServiceRequest[];
 }
 
 interface EquipType {
@@ -136,16 +113,16 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     return;
                 }
 
-                // ตรวจสอบว่ามี staff_performance และ staff_id อย่างน้อย 1 ตัว
-                const hasValidStaffPerformance = equipType.equipments.some(equipment =>
-                    equipment.staff_performance &&
-                    Array.isArray(equipment.staff_performance) &&
-                    equipment.staff_performance.length > 0 &&
-                    equipment.staff_performance.some(staff => staff.staff_id)
+                // ตรวจสอบว่ามี service_requests อย่างน้อย 1 ตัวที่มีข้อมูล
+                const hasValidServiceRequests = equipType.equipments.some(equipment =>
+                    equipment.service_requests &&
+                    Array.isArray(equipment.service_requests) &&
+                    equipment.service_requests.length > 0 &&
+                    equipment.service_requests.some(sr => sr.total_hours > 0)
                 );
 
-                if (!hasValidStaffPerformance) {
-                    console.log('No valid staff_performance with staff_id found for equipType:', equipType.equipType_name);
+                if (!hasValidServiceRequests) {
+                    console.log('No valid service_requests with total_hours > 0 found for equipType:', equipType.equipType_name);
                     return;
                 }
 
@@ -153,180 +130,73 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                 const vehicles: VehicleData[] = [];
 
                 equipType.equipments.forEach(equipment => {
-                    if (!equipment.staff_performance || !Array.isArray(equipment.staff_performance) || equipment.staff_performance.length === 0) {
-                        console.log('No staff_performance found for equipment:', equipment.xVehicleID_c);
+                    if (!equipment.service_requests || !Array.isArray(equipment.service_requests) || equipment.service_requests.length === 0) {
+                        console.log('No service_requests found for equipment:', equipment.xVehicleID_c);
                         return;
                     }
 
-                    // ตรวจสอบว่ามี staff_id ใน staff_performance
-                    const validStaffPerformance = equipment.staff_performance.filter(staff => staff.staff_id);
-                    if (validStaffPerformance.length === 0) {
-                        console.log('No staff_id found in staff_performance for equipment:', equipment.xVehicleID_c);
-                        return;
-                    }
+                    console.log('Processing service_requests:', equipment.service_requests.length, 'for equipment:', equipment.xVehicleID_c);
+                    
+                    // สร้าง timeSlots array (20 ช่องสำหรับ 7.00-17.00, 2 ช่องต่อชั่วโมง)
+                    const timeSlots = new Array(20).fill(0);
+                    let totalHours = 0;
+                    let totalCount = 0;
 
-                    console.log('Processing staff_performance:', validStaffPerformance.length, 'for equipment:', equipment.xVehicleID_c);
-                    validStaffPerformance.forEach(staff => {
-                        console.log('Staff data:', {
-                            staff_id: staff.staff_id,
-                            staff_name: staff.staff_name,
-                            time: staff.time,
-                            services: staff.services
+                    // รวมข้อมูลจาก service_requests ทั้งหมด
+                    equipment.service_requests.forEach(serviceRequest => {
+                        console.log('Service request data:', {
+                            date: serviceRequest.date,
+                            total_hours: serviceRequest.total_hours,
+                            count: serviceRequest.count
                         });
-                        // สร้าง timeSlots array (22 ช่องสำหรับ 7.00-18.00, 2 ช่องต่อชั่วโมง)
-                        const timeSlots = new Array(20).fill(0);
+                        totalHours += serviceRequest.total_hours || 0;
+                        totalCount += serviceRequest.count || 0;
+                    });
 
-                        // แปลงเวลาจาก staff.time array
-                        if (!staff.time || !Array.isArray(staff.time) || staff.time.length === 0) {
-                            console.log('No staff.time found for staff:', staff.staff_name);
-                            // สร้างข้อมูลว่างแทนการ return
-                            const emptyTimeSlots = new Array(20).fill(0);
-                            const emptySegments: { start: number; end: number; sum: number }[] = [];
-                            const emptyTotal = 0;
+                    // แปลง total_hours เป็น timeSlots (แบบง่าย - กระจายตามสัดส่วน)
+                    if (totalHours > 0) {
+                        console.log('Converting total_hours to timeSlots:', totalHours, 'hours');
+                        // แปลงชั่วโมงเป็นนาที
+                        const totalMinutes = totalHours * 60;
+                        // กระจายใน 20 ช่อง (7.00-17.00 = 10 ชั่วโมง = 600 นาที)
+                        const minutesPerSlot = 30; // 30 นาทีต่อช่อง
+                        const slotsToFill = Math.min(Math.ceil(totalMinutes / minutesPerSlot), 20);
+                        
+                        for (let i = 0; i < slotsToFill; i++) {
+                            timeSlots[i] = 30; // เติม 30 นาทีต่อช่อง
+                        }
+                    }
 
-                            // ใช้ solution_detail จาก equipment level
-                            const solutionDetail = equipment.solution_detail || '';
-
-                            vehicles.push({
-                                id: equipment.Description || '',
-                                registration: equipment.xVehicleID_c || '',
-                                reporterName: staff.staff_name || '',
-                                department: staff.department || '',
-                                repairType: solutionDetail,
-                                timeSlots: emptyTimeSlots,
-                                segments: emptySegments,
-                                total: emptyTotal,
-                                remarks: staff.remark || '',
-                            });
-                            return;
+                    // สร้าง segments จาก timeSlots
+                    const segments: { start: number; end: number; sum: number }[] = [];
+                    let i = 0;
+                    while (i < timeSlots.length) {
+                        if (timeSlots[i] > 0) {
+                            const start = i;
+                            let sum = 0;
+                            while (i < timeSlots.length && timeSlots[i] > 0) {
+                                sum += timeSlots[i];
+                                i++;
+                            }
+                            const end = i - 1;
+                            segments.push({ start, end, sum });
                         } else {
-                            for (const t of staff.time) {
-                                const startAbs = parseClockToMinutes(t.datetime);
-                                const durMin = parseDurationToMinutes(t.time);
-                                const startClamped = Math.max(startAbs, DAY_START_MIN);
-                                const endClamped = Math.min(startAbs + durMin, DAY_END_MIN);
-                                if (endClamped <= startClamped) continue;
-
-                                // เติมแบบ union ครั้งเดียว (30 นาที/ช่อง)
-                                let s = Math.floor((startClamped - DAY_START_MIN) / 30);
-                                const e = Math.ceil((endClamped - DAY_START_MIN) / 30); // exclusive
-                                for (; s < e && s < 20; s++) timeSlots[s] = 30;
-                            }
+                            i++;
                         }
+                    }
 
-                        const segs = buildSegments(timeSlots, 30);
-                        const total = segs.reduce((sum, g) => sum + g.sum, 0);
+                    const total = segments.reduce((sum, g) => sum + g.sum, 0);
 
-                        staff.time.forEach((timeEntry, index) => {
-                            console.log(`Processing timeEntry ${index}:`, timeEntry);
-                            const timeStr = timeEntry.time.toString();
-                            const timeValue = typeof timeEntry.time === 'string'
-                                ? parseFloat(timeEntry.time.replace(':', '.'))
-                                : timeEntry.time;
-
-                            // แปลง datetime เป็นชั่วโมง (เช่น "15.00" -> index 8)
-                            const hour = parseFloat(timeEntry.datetime);
-                            const slotIndex = Math.floor(hour) - 7; // 7.00 = index 0
-
-                            console.log(`  - hour: ${hour}, slotIndex: ${slotIndex}`);
-
-                            if (slotIndex >= 0 && slotIndex < 10) {
-                                console.log(`  - Processing time entry: ${timeEntry.datetime} -> ${timeEntry.time}`);
-                                // แปลงเวลาเป็นนาที
-                                let minutes;
-                                if (timeValue < 10) {
-                                    // รูปแบบ "1" = 1 ชั่วโมง
-                                    minutes = timeValue * 60;
-                                    console.log(`  - timeValue: ${timeValue} (hours), minutes: ${minutes}`);
-                                } else {
-                                    // รูปแบบ "75.37" = 75 ชั่วโมง 37 นาที
-                                    const hours = Math.floor(timeValue);
-                                    const mins = Math.round((timeValue - hours) * 100);
-                                    minutes = hours * 60 + mins;
-                                    console.log(`  - timeValue: ${timeValue} (${hours}h ${mins}m), minutes: ${minutes}`);
-                                }
-
-                                // ตรวจสอบว่าเป็นช่วง 30 นาทีแรกหรือหลัง
-                                const minutePart = (hour - Math.floor(hour)) * 60;
-                                console.log(`  - minutePart: ${minutePart}`);
-
-                                if (minutePart < 30) {
-                                    // ช่วง 30 นาทีแรก (เช่น 15.00-15.30)
-                                    const slotPosition = slotIndex * 2;
-                                    timeSlots[slotPosition] += minutes; // ใช้ += เพื่อรวมข้อมูล
-                                    console.log(`  - Added to slot ${slotPosition} (first 30min): ${minutes} minutes`);
-                                } else {
-                                    // ช่วง 30 นาทีหลัง (เช่น 15.30-16.00)
-                                    const slotPosition = slotIndex * 2 + 1;
-                                    timeSlots[slotPosition] += minutes; // ใช้ += เพื่อรวมข้อมูล
-                                    console.log(`  - Added to slot ${slotPosition} (second 30min): ${minutes} minutes`);
-                                }
-                            } else {
-                                console.log(`  - Time entry ${timeEntry.datetime} is outside range (7.00-17.00), slotIndex: ${slotIndex}`);
-                            }
-                        });
-
-                        // ใช้ตัวเลข "30" ที่แสดงข้างบนมาเป็นตัวคำนวณ
-                        for (let i = 0; i < timeSlots.length; i++) {
-                            if (timeSlots[i] > 0) {
-                                // ใช้ 30 นาทีต่อช่อง (ตามที่แสดงข้างบน)
-                                timeSlots[i] = 30;
-                            }
-                        }
-
-                        // สร้าง segments สำหรับการแสดงผลแบบต่อเนื่อง
-                        const segments = [];
-                        let currentSegment = null;
-
-                        console.log('timeSlots after processing:', timeSlots);
-
-                        for (let i = 0; i < timeSlots.length; i++) {
-                            if (timeSlots[i] > 0) {
-                                if (!currentSegment) {
-                                    // เริ่ม segment ใหม่
-                                    currentSegment = { start: i, end: i, sum: timeSlots[i] };
-                                    console.log(`Starting new segment at index ${i}, sum: ${timeSlots[i]}`);
-                                } else {
-                                    // ขยาย segment ที่มีอยู่
-                                    currentSegment.end = i;
-                                    currentSegment.sum += timeSlots[i];
-                                    console.log(`Extending segment to index ${i}, new sum: ${currentSegment.sum}`);
-                                }
-                            } else {
-                                if (currentSegment) {
-                                    // จบ segment ปัจจุบัน
-                                    console.log(`Ending segment: start=${currentSegment.start}, end=${currentSegment.end}, sum=${currentSegment.sum}`);
-                                    segments.push(currentSegment);
-                                    currentSegment = null;
-                                }
-                            }
-                        }
-
-                        if (currentSegment) {
-                            console.log(`Final segment: start=${currentSegment.start}, end=${currentSegment.end}, sum=${currentSegment.sum}`);
-                            segments.push(currentSegment);
-                        }
-
-                        console.log('segments created:', segments);
-                        console.log('segments length:', segments.length);
-                        if (segments.length > 0) {
-                            console.log('First segment:', segments[0]);
-                        }
-
-                        // ใช้ solution_detail จาก equipment level
-                        const solutionDetail = equipment.solution_detail || '';
-
-                        vehicles.push({
-                            id: equipment.Description || '',
-                            registration: equipment.xVehicleID_c || '',
-                            reporterName: staff.staff_name || '',
-                            department: staff.department || '',
-                            repairType: solutionDetail,
-                            timeSlots,
-                            segments: segs,
-                            total,
-                            remarks: staff.remark || '',
-                        });
+                    vehicles.push({
+                        id: equipment.Description || '',
+                        registration: equipment.xVehicleID_c || '',
+                        reporterName: `จำนวน ${totalCount} ครั้ง`, // แสดงจำนวนครั้งแทนชื่อพนักงาน
+                        department: equipType.equipType_name || '',
+                        repairType: `${totalHours.toFixed(2)} ชั่วโมง`, // แสดงจำนวนชั่วโมงรวม
+                        timeSlots,
+                        segments,
+                        total,
+                        remarks: `รวม ${totalCount} ครั้ง`, // แสดงจำนวนครั้งใน remarks
                     });
                 });
 
@@ -447,47 +317,55 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
         return repairType.equip_types
             .filter(equipType => {
-                // ตรวจสอบว่ามี equipments และมี staff_performance อย่างน้อย 1 ตัว
+                // ตรวจสอบว่ามี equipments และมี service_requests อย่างน้อย 1 ตัวที่มีข้อมูล
                 if (!equipType.equipments || !Array.isArray(equipType.equipments) || equipType.equipments.length === 0) {
                     return false;
                 }
 
-                // ตรวจสอบว่ามี staff_performance ใน equipments อย่างน้อย 1 ตัว และมี staff_id
+                // ตรวจสอบว่ามี service_requests ใน equipments อย่างน้อย 1 ตัวที่มี total_hours > 0
                 return equipType.equipments.some(equipment =>
-                    equipment.staff_performance &&
-                    Array.isArray(equipment.staff_performance) &&
-                    equipment.staff_performance.length > 0 &&
-                    equipment.staff_performance.some(staff => staff.staff_id)
+                    equipment.service_requests &&
+                    Array.isArray(equipment.service_requests) &&
+                    equipment.service_requests.length > 0 &&
+                    equipment.service_requests.some(sr => sr.total_hours > 0)
                 );
             })
             .map((equipType, equipIndex) => {
                 const title = `${repairType.type_name || ''} : ${equipType.equipType_code || ''} | ${equipType.equipType_name || ''}`;
 
-                // สร้าง vehicles จาก equipments และ staff_performance
+                // สร้าง vehicles จาก equipments และ service_requests
                 const vehicles = equipType.equipments.flatMap((equipment, equipIdx) => {
-                    // ถ้าไม่มี staff_performance หรือไม่มี staff_id ไม่ต้องแสดง
-                    if (!equipment.staff_performance || !Array.isArray(equipment.staff_performance) || equipment.staff_performance.length === 0) {
-                        return []; // ไม่แสดง equipment ที่ไม่มี staff_performance
+                    // ถ้าไม่มี service_requests หรือไม่มีข้อมูล ไม่ต้องแสดง
+                    if (!equipment.service_requests || !Array.isArray(equipment.service_requests) || equipment.service_requests.length === 0) {
+                        return []; // ไม่แสดง equipment ที่ไม่มี service_requests
                     }
 
-                    // ตรวจสอบว่ามี staff_id ใน staff_performance อย่างน้อย 1 ตัว
-                    const validStaffPerformance = equipment.staff_performance.filter(staff => staff.staff_id);
-                    if (validStaffPerformance.length === 0) {
-                        return []; // ไม่แสดง equipment ที่ไม่มี staff_id
+                    // ตรวจสอบว่ามี service_requests ที่มี total_hours > 0
+                    const validServiceRequests = equipment.service_requests.filter(sr => sr.total_hours > 0);
+                    if (validServiceRequests.length === 0) {
+                        return []; // ไม่แสดง equipment ที่ไม่มีข้อมูล
                     }
 
-                    // สร้างแถวสำหรับแต่ละ staff_performance ที่มี staff_id
-                    return validStaffPerformance.map((staff, staffIdx) => ({
+                    // รวมข้อมูลจาก service_requests ทั้งหมด
+                    let totalHours = 0;
+                    let totalCount = 0;
+                    equipment.service_requests.forEach(sr => {
+                        totalHours += sr.total_hours || 0;
+                        totalCount += sr.count || 0;
+                    });
+
+                    // สร้างแถวสำหรับ equipment นี้
+                    return [{
                         id: equipment.Description || '', // No. มาจาก Description
                         registration: equipment.xVehicleID_c || '', // ทะเบียนรถ/ทะเบียนเครื่องจักร มาจาก xVehicleID_c
-                        reporterName: staff.staff_name || '', // ชื่อผู้แจ้งซ่อม มาจาก staff_performance.staff_name
-                        department: staff.department || '',
-                        repairType: equipment.solution_detail || '',
+                        reporterName: `จำนวน ${totalCount} ครั้ง`, // แสดงจำนวนครั้งแทนชื่อพนักงาน
+                        department: equipType.equipType_name || '',
+                        repairType: `${totalHours.toFixed(2)} ชั่วโมง`, // แสดงจำนวนชั่วโมงรวม
                         timeSlots: new Array(20).fill(0),
                         segments: [],
                         total: 0,
-                        remarks: staff.remark || ''
-                    }));
+                        remarks: `รวม ${totalCount} ครั้ง` // แสดงจำนวนครั้งใน remarks
+                    }];
                 });
 
                 return {
