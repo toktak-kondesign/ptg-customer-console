@@ -129,7 +129,7 @@ const transformApiData = (apiData: RepairType[], monthYear: string, dayCount: nu
                             id: parseInt(staff.staff_id) + index * 1000, // สร้าง unique ID
                             registration: staff.staff_id,
                             number: equipment.EquipID,
-                            name: staff.staff_name + ' ddd',
+                            name: staff.staff_name,
                             operationSet: equipment.Description,
                             totalScore: totalScore,
                             averageScore: averageScore,
