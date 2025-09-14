@@ -75,6 +75,23 @@ export default function MaintenanceHours() {
                             // สร้าง array สำหรับจำนวนวันในเดือน
                             const dailyHours = Array(dayCount).fill(0);
                             const dailyHoursY = Array(dayCount).fill(0);
+                            
+                            // สร้าง days array สำหรับ API data structure
+                            const days = Array.from({ length: dayCount }, (_, index) => {
+                                const dayNumber = index + 1;
+                                const monthYear = searchFilters.month || '';
+                                const [year, month] = monthYear.split('-');
+                                const date = `${year}-${month.padStart(2, '0')}-${dayNumber.toString().padStart(2, '0')}`;
+                                
+                                return {
+                                    date: date,
+                                    total_minutes: 0,
+                                    total_minutes_5: 0,
+                                    suspend_minutes: 0,
+                                    suspend_minutes_5: 0,
+                                    count: 0
+                                };
+                            });
 
                             // จัดข้อมูลจาก service_requests ตามวันที่
                             equipment.service_requests.forEach((request: any) => {
@@ -82,8 +99,15 @@ export default function MaintenanceHours() {
                                 const dayOfMonth = date.getDate() - 1; // array index เริ่มจาก 0
 
                                 if (dayOfMonth >= 0 && dayOfMonth < dayCount) {
-                                    dailyHours[dayOfMonth] = request.total_hours; // G
-                                    dailyHoursY[dayOfMonth] = request.suspend_hours; // Y
+                                    dailyHours[dayOfMonth] = request.total_minutes; // G
+                                    dailyHoursY[dayOfMonth] = request.suspend_minutes; // Y
+                                    
+                                    // อัพเดท days array สำหรับ API data structure
+                                    if (days[dayOfMonth]) {
+                                        days[dayOfMonth].total_minutes = request.total_minutes || 0;
+                                        days[dayOfMonth].suspend_minutes = request.suspend_minutes || 0;
+                                        days[dayOfMonth].count = 1;
+                                    }
                                 }
                             });
 
@@ -96,6 +120,7 @@ export default function MaintenanceHours() {
                                 remarks: equipment.remark || '', // หมายเหตุ (ยังไม่ได้ทำใน API)
                                 dailyHours: dailyHours, // G ตามวันที่
                                 dailyHoursY: dailyHoursY, // Y ตามวันที่
+                                days: days, // API data structure for new format
                             };
                         })
                     };

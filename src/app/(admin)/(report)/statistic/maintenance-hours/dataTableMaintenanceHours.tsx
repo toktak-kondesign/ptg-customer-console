@@ -13,6 +13,8 @@ interface VehicleData {
     dailyHours: number[];
     /** minutes for day 1..31 (Y row) - optional */
     dailyHoursY?: number[];
+    /** API data structure for new format */
+    days?: DayStat[];
 }
 
 interface SectionData {
@@ -106,11 +108,11 @@ const createMockData = (dayCount: number): SectionData[] => {
 /** ---------- Types ---------- */
 export type DayStat = {
     date: string;              // "YYYY-MM-DD"
-    total_hours?: number;      // G - งานซ่อม
-    total_hours_5?: number;    // G - งาน PM
+    total_minutes?: number;      // G - งานซ่อม
+    total_minutes_5?: number;    // G - งาน PM
     count?: number;
-    suspend_hours?: number;    // Y - งานซ่อม
-    suspend_hours_5?: number;  // Y - งาน PM
+    suspend_minutes?: number;    // Y - งานซ่อม
+    suspend_minutes_5?: number;  // Y - งาน PM
 };
 
 /** ป้องกัน undefined/NaN */
@@ -120,21 +122,21 @@ const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0);
 /** ค่าโชว์ในช่องรายวัน */
 export function getCellValue(day: DayStat, mode: "G" | "Y"): number {
     return mode === "G"
-        ? num(day.total_hours) + num(day.total_hours_5)
-        : num(day.suspend_hours) + num(day.suspend_hours_5);
+        ? num(day.total_minutes) + num(day.total_minutes_5)
+        : num(day.suspend_minutes) + num(day.suspend_minutes_5);
 }
 
 /** ยอดรวมประจำแถว (คอลัมน์สรุปด้านขวา) */
 export function getRowTotals(days: DayStat[], mode: "G" | "Y") {
     if (mode === "G") {
         return {
-            sumRepair: sum(days.map(d => num(d.total_hours))),       // รวมงานซ่อม (นาที)
-            sumPM: sum(days.map(d => num(d.total_hours_5))),     // รวมงาน PM (นาที)
+            sumRepair: sum(days.map(d => num(d.total_minutes))),       // รวมงานซ่อม (นาที)
+            sumPM: sum(days.map(d => num(d.total_minutes_5))),     // รวมงาน PM (นาที)
         };
     } else {
         return {
-            sumRepair: sum(days.map(d => num(d.suspend_hours))),     // รวมงานซ่อม (นาที)
-            sumPM: sum(days.map(d => num(d.suspend_hours_5))),   // รวมงาน PM (นาที)
+            sumRepair: sum(days.map(d => num(d.suspend_minutes))),     // รวมงานซ่อม (นาที)
+            sumPM: sum(days.map(d => num(d.suspend_minutes_5))),   // รวมงาน PM (นาที)
         };
     }
 }
