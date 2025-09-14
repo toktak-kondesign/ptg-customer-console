@@ -9,6 +9,7 @@ export type VehicleData = {
     reporterName: string;
     department: string;
     repairType: string;
+    solution_detail?: string | null;
     timeSlots: number[];
     segments?: { start: number; end: number; sum: number }[];
     total: number;
@@ -81,19 +82,54 @@ const formatThaiDate = (dateStr?: string) => {
     }
 };
 
-// สร้าง segment จากช่องที่มีค่า > 0
-function buildSegments(arr: number[]) {
-    const SLOT_MIN = 30;
-    const SUM_BY_MINUTES = true; // ใช้ค่าจริงจาก timeSlots
+// ฟังก์ชันแปลงข้อมูล timeSlots ให้รองรับจำนวนช่องเวลาที่เปลี่ยนแปลง
+function convertTimeSlots(originalTimeSlots: number[], timeSlotMode: '30-slots' | '2-slots' = '2-slots') {
+    if (timeSlotMode === '30-slots') {
+        const out = new Array(300).fill(0); // 10 ชม. x 30
+        const src = originalTimeSlots.length === 20
+            ? originalTimeSlots
+            : Array.from({ length: 20 }, (_, i) => originalTimeSlots[i] || 0);
 
+        // 1 ช่อง (30 นาที) -> 15 ช่องย่อย (2 นาที)
+        src.forEach((min, i) => {
+            if (min > 0) {
+                const start = i * 15;
+                const fill = Math.ceil(min / 2);
+                for (let k = 0; k < fill && start + k < 300; k++) out[start + k] = 2;
+            }
+        });
+        return out;
+    } else {
+        const out = new Array(20).fill(0); // 10 ชม. x 2
+        const src = originalTimeSlots.length === 20
+            ? originalTimeSlots
+            : Array.from({ length: 20 }, (_, i) => originalTimeSlots[i] || 0);
+        src.forEach((min, i) => { if (min > 0) out[i] = 30; });
+        return out;
+    }
+}
+
+// สร้าง segment จากช่องที่มีค่า > 0
+function buildSegments(
+    arr: Array<number | string | null | undefined>,
+    minutesPerSlot: number,          // 2 หรือ 30
+    sumByMinutes = false             // ถ้าอยากรวมตามค่าจริงในช่อง ให้ส่ง true
+) {
+    function toNum(v: unknown): number {
+        if (v == null) return 0;
+        const n = typeof v === 'string' ? Number(v) : (v as number);
+        return Number.isFinite(n) ? n : 0;
+    }
+
+    const a = arr.map(toNum);
     const segs: { start: number; end: number; sum: number }[] = [];
     let i = 0;
-    while (i < arr.length) {
-        if (arr[i] > 0) {
+    while (i < a.length) {
+        if (a[i] > 0) {
             const start = i;
             let sum = 0;
-            while (i < arr.length && arr[i] > 0) {
-                sum += SUM_BY_MINUTES ? arr[i] : SLOT_MIN;
+            while (i < a.length && a[i] > 0) {
+                sum += sumByMinutes ? a[i] : minutesPerSlot;
                 i++;
             }
             const end = i - 1;
@@ -474,7 +510,7 @@ export async function downloadDailyMaintenanceRepairExcel(
                 const segs =
                     vehicle.segments && vehicle.segments.length > 0
                         ? vehicle.segments
-                        : buildSegments(vehicle.timeSlots || []);
+                        : buildSegments(convertTimeSlots(vehicle.timeSlots || [], '2-slots'), 30, true);
 
                 const TIME_START_COL = 6; // คอลัมน์ G เป็น index 6 (0-based)
                 const TOTAL_SLOTS = 20;   // 20 ช่อง (07:00–17:00)
@@ -484,8 +520,8 @@ export async function downloadDailyMaintenanceRepairExcel(
                 ws.getCell(`B${rowIndex}`).value = vehicle.registration;
                 ws.getCell(`C${rowIndex}`).value = vehicle.id;
                 ws.getCell(`D${rowIndex}`).value = vehicle.reporterName;
-                ws.getCell(`E${rowIndex}`).value = vehicle.department;
-                ws.getCell(`F${rowIndex}`).value = vehicle.repairType;
+                ws.getCell(`E${rowIndex}`).value = vehicle.department || '';
+                ws.getCell(`F${rowIndex}`).value = vehicle.repairType || '';
 
                 // เคลียร์ค่า G..Z ก่อน
                 for (let idx = 0; idx < TOTAL_SLOTS; idx++) {

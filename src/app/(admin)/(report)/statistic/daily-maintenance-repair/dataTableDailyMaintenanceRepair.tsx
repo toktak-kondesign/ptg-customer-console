@@ -7,7 +7,9 @@ interface VehicleData {
     registration: string;
     reporterName: string;
     department: string;
+    part_name?: string | null;
     repairType: string;
+    solution_detail?: string | null;
     timeSlots: number[]; // ข้อมูลชั่วโมง 7.00-8.00, 8.00-9.00, etc.
     segments?: { start: number; end: number; sum: number }[]; // segments สำหรับการแสดงผลแบบต่อเนื่อง
     total: number;
@@ -48,12 +50,14 @@ interface ServiceAssignment {
     total_work_minutes: number;
     staff_firstName: string;
     staff_lastName: string;
+    part_name: string;
     [key: string]: any; // For other fields
 }
 
 interface StaffAssignment {
     staff_id: string;
     staff_name: string;
+    part_name: string;
     total_hours: number;
     total_hours_5: number;
     count: number;
@@ -122,11 +126,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
     }
 
     const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
-        console.log('=== transformApiDataToTableData START ===');
-        console.log('Input apiData:', apiData);
-
         if (!apiData || !Array.isArray(apiData)) {
-            console.log('apiData is invalid, returning empty array');
             return [];
         }
 
@@ -190,18 +190,13 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
         }
 
         return apiData.map(repairType => {
-            console.log('Processing repairType:', repairType);
             const sections: SectionData[] = [];
 
             if (!repairType.equip_types || !Array.isArray(repairType.equip_types)) {
-                console.log('No equip_types found for repairType:', repairType.type_name);
                 return sections;
             }
-
-            console.log('Processing equip_types:', repairType.equip_types.length);
             repairType.equip_types.forEach(equipType => {
                 if (!equipType.equipments || !Array.isArray(equipType.equipments) || equipType.equipments.length === 0) {
-                    console.log('No equipments found for equipType:', equipType.equipType_name);
                     return;
                 }
 
@@ -214,86 +209,71 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                 );
 
                 if (!hasValidServiceAssignments) {
-                    console.log('No valid service_assign_list with total_hours > 0 found for equipType:', equipType.equipType_name);
                     return;
                 }
-
-                console.log('Processing equipments:', equipType.equipments.length);
                 const vehicles: VehicleData[] = [];
 
                 equipType.equipments.forEach(equipment => {
                     if (!equipment.service_assign_list || !Array.isArray(equipment.service_assign_list) || equipment.service_assign_list.length === 0) {
-                        console.log('No service_assign_list found for equipment:', equipment.xVehicleID_c);
                         return;
                     }
 
                     // ตรวจสอบว่ามี staff ที่มี total_hours > 0
                     const validStaffAssignments = equipment.service_assign_list.filter(staff => staff.total_hours > 0);
                     if (validStaffAssignments.length === 0) {
-                        console.log('No staff with total_hours > 0 found for equipment:', equipment.xVehicleID_c);
                         return;
                     }
 
-                    console.log('Processing staff assignments:', validStaffAssignments.length, 'for equipment:', equipment.xVehicleID_c);
-                    
                     validStaffAssignments.forEach(staff => {
-                        console.log('Staff data:', {
-                            staff_id: staff.staff_id,
-                            staff_name: staff.staff_name,
-                            total_hours: staff.total_hours,
-                            count: staff.count
-                        });
-                        
+
                         // สร้าง timeSlots array (20 ช่องสำหรับ 7.00-17.00, 2 ช่องต่อชั่วโมง)
                         const timeSlots = new Array(20).fill(0);
 
                         // แปลงเวลาจาก service_assign_list
                         if (!staff.service_assign_list || !Array.isArray(staff.service_assign_list) || staff.service_assign_list.length === 0) {
-                            console.log('No service_assign_list found for staff:', staff.staff_name);
                             const emptyTimeSlots = new Array(20).fill(0);
                             const emptySegments: { start: number; end: number; sum: number }[] = [];
                             const emptyTotal = 0;
+
+                            // Get solution_detail from the first assignment if available
+                            const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
+                                ? staff.service_assign_list[0]
+                                : null;
+                            const solutionDetail = firstAssignment?.solution_detail || '';
 
                             vehicles.push({
                                 id: equipment.Description || '',
                                 registration: equipment.xVehicleID_c || '',
                                 reporterName: staff.staff_name || '',
-                                department: equipType.equipType_name || '',
-                                repairType: `${staff.total_hours.toFixed(2)} ชั่วโมง`,
+                                department: firstAssignment?.part_name || '',
+                                repairType: firstAssignment?.solution_detail || '',
+                                solution_detail: firstAssignment?.solution_detail || null,
                                 timeSlots: emptyTimeSlots,
                                 segments: emptySegments,
                                 total: emptyTotal,
-                                remarks: `จำนวน ${staff.count} ครั้ง`,
+                                remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง`,
                             });
                             return;
                         } else {
                             // Group assignments by time_slot and sum total_work_minutes
                             const timeSlotGroups = new Map<string, number>();
-                            
+
                             for (const assignment of staff.service_assign_list) {
-                                console.log('Processing assignment:', {
-                                    time_slot: assignment.time_slot,
-                                    total_work_minutes: assignment.total_work_minutes,
-                                    estimate_work_time: assignment.estimate_work_time,
-                                    solution_detail: assignment.solution_detail
-                                });
-                                
+
                                 const timeSlot = assignment.time_slot;
                                 const workMinutes = assignment.total_work_minutes || 0;
-                                
+
                                 if (timeSlotGroups.has(timeSlot)) {
                                     timeSlotGroups.set(timeSlot, timeSlotGroups.get(timeSlot)! + workMinutes);
                                 } else {
                                     timeSlotGroups.set(timeSlot, workMinutes);
                                 }
                             }
-                            
-                            console.log('Time slot groups:', Array.from(timeSlotGroups.entries()));
-                            
+
                             // Process each time slot group
                             for (const [timeSlot, totalMinutes] of timeSlotGroups) {
                                 const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                
+
                                 const startClamped = Math.max(timeSlotMinutes, DAY_START_MIN);
                                 const endClamped = Math.min(timeSlotMinutes + totalMinutes, DAY_END_MIN);
                                 if (endClamped <= startClamped) continue;
@@ -301,7 +281,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                 // เติมค่าจริงที่บวกกันแล้ว
                                 let s = Math.floor((startClamped - DAY_START_MIN) / 30);
                                 const e = Math.ceil((endClamped - DAY_START_MIN) / 30); // exclusive
-                                
+
                                 // ใช้ค่าจริงที่บวกกันแล้วแทนที่จะแบ่ง
                                 for (; s < e && s < 20; s++) {
                                     timeSlots[s] = totalMinutes;
@@ -312,33 +292,36 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         const segs = buildSegments(timeSlots, 30, true); // ใช้ค่าจริงใน timeSlots
                         const total = segs.reduce((sum, g) => sum + g.sum, 0);
 
+                        // Get solution_detail from the first assignment if available
+                        const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
+                            ? staff.service_assign_list[0]
+                            : null;
+                        const solutionDetail = firstAssignment?.solution_detail || '';
+
                         vehicles.push({
                             id: equipment.Description || '',
                             registration: equipment.xVehicleID_c || '',
                             reporterName: staff.staff_name || '',
-                            department: equipType.equipType_name || '',
-                            repairType: `${staff.total_hours.toFixed(2)} ชั่วโมง`,
+                            department: firstAssignment?.part_name || '',
+                            repairType: firstAssignment?.solution_detail || '',
+                            solution_detail: firstAssignment?.solution_detail || null,
                             timeSlots,
                             segments: segs,
                             total,
-                            remarks: `จำนวน ${staff.count} ครั้ง`,
+                            remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง`,
                         });
                     });
                 });
 
                 if (vehicles.length > 0) {
-                    const title = `${repairType.type_name || 'ไม่ระบุ'} : ${equipType.equipType_code || 'ไม่ระบุ'} | ${equipType.equipType_name || 'ไม่ระบุ'}`;
-                    console.log('Adding section with title:', title, 'vehicles:', vehicles.length);
+                    const title = `${repairType.type_name || ''} : ${equipType.equipType_code || ''} | ${equipType.equipType_name || ''}`;
                     sections.push({
                         title: title,
                         vehicles: vehicles
                     });
-                } else {
-                    console.log('No vehicles found for equipType:', equipType.equipType_name);
                 }
             });
 
-            console.log('Final sections for repairType:', repairType.type_name, 'count:', sections.length);
             return sections;
         }).flat();
     };
@@ -473,17 +456,25 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     }
 
                     // สร้างแถวสำหรับแต่ละ staff
-                    return validStaffAssignments.map(staff => ({
-                        id: equipment.Description || '', // No. มาจาก Description
-                        registration: equipment.xVehicleID_c || '', // ทะเบียนรถ/ทะเบียนเครื่องจักร มาจาก xVehicleID_c
-                        reporterName: staff.staff_name || '', // ชื่อพนักงาน
-                        department: equipType.equipType_name || '',
-                        repairType: `${staff.total_hours.toFixed(2)} ชั่วโมง`, // แสดงจำนวนชั่วโมงรวม
-                        timeSlots: new Array(20).fill(0),
-                        segments: [],
-                        total: 0,
-                        remarks: `จำนวน ${staff.count} ครั้ง` // แสดงจำนวนครั้งใน remarks
-                    }));
+                    return validStaffAssignments.map(staff => {
+                        // Get solution_detail from the first assignment if available
+                        const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
+                            ? staff.service_assign_list[0]
+                            : null;
+                        const solutionDetail = firstAssignment?.solution_detail || '';
+                        return {
+                            id: equipment.Description || '', // No. มาจาก Description
+                            registration: equipment.xVehicleID_c || '', // ทะเบียนรถ/ทะเบียนเครื่องจักร มาจาก xVehicleID_c
+                            reporterName: staff.staff_name || '', // ชื่อพนักงาน
+                            department: firstAssignment?.part_name || '', // แผนก/ฝ่าย มาจาก part_name
+                            repairType: firstAssignment?.solution_detail || '', // แสดงลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติจาก solution_detail
+                            solution_detail: firstAssignment?.solution_detail || null,
+                            timeSlots: new Array(20).fill(0),
+                            segments: [],
+                            total: 0,
+                            remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง` // แสดงจำนวนครั้งและชั่วโมงใน remarks
+                        };
+                    });
                 });
 
                 return {
@@ -758,9 +749,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         //     data.map((section, sIdx) => (
                     ) : viewData && Array.isArray(viewData) && viewData.length ? (
                         viewData.map((section, sIdx) => {
-                            console.log('Rendering section:', sIdx, section);
                             if (!section || typeof section !== 'object') {
-                                console.log('Section is invalid:', section);
                                 return null;
                             }
                             return (
@@ -793,8 +782,6 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const total = (typeof v.total === 'number' && v.total > 0)
                                             ? v.total
                                             : segs.reduce((s, g) => s + g.sum, 0);
-
-                                        console.log('Rendering vehicle:', v.registration, 'segments:', segs, 'total:', total);
 
                                         return (
                                             <div

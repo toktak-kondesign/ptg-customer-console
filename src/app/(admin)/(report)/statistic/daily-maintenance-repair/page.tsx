@@ -32,6 +32,7 @@ interface ServiceAssignment {
     staff_id: string;
     diagnosis: string;
     carry_out_repairs: string;
+    part_name: string;
     solution_detail: string | null;
     serviceStatus_id: number;
     estimate_work_time: number;
@@ -51,6 +52,7 @@ interface StaffAssignment {
     suspend_hours: number;
     suspend_hours_5: number;
     service_assign_list: ServiceAssignment[];
+    part_name: string;
 }
 
 interface Equipment {
@@ -83,6 +85,20 @@ interface VehicleData {
     repairType: string;
     timeSlots: number[];
     segments?: { start: number; end: number; sum: number }[];
+    total: number;
+    remarks: string;
+}
+
+interface VehicleData {
+    id: string;
+    registration: string;
+    reporterName: string;
+    department: string;
+    part_name?: string | null;
+    repairType: string;
+    solution_detail?: string | null;
+    timeSlots: number[]; // ข้อมูลชั่วโมง 7.00-8.00, 8.00-9.00, etc.
+    segments?: { start: number; end: number; sum: number }[]; // segments สำหรับการแสดงผลแบบต่อเนื่อง
     total: number;
     remarks: string;
 }
@@ -156,7 +172,6 @@ const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
         }
         return segs;
     }
-
     return apiData.map(repairType => {
         const sections: SectionData[] = [];
 
@@ -187,7 +202,6 @@ const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
                 if (!equipment.service_assign_list || !Array.isArray(equipment.service_assign_list) || equipment.service_assign_list.length === 0) {
                     return;
                 }
-
                 // ตรวจสอบว่ามี staff ที่มี total_hours > 0
                 const validStaffAssignments = equipment.service_assign_list.filter(staff => staff.total_hours > 0);
                 if (validStaffAssignments.length === 0) {
@@ -204,37 +218,43 @@ const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
                         const emptySegments: { start: number; end: number; sum: number }[] = [];
                         const emptyTotal = 0;
 
+                        // Get solution_detail from the first assignment if available
+                        const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
+                            ? staff.service_assign_list[0]
+                            : null;
+
                         vehicles.push({
                             id: equipment.Description || '',
                             registration: equipment.xVehicleID_c || '',
                             reporterName: staff.staff_name || '',
-                            department: equipType.equipType_name || '',
-                            repairType: `${staff.total_hours.toFixed(2)} ชั่วโมง`,
+                            department: firstAssignment?.part_name || '',
+                            repairType: firstAssignment?.solution_detail || '',
+                            solution_detail: firstAssignment?.solution_detail || null,
                             timeSlots: emptyTimeSlots,
                             segments: emptySegments,
                             total: emptyTotal,
-                            remarks: `จำนวน ${staff.count} ครั้ง`,
+                            remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง`,
                         });
                         return;
                     } else {
                         // Group assignments by time_slot and sum total_work_minutes
                         const timeSlotGroups = new Map<string, number>();
-                        
+
                         for (const assignment of staff.service_assign_list) {
                             const timeSlot = assignment.time_slot;
                             const workMinutes = assignment.total_work_minutes || 0;
-                            
+
                             if (timeSlotGroups.has(timeSlot)) {
                                 timeSlotGroups.set(timeSlot, timeSlotGroups.get(timeSlot)! + workMinutes);
                             } else {
                                 timeSlotGroups.set(timeSlot, workMinutes);
                             }
                         }
-                        
+
                         // Process each time slot group
                         for (const [timeSlot, totalMinutes] of timeSlotGroups) {
                             const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                            
+
                             const startClamped = Math.max(timeSlotMinutes, DAY_START_MIN);
                             const endClamped = Math.min(timeSlotMinutes + totalMinutes, DAY_END_MIN);
                             if (endClamped <= startClamped) continue;
@@ -242,7 +262,7 @@ const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
                             // เติมค่าจริงที่บวกกันแล้ว
                             let s = Math.floor((startClamped - DAY_START_MIN) / 30);
                             const e = Math.ceil((endClamped - DAY_START_MIN) / 30); // exclusive
-                            
+
                             // ใช้ค่าจริงที่บวกกันแล้วแทนที่จะแบ่ง
                             for (; s < e && s < 20; s++) {
                                 timeSlots[s] = totalMinutes;
@@ -253,16 +273,22 @@ const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
                     const segs = buildSegments(timeSlots, 30, true); // ใช้ค่าจริงใน timeSlots
                     const total = segs.reduce((sum, g) => sum + g.sum, 0);
 
+                    // Get solution_detail from the first assignment if available
+                    const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
+                        ? staff.service_assign_list[0]
+                        : null;
+
                     vehicles.push({
                         id: equipment.Description || '',
                         registration: equipment.xVehicleID_c || '',
                         reporterName: staff.staff_name || '',
-                        department: equipType.equipType_name || '',
-                        repairType: `${staff.total_hours.toFixed(2)} ชั่วโมง`,
+                        department: firstAssignment?.part_name || '',
+                        repairType: firstAssignment?.solution_detail || '',
+                        solution_detail: firstAssignment?.solution_detail || null,
                         timeSlots,
                         segments: segs,
                         total,
-                        remarks: `จำนวน ${staff.count} ครั้ง`,
+                        remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง`,
                     });
                 });
             });
