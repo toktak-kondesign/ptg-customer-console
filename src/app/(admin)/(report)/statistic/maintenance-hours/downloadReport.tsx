@@ -414,7 +414,16 @@ export async function downloadExcel(
 
                     if (columnLetter) {
                         const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
-                        dayCell.value = minutes > 0 ? minutes : 0;
+                        const cellValue = minutes > 0 ? minutes : 0;
+                        dayCell.value = cellValue;
+                        // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+                        if (cellValue > 0 && cellValue % 1 !== 0) {
+                            dayCell.numFmt = '0.00';
+                            // ขยายความกว้างคอลัมน์เฉพาะเมื่อมีค่าทศนิยม
+                            const currentWidth = ws.getColumn(columnLetter).width || 6;
+                            const cellWidth = Math.max(cellValue.toString().length * 1.2, currentWidth);
+                            ws.getColumn(columnLetter).width = Math.min(cellWidth, 15);
+                        }
                         dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
                         dayCell.font = { bold: false };
                         dayCell.border = {
@@ -438,7 +447,12 @@ export async function downloadExcel(
                 // รายงานซ่อม G
                 const repairMinutes = item.gRepairMinutes || 0;
                 const gRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
-                gRepairCell.value = repairMinutes > 0 ? repairMinutes : 0;
+                const repairValue = repairMinutes > 0 ? repairMinutes : 0;
+                gRepairCell.value = repairValue;
+                // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+                if (repairValue > 0 && repairValue % 1 !== 0) {
+                    gRepairCell.numFmt = '0.00';
+                }
                 gRepairCell.alignment = { horizontal: 'center', vertical: 'middle' };
                 gRepairCell.font = { bold: true };
                 gRepairCell.border = {
@@ -452,7 +466,12 @@ export async function downloadExcel(
                 // รายงาน PM G
                 const pmMinutes = item.gPmMinutes || 0;
                 const gPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
-                gPmCell.value = pmMinutes > 0 ? pmMinutes : 0;
+                const pmValue = pmMinutes > 0 ? pmMinutes : 0;
+                gPmCell.value = pmValue;
+                // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+                if (pmValue > 0 && pmValue % 1 !== 0) {
+                    gPmCell.numFmt = '0.00';
+                }
                 gPmCell.alignment = { horizontal: 'center', vertical: 'middle' };
                 gPmCell.font = { bold: true };
                 gPmCell.border = {
@@ -507,7 +526,16 @@ export async function downloadExcel(
 
                     if (columnLetter) {
                         const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
-                        dayCell.value = minutes > 0 ? minutes : 0;
+                        const cellValue = minutes > 0 ? minutes : 0;
+                        dayCell.value = cellValue;
+                        // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+                        if (cellValue > 0 && cellValue % 1 !== 0) {
+                            dayCell.numFmt = '0.00';
+                            // ขยายความกว้างคอลัมน์เฉพาะเมื่อมีค่าทศนิยม
+                            const currentWidth = ws.getColumn(columnLetter).width || 6;
+                            const cellWidth = Math.max(cellValue.toString().length * 1.2, currentWidth);
+                            ws.getColumn(columnLetter).width = Math.min(cellWidth, 15);
+                        }
                         dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
                         dayCell.font = { bold: false };
                         dayCell.border = {
@@ -531,7 +559,12 @@ export async function downloadExcel(
                 // รายงานซ่อม Y
                 const yRepairMinutes = item.yRepairMinutes || 0;
                 const yRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
-                yRepairCell.value = yRepairMinutes > 0 ? yRepairMinutes : 0;
+                const yRepairValue = yRepairMinutes > 0 ? yRepairMinutes : 0;
+                yRepairCell.value = yRepairValue;
+                // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+                if (yRepairValue > 0 && yRepairValue % 1 !== 0) {
+                    yRepairCell.numFmt = '0.00';
+                }
                 yRepairCell.alignment = { horizontal: 'center', vertical: 'middle' };
                 yRepairCell.font = { bold: true };
                 yRepairCell.border = {
@@ -545,7 +578,12 @@ export async function downloadExcel(
                 // รายงาน PM Y
                 const yPmMinutes = item.yPmMinutes || 0;
                 const yPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
-                yPmCell.value = yPmMinutes > 0 ? yPmMinutes : 0;
+                const yPmValue = yPmMinutes > 0 ? yPmMinutes : 0;
+                yPmCell.value = yPmValue;
+                // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+                if (yPmValue > 0 && yPmValue % 1 !== 0) {
+                    yPmCell.numFmt = '0.00';
+                }
                 yPmCell.alignment = { horizontal: 'center', vertical: 'middle' };
                 yPmCell.font = { bold: true };
                 yPmCell.border = {
@@ -621,6 +659,14 @@ export async function downloadExcel(
                 if (columnLetter) {
                     const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
                     dayCell.value = dayTotal;
+                    // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+                    if (dayTotal > 0 && dayTotal % 1 !== 0) {
+                        dayCell.numFmt = '0.00';
+                        // ขยายความกว้างคอลัมน์เฉพาะเมื่อมีค่าทศนิยม
+                        const currentWidth = ws.getColumn(columnLetter).width || 6;
+                        const cellWidth = Math.max(dayTotal.toString().length * 1.2, currentWidth);
+                        ws.getColumn(columnLetter).width = Math.min(cellWidth, 15);
+                    }
                     dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
                     dayCell.font = { bold: true };
                     dayCell.fill = {
@@ -641,6 +687,10 @@ export async function downloadExcel(
             const sectionRepairTotal = section.data.reduce((sum, item) => sum + (item.gRepairMinutes || 0), 0);
             const gRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
             gRepairCell.value = sectionRepairTotal;
+            // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+            if (sectionRepairTotal > 0 && sectionRepairTotal % 1 !== 0) {
+                gRepairCell.numFmt = '0.00';
+            }
             gRepairCell.alignment = { horizontal: 'center', vertical: 'middle' };
             gRepairCell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
             gRepairCell.fill = {
@@ -659,6 +709,10 @@ export async function downloadExcel(
             const sectionPmTotal = section.data.reduce((sum, item) => sum + (item.gPmMinutes || 0), 0);
             const gPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
             gPmCell.value = sectionPmTotal;
+            // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+            if (sectionPmTotal > 0 && sectionPmTotal % 1 !== 0) {
+                gPmCell.numFmt = '0.00';
+            }
             gPmCell.alignment = { horizontal: 'center', vertical: 'middle' };
             gPmCell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
             gPmCell.fill = {
@@ -720,6 +774,14 @@ export async function downloadExcel(
                 if (columnLetter) {
                     const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
                     dayCell.value = dayTotal;
+                    // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+                    if (dayTotal > 0 && dayTotal % 1 !== 0) {
+                        dayCell.numFmt = '0.00';
+                        // ขยายความกว้างคอลัมน์เฉพาะเมื่อมีค่าทศนิยม
+                        const currentWidth = ws.getColumn(columnLetter).width || 6;
+                        const cellWidth = Math.max(dayTotal.toString().length * 1.2, currentWidth);
+                        ws.getColumn(columnLetter).width = Math.min(cellWidth, 15);
+                    }
                     dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
                     dayCell.font = { bold: true };
                     dayCell.fill = {
@@ -740,6 +802,10 @@ export async function downloadExcel(
             const sectionYRepairTotal = section.data.reduce((sum, item) => sum + (item.yRepairMinutes || 0), 0);
             const yRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
             yRepairCell.value = sectionYRepairTotal;
+            // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+            if (sectionYRepairTotal > 0 && sectionYRepairTotal % 1 !== 0) {
+                yRepairCell.numFmt = '0.00';
+            }
             yRepairCell.alignment = { horizontal: 'center', vertical: 'middle' };
             yRepairCell.font = { bold: true };
             yRepairCell.fill = {
@@ -758,6 +824,10 @@ export async function downloadExcel(
             const sectionYPmTotal = section.data.reduce((sum, item) => sum + (item.yPmMinutes || 0), 0);
             const yPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
             yPmCell.value = sectionYPmTotal;
+            // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
+            if (sectionYPmTotal > 0 && sectionYPmTotal % 1 !== 0) {
+                yPmCell.numFmt = '0.00';
+            }
             yPmCell.alignment = { horizontal: 'center', vertical: 'middle' };
             yPmCell.font = { bold: true };
             yPmCell.fill = {

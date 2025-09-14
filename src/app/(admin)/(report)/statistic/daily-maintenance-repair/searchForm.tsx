@@ -287,7 +287,7 @@ export default function SearchForm({ onSearch, onClear }: SearchFormProps) {
           <div
             ref={calendarRef}
             className="absolute z-50 rounded-lg border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-700 dark:bg-gray-800"
-            style={{ position: 'fixed' }}
+            style={{ position: 'fixed', width: '300px', minWidth: '300px', maxWidth: '300px' }}
           >
             <DatePickerCalendar
               onSelect={handleDateSelect}

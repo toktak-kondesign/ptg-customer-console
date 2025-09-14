@@ -449,11 +449,6 @@ export async function downloadEvaluationScoreReport(
 
         ws.getRow(currentRow).height = 20;
         currentRow++;
-
-        // เพิ่มแถวว่างระหว่าง Section
-        if (sectionIndex < sections.length - 1) {
-            currentRow++;
-        }
     });
 
     // เพิ่มข้อความ FM-MT-17,Rev.00 หลังจากแถวสุดท้าย 1 แถว
