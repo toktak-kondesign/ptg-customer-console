@@ -207,6 +207,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               }}
               value={selectedOptionRepairType}
               placeholder="กรุณาพิมพ์คำค้น"
+              aria-activedescendant={undefined}
             />
           </div>
 
@@ -249,6 +250,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               placeholder="กรุณาพิมพ์คำค้น"
               isDisabled={!selectedOptionRepairType}
               isOptionDisabled={(option) => option.id === 'no-data'}
+              aria-activedescendant={undefined}
             />
           </div>
           <div>

@@ -118,20 +118,37 @@ export default function EvaluationScorePage() {
                         equipment.staff_performance.forEach((staff: any, index: number) => {
                             const dailyScores = Array(dayCount).fill(0);
 
-                            // แปลงข้อมูลจาก services เป็น dailyScores
-                            staff.services.forEach((service: any) => {
+                            // แปลงข้อมูลจาก scores_by_date เป็น dailyScores
+                            console.log(`=== Processing staff: ${staff.staff_name} ===`);
+                            console.log(`scores_by_date:`, staff.scores_by_date);
+                            console.log(`dayCount: ${dayCount}`);
+                            console.log(`monthYear: ${filters.month}`);
+                            
+                            staff.scores_by_date.forEach((scoreByDate: any) => {
                                 try {
-                                    const assignedDate = new Date(service.assigned_date);
-                                    const dayIndex = assignedDate.getDate() - 1;
+                                    const date = new Date(scoreByDate.date);
+                                    const dayIndex = date.getDate() - 1; // getDate() returns 1-31, so subtract 1 for 0-based index
+                                    
+                                    console.log(`Date string: "${scoreByDate.date}"`);
+                                    console.log(`Parsed date: ${date}`);
+                                    console.log(`getDate(): ${date.getDate()}`);
+                                    console.log(`DayIndex: ${dayIndex}`);
+                                    console.log(`Score: ${scoreByDate.total_score}`);
+                                    console.log(`Range check: ${dayIndex >= 0 && dayIndex < dayCount ? 'PASS' : 'FAIL'}`);
 
                                     if (dayIndex >= 0 && dayIndex < dayCount) {
-                                        const timeValue = typeof service.time === 'string' ? parseFloat(service.time) : service.time;
-                                        dailyScores[dayIndex] = timeValue || 0;
+                                        dailyScores[dayIndex] = scoreByDate.total_score || 0;
+                                        console.log(`✅ Set dailyScores[${dayIndex}] = ${scoreByDate.total_score}`);
+                                    } else {
+                                        console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount-1})`);
                                     }
                                 } catch (error) {
-                                    console.warn('Error parsing date:', service.assigned_date, error);
+                                    console.warn('❌ Error parsing date:', scoreByDate.date, error);
                                 }
                             });
+                            
+                            console.log(`Final dailyScores for ${staff.staff_name}:`, dailyScores);
+                            console.log(`Non-zero scores:`, dailyScores.filter((score, index) => score > 0).map((score, index) => `Day ${index + 1}: ${score}`));
 
                             // คำนวณ total score จากผลรวมของ dailyScores
                             const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
@@ -148,7 +165,7 @@ export default function EvaluationScorePage() {
                                 operationSet: equipment.Description,
                                 totalScore: totalScore,
                                 averageScore: averageScore,
-                                totalCount: staff.total_count,
+                                totalCount: staff.total_count || staff.service_count || 0,
                                 dailyScores: dailyScores
                             });
                         });

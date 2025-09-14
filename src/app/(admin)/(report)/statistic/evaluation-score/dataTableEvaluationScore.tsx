@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+'use client';
+import React, { useEffect, useRef, useState } from "react";
 
 interface VehicleData {
     id: number;
@@ -22,13 +23,16 @@ interface SectionData {
 interface StaffPerformance {
     staff_id: string;
     staff_name: string;
-    total_time: number;
+    total_score: number;
     total_count: number;
-    time: Array<{
-        datetime: string;
-        time: number | string;
-    }>;
+    average_score: number;
     service_count: number;
+    scores_by_date: Array<{
+        date: string;
+        total_score: number;
+        count: number;
+        scores: number[];
+    }>;
     services: Array<{
         serviceReq_id: string;
         serviceReqAssign_id: string;
@@ -39,8 +43,8 @@ interface StaffPerformance {
         serviceStatus_id: number;
         EquipID: string;
         solution_detail: string | null;
-        datetime: string;
-        time: number | string;
+        date: string;
+        score: number;
     }>;
 }
 
@@ -98,34 +102,34 @@ const transformApiData = (apiData: RepairType[], monthYear: string, dayCount: nu
                         // สร้าง dailyScores array สำหรับทุกวันในเดือน
                         const dailyScores = Array(dayCount).fill(0);
 
-                        // แปลงข้อมูลจาก services เป็น dailyScores
-                        staff.services.forEach(service => {
-                            try {
-                                const assignedDate = new Date(service.assigned_date);
-                                const dayIndex = assignedDate.getDate() - 1; // วันที่ 1 = index 0
+                        // แปลงข้อมูลจาก scores_by_date เป็น dailyScores
+                        if (staff.scores_by_date) {
+                            staff.scores_by_date.forEach((scoreByDate: any) => {
+                                try {
+                                    const date = new Date(scoreByDate.date);
+                                    const dayIndex = date.getDate() - 1; // วันที่ 1 = index 0
 
-                                if (dayIndex >= 0 && dayIndex < dayCount) {
-                                    // ใช้ time เป็น score (แปลงเป็น number ถ้าเป็น string)
-                                    const timeValue = typeof service.time === 'string' ? parseFloat(service.time) : service.time;
-                                    dailyScores[dayIndex] = timeValue || 0;
+                                    if (dayIndex >= 0 && dayIndex < dayCount) {
+                                        dailyScores[dayIndex] = scoreByDate.total_score || 0;
+                                    }
+                                } catch (error) {
+                                    console.warn('Error parsing date:', scoreByDate.date, error);
                                 }
-                            } catch (error) {
-                                console.warn('Error parsing date:', service.assigned_date, error);
-                            }
-                        });
+                            });
+                        }
 
                         // คำนวณ total score จากผลรวมของ dailyScores
-                        const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+                        const totalScore =  dailyScores.reduce((sum, score) => sum + score, 0);
 
                         // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
                         const workingDays = dailyScores.filter(score => score > 0).length;
                         const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
-
+                        // console.log(`=== Processing dailyScores: ${dailyScores} ===`);
                         vehicles.push({
                             id: parseInt(staff.staff_id) + index * 1000, // สร้าง unique ID
                             registration: staff.staff_id,
                             number: equipment.EquipID,
-                            name: staff.staff_name,
+                            name: staff.staff_name + ' ddd',
                             operationSet: equipment.Description,
                             totalScore: totalScore,
                             averageScore: averageScore,
@@ -205,6 +209,12 @@ const createMockData = (dayCount: number): SectionData[] => {
 };
 
 const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ data, apiData, monthYear, loading }) => {
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+
     const getDaysInMonth = (monthYear: string): number => {
         if (!monthYear) return 30; // default fallback
 
@@ -241,28 +251,32 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
     // helper: ชื่อเดือนแบบไทย + ปี พ.ศ.
     const formatThaiMonthYear = (yyyymm?: string) => {
         if (!yyyymm) {
-            // ถ้าไม่มี monthYear ให้ใช้เดือนปัจจุบัน
-            const now = new Date();
-            const y = now.getFullYear();
-            const m = now.getMonth() + 1;
-            const months = [
-                "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-                "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
-            ];
-            return `เดือน ${months[m - 1]} ${y + 543}`;
+            // ถ้าไม่มี monthYear ให้แสดงข้อความทั่วไป (ป้องกัน hydration error)
+            return isClient ? (() => {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = now.getMonth() + 1;
+                const months = [
+                    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+                    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+                ];
+                return `เดือน ${months[m - 1]} ${y + 543}`;
+            })() : 'เดือนปัจจุบัน';
         }
         const [yStr, mStr] = yyyymm.split("-");
         const y = Number(yStr), m = Number(mStr);
         if (isNaN(y) || isNaN(m) || m < 1 || m > 12) {
-            // ถ้า monthYear ไม่ถูกต้อง ให้ใช้เดือนปัจจุบัน
-            const now = new Date();
-            const currentY = now.getFullYear();
-            const currentM = now.getMonth() + 1;
-            const months = [
-                "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-                "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
-            ];
-            return `เดือน ${months[currentM - 1]} ${currentY + 543}`;
+            // ถ้า monthYear ไม่ถูกต้อง ให้แสดงข้อความทั่วไป (ป้องกัน hydration error)
+            return isClient ? (() => {
+                const now = new Date();
+                const currentY = now.getFullYear();
+                const currentM = now.getMonth() + 1;
+                const months = [
+                    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+                    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+                ];
+                return `เดือน ${months[currentM - 1]} ${currentY + 543}`;
+            })() : 'เดือนปัจจุบัน';
         }
         const months = [
             "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
