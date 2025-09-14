@@ -122,21 +122,21 @@ const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0);
 /** ค่าโชว์ในช่องรายวัน */
 export function getCellValue(day: DayStat, mode: "G" | "Y"): number {
     return mode === "G"
-        ? num(day.total_minutes) + num(day.total_minutes_5)
-        : num(day.suspend_minutes) + num(day.suspend_minutes_5);
+        ? num(day.total_minutes) + num(day.suspend_minutes)
+        : num(day.total_minutes_5) + num(day.suspend_minutes_5);
 }
 
 /** ยอดรวมประจำแถว (คอลัมน์สรุปด้านขวา) */
 export function getRowTotals(days: DayStat[], mode: "G" | "Y") {
     if (mode === "G") {
         return {
-            sumRepair: sum(days.map(d => num(d.total_minutes))),       // รวมงานซ่อม (นาที)
-            sumPM: sum(days.map(d => num(d.total_minutes_5))),     // รวมงาน PM (นาที)
+            sumRepair: sum(days.map(d => num(d.total_minutes) + num(d.suspend_minutes))),       // รวมงานซ่อม (นาที)
+            sumPM: sum(days.map(d => 0)),     // G row ไม่มี PM
         };
     } else {
         return {
-            sumRepair: sum(days.map(d => num(d.suspend_minutes))),     // รวมงานซ่อม (นาที)
-            sumPM: sum(days.map(d => num(d.suspend_minutes_5))),   // รวมงาน PM (นาที)
+            sumRepair: sum(days.map(d => num(d.total_minutes_5) + num(d.suspend_minutes_5))),     // รวมงาน PM (นาที)
+            sumPM: sum(days.map(d => 0)),   // Y row ไม่มี PM แยก
         };
     }
 }
@@ -384,6 +384,8 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
 
                                         // Get API data if available
                                         const apiDays = (v as any).days as DayStat[] | undefined;
+                                        console.log('Vehicle:', v.number, 'API Days:', apiDays);
+                                        
                                         const gDaily = apiDays?.length
                                             ? apiDays.map((d: DayStat) => getCellValue(d, "G"))
                                             : v.dailyHours;
@@ -391,6 +393,8 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                         const yDaily = apiDays?.length
                                             ? apiDays.map((d: DayStat) => getCellValue(d, "Y"))
                                             : yHours;
+                                            
+                                        console.log('Y Daily values:', yDaily);
 
                                         const gSum = apiDays?.length
                                             ? getRowTotals(apiDays, "G")

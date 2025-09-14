@@ -99,18 +99,23 @@ export default function MaintenanceHours() {
                                 const dayOfMonth = date.getDate() - 1; // array index เริ่มจาก 0
 
                                 if (dayOfMonth >= 0 && dayOfMonth < dayCount) {
-                                    dailyHours[dayOfMonth] = request.total_minutes; // G
-                                    dailyHoursY[dayOfMonth] = request.suspend_minutes; // Y
+                                    dailyHours[dayOfMonth] = request.total_minutes + request.suspend_minutes; // G
+                                    dailyHoursY[dayOfMonth] = request.total_minutes_5 + request.suspend_minutes_5; // Y
                                     
                                     // อัพเดท days array สำหรับ API data structure
                                     if (days[dayOfMonth]) {
                                         days[dayOfMonth].total_minutes = request.total_minutes || 0;
+                                        days[dayOfMonth].total_minutes_5 = request.total_minutes_5 || 0;
                                         days[dayOfMonth].suspend_minutes = request.suspend_minutes || 0;
-                                        days[dayOfMonth].count = 1;
+                                        days[dayOfMonth].suspend_minutes_5 = request.suspend_minutes_5 || 0;
+                                        days[dayOfMonth].count = request.count || 1;
                                     }
                                 }
                             });
 
+                            // Debug log
+                            // console.log('Equipment:', equipment.Description, 'Days array:', days);
+                            
                             return {
                                 id: equipment.EquipID,
                                 registration: equipment.xVehicleID_c, // ทะเบียนรถ/ทะเบียนเครื่องจักร
