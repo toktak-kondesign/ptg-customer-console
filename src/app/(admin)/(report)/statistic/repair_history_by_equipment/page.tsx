@@ -167,10 +167,26 @@ export default function RepairHistoryByEquipment() {
                         disableStickyForChildren={true}
                         columns={[
                             { id: "assign_create_date", label: "วันที่", align: "center", nowrap: true, sortable: true, width: "140px" },
-                            { id: "assign_ticket_no_assign", label: "เลขที่ใบแจ้งซ่อม", align: "center", nowrap: true, sortable: true, width: "160px" },
+                            {
+                                id: "assign_ticket_no_assign",
+                                label: "เลขที่ใบแจ้งซ่อม",
+                                align: "center",
+                                nowrap: true,
+                                sortable: true,
+                                width: "160px",
+                                renderCell: (value, record) => (
+                                    <a
+                                        href={`/external-repair-list/form/${record.serviceReq_id}?mode=view&type=internal&no=${value}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 hover:text-blue-800 underline cursor-pointer"
+                                    >
+                                        {value}
+                                    </a>
+                                )
+                            },
                             {
                                 id: "list_problem_detail", label: "สาเหตุ", align: "center", width: "200px", renderCell: (value, record) => {
-                                    console.log(value, record);
                                     return (
                                         <>
                                             <ul style={{ textAlign: 'left' }}>
