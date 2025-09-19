@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import { usePathname } from 'next/navigation';
 
 // Define column types
 export interface Column {
@@ -51,8 +52,11 @@ const DataTable: React.FC<DataTableProps> = ({
   // Generate unique column IDs for the colgroup
   const colIds = columns.map((col) => ({ id: col.id, width: col.width || 'auto' }));
 
-  // State key for storage
-  const stateKey = `datatable_${id}_state`;
+  // Get current path using Next.js hook for better SSR support
+  const pathname = usePathname();
+  
+  // State key for storage (include current path for route-specific state)
+  const stateKey = `datatable_${id}_${(pathname || '').replace(/\//g, '_')}_state`;
 
   // Get storage based on stateDuration
   const getStorage = React.useCallback(() => {

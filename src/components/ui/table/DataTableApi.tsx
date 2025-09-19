@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 
 export interface Column {
   id: string;
@@ -113,8 +114,11 @@ const DataTable: React.FC<DataTableProps> = ({
   const countLeafs = (c: Column): number =>
     c.children?.length ? c.children.length : 1;
 
-  // State key for localStorage
-  const stateKey = `datatable_${id}_state`;
+  // Get current path using Next.js hook for better SSR support
+  const pathname = usePathname();
+  
+  // State key for storage (include current path for route-specific state)
+  const stateKey = `datatable_${id}_${(pathname || '').replace(/\//g, '_')}_state`;
 
   // Get storage based on stateDuration
   const getStorage = React.useCallback(() => {
