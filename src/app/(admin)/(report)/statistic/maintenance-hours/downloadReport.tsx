@@ -29,6 +29,78 @@ export type MaintenanceMeta = {
     monthYear?: string; // format: "2025-02"
 };
 
+// Types สำหรับ API data structure
+export type DayStat = {
+    date: string;              // "YYYY-MM-DD"
+    total_minutes?: number;      // G - งานซ่อม
+    total_minutes_5?: number;    // G - งาน PM
+    count?: number;
+    suspend_minutes?: number;    // Y - งานซ่อม
+    suspend_minutes_5?: number;  // Y - งาน PM
+};
+
+// ป้องกัน undefined/NaN และตัดทศนิยม
+const num = (v?: number) => (typeof v === "number" && !isNaN(v) ? Math.floor(v) : 0);
+
+// ค่าโชว์ในช่องรายวัน
+function getCellValue(day: DayStat, mode: "G" | "Y"): number {
+    if (mode === "G") {
+        // แถว G: (total_minutes + total_minutes_5) - (suspend_minutes + suspend_minutes_5)
+        const result = (num(day.total_minutes) + num(day.total_minutes_5)) - (num(day.suspend_minutes) + num(day.suspend_minutes_5));
+        return result < 0 ? Math.abs(result) : result; // ถ้าเป็นลบให้เอาเครื่องหมาย - ออก
+    } else {
+        // แถว Y: suspend_minutes + suspend_minutes_5
+        const result = num(day.suspend_minutes) + num(day.suspend_minutes_5);
+        return result < 0 ? Math.abs(result) : result; // ถ้าเป็นลบให้เอาเครื่องหมาย - ออก
+    }
+}
+
+// ยอดรวมประจำแถว (คอลัมน์สรุปด้านขวา)
+function getRowTotals(days: DayStat[], mode: "G" | "Y") {
+    if (mode === "G") {
+        // แถว G: รวมงานซ่อม = (total_minutes) - (suspend_minutes + suspend_minutes_5)
+        const sumRepair = days.reduce((sum, d) => {
+            const result = num(d.total_minutes) - (num(d.suspend_minutes) + num(d.suspend_minutes_5));
+            return sum + (result < 0 ? Math.abs(result) : result);
+        }, 0);
+
+        // แถว G: รวมงาน PM = (total_minutes_5) - (suspend_minutes + suspend_minutes_5)
+        const sumPM = days.reduce((sum, d) => {
+            const totalMinutes5 = num(d.total_minutes_5);
+
+            // ถ้า total_minutes_5 = 0 ไม่ต้องคำนวณ
+            if (totalMinutes5 === 0) {
+                return sum;
+            }
+
+            const result = totalMinutes5 - (num(d.suspend_minutes) + num(d.suspend_minutes_5));
+            return sum + (result < 0 ? 0 : result); // ถ้าติดลบให้เป็น 0
+        }, 0);
+
+        return {
+            sumRepair,
+            sumPM,
+        };
+    } else {
+        // แถว Y: รวมงานซ่อม = suspend_minutes
+        const sumRepair = days.reduce((sum, d) => {
+            const result = num(d.suspend_minutes);
+            return sum + (result < 0 ? Math.abs(result) : result);
+        }, 0);
+
+        // แถว Y: รวมงาน PM = suspend_minutes_5
+        const sumPM = days.reduce((sum, d) => {
+            const result = num(d.suspend_minutes_5);
+            return sum + (result < 0 ? Math.abs(result) : result);
+        }, 0);
+
+        return {
+            sumRepair,
+            sumPM,
+        };
+    }
+}
+
 function downloadBlob(buffer: ArrayBuffer, filename: string) {
     const blob = new Blob([buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

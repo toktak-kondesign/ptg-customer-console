@@ -75,14 +75,14 @@ export default function MaintenanceHours() {
                             // สร้าง array สำหรับจำนวนวันในเดือน
                             const dailyHours = Array(dayCount).fill(0);
                             const dailyHoursY = Array(dayCount).fill(0);
-                            
+
                             // สร้าง days array สำหรับ API data structure
                             const days = Array.from({ length: dayCount }, (_, index) => {
                                 const dayNumber = index + 1;
                                 const monthYear = searchFilters.month || '';
                                 const [year, month] = monthYear.split('-');
                                 const date = `${year}-${month.padStart(2, '0')}-${dayNumber.toString().padStart(2, '0')}`;
-                                
+
                                 return {
                                     date: date,
                                     total_minutes: 0,
@@ -101,7 +101,7 @@ export default function MaintenanceHours() {
                                 if (dayOfMonth >= 0 && dayOfMonth < dayCount) {
                                     dailyHours[dayOfMonth] = request.total_minutes + request.suspend_minutes; // G
                                     dailyHoursY[dayOfMonth] = request.total_minutes_5 + request.suspend_minutes_5; // Y
-                                    
+
                                     // อัพเดท days array สำหรับ API data structure
                                     if (days[dayOfMonth]) {
                                         days[dayOfMonth].total_minutes = request.total_minutes || 0;
@@ -115,7 +115,7 @@ export default function MaintenanceHours() {
 
                             // Debug log
                             // console.log('Equipment:', equipment.Description, 'Days array:', days);
-                            
+
                             return {
                                 id: equipment.EquipID,
                                 registration: equipment.xVehicleID_c, // ทะเบียนรถ/ทะเบียนเครื่องจักร
@@ -213,34 +213,81 @@ export default function MaintenanceHours() {
                 const maintenanceData = section.vehicles.map((vehicle: any) => {
                     console.log('Processing vehicle:', vehicle);
 
-                    // สร้างข้อมูล G row (ดำเนินการซ่อม)
+                    // สร้างข้อมูล G row และ Y row ตามการคำนวณใหม่
                     const gDailyMinutes: { [key: string]: number } = {};
-                    if (vehicle.dailyHours && Array.isArray(vehicle.dailyHours)) {
-                        vehicle.dailyHours.forEach((hours: number, index: number) => {
-                            gDailyMinutes[(index + 1).toString()] = hours || 0;
-                        });
-                    }
-
-                    // สร้างข้อมูล Y row (รออะไหล่)
                     const yDailyMinutes: { [key: string]: number } = {};
-                    if (vehicle.dailyHoursY && Array.isArray(vehicle.dailyHoursY)) {
-                        vehicle.dailyHoursY.forEach((hours: number, index: number) => {
-                            yDailyMinutes[(index + 1).toString()] = hours || 0;
+
+                    // ถ้ามี API data (days array)
+                    if (vehicle.days && Array.isArray(vehicle.days)) {
+                        vehicle.days.forEach((day: any, index: number) => {
+                            const dayKey = (index + 1).toString();
+
+                            // คำนวณ G row: (total_minutes + total_minutes_5) - (suspend_minutes + suspend_minutes_5)
+                            const gResult = (Math.floor(day.total_minutes || 0) + Math.floor(day.total_minutes_5 || 0)) - (Math.floor(day.suspend_minutes || 0) + Math.floor(day.suspend_minutes_5 || 0));
+                            gDailyMinutes[dayKey] = gResult < 0 ? Math.abs(gResult) : gResult;
+
+                            // คำนวณ Y row: suspend_minutes + suspend_minutes_5
+                            const yResult = Math.floor(day.suspend_minutes || 0) + Math.floor(day.suspend_minutes_5 || 0);
+                            yDailyMinutes[dayKey] = yResult < 0 ? Math.abs(yResult) : yResult;
                         });
                     } else {
-                        // ถ้าไม่มี dailyHoursY ให้สร้าง array ของ 0
-                        for (let i = 1; i <= 31; i++) {
-                            yDailyMinutes[i.toString()] = 0;
+                        // ใช้ข้อมูลเดิมถ้าไม่มี API data
+                        if (vehicle.dailyHours && Array.isArray(vehicle.dailyHours)) {
+                            vehicle.dailyHours.forEach((hours: number, index: number) => {
+                                gDailyMinutes[(index + 1).toString()] = hours || 0;
+                            });
+                        }
+
+                        if (vehicle.dailyHoursY && Array.isArray(vehicle.dailyHoursY)) {
+                            vehicle.dailyHoursY.forEach((hours: number, index: number) => {
+                                yDailyMinutes[(index + 1).toString()] = hours || 0;
+                            });
+                        } else {
+                            // ถ้าไม่มี dailyHoursY ให้สร้าง array ของ 0
+                            for (let i = 1; i <= 31; i++) {
+                                yDailyMinutes[i.toString()] = 0;
+                            }
                         }
                     }
 
-                    // คำนวณรวมสำหรับ G row
-                    const gRepairTotal = vehicle.dailyHours ? vehicle.dailyHours.reduce((sum: number, hours: number) => sum + (hours || 0), 0) : 0;
-                    const gPmTotal = vehicle.pmMinutes || 0;
+                    // ใช้การคำนวณใหม่เหมือนกับ dataTableMaintenanceHours.tsx
+                    let gRepairTotal = 0;
+                    let gPmTotal = 0;
+                    let yRepairTotal = 0;
+                    let yPmTotal = 0;
 
-                    // คำนวณรวมสำหรับ Y row
-                    const yRepairTotal = vehicle.dailyHoursY ? vehicle.dailyHoursY.reduce((sum: number, hours: number) => sum + (hours || 0), 0) : 0;
-                    const yPmTotal = 0; // Y row ไม่มี PM
+                    // ถ้ามี API data (days array)
+                    if (vehicle.days && Array.isArray(vehicle.days)) {
+                        // คำนวณ G row
+                        gRepairTotal = vehicle.days.reduce((sum: number, day: any) => {
+                            const result = (Math.floor(day.total_minutes || 0)) - (Math.floor(day.suspend_minutes || 0) + Math.floor(day.suspend_minutes_5 || 0));
+                            return sum + (result < 0 ? Math.abs(result) : result);
+                        }, 0);
+
+                        gPmTotal = vehicle.days.reduce((sum: number, day: any) => {
+                            const totalMinutes5 = Math.floor(day.total_minutes_5 || 0);
+                            if (totalMinutes5 === 0) return sum;
+                            const result = totalMinutes5 - (Math.floor(day.suspend_minutes || 0) + Math.floor(day.suspend_minutes_5 || 0));
+                            return sum + (result < 0 ? 0 : result);
+                        }, 0);
+
+                        // คำนวณ Y row
+                        yRepairTotal = vehicle.days.reduce((sum: number, day: any) => {
+                            const result = Math.floor(day.suspend_minutes || 0);
+                            return sum + (result < 0 ? Math.abs(result) : result);
+                        }, 0);
+
+                        yPmTotal = vehicle.days.reduce((sum: number, day: any) => {
+                            const result = Math.floor(day.suspend_minutes_5 || 0);
+                            return sum + (result < 0 ? Math.abs(result) : result);
+                        }, 0);
+                    } else {
+                        // ใช้ข้อมูลเดิมถ้าไม่มี API data
+                        gRepairTotal = vehicle.dailyHours ? vehicle.dailyHours.reduce((sum: number, hours: number) => sum + (hours || 0), 0) : 0;
+                        gPmTotal = vehicle.pmMinutes || 0;
+                        yRepairTotal = vehicle.dailyHoursY ? vehicle.dailyHoursY.reduce((sum: number, hours: number) => sum + (hours || 0), 0) : 0;
+                        yPmTotal = 0;
+                    }
 
                     return {
                         id: vehicle.id || 0,
@@ -256,6 +303,13 @@ export default function MaintenanceHours() {
                         gNote: vehicle.remarksG || vehicle.remarks || '',
                         yNote: vehicle.remarksY || ''
                     };
+                }).filter((item: any) => {
+                    // กรองแถวที่ไม่มีค่าเลย (0 ทั้งแถว G และ Y)
+                    const hasGValue = item.gRepairMinutes > 0 || item.gPmMinutes > 0 || Object.values(item.gDailyMinutes).some((val: any) => val > 0);
+                    const hasYValue = item.yRepairMinutes > 0 || item.yPmMinutes > 0 || Object.values(item.yDailyMinutes).some((val: any) => val > 0);
+
+                    // ถ้าไม่มีค่าเลยทั้ง G และ Y ให้ข้าม
+                    return hasGValue || hasYValue;
                 });
 
                 return {

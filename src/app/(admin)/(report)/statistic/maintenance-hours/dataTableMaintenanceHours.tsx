@@ -115,28 +115,68 @@ export type DayStat = {
     suspend_minutes_5?: number;  // Y - งาน PM
 };
 
-/** ป้องกัน undefined/NaN */
-const num = (v?: number) => (typeof v === "number" && !isNaN(v) ? v : 0);
+/** ป้องกัน undefined/NaN และตัดทศนิยม */
+const num = (v?: number) => (typeof v === "number" && !isNaN(v) ? Math.floor(v) : 0);
 const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0);
 
 /** ค่าโชว์ในช่องรายวัน */
 export function getCellValue(day: DayStat, mode: "G" | "Y"): number {
-    return mode === "G"
-        ? num(day.total_minutes) + num(day.suspend_minutes)
-        : num(day.total_minutes_5) + num(day.suspend_minutes_5);
+    if (mode === "G") {
+        // แถว G: (total_minutes + total_minutes_5) - (suspend_minutes + suspend_minutes_5)
+        const result = (num(day.total_minutes) + num(day.total_minutes_5)) - (num(day.suspend_minutes) + num(day.suspend_minutes_5));
+        return result < 0 ? Math.abs(result) : result; // ถ้าเป็นลบให้เอาเครื่องหมาย - ออก
+    } else {
+        // แถว Y: suspend_minutes + suspend_minutes_5
+        const result = num(day.suspend_minutes) + num(day.suspend_minutes_5);
+        return result < 0 ? Math.abs(result) : result; // ถ้าเป็นลบให้เอาเครื่องหมาย - ออก
+    }
 }
 
 /** ยอดรวมประจำแถว (คอลัมน์สรุปด้านขวา) */
 export function getRowTotals(days: DayStat[], mode: "G" | "Y") {
     if (mode === "G") {
+        // แถว G: รวมงานซ่อม = (total_minutes) - (suspend_minutes + suspend_minutes_5)
+        const sumRepair = sum(days.map(d => {
+            const result = num(d.total_minutes) - (num(d.suspend_minutes) + num(d.suspend_minutes_5));
+            return result < 0 ? Math.abs(result) : result;
+        }));
+
+        // แถว G: รวมงาน PM = (total_minutes_5) - (suspend_minutes + suspend_minutes_5)
+        const sumPM = sum(days.map((d, index) => {
+            const totalMinutes5 = num(d.total_minutes_5);
+
+            // ถ้า total_minutes_5 = 0 ไม่ต้องคำนวณ
+            if (totalMinutes5 === 0) {
+                return 0;
+            }
+
+            const result = totalMinutes5 - (num(d.suspend_minutes) + num(d.suspend_minutes_5));
+            const finalResult = result < 0 ? 0 : result; // ถ้าติดลบให้เป็น 0
+
+
+            return finalResult;
+        }));
+
         return {
-            sumRepair: sum(days.map(d => num(d.total_minutes) + num(d.suspend_minutes))),       // รวมงานซ่อม (นาที)
-            sumPM: sum(days.map(d => 0)),     // G row ไม่มี PM
+            sumRepair,
+            sumPM,
         };
     } else {
+        // แถว Y: รวมงานซ่อม = suspend_minutes
+        const sumRepair = sum(days.map(d => {
+            const result = num(d.suspend_minutes);
+            return result < 0 ? Math.abs(result) : result;
+        }));
+
+        // แถว Y: รวมงาน PM = suspend_minutes_5
+        const sumPM = sum(days.map(d => {
+            const result = num(d.suspend_minutes_5);
+            return result < 0 ? Math.abs(result) : result;
+        }));
+
         return {
-            sumRepair: sum(days.map(d => num(d.total_minutes_5) + num(d.suspend_minutes_5))),     // รวมงาน PM (นาที)
-            sumPM: sum(days.map(d => 0)),   // Y row ไม่มี PM แยก
+            sumRepair,
+            sumPM,
         };
     }
 }
@@ -384,8 +424,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
 
                                         // Get API data if available
                                         const apiDays = (v as any).days as DayStat[] | undefined;
-                                        console.log('Vehicle:', v.number, 'API Days:', apiDays);
-                                        
+
                                         const gDaily = apiDays?.length
                                             ? apiDays.map((d: DayStat) => getCellValue(d, "G"))
                                             : v.dailyHours;
@@ -393,8 +432,6 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                         const yDaily = apiDays?.length
                                             ? apiDays.map((d: DayStat) => getCellValue(d, "Y"))
                                             : yHours;
-                                            
-                                        console.log('Y Daily values:', yDaily);
 
                                         const gSum = apiDays?.length
                                             ? getRowTotals(apiDays, "G")
@@ -403,6 +440,15 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                         const ySum = apiDays?.length
                                             ? getRowTotals(apiDays, "Y")
                                             : { sumRepair: yTotal, sumPM: 0 };
+
+                                        // ตรวจสอบว่ามีค่าหรือไม่ (G หรือ Y ต้องมีค่าอย่างน้อย 1)
+                                        const hasGValue = gSum.sumRepair > 0 || gSum.sumPM > 0 || gDaily.some(val => val > 0);
+                                        const hasYValue = ySum.sumRepair > 0 || ySum.sumPM > 0 || yDaily.some(val => val > 0);
+
+                                        // ถ้าไม่มีค่าเลยทั้ง G และ Y ให้ข้าม
+                                        if (!hasGValue && !hasYValue) {
+                                            return null;
+                                        }
 
 
                                         return (
@@ -453,7 +499,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
                                                     {formatNumber(gSum.sumRepair)}
                                                 </div>
-                                                <div className="border border-gray-300 text-center text-sm p-2 flex items-center justify-center">
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
                                                     {formatNumber(gSum.sumPM)}
                                                 </div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkG}</div>
@@ -482,8 +528,8 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                     ))}
                                                 </div>
 
-                                                <div className="border border-gray-300 text-center text-sm p-2 flex items-center justify-center">{formatNumber(ySum.sumRepair)}</div>
-                                                <div className="border border-gray-300 text-center text-sm p-2 flex items-center justify-center">{formatNumber(ySum.sumPM)}</div>
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">{formatNumber(ySum.sumRepair)}</div>
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">{formatNumber(ySum.sumPM)}</div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkY}</div>
                                             </div>
                                         );
