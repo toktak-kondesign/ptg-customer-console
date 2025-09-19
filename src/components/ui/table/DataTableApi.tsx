@@ -44,6 +44,8 @@ interface DataTableProps {
   disableLastColumnSticky?: boolean;
   disableStickyForChildren?: boolean;
   disableStickyColumnIds?: string[];
+  stateSave?: boolean;
+  stateDuration?: number; // -1 for persistent (localStorage), 0 for session only (sessionStorage), positive number for days
 }
 
 const DataTable: React.FC<DataTableProps> = ({
@@ -65,6 +67,8 @@ const DataTable: React.FC<DataTableProps> = ({
   disableLastColumnSticky = false,
   disableStickyForChildren = false,
   disableStickyColumnIds = [],
+  stateSave = false,
+  stateDuration = 0,
 }) => {
   const hasGroups = React.useMemo(
     () => columns.some((c) => (c.children?.length ?? 0) > 0),
@@ -109,6 +113,63 @@ const DataTable: React.FC<DataTableProps> = ({
   const countLeafs = (c: Column): number =>
     c.children?.length ? c.children.length : 1;
 
+  // State key for localStorage
+  const stateKey = `datatable_${id}_state`;
+
+  // Get storage based on stateDuration
+  const getStorage = React.useCallback(() => {
+    return stateDuration === 0 ? sessionStorage : localStorage;
+  }, [stateDuration]);
+
+  // Load saved state from storage
+  const loadSavedState = React.useCallback(() => {
+    if (!stateSave) return null;
+    
+    try {
+      const storage = getStorage();
+      const savedState = storage.getItem(stateKey);
+      if (!savedState) return null;
+      
+      const parsed = JSON.parse(savedState);
+      
+      // Check if state has expired (if stateDuration > 0)
+      if (stateDuration > 0 && parsed.timestamp) {
+        const now = Date.now();
+        const expiryTime = parsed.timestamp + (stateDuration * 24 * 60 * 60 * 1000); // Convert days to milliseconds
+        if (now > expiryTime) {
+          storage.removeItem(stateKey);
+          return null;
+        }
+      }
+      
+      return parsed;
+    } catch (error) {
+      console.warn('Failed to load DataTable state:', error);
+      return null;
+    }
+  }, [stateSave, stateKey, stateDuration, getStorage]);
+
+  // Save state to storage
+  const saveState = React.useCallback((state: {
+    currentPage: number;
+    pageSize: number;
+    sortColumn: string | null;
+    sortDirection: "asc" | "desc";
+  }) => {
+    if (!stateSave) return;
+    
+    try {
+      const storage = getStorage();
+      const stateToSave = {
+        ...state,
+        timestamp: Date.now()
+      };
+      storage.setItem(stateKey, JSON.stringify(stateToSave));
+    } catch (error) {
+      console.warn('Failed to save DataTable state:', error);
+    }
+  }, [stateSave, stateKey, getStorage]);
+
   const initialSortColumn = React.useMemo(() => {
     if (defaultSortColumn) {
       const top = columns.find((col) => col.id === defaultSortColumn);
@@ -119,12 +180,21 @@ const DataTable: React.FC<DataTableProps> = ({
     return null;
   }, [columns, leafColumns, defaultSortColumn]);
 
-  const [sortColumn, setSortColumn] = React.useState<string | null>(initialSortColumn);
-  const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
-    initialSortColumn ? defaultSortDirection : "asc"
+  // Initialize state with saved values or defaults
+  const savedState = loadSavedState();
+  
+  const [sortColumn, setSortColumn] = React.useState<string | null>(
+    savedState?.sortColumn ?? initialSortColumn
   );
-  const [currentPage, setCurrentPage] = React.useState<number>(1);
-  const [pageSize, setPageSize] = React.useState<number>(initialPageSize);
+  const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
+    savedState?.sortDirection ?? (initialSortColumn ? defaultSortDirection : "asc")
+  );
+  const [currentPage, setCurrentPage] = React.useState<number>(
+    savedState?.currentPage ?? 1
+  );
+  const [pageSize, setPageSize] = React.useState<number>(
+    savedState?.pageSize ?? initialPageSize
+  );
 
   const totalPages = Math.max(1, Math.ceil((totalCount || data.length) / pageSize));
 
@@ -139,6 +209,16 @@ const DataTable: React.FC<DataTableProps> = ({
     },
     [sortColumn]
   );
+
+  // Save state whenever it changes
+  React.useEffect(() => {
+    saveState({
+      currentPage,
+      pageSize,
+      sortColumn,
+      sortDirection
+    });
+  }, [currentPage, pageSize, sortColumn, sortDirection, saveState]);
 
   React.useEffect(() => {
     if (!onFetchData) return;

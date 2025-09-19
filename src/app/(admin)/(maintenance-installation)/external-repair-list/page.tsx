@@ -568,6 +568,8 @@ export default function ExternalRepairListPage() {
             onFetchData={fetchServiceList}
             defaultSortColumn="create_date"
             defaultSortDirection="desc"
+            stateSave={true}
+            stateDuration={0}
           />
         </div>
       </div>

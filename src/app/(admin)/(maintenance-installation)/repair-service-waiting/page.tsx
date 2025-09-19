@@ -118,11 +118,13 @@ export default function RepairServiceWaitingPage() {
                 sortable: true,
               },
               { id: 'responPerson', label: 'ผู้รับผิดชอบ', align: 'left', nowrap: true, sortable: true },
-              { id: 'list', label: 'รายการ', align: 'left', nowrap: true, sortable: true, renderCell: (value) => (
-                <div
-                  dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
-                />
-              ), },
+              {
+                id: 'list', label: 'รายการ', align: 'left', nowrap: true, sortable: true, renderCell: (value) => (
+                  <div
+                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                  />
+                ),
+              },
               {
                 id: 'actions',
                 label: 'ดำเนินการ',
@@ -130,9 +132,9 @@ export default function RepairServiceWaitingPage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
-                  <Button size="sm" className="primary-root text-xs font-medium"  onClick={() => router.push('/repair-service-records/form/new/')}>
-                  เปิดใบแจ้งซ่อม
-                </Button>
+                  <Button size="sm" className="primary-root text-xs font-medium" onClick={() => router.push('/repair-service-records/form/new/')}>
+                    เปิดใบแจ้งซ่อม
+                  </Button>
                 ),
               },
             ]}
@@ -140,6 +142,8 @@ export default function RepairServiceWaitingPage() {
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
+            stateSave={true}
+            stateDuration={0}
           />
         </div>
       </div>

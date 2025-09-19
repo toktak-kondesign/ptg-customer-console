@@ -15,7 +15,7 @@ export interface Column {
 // Define row data type
 export interface RowData {
   id: string | number; // Support both string (encrypted) and number IDs
-  [key: string]: string | number | boolean | React.ReactNode | any; // Allow any properties on rows
+  [key: string]: string | number | boolean | React.ReactNode; // Allow any properties on rows
 }
 
 // Define the props for the DataTable component
@@ -30,6 +30,8 @@ interface DataTableProps {
   emptyMessage?: string;
   initialPageSize?: number;
   pageSizeOptions?: number[];
+  stateSave?: boolean;
+  stateDuration?: number; // -1 for persistent (localStorage), 0 for session only (sessionStorage), positive number for days
 }
 
 const DataTable: React.FC<DataTableProps> = ({
@@ -43,17 +45,87 @@ const DataTable: React.FC<DataTableProps> = ({
   emptyMessage = "ไม่พบข้อมูล",
   initialPageSize = 10,
   pageSizeOptions = [10, 25, 50, 100],
+  stateSave = false,
+  stateDuration = 0,
 }) => {
   // Generate unique column IDs for the colgroup
   const colIds = columns.map((col) => ({ id: col.id, width: col.width || 'auto' }));
 
+  // State key for storage
+  const stateKey = `datatable_${id}_state`;
+
+  // Get storage based on stateDuration
+  const getStorage = React.useCallback(() => {
+    return stateDuration === 0 ? sessionStorage : localStorage;
+  }, [stateDuration]);
+
+  // Load saved state from storage
+  const loadSavedState = React.useCallback(() => {
+    if (!stateSave) return null;
+    
+    try {
+      const storage = getStorage();
+      const savedState = storage.getItem(stateKey);
+      if (!savedState) return null;
+      
+      const parsed = JSON.parse(savedState);
+      
+      // Check if state has expired (if stateDuration > 0)
+      if (stateDuration > 0 && parsed.timestamp) {
+        const now = Date.now();
+        const expiryTime = parsed.timestamp + (stateDuration * 24 * 60 * 60 * 1000); // Convert days to milliseconds
+        if (now > expiryTime) {
+          storage.removeItem(stateKey);
+          return null;
+        }
+      }
+      
+      return parsed;
+    } catch (error) {
+      console.warn('Failed to load DataTable state:', error);
+      return null;
+    }
+  }, [stateSave, stateKey, stateDuration, getStorage]);
+
+  // Save state to storage
+  const saveState = React.useCallback((state: {
+    currentPage: number;
+    pageSize: number;
+    sortColumn: string | null;
+    sortDirection: 'asc' | 'desc';
+  }) => {
+    if (!stateSave) return;
+    
+    try {
+      const storage = getStorage();
+      const stateToSave = {
+        ...state,
+        timestamp: Date.now()
+      };
+      storage.setItem(stateKey, JSON.stringify(stateToSave));
+    } catch (error) {
+      console.warn('Failed to save DataTable state:', error);
+    }
+  }, [stateSave, stateKey, getStorage]);
+
+  // Initialize state with saved values or defaults
+  const savedState = loadSavedState();
+  
   // State for sorting
-  const [sortColumn, setSortColumn] = React.useState<string | null>(null);
-  const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>('asc');
+  const [sortColumn, setSortColumn] = React.useState<string | null>(
+    savedState?.sortColumn ?? null
+  );
+  const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>(
+    savedState?.sortDirection ?? 'asc'
+  );
 
   // State for pagination
-  const [currentPage, setCurrentPage] = React.useState<number>(1);
-  const [pageSize, setPageSize] = React.useState<number>(initialPageSize);
+  const [currentPage, setCurrentPage] = React.useState<number>(
+    savedState?.currentPage ?? 1
+  );
+  const [pageSize, setPageSize] = React.useState<number>(
+    savedState?.pageSize ?? initialPageSize
+  );
 
   // Function to handle column header click for sorting
   const handleSort = (columnId: string) => {
@@ -69,6 +141,16 @@ const DataTable: React.FC<DataTableProps> = ({
 
   // Calculate total pages
   const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
+
+  // Save state whenever it changes
+  React.useEffect(() => {
+    saveState({
+      currentPage,
+      pageSize,
+      sortColumn,
+      sortDirection
+    });
+  }, [currentPage, pageSize, sortColumn, sortDirection, saveState]);
 
   // Reset to first page if current page exceeds total pages
   React.useEffect(() => {
@@ -163,18 +245,18 @@ const DataTable: React.FC<DataTableProps> = ({
               .slice((currentPage - 1) * pageSize, currentPage * pageSize)
               .map((row, rowIndex) => (
                 <tr
-                  key={row.uniqueId || row.id || rowIndex}
+                  key={String(row.uniqueId || row.id || rowIndex)}
                   className={onRowClick ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700' : ''}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >
                   {columns.map((column, colIndex) => (
                     <td
-                      key={`${row.uniqueId || row.id || rowIndex}-${column.id}-${colIndex}`}
+                      key={`${String(row.uniqueId || row.id || rowIndex)}-${column.id}-${colIndex}`}
                       className={`text-${column.align || 'center'} ${column.id === 'id' ? 'dt-type-numeric sorting_1' : ''}`}
                       {...(column.nowrap ? { nowrap: '' } : {})}
                     >
                       {column.renderCell
-                        ? column.renderCell(row[column.id], row)
+                        ? column.renderCell(row[column.id] as string | number, row)
                         : row[column.id]}
                     </td>
                   ))}

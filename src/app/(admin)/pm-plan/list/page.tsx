@@ -529,6 +529,8 @@ export default function PMPlistPage() {
                                         hasPagination={true}
                                         id="maintenance-records-table"
                                         emptyMessage="ไม่พบรายการซ่อมบำรุง"
+                                        stateSave={true}
+                                        stateDuration={0}
                                     />
                                 </div>
                             </div>

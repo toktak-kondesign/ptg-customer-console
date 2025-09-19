@@ -260,6 +260,8 @@ export default function RepairBuildingConstructPage() {
             pageSizeOptions={[10, 25, 50, 100]}
             defaultSortColumn="id" // เรียงลำดับเริ่มต้นด้วยคอลัมน์ที่มี id เป็น "name"
             defaultSortDirection="desc" // เรียงลำดับแบบ descending
+            stateSave={true}
+            stateDuration={0}
           />
         </div>
       </div>

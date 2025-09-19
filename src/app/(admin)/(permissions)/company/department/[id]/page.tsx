@@ -474,6 +474,8 @@ export default function DepartmentPage() {
           pageSizeOptions={[10, 25, 50, 100]}
           defaultSortColumn="id"
           defaultSortDirection="desc"
+          stateSave={true}
+          stateDuration={0}
         />
       </div>
 

@@ -783,6 +783,8 @@ export default function ServiceTypePage() {
             pageSizeOptions={[10, 25, 50, 100]}
             defaultSortColumn="create_date"
             defaultSortDirection="desc"
+            stateSave={true}
+            stateDuration={0}
           // data={serviceReccords}
           // initialPageSize={10}   
           />

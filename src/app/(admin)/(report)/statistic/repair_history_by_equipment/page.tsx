@@ -297,7 +297,8 @@ export default function RepairHistoryByEquipment() {
                         pageSizeOptions={[10, 25, 50, 100]}
                         defaultSortColumn="assign_create_date"
                         defaultSortDirection="desc"
-
+                        stateSave={true}
+                        stateDuration={0}
                     />
                 </div>
             </div>

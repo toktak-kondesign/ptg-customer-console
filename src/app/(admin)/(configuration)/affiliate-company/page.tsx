@@ -302,6 +302,8 @@ export default function AffiliateCompanyPage() {
             totalCount={totalCount}
             isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
+            stateSave={true}
+            stateDuration={0}
           />
         </div>
       </div>

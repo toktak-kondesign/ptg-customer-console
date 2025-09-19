@@ -256,6 +256,8 @@ export default function RepairBuildingConstructPage() {
             hasPagination={true}
             initialPageSize={10}
             pageSizeOptions={[10, 25, 50, 100]}
+            stateSave={true}
+            stateDuration={0}
           />
         </div>
       </div>

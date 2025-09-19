@@ -206,85 +206,85 @@ export default function SupplierPage() {
             setRefetchTrigger((prev) => prev + 1);
           }}
         >
-        <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-          <div className="relative w-6/12">
-            <Label>ค้นหา</Label>
-            <Input
-              placeholder="ระบุชื่อ โทรศัพท์ หรือ อีเมล"
-              type="text"
-              name="search"
-              defaultValue={search.search}
-              onChange={handleInputChange}
-            />
-          </div>
-          <div className="w-4/12">
-            <Label>ประเภทบริษัท</Label>
-            <select
-              value={search.group_code}
-              onChange={(e) => {
-                setSearch((prevData) => ({
-                  ...prevData,
-                  group_code: e.target.value,
-                }));
-              }}
-              
-              className="h-11 w-full appearance-none rounded-lg border border-gray-300 px-4 py-2.5 pr-11 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 text-gray-800 dark:text-white/90"
-            >
-              {SUPPLIER_TYPES.map((type) => (
-                <option key={type.value} value={type.value}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="w-4/12">
-            <Label>จังหวัด</Label>
-            <select
-              value={search.provinceCode}
-              onChange={(e) => {
-                setSearch((prevData) => ({
-                  ...prevData,
-                  provinceCode: e.target.value,
-                }));
-              }}
-              
-              className="h-11 w-full appearance-none rounded-lg border border-gray-300 px-4 py-2.5 pr-11 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 text-gray-800 dark:text-white/90"
-            >
-              <option value="">ทั้งหมด</option>
-              {provinces.map((province) => (
-                <option
-                  key={province.ProvinceCode}
-                  value={province.ProvinceCode}
-                >
-                  {province.text}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="w-2/12">
-            <Button
-              size="sm"
-              className="w-full mt-6 primary-root"
-              onClick={() => setRefetchTrigger((prev) => prev + 1)}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="size-5"
+          <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
+            <div className="relative w-6/12">
+              <Label>ค้นหา</Label>
+              <Input
+                placeholder="ระบุชื่อ โทรศัพท์ หรือ อีเมล"
+                type="text"
+                name="search"
+                defaultValue={search.search}
+                onChange={handleInputChange}
+              />
+            </div>
+            <div className="w-4/12">
+              <Label>ประเภทบริษัท</Label>
+              <select
+                value={search.group_code}
+                onChange={(e) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    group_code: e.target.value,
+                  }));
+                }}
+
+                className="h-11 w-full appearance-none rounded-lg border border-gray-300 px-4 py-2.5 pr-11 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 text-gray-800 dark:text-white/90"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                />
-              </svg>
-              ค้นหา
-            </Button>
+                {SUPPLIER_TYPES.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="w-4/12">
+              <Label>จังหวัด</Label>
+              <select
+                value={search.provinceCode}
+                onChange={(e) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    provinceCode: e.target.value,
+                  }));
+                }}
+
+                className="h-11 w-full appearance-none rounded-lg border border-gray-300 px-4 py-2.5 pr-11 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 text-gray-800 dark:text-white/90"
+              >
+                <option value="">ทั้งหมด</option>
+                {provinces.map((province) => (
+                  <option
+                    key={province.ProvinceCode}
+                    value={province.ProvinceCode}
+                  >
+                    {province.text}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="w-2/12">
+              <Button
+                size="sm"
+                className="w-full mt-6 primary-root"
+                onClick={() => setRefetchTrigger((prev) => prev + 1)}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="size-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                  />
+                </svg>
+                ค้นหา
+              </Button>
+            </div>
           </div>
-        </div>
         </form>
         {/* Search and Filter */}
 
@@ -423,6 +423,8 @@ export default function SupplierPage() {
             pageSizeOptions={[10, 25, 50, 100]}
             defaultSortColumn="id" // เรียงลำดับเริ่มต้นด้วยคอลัมน์ที่มี id เป็น "name"
             defaultSortDirection="desc" // เรียงลำดับแบบ descending
+            stateSave={true}
+            stateDuration={0}
           />
         </div>
       </div>

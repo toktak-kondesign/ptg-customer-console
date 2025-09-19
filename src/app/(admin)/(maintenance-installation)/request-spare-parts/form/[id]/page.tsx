@@ -513,6 +513,8 @@ export default function BuildingNConstructionFormPage() {
                   hasPagination={false}
                   initialPageSize={10}
                   pageSizeOptions={[10, 25, 50, 100]}
+                  stateSave={true}
+                  stateDuration={0}
                 />
               </div>
             </div>
@@ -707,6 +709,8 @@ export default function BuildingNConstructionFormPage() {
                   hasPagination={false}
                   initialPageSize={10}
                   pageSizeOptions={[10, 25, 50, 100]}
+                  stateSave={true}
+                  stateDuration={0}
                 />
               </div>
             </div>
