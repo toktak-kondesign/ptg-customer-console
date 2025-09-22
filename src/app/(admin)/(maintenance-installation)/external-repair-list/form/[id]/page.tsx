@@ -343,6 +343,17 @@ export default function UserGroupFormPage() {
   >([]);
   const workNotesEndRef = useRef<HTMLDivElement>(null);
 
+  // State สำหรับรายการพักใบงาน
+  const [suspensionList, setSuspensionList] = useState<
+    Array<{
+      date: string;
+      time_range: string;
+      duration: string;
+      solution_detail: string;
+      remark: string;
+    }>
+  >([]);
+
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
@@ -744,6 +755,7 @@ export default function UserGroupFormPage() {
   useEffect(() => {
     if (isEditMode && assignList?.serviceReqAssign_id) {
       fetchWorkNotes();
+      fetchSuspensionList(assignList.serviceReqAssign_id);
     }
     fetchData();
   }, [isEditMode, id, assignList?.serviceReqAssign_id]);
@@ -997,6 +1009,57 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchSuspensionList = async (serviceReqAssignId: string) => {
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/suspend-list?serviceReqAssign_id=${serviceReqAssignId}`,
+        'GET'
+      );
+
+      const suspensionData = res?.data ?? [];
+      const formattedSuspensionData = suspensionData.map((item: any) => {
+        // แปลงวันที่เริ่มต้น
+        const startDate = dayjs(item.suspend_StartDate);
+        const startDateBuddhist = startDate.isValid()
+          ? startDate.add(543, 'year').format('DD/MM/YYYY')
+          : '';
+
+        // แปลงวันที่สิ้นสุด (ถ้ามี)
+        const endDate = item.suspend_EndDate ? dayjs(item.suspend_EndDate) : null;
+        const endDateBuddhist = endDate && endDate.isValid()
+          ? endDate.add(543, 'year').format('DD/MM/YYYY')
+          : '';
+
+        // คำนวณเวลา
+        const startTime = startDate.format('HH:mm');
+        const endTime = endDate ? endDate.format('HH:mm') : '';
+        const timeRange = endTime ? `${startTime}-${endTime}` : `${startTime}-`;
+
+        // คำนวณระยะเวลา
+        let duration = '';
+        if (endDate && endDate.isValid()) {
+          const diffMinutes = endDate.diff(startDate, 'minute');
+          const hours = Math.floor(diffMinutes / 60);
+          const minutes = diffMinutes % 60;
+          duration = `${hours} ชั่วโมง ${minutes} นาที`;
+        }
+
+        return {
+          date: startDateBuddhist,
+          time_range: timeRange,
+          duration,
+          solution_detail: item.suspend_remark || '',
+          remark: 'พักงาน',
+        };
+      });
+
+      setSuspensionList(formattedSuspensionData);
+    } catch (error) {
+      console.error('Error fetching suspension list:', error);
+      setSuspensionList([]);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -1109,8 +1172,8 @@ export default function UserGroupFormPage() {
         Swal.fire({
           title: 'บันทึกสำเร็จ!',
           text: `${isEditMode && isViewModeType
-              ? 'บันทึกปิดงานซ่อมภายนอกเรียบร้อยแล้ว'
-              : 'บันทึกข้อมูลเรียบร้อยแล้ว'
+            ? 'บันทึกปิดงานซ่อมภายนอกเรียบร้อยแล้ว'
+            : 'บันทึกข้อมูลเรียบร้อยแล้ว'
             }`,
           icon: 'success',
           confirmButtonText: 'ตกลง',
@@ -2645,6 +2708,44 @@ export default function UserGroupFormPage() {
                     ))}
                   </div>
                   <div ref={workNotesEndRef}></div>
+                </div>
+              )}
+
+              {/* รายการพักใบงาน */}
+              {suspensionList.length > 0 && (
+                <div className="mt-6 rounded-md border p-4">
+                  <h3 className="mb-4 text-lg font-semibold">รายการพักใบงาน</h3>
+                  <div className="w-full text-sm border rounded overflow-hidden">
+                    {/* หัวตาราง */}
+                    <div className="flex bg-gray-100 font-medium border-b">
+                      <div className="w-28 flex-none p-2 border-r text-center">วันที่</div>
+                      <div className="w-20 flex-none p-2 border-r text-center">เวลาเริ่ม</div>
+                      <div className="w-20 flex-none p-2 border-r text-center">เวลาสิ้นสุด</div>
+                      <div className="w-30 flex-none p-2 border-r text-center">รวมเวลา</div>
+                      <div className="flex-1 p-2 border-r text-center">รายละเอียด</div>
+                      <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
+                    </div>
+
+                    {/* แถวข้อมูล */}
+                    {suspensionList.map((item, idx) => (
+                      <div className="flex border-b last:border-b-0" key={idx}>
+                        <div className="w-28 p-2 border-r text-center">{item.date}</div>
+                        <div className="w-20 p-2 border-r text-center">
+                          {item.time_range.split('-')[0]}
+                        </div>
+                        <div className="w-20 p-2 border-r text-center">
+                          {item.time_range.split('-')[1] || '-'}
+                        </div>
+                        <div className="w-30 p-2 border-r text-center">{item.duration}</div>
+                        <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
+                          {item.solution_detail}
+                        </div>
+                        <div className="w-40 p-2 break-words whitespace-pre-line">
+                          {item.remark}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
               <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">

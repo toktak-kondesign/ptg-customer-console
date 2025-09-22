@@ -629,6 +629,24 @@ export default function UserGroupFormPage() {
       });
       return;
     }
+
+    // ตรวจสอบว่ามีการบันทึกการปฏิบัติงานหรือไม่
+    if (workNotes.length === 0) {
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'กรุณาบันทึกการปฏิบัติงาน',
+        text: 'ก่อนปิดงาน กรุณาบันทึกการปฏิบัติงานอย่างน้อย 1 รายการ',
+        confirmButtonText: 'บันทึกการปฏิบัติงาน',
+        showCancelButton: true,
+        cancelButtonText: 'ยกเลิก',
+      });
+
+      if (result.isConfirmed) {
+        openNoteModal(true);
+      }
+      return;
+    }
+
     try {
       // const payload = {
       //   serviceReqAssign_id: assignList?.serviceReqAssign_id,
@@ -689,6 +707,7 @@ export default function UserGroupFormPage() {
   };
 
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [isFromCloseWork, setIsFromCloseWork] = useState(false); // เพิ่ม state เพื่อติดตามว่ามาจากการปิดงานหรือไม่
   // เพิ่ม useState สำหรับ modal
   // const [noteDate, setNoteDate] = useState(() => {
   //   const now = new Date();
@@ -780,9 +799,13 @@ export default function UserGroupFormPage() {
     nowMinutes, // ให้ re-run เมื่อเวลาปัจจุบันเดิน
   ]);
 
-  const openNoteModal = () => setIsNoteModalOpen(true);
+  const openNoteModal = (fromCloseWork = false) => {
+    setIsFromCloseWork(fromCloseWork);
+    setIsNoteModalOpen(true);
+  };
   const closeNoteModal = () => {
     setIsNoteModalOpen(false);
+    setIsFromCloseWork(false);
     clearNoteModalState();
   };
   // const handleSaveWorkNote = () => {
@@ -855,9 +878,15 @@ export default function UserGroupFormPage() {
       await callApi<any>(`${API_BASE_URL}/v1/assign-task/insert`, 'POST', formData);
       await fetchWorkNotes();
       closeNoteModal();
-      setTimeout(() => {
-        workNotesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
+
+      // หากมาจากการปิดงาน ให้ทำการปิดงานต่อทันที
+      if (isFromCloseWork) {
+        await handleCloseWorkAfterNote();
+      } else {
+        setTimeout(() => {
+          workNotesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      }
     } catch (err) {
       Swal.fire({
         icon: 'error',
@@ -868,6 +897,54 @@ export default function UserGroupFormPage() {
     } finally {
       // imagesModal
       setImagesModal([]);
+    }
+  };
+
+  // ฟังก์ชันสำหรับทำการปิดงานหลังจากบันทึกการปฏิบัติงานเสร็จ
+  const handleCloseWorkAfterNote = async () => {
+    try {
+      const formData = new FormData();
+      formData.append('serviceReqAssign_id', assignList?.serviceReqAssign_id);
+      formData.append('serviceType_id', typeOption);
+      formData.append('solution_detail', operationalDetails);
+
+      // check images is array and is not empty
+      if (Array.isArray(images) && images.length > 0) {
+        images.forEach((file) => {
+          formData.append('image_name[]', file);
+        });
+      }
+
+      const response = await callApi<any>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/close-repair-upload`,
+        'POST',
+        formData,
+      );
+
+      if (response?.status === true && response?.message === 'Success') {
+        Swal.fire({
+          title: 'บันทึกสำเร็จ!',
+          text: 'บันทึกการปฏิบัติงานและการปิดงานซ่อมเรียบร้อยแล้ว',
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        }).then(() => {
+          fetchServiceReqList(id);
+          fetchAssignList();
+          setDiagnosis('');
+          setRepairOrder('');
+          setSelectedOptions([]);
+          router.push('/assign-work');
+        });
+      } else {
+        throw new Error('บันทึกไม่สำเร็จ');
+      }
+    } catch (error) {
+      console.error('Close Work Error:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: 'ไม่สามารถปิดงานได้',
+      });
     }
   };
 
@@ -1207,16 +1284,16 @@ export default function UserGroupFormPage() {
                             <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
-                                    <a
-                                      key={idx}
-                                      href={att?.linkFile}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                    >
-                                      {att.file_name}
-                                    </a>
-                                  ))
+                                  <a
+                                    key={idx}
+                                    href={att?.linkFile}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                  >
+                                    {att.file_name}
+                                  </a>
+                                ))
                                 : ''}
                             </td>
                           </tr>
@@ -1538,7 +1615,7 @@ export default function UserGroupFormPage() {
             <div className="flex justify-end space-x-4 border-t pt-6">
               <button
                 type="button"
-                onClick={openNoteModal}
+                onClick={() => openNoteModal(false)}
                 className="flex items-center rounded-lg border border-gray-300 bg-green-500 px-3 py-2 text-sm font-medium text-white transition hover:bg-green-400"
               >
                 บันทึกการปฏิบัติงาน
@@ -1548,10 +1625,9 @@ export default function UserGroupFormPage() {
                 type="submit"
                 disabled={!canSave}
                 className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                  ${
-                    canSave
-                      ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
-                      : 'bg-gray-400 cursor-not-allowed'
+                  ${canSave
+                    ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
+                    : 'bg-gray-400 cursor-not-allowed'
                   }
                 `}
               >
@@ -1740,9 +1816,8 @@ export default function UserGroupFormPage() {
             type="text"
             value={durationError ? durationError : duration}
             readOnly
-            className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 ${
-              durationError ? 'text-red-600 border-red-400' : ''
-            }`}
+            className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 ${durationError ? 'text-red-600 border-red-400' : ''
+              }`}
           />
         </div>
         <div className="mb-2">
@@ -1793,15 +1868,14 @@ export default function UserGroupFormPage() {
               !isValidTime(startHour, startMinute) ||
               !isValidTime(endHour, endMinute)
             }
-            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition  ${
-              !workNote.trim() ||
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition  ${!workNote.trim() ||
               !timeTouched ||
               !!durationError ||
               !isValidTime(startHour, startMinute) ||
               !isValidTime(endHour, endMinute)
-                ? 'bg-gray-400 cursor-not-allowed text-white'
-                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'
-            }`}
+              ? 'bg-gray-400 cursor-not-allowed text-white'
+              : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'
+              }`}
           >
             บันทึก
           </button>

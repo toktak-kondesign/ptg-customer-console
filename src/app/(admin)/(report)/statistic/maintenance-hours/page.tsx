@@ -99,7 +99,7 @@ export default function MaintenanceHours() {
                                 const dayOfMonth = date.getDate() - 1; // array index เริ่มจาก 0
 
                                 if (dayOfMonth >= 0 && dayOfMonth < dayCount) {
-                                    dailyHours[dayOfMonth] = request.total_minutes + request.suspend_minutes; // G
+                                    dailyHours[dayOfMonth] = request.total_minutes + request.total_minutes_5; // G
                                     dailyHoursY[dayOfMonth] = request.total_minutes_5 + request.suspend_minutes_5; // Y
 
                                     // อัพเดท days array สำหรับ API data structure
@@ -222,8 +222,8 @@ export default function MaintenanceHours() {
                         vehicle.days.forEach((day: any, index: number) => {
                             const dayKey = (index + 1).toString();
 
-                            // คำนวณ G row: (total_minutes + total_minutes_5) - (suspend_minutes + suspend_minutes_5)
-                            const gResult = (Math.floor(day.total_minutes || 0) + Math.floor(day.total_minutes_5 || 0)) - (Math.floor(day.suspend_minutes || 0) + Math.floor(day.suspend_minutes_5 || 0));
+                            // คำนวณ G row: (total_minutes + total_minutes_5)
+                            const gResult = Math.floor(day.total_minutes || 0) + Math.floor(day.total_minutes_5 || 0);
                             gDailyMinutes[dayKey] = gResult < 0 ? Math.abs(gResult) : gResult;
 
                             // คำนวณ Y row: suspend_minutes + suspend_minutes_5
@@ -260,15 +260,13 @@ export default function MaintenanceHours() {
                     if (vehicle.days && Array.isArray(vehicle.days)) {
                         // คำนวณ G row
                         gRepairTotal = vehicle.days.reduce((sum: number, day: any) => {
-                            const result = (Math.floor(day.total_minutes || 0)) - (Math.floor(day.suspend_minutes || 0) + Math.floor(day.suspend_minutes_5 || 0));
+                            const result = Math.floor(day.total_minutes || 0);
                             return sum + (result < 0 ? Math.abs(result) : result);
                         }, 0);
 
                         gPmTotal = vehicle.days.reduce((sum: number, day: any) => {
-                            const totalMinutes5 = Math.floor(day.total_minutes_5 || 0);
-                            if (totalMinutes5 === 0) return sum;
-                            const result = totalMinutes5 - (Math.floor(day.suspend_minutes || 0) + Math.floor(day.suspend_minutes_5 || 0));
-                            return sum + (result < 0 ? 0 : result);
+                            const result = Math.floor(day.total_minutes_5 || 0);
+                            return sum + (result < 0 ? Math.abs(result) : result);
                         }, 0);
 
                         // คำนวณ Y row

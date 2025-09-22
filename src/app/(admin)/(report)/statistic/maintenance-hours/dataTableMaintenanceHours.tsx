@@ -122,8 +122,8 @@ const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0);
 /** ค่าโชว์ในช่องรายวัน */
 export function getCellValue(day: DayStat, mode: "G" | "Y"): number {
     if (mode === "G") {
-        // แถว G: (total_minutes + total_minutes_5) - (suspend_minutes + suspend_minutes_5)
-        const result = (num(day.total_minutes) + num(day.total_minutes_5)) - (num(day.suspend_minutes) + num(day.suspend_minutes_5));
+        // แถว G: (total_minutes + total_minutes_5)
+        const result = num(day.total_minutes) + num(day.total_minutes_5);
         return result < 0 ? Math.abs(result) : result; // ถ้าเป็นลบให้เอาเครื่องหมาย - ออก
     } else {
         // แถว Y: suspend_minutes + suspend_minutes_5
@@ -135,26 +135,16 @@ export function getCellValue(day: DayStat, mode: "G" | "Y"): number {
 /** ยอดรวมประจำแถว (คอลัมน์สรุปด้านขวา) */
 export function getRowTotals(days: DayStat[], mode: "G" | "Y") {
     if (mode === "G") {
-        // แถว G: รวมงานซ่อม = (total_minutes) - (suspend_minutes + suspend_minutes_5)
+        // แถว G: รวมงานซ่อม = total_minutes
         const sumRepair = sum(days.map(d => {
-            const result = num(d.total_minutes) - (num(d.suspend_minutes) + num(d.suspend_minutes_5));
+            const result = num(d.total_minutes);
             return result < 0 ? Math.abs(result) : result;
         }));
 
-        // แถว G: รวมงาน PM = (total_minutes_5) - (suspend_minutes + suspend_minutes_5)
-        const sumPM = sum(days.map((d, index) => {
-            const totalMinutes5 = num(d.total_minutes_5);
-
-            // ถ้า total_minutes_5 = 0 ไม่ต้องคำนวณ
-            if (totalMinutes5 === 0) {
-                return 0;
-            }
-
-            const result = totalMinutes5 - (num(d.suspend_minutes) + num(d.suspend_minutes_5));
-            const finalResult = result < 0 ? 0 : result; // ถ้าติดลบให้เป็น 0
-
-
-            return finalResult;
+        // แถว G: รวมงาน PM = total_minutes_5
+        const sumPM = sum(days.map(d => {
+            const result = num(d.total_minutes_5);
+            return result < 0 ? Math.abs(result) : result;
         }));
 
         return {
