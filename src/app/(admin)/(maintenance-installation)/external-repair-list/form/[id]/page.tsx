@@ -350,6 +350,7 @@ export default function UserGroupFormPage() {
       time_range: string;
       duration: string;
       solution_detail: string;
+      status: string;
       remark: string;
     }>
   >([]);
@@ -1049,6 +1050,7 @@ export default function UserGroupFormPage() {
           time_range: timeRange,
           duration,
           solution_detail: item.suspend_remark || '',
+          status: item.suspend_EndDate ? 'อนุมัติ' : 'รออนุมัติ',
           remark: 'พักงาน',
         };
       });
@@ -2718,27 +2720,34 @@ export default function UserGroupFormPage() {
                   <div className="w-full text-sm border rounded overflow-hidden">
                     {/* หัวตาราง */}
                     <div className="flex bg-gray-100 font-medium border-b">
-                      <div className="w-28 flex-none p-2 border-r text-center">วันที่</div>
-                      <div className="w-20 flex-none p-2 border-r text-center">เวลาเริ่ม</div>
-                      <div className="w-20 flex-none p-2 border-r text-center">เวลาสิ้นสุด</div>
+                      <div className="w-40 flex-none p-2 border-r text-center">วันที่ - เวลาเริ่ม</div>
+                      <div className="w-40 flex-none p-2 border-r text-center">วันที่ - เวลาสิ้นสุด</div>
                       <div className="w-30 flex-none p-2 border-r text-center">รวมเวลา</div>
                       <div className="flex-1 p-2 border-r text-center">รายละเอียด</div>
+                      <div className="w-24 flex-none p-2 border-r text-center">สถานะ</div>
                       <div className="w-40 flex-none p-2 text-center">หมายเหตุ</div>
                     </div>
 
                     {/* แถวข้อมูล */}
                     {suspensionList.map((item, idx) => (
                       <div className="flex border-b last:border-b-0" key={idx}>
-                        <div className="w-28 p-2 border-r text-center">{item.date}</div>
-                        <div className="w-20 p-2 border-r text-center">
-                          {item.time_range.split('-')[0]}
+                        <div className="w-40 p-2 border-r text-center">
+                          {item.date} {item.time_range.split('-')[0]}
                         </div>
-                        <div className="w-20 p-2 border-r text-center">
-                          {item.time_range.split('-')[1] || '-'}
+                        <div className="w-40 p-2 border-r text-center">
+                          {item.status === 'อนุมัติ' ? `${item.date} ${item.time_range.split('-')[1] || '-'}` : ''}
                         </div>
                         <div className="w-30 p-2 border-r text-center">{item.duration}</div>
                         <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
                           {item.solution_detail}
+                        </div>
+                        <div className="w-24 p-2 border-r text-center">
+                          <span className={`px-2 py-1 rounded text-xs ${item.status === 'อนุมัติ'
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-yellow-100 text-yellow-800'
+                            }`}>
+                            {item.status}
+                          </span>
                         </div>
                         <div className="w-40 p-2 break-words whitespace-pre-line">
                           {item.remark}
