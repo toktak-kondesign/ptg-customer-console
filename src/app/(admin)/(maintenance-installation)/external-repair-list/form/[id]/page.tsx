@@ -190,6 +190,7 @@ interface ServiceReqData {
   approve_date: any;
   approve_by: any;
   approve_remark: any;
+  approve_status: number;
   send_back_date: string;
   send_back_by: number;
   send_back_reason: string;
@@ -420,6 +421,20 @@ export default function UserGroupFormPage() {
     setEvaluationCompleted(initialCompleted);
     setTotalScore(0);
     setGrade('');
+  };
+
+  // ฟังก์ชันแปลง approve_status เป็นข้อความภาษาไทย
+  const getApproveStatusText = (approveStatus: number | undefined): string => {
+    switch (approveStatus) {
+      case 1:
+        return 'รออนุมัติ';
+      case 2:
+        return 'อนุมัติ';
+      case 3:
+        return 'ไม่อนุมัติ';
+      default:
+        return '-';
+    }
   };
 
   // ฟังก์ชันคำนวณคะแนนรวมและเกรด
@@ -1050,8 +1065,8 @@ export default function UserGroupFormPage() {
           time_range: timeRange,
           duration,
           solution_detail: item.suspend_remark || '',
-          status: item.suspend_EndDate ? 'อนุมัติ' : 'รออนุมัติ',
-          remark: 'พักงาน',
+          status: getApproveStatusText(item.approve_status),
+          remark: item.suspend_remark_id === 1 ? 'เบิกอะไหล่' : item.suspend_remark_id === 2 ? 'อื่นๆ' : 'พักงาน',
         };
       });
 
@@ -2735,7 +2750,7 @@ export default function UserGroupFormPage() {
                           {item.date} {item.time_range.split('-')[0]}
                         </div>
                         <div className="w-40 p-2 border-r text-center">
-                          {item.status === 'อนุมัติ' ? `${item.date} ${item.time_range.split('-')[1] || '-'}` : ''}
+                          {item.time_range.split('-')[1] ? `${item.date} ${item.time_range.split('-')[1]}` : ''}
                         </div>
                         <div className="w-30 p-2 border-r text-center">{item.duration}</div>
                         <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
@@ -2744,7 +2759,9 @@ export default function UserGroupFormPage() {
                         <div className="w-24 p-2 border-r text-center">
                           <span className={`px-2 py-1 rounded text-xs ${item.status === 'อนุมัติ'
                             ? 'bg-green-100 text-green-800'
-                            : 'bg-yellow-100 text-yellow-800'
+                            : item.status === 'ไม่อนุมัติ'
+                              ? 'bg-red-100 text-red-800'
+                              : 'bg-yellow-100 text-yellow-800'
                             }`}>
                             {item.status}
                           </span>

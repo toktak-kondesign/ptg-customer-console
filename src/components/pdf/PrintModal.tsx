@@ -155,7 +155,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           time_range: timeRange,
           duration,
           solution_detail: item.suspend_remark || '',
-          remark: 'พักงาน',
+          remark: item.suspend_remark_id === 1 ? 'เบิกอะไหล่' : item.suspend_remark_id === 2 ? 'อื่นๆ' : 'พักงาน',
         };
       });
 

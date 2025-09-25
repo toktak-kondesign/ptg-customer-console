@@ -762,7 +762,23 @@ export default function UserGroupFormPage() {
                     </p>
                     <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
 
-                    <p>เหตุผลที่ขอพักใบงาน : {assignList?.suspend_remark ? `${assignList.suspend_remark}` : '-'}</p>
+                    <p>เหตุผลที่ขอพักใบงาน : {
+                      (() => {
+                        const remarkText = assignList?.suspend_remark || '';
+                        const remarkIdText = assignList?.suspend_remark_id === 1 ? 'เบิกอะไหล่' :
+                          assignList?.suspend_remark_id === 2 ? 'อื่นๆ' : '';
+
+                        if (remarkIdText && remarkText) {
+                          return `${remarkIdText} | ${remarkText}`;
+                        } else if (remarkIdText) {
+                          return remarkIdText;
+                        } else if (remarkText) {
+                          return remarkText;
+                        } else {
+                          return '-';
+                        }
+                      })()
+                    }</p>
                   </div>
                 </div>
               </div>
