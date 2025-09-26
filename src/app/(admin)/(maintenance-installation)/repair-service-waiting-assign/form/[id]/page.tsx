@@ -14,6 +14,7 @@ import TimeOnlyPicker from '@/components/form/input/TimeOnlyPicker';
 import dayjs from 'dayjs';
 import Star from '@/components/ui/badges/StarDisplay';
 import { showApiErrorAlert } from '@/utils/errorHandler';
+import ListAssignWork from './list-Assign-work';
 
 interface EmployeeInfo {
   name: string;
@@ -281,6 +282,7 @@ export default function UserGroupFormPage() {
   const [defaultStartHour, setDefaultStartHour] = useState<string>('00');
   const [defaultStartMinute, setDefaultStartMinute] = useState<string>('00');
   const [isBackdate, setIsBackdate] = useState(false);
+  const [listAssignWorkData, setListAssignWork] = useState<any[]>([]);
 
   useEffect(() => {
     if (user?.company_id) {
@@ -758,6 +760,63 @@ export default function UserGroupFormPage() {
     setStartHour(now.format('HH'));
     setStartMinute(now.format('mm'));
   }, []);
+  useEffect(() => {
+    if (isViewMode) {
+      fetchListAssignWork(id);
+    }
+  }, [id]);
+  const fetchListAssignWork = async (serviceReq_id: string) => {
+    console.log('serviceReq_id', serviceReq_id);
+    const query = new URLSearchParams({
+      page: '1',
+      perPage: '100',
+      order: '',
+      sort: 'desc',
+      serviceReq_id: serviceReq_id,
+    });
+    const response = await callApi<{ data: any[]; total: number }>(
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`,
+    );
+    // console.log('response', response);
+    const enrichedData = response.data.map((item, idx) => ({
+      ...item,
+      id: idx + 1,
+      ticket_no: item.ticket_no,
+      ticket_no_assign: item.ticket_no_assign,
+      // ticket_no_assign: `<a href="/repair-service-records/tracking/${item.ticket_no}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; color: #0070f3;">${item.ticket_no ?? "-"}</a><br/><span style="color:#0070f3">${item.ticket_no_assign ?? ""}</span>`,
+      create_date: item.create_date,
+      // ${item.user_prefix_name ?? ''}
+      service_contact: `
+          ${item.create_by_name ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+        `,
+      detail: item.detail || '',
+      solution_detail: (() => {
+        const resultText = item.solution_detail ?? '';
+        const cost = item.expenses ?? '';
+        if (cost && !isNaN(Number(cost))) {
+          const formattedCost = Number(cost).toLocaleString();
+          return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+        }
+        return resultText;
+      })(),
+      assigned_date: item.assigned_date || '',
+      estimate_date: item.estimate_date || '',
+      order_repair: item.order_repair || '',
+      diagnosis: item.diagnosis || '',
+      carry_out_repairs: item.carry_out_repairs || '',
+      responsible_person: item.action_name || '',
+      // status: item.status || '',
+      // estimate_work_time: item.estimate_work_time
+      //   ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.estimate_work_time}</span>`
+      //   : '',
+      service_progress: Number(item.service_progress ?? 0),
+    }));
+
+    setListAssignWork(enrichedData);
+  };
 
   return (
     <div className="p-6">
@@ -770,7 +829,11 @@ export default function UserGroupFormPage() {
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="rounded-md border p-4">
-              <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no} {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+              <label className="mb-1 block text-sm font-medium">
+                <span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span>{' '}
+                {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no}{' '}
+                {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}
+              </label>
             </div>
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
@@ -908,7 +971,7 @@ export default function UserGroupFormPage() {
                                           : prev.filter((id) => id !== val),
                                       );
                                     }}
-                                  // disabled={problem.is_assign === 1}
+                                    // disabled={problem.is_assign === 1}
                                   />
                                 </td>
                               )}
@@ -977,16 +1040,16 @@ export default function UserGroupFormPage() {
                               <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
                                 {problem.FileData?.length > 0
                                   ? problem.FileData.map((att: any, idx: number) => (
-                                    <a
-                                      key={idx}
-                                      href={att?.linkFile}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                    >
-                                      {att.file_name}
-                                    </a>
-                                  ))
+                                      <a
+                                        key={idx}
+                                        href={att?.linkFile}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                      >
+                                        {att.file_name}
+                                      </a>
+                                    ))
                                   : ''}
                               </td>
                             </tr>
@@ -997,7 +1060,24 @@ export default function UserGroupFormPage() {
                 </div>
               </div>
             </div>
-
+            {isViewMode ? (
+              <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">รายการที่หมอบหมายงานช่าง</h2>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                  <div className="mt-4">
+                    <ListAssignWork
+                      data={listAssignWorkData}
+                      loading={false}
+                      totalCount={listAssignWorkData.length}
+                      refetchTrigger={0}
+                      onFetchData={() => {}}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              ''
+            )}
             {!isViewMode ? (
               <div className="rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>
@@ -1225,16 +1305,17 @@ export default function UserGroupFormPage() {
                   {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
                   <button
                     type="submit"
-                    className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 &&
+                    className={`mt-2 rounded-md px-4 py-2 text-white ${
+                      selectedProblems.length > 0 &&
                       selectedOptions.length > 0 &&
                       diagnosis &&
                       repairOrder &&
                       selectedTime &&
                       ((usedHour && parseInt(usedHour) > 0) ||
                         (usedMinute && parseInt(usedMinute) > 0))
-                      ? 'bg-blue-500 hover:bg-blue-600'
-                      : 'bg-gray-400 cursor-not-allowed'
-                      }`}
+                        ? 'bg-blue-500 hover:bg-blue-600'
+                        : 'bg-gray-400 cursor-not-allowed'
+                    }`}
                     disabled={
                       selectedProblems.length === 0 ||
                       selectedOptions.length === 0 ||
