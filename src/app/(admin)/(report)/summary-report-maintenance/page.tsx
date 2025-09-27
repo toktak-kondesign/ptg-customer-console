@@ -354,13 +354,13 @@ export default function ServiceTypePage() {
             serviceReq_date: selectedRecord?.serviceReq_date || '-',
             staff_list: Array.isArray((selectedRecord as Record<string, unknown>)?.staff_list)
               ? (
-                (selectedRecord as Record<string, unknown>).staff_list as Record<
-                  string,
-                  unknown
-                >[]
-              ).map(
-                (staff: Record<string, unknown>) => `${staff.firstName_th} ${staff.lastName_th}`,
-              )
+                  (selectedRecord as Record<string, unknown>).staff_list as Record<
+                    string,
+                    unknown
+                  >[]
+                ).map(
+                  (staff: Record<string, unknown>) => `${staff.firstName_th} ${staff.lastName_th}`,
+                )
               : [],
           },
           section2: data,
@@ -423,11 +423,11 @@ export default function ServiceTypePage() {
                 renderCell: (_: unknown, row: RowData) => {
                   const list = (
                     Array.isArray((row as Record<string, unknown>).serviceReq_assignList) &&
-                      ((row as Record<string, unknown>).serviceReq_assignList as unknown[]).length > 0
+                    ((row as Record<string, unknown>).serviceReq_assignList as unknown[]).length > 0
                       ? (row as Record<string, unknown>).serviceReq_assignList
                       : Array.isArray((row as Record<string, unknown>).serviceReqList)
-                        ? (row as Record<string, unknown>).serviceReqList
-                        : []
+                      ? (row as Record<string, unknown>).serviceReqList
+                      : []
                   ) as Record<string, unknown>[];
 
                   if (!Array.isArray(list) || list.length === 0) {
@@ -529,7 +529,7 @@ export default function ServiceTypePage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={row.serviceReq_id} // Encrypt the ID for security in URLs
-                    viewHref="/repair-service-waiting-assign/form"
+                    viewHref="/summary-report-maintenance/form"
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),
