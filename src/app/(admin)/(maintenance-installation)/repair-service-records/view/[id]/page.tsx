@@ -1,13 +1,14 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import { formatDateTime, formatDate } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import Star from '@/components/ui/badges/StarDisplay';
 import { showApiErrorAlert } from '@/utils/errorHandler';
+import ListAssignWork from './list-Assign-work';
 
 interface ServiceReqData {
   running_no: number;
@@ -208,6 +209,8 @@ export default function UserGroupFormPage() {
   const params = useParams();
   const id = params?.id as string;
   const isEditMode = id !== 'new';
+  const searchParams = useSearchParams();
+  const isViewMode = searchParams?.get('mode') === 'view';
   const [createdDate, setCreatedDate] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
   const [requestDate, setRequestDate] = useState<Date>(new Date());
@@ -215,6 +218,7 @@ export default function UserGroupFormPage() {
   const [mainData, setMainData] = useState<ServiceReqData>();
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>([]);
+  const [listAssignWorkData, setListAssignWork] = useState<any[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -281,7 +285,63 @@ export default function UserGroupFormPage() {
       setTicketDetails(null);
     }
   };
+  useEffect(() => {
+    if (isViewMode) {
+      fetchListAssignWork(id);
+    }
+  }, [id]);
+  const fetchListAssignWork = async (serviceReq_id: string) => {
+    console.log('serviceReq_id', serviceReq_id);
+    const query = new URLSearchParams({
+      page: '1',
+      perPage: '100',
+      order: '',
+      sort: 'desc',
+      serviceReq_id: serviceReq_id,
+    });
+    const response = await callApi<{ data: any[]; total: number }>(
+      `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`,
+    );
+    // console.log('response', response);
+    const enrichedData = response.data.map((item, idx) => ({
+      ...item,
+      id: idx + 1,
+      ticket_no: item.ticket_no,
+      ticket_no_assign: item.ticket_no_assign,
+      // ticket_no_assign: `<a href="/repair-service-records/tracking/${item.ticket_no}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline; color: #0070f3;">${item.ticket_no ?? "-"}</a><br/><span style="color:#0070f3">${item.ticket_no_assign ?? ""}</span>`,
+      create_date: item.create_date,
+      // ${item.user_prefix_name ?? ''}
+      service_contact: `
+          ${item.create_by_name ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+        `,
+      detail: item.detail || '',
+      solution_detail: (() => {
+        const resultText = item.solution_detail ?? '';
+        const cost = item.expenses ?? '';
+        if (cost && !isNaN(Number(cost))) {
+          const formattedCost = Number(cost).toLocaleString();
+          return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+        }
+        return resultText;
+      })(),
+      assigned_date: item.assigned_date || '',
+      estimate_date: item.estimate_date || '',
+      order_repair: item.order_repair || '',
+      diagnosis: item.diagnosis || '',
+      carry_out_repairs: item.carry_out_repairs || '',
+      responsible_person: item.action_name || '',
+      // status: item.status || '',
+      // estimate_work_time: item.estimate_work_time
+      //   ? `<span style="color:#0070f3">ระยะเวลาซ่อม<br/>${item.estimate_work_time}</span>`
+      //   : '',
+      service_progress: Number(item.service_progress ?? 0),
+    }));
 
+    setListAssignWork(enrichedData);
+  };
   return (
     <div className="p-2 md:p-6">
       <PageBreadCrumb
@@ -297,7 +357,11 @@ export default function UserGroupFormPage() {
         <form>
           <div className="space-y-6">
             <div className="rounded-md border p-4">
-              <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no} {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+              <label className="mb-1 block text-sm font-medium">
+                <span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span>{' '}
+                {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no}{' '}
+                {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}
+              </label>
             </div>
 
             <div className="rounded-md border p-4">
@@ -466,16 +530,16 @@ export default function UserGroupFormPage() {
                             <td className="border border-gray-300 p-2 ">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
-                                  <a
-                                    key={idx}
-                                    href={att?.linkFile}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                  >
-                                    {att.file_name}
-                                  </a>
-                                ))
+                                    <a
+                                      key={idx}
+                                      href={att?.linkFile}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                    >
+                                      {att.file_name}
+                                    </a>
+                                  ))
                                 : ''}
                             </td>
                           </tr>
@@ -492,6 +556,26 @@ export default function UserGroupFormPage() {
                 </table>
               </div>
             </div>
+
+            {isViewMode && listAssignWorkData.length > 0 ? (
+              <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">รายการที่มอบหมายงานช่าง</h2>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                  <div className="mt-4">
+                    <ListAssignWork
+                      data={listAssignWorkData}
+                      loading={false}
+                      totalCount={listAssignWorkData.length}
+                      refetchTrigger={0}
+                      onFetchData={() => {}}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              ''
+            )}
+
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-md border p-4">
                 <div className="mt-4">
