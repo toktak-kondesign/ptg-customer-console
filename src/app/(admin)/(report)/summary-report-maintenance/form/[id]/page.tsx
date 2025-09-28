@@ -1060,7 +1060,7 @@ export default function UserGroupFormPage() {
                 </div>
               </div>
             </div>
-            {isViewMode ? (
+            {isViewMode && listAssignWorkData.length>0  ? (
               <div className="rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">รายการที่มอบหมายงานช่าง</h2>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
