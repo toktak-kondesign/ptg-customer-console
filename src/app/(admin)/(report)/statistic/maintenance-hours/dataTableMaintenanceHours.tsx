@@ -370,7 +370,10 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                     {/* ===== Sections ===== */}
                     {loading ? (
                         <div className="text-center py-8 text-gray-500 font-semibold">
-                            กำลังโหลด...
+                            <div className="flex flex-col items-center space-y-2">
+                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                                <p>กำลังโหลด...</p>
+                            </div>
                         </div>
                     ) : data && data.length === 1 && (data[0] as any).noData ? (
                         <div className="text-center py-8 text-gray-500 font-semibold">
