@@ -43,13 +43,13 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   const [suspensionList, setSuspensionList] = useState<any[]>([]);
 
   useEffect(() => {
+    console.log('section1 changed:', section1);
     fetchData();
   }, [section1?.id]);
   const [isPdfMode, setIsPdfMode] = useState(false);
   const isAccepted = assignList?.status === 'ดำเนินการเสร็จแล้ว';
   const isRejected =
-    assignList?.status !== 'ดำเนินการเสร็จแล้ว' &&
-    Number(assignList?.is_close) === 3;
+    assignList?.status !== 'ดำเนินการเสร็จแล้ว' && Number(assignList?.is_close) === 3;
 
   const fetchData = async () => {
     try {
@@ -85,23 +85,22 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         'GET',
       );
       type MaterialRow = {
-        create_date: string;        // 09/07/2568 22:55
-        PartDescription: string;    // จารบีทาก้าน TEX-76
-        Qty: number;                // 1
+        create_date: string; // 09/07/2568 22:55
+        PartDescription: string; // จารบีทาก้าน TEX-76
+        Qty: number; // 1
         approver_name: string;
         requester_name: string;
       };
 
-      const flattened: MaterialRow[] =
-        (materialRes?.data ?? []).flatMap((m: any) =>
-          (m.MaterialList ?? []).map((item: any) => ({
-            create_date: m.create_date,
-            PartDescription: item.PartDescription,
-            Qty: item.Qty,
-            approver_name: m.approver_name ? m.approver_name : '',
-            requester_name: m.create_by_name ? m.create_by_name : '',
-          })),
-        );
+      const flattened: MaterialRow[] = (materialRes?.data ?? []).flatMap((m: any) =>
+        (m.MaterialList ?? []).map((item: any) => ({
+          create_date: m.create_date,
+          PartDescription: item.PartDescription,
+          Qty: item.Qty,
+          approver_name: m.approver_name ? m.approver_name : '',
+          requester_name: m.create_by_name ? m.create_by_name : '',
+        })),
+      );
 
       setSection2Data(flattened);
       const current = matchedRow || list[0] || {};
@@ -119,7 +118,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     try {
       const res = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-assign-records/suspend-list?serviceReqAssign_id=${serviceReqAssignId}`,
-        'GET'
+        'GET',
       );
 
       const suspensionData = res?.data ?? [];
@@ -132,9 +131,8 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
         // แปลงวันที่สิ้นสุด (ถ้ามี)
         const endDate = item.suspend_EndDate ? dayjs(item.suspend_EndDate) : null;
-        const endDateBuddhist = endDate && endDate.isValid()
-          ? endDate.add(543, 'year').format('DD/MM/YYYY')
-          : '';
+        const endDateBuddhist =
+          endDate && endDate.isValid() ? endDate.add(543, 'year').format('DD/MM/YYYY') : '';
 
         // คำนวณเวลา
         const startTime = startDate.format('HH:mm');
@@ -155,7 +153,12 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           time_range: timeRange,
           duration,
           solution_detail: item.suspend_remark || '',
-          remark: item.suspend_remark_id === 1 ? 'เบิกอะไหล่' : item.suspend_remark_id === 2 ? 'อื่นๆ' : 'พักงาน',
+          remark:
+            item.suspend_remark_id === 1
+              ? 'เบิกอะไหล่'
+              : item.suspend_remark_id === 2
+              ? 'อื่นๆ'
+              : 'พักงาน',
         };
       });
 
@@ -164,22 +167,20 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       console.error('Error fetching suspension list:', error);
       setSuspensionList([]);
     }
-  }
+  };
 
   const fetchWorkNotes = async (serviceReqAssignId: string) => {
     try {
       const res = await callApi<any>(
         `${API_BASE_URL}/v1/assign-task/list?page=1&perPage=10&serviceReq_assign=${serviceReqAssignId}`,
-        'GET'
+        'GET',
       );
 
       const rows = res?.data ?? [];
       const formattedRows = rows.map((item: any) => {
         // ── วันที่ (แปลงเป็น พ.ศ.) ───────────────────────────
         const dObj = dayjs(item.working_date);
-        const dateBuddhist = dObj.isValid()
-          ? dObj.add(543, 'year').format('DD/MM/YYYY')
-          : '';
+        const dateBuddhist = dObj.isValid() ? dObj.add(543, 'year').format('DD/MM/YYYY') : '';
 
         // ── เวลา ──────────────────────────────────────────────
         const [sh = '00', sm = '00'] = (item.times_start ?? '').split(':');
@@ -232,15 +233,13 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
   function elapsedAssignedToFinish(assign: any) {
     const start = parseThaiBuddhistDateTime(assign?.assigned_date);
-    const finish = parseThaiBuddhistDateTime(assign?.finish_date);   // ใช้เฉพาะ finish_date
-    if (!start.isValid() || !finish.isValid()) return '';              //  ถ้าไม่มี finish_date → ไม่แสดง
+    const finish = parseThaiBuddhistDateTime(assign?.finish_date); // ใช้เฉพาะ finish_date
+    if (!start.isValid() || !finish.isValid()) return ''; //  ถ้าไม่มี finish_date → ไม่แสดง
 
     // กรณีพิเศษ: start == finish → ใช้ estimate_date เพื่อ “แสดงผล”
     const est = parseThaiBuddhistDateTime(assign?.estimate_date);
     const endForDisplay =
-      finish.isSame(start, 'minute') && est.isValid() && est.isAfter(start)
-        ? est
-        : finish;
+      finish.isSame(start, 'minute') && est.isValid() && est.isAfter(start) ? est : finish;
 
     return formatDiffLabel(start, endForDisplay);
   }
@@ -264,7 +263,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   //   return formatDiffLabel(start, endForDisplay);
   // }
 
-
   // คืนค่าข้อความเวลา เช่น "2 ชม. 15 น." หรือถ้าเกิน 24 ชม.จะมีวันด้วย
   function formatDiffLabel(start: dayjs.Dayjs, end: dayjs.Dayjs) {
     const mins = end.diff(start, 'minute');
@@ -282,8 +280,13 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     calculateElapsedTimeWithOverdue: (v?: any) => { label: string };
     pdf?: boolean;
     suspensionList?: any[];
-  }> = ({ assignList, getEstimateHourColumnIndex, calculateElapsedTimeWithOverdue, pdf, suspensionList = [] }) => {
-
+  }> = ({
+    assignList,
+    getEstimateHourColumnIndex,
+    calculateElapsedTimeWithOverdue,
+    pdf,
+    suspensionList = [],
+  }) => {
     const FZ12 = pdf ? { fontSize: 13 } : undefined;
     const H36 = pdf ? 38 : undefined;
     const border = '1px solid #333';
@@ -312,7 +315,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           alignItems: top ? 'flex-start' : center ? 'center' : 'flex-start',
           minHeight: h,
           whiteSpace: 'pre-wrap',
-          paddingBottom: pdf ? "18px" : "2px",
+          paddingBottom: pdf ? '18px' : '2px',
           ...style,
         }}
       >
@@ -343,52 +346,116 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
     const earnedPoint = showPointMark ? pointLabels[selIdx0] : '';
 
     return (
-      <div style={{ width: '100%', border, margin: '16px 0', display: 'flex', flexDirection: 'column' }}>
+      <div
+        style={{
+          width: '100%',
+          border,
+          margin: '16px 0',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
         {/* แถวหัวข้อใหญ่ */}
         <div style={{ display: 'flex' }}>
-          <Cell w="76%" center bold h={50} style={{ background: headerBg, padding: "8px" }}>
+          <Cell w="76%" center bold h={50} style={{ background: headerBg, padding: '8px' }}>
             ประมาณการเวลาการซ่อม [ ทำเครื่องหมาย ○ ระยะเวลาประมาณการ ]
           </Cell>
-          <Cell w="24%" center bold h={50} style={{ background: headerBg, padding: "8px" }}>
+          <Cell w="24%" center bold h={50} style={{ background: headerBg, padding: '8px' }}>
             ผลการปฏิบัติงาน
           </Cell>
         </div>
 
         {/* แถวเวลา (ชั่วโมง) */}
         <div style={{ display: 'flex' }}>
-          <Cell w="20%" center h={H36} style={FZ12}>เวลา (ชั่วโมง)</Cell>
+          <Cell w="20%" center h={H36} style={FZ12}>
+            เวลา (ชั่วโมง)
+          </Cell>
           {hourLabels.map((lab, i) => (
             <Cell key={lab} w="8%" center style={FZ12}>
               {showHourMark && selIdx0 === i ? (
-                <span style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}>
-                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: pdf ? 12 : undefined, lineHeight: 1, margin: 0 }}>
+                <span
+                  style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}
+                >
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      fontSize: pdf ? 12 : undefined,
+                      lineHeight: 1,
+                      margin: 0,
+                    }}
+                  >
                     {lab}
                   </span>
-                  <span style={{ position: 'absolute', top: `calc(50% + ${pdf ? 5 : 0}px)`, left: '50%', width: '100%', height: '100%', transform: 'translate(-50%, -50%)', border: '2px solid #333', borderRadius: '50%', boxSizing: 'border-box', pointerEvents: 'none' }} />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: `calc(50% + ${pdf ? 5 : 0}px)`,
+                      left: '50%',
+                      width: '100%',
+                      height: '100%',
+                      transform: 'translate(-50%, -50%)',
+                      border: '2px solid #333',
+                      borderRadius: '50%',
+                      boxSizing: 'border-box',
+                      pointerEvents: 'none',
+                    }}
+                  />
                 </span>
               ) : (
                 lab
               )}
             </Cell>
           ))}
-          <Cell w="12%" center style={FZ12}>เวลา (ชม.)</Cell>
-          <Cell w="12%" center style={{ fontSize: "12px" }}>
+          <Cell w="12%" center style={FZ12}>
+            เวลา (ชม.)
+          </Cell>
+          <Cell w="12%" center style={{ fontSize: '12px' }}>
             {elapsedAssignedToFinish(assignList)} {/* จะว่างถ้าไม่มี finish_date */}
           </Cell>
         </div>
 
         {/* แถวระดับคะแนน */}
         <div style={{ display: 'flex' }}>
-          <Cell w="20%" center h={H36} style={FZ12}>ระดับคะแนน</Cell>
+          <Cell w="20%" center h={H36} style={FZ12}>
+            ระดับคะแนน
+          </Cell>
 
           {pointLabels.map((pt, i) => (
             <Cell key={pt} w="8%" center style={FZ12}>
               {showPointMark && selIdx0 === i ? (
-                <span style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}>
-                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: pdf ? 12 : undefined, lineHeight: 1, margin: 0 }}>
+                <span
+                  style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}
+                >
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      fontSize: pdf ? 12 : undefined,
+                      lineHeight: 1,
+                      margin: 0,
+                    }}
+                  >
                     {pt}
                   </span>
-                  <span style={{ position: 'absolute', top: `calc(50% + ${pdf ? 5 : 0}px)`, left: '50%', width: '100%', height: '100%', transform: 'translate(-50%, -50%)', border: '2px solid #333', borderRadius: '50%', boxSizing: 'border-box', pointerEvents: 'none' }} />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: `calc(50% + ${pdf ? 5 : 0}px)`,
+                      left: '50%',
+                      width: '100%',
+                      height: '100%',
+                      transform: 'translate(-50%, -50%)',
+                      border: '2px solid #333',
+                      borderRadius: '50%',
+                      boxSizing: 'border-box',
+                      pointerEvents: 'none',
+                    }}
+                  />
                 </span>
               ) : (
                 pt
@@ -396,24 +463,37 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             </Cell>
           ))}
 
-
-          <Cell w="12%" center style={FZ12}>คะแนนที่ได้</Cell>
-          <Cell w="12%" center style={FZ12}>{earnedPoint}</Cell>
+          <Cell w="12%" center style={FZ12}>
+            คะแนนที่ได้
+          </Cell>
+          <Cell w="12%" center style={FZ12}>
+            {earnedPoint}
+          </Cell>
         </div>
 
         {/* แถวผู้ดำเนินการซ่อม */}
         <div style={{ display: 'flex' }}>
-          <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>ผู้ดำเนินการซ่อม</Cell>
+          <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>
+            ผู้ดำเนินการซ่อม
+          </Cell>
           <Cell h={H36} w="80%" style={{ paddingLeft: 10 }}>
             {Array.isArray(assignList?.staff_list) && assignList.staff_list.length
-              ? assignList.staff_list.map((s: any) => `${s.firstName_th || ''} ${s.lastName_th || ''}`.trim()).filter(Boolean).join(', ')
+              ? assignList.staff_list
+                  .map((s: any) => `${s.firstName_th || ''} ${s.lastName_th || ''}`.trim())
+                  .filter(Boolean)
+                  .join(', ')
               : Array.isArray(assignList?.supplier_list) && assignList.supplier_list.length
-                ? assignList.supplier_list.map((sup: any) => sup.supplier_name).filter(Boolean).join(', ')
-                : ''}
+              ? assignList.supplier_list
+                  .map((sup: any) => sup.supplier_name)
+                  .filter(Boolean)
+                  .join(', ')
+              : ''}
           </Cell>
         </div>
         <div style={{ display: 'flex' }}>
-          <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>Comment (อธิบายเพิ่มเติม)</Cell>
+          <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>
+            Comment (อธิบายเพิ่มเติม)
+          </Cell>
           <Cell h={H36} w="80%" style={{ paddingLeft: 10 }}>
             {assignList?.solution_detail ?? ''}
           </Cell>
@@ -421,19 +501,39 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
         {/* แถววันที่ / รวมเวลา / รายละเอียด */}
         <div style={{ display: 'flex', background: headerBg, fontWeight: 600 }}>
-          <Cell h={H36} w="10%" center>ว/ด/ป</Cell>
-          <Cell w="10%" center>เวลา(จาก-ถึง)</Cell>
-          <Cell w="15%" center>รวมเวลา</Cell>
-          <Cell w="40%" center>รายละเอียดการดำเนินการ</Cell>
-          <Cell w="25%" center>หมายเหตุ</Cell>
+          <Cell h={H36} w="10%" center>
+            ว/ด/ป
+          </Cell>
+          <Cell w="10%" center>
+            เวลา(จาก-ถึง)
+          </Cell>
+          <Cell w="15%" center>
+            รวมเวลา
+          </Cell>
+          <Cell w="40%" center>
+            รายละเอียดการดำเนินการ
+          </Cell>
+          <Cell w="25%" center>
+            หมายเหตุ
+          </Cell>
         </div>
         {rows.map((row: any, idx: any) => (
           <div style={{ display: 'flex' }} key={idx}>
-            <Cell h={HRow} w="10%" center>{row.date ?? ''}</Cell>
-            <Cell h={HRow} w="10%" center>{row.time_range ?? ''}</Cell>
-            <Cell h={HRow} w="15%" center>{row.duration ?? ''}</Cell>
-            <Cell h={HRow} w="40%"       >{row.solution_detail ?? ''}</Cell>
-            <Cell h={HRow} w="25%"       >{row.remark ?? ''}</Cell>
+            <Cell h={HRow} w="10%" center>
+              {row.date ?? ''}
+            </Cell>
+            <Cell h={HRow} w="10%" center>
+              {row.time_range ?? ''}
+            </Cell>
+            <Cell h={HRow} w="15%" center>
+              {row.duration ?? ''}
+            </Cell>
+            <Cell h={HRow} w="40%">
+              {row.solution_detail ?? ''}
+            </Cell>
+            <Cell h={HRow} w="25%">
+              {row.remark ?? ''}
+            </Cell>
           </div>
         ))}
       </div>
@@ -441,9 +541,9 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   };
 
   /** CheckBox: กล่อง 14×14 px, ✓ สีดำ, กล่องขาว
- *  - boxShift  : ขยับทั้งกล่องลง (เฉพาะ pdf)
- *  - tickShift : ขยับสัญลักษณ์ ✓ ภายในกล่อง (เฉพาะ pdf)
- */
+   *  - boxShift  : ขยับทั้งกล่องลง (เฉพาะ pdf)
+   *  - tickShift : ขยับสัญลักษณ์ ✓ ภายในกล่อง (เฉพาะ pdf)
+   */
   const CheckBox: React.FC<{ checked?: boolean; pdf?: boolean }> = ({
     checked = false,
     pdf = false,
@@ -516,8 +616,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           display: 'flex',
           alignItems: 'center',
           justifyContent:
-            align === 'left' ? 'flex-start' :
-              align === 'right' ? 'flex-end' : 'center',
+            align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center',
           padding: 4,
           paddingLeft: align === 'left' ? 8 : 4,
           boxSizing: 'border-box',
@@ -582,8 +681,8 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
         {/* ④ Rows (เริ่ม row 4) */}
         {Array.from({ length: displayRows }).map((_, idx) => {
-          const row = rowsData[idx];            // มีข้อมูล = object; ถ้าเกิน index = undefined
-          const r = 4 + idx;                  // row index ใน grid
+          const row = rowsData[idx]; // มีข้อมูล = object; ถ้าเกิน index = undefined
+          const r = 4 + idx; // row index ใน grid
 
           return (
             <React.Fragment key={idx}>
@@ -600,7 +699,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               <Cell col="5" row={`${r}`} h={bodyH}>
                 {row?.approver_name || ''}
               </Cell>
-              <Cell col="6" row={`${r}`} h={bodyH} >
+              <Cell col="6" row={`${r}`} h={bodyH}>
                 {row?.requester_name || ''}
               </Cell>
               <Cell col="7" row={`${r}`} h={bodyH} />
@@ -614,13 +713,13 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   const handleDownloadPdf = async () => {
     if (!page1Ref.current || !page2Ref.current) return;
     setIsPdfMode(true);
-    await new Promise(r => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
 
     setIsLoadingPdf(true); // Set loading to true when download starts
 
     /* ---------- ใหม่: รอทุกฟอนต์โหลด ---------- */
     if ((document as any).fonts && (document as any).fonts.ready) {
-      await (document as any).fonts.ready;   // <— สำคัญ
+      await (document as any).fonts.ready; // <— สำคัญ
     }
 
     const pdf = new jsPDF({ unit: 'px', format: 'a4', compress: true });
@@ -648,7 +747,11 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       imgType = 'PNG';
 
       /* scale ไม่ให้เกินหน้า */
-      const img = await new Promise<HTMLImageElement>(r => { const i = new Image(); i.onload = () => r(i); i.src = dataUrl; });
+      const img = await new Promise<HTMLImageElement>((r) => {
+        const i = new Image();
+        i.onload = () => r(i);
+        i.src = dataUrl;
+      });
       const ratio = Math.min((pageW - 1) / img.width, (pageH - 1) / img.height);
       const w = Math.floor(img.width * ratio);
       const h = Math.floor(img.height * ratio);
@@ -711,31 +814,37 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   //   </>
   // );
   const UnderlineField: React.FC<UnderlineFieldProps> = ({
-    label, value, last_value, afterLabel,
-    width = '100%', align = 'left',
+    label,
+    value,
+    last_value,
+    afterLabel,
+    width = '100%',
+    align = 'left',
   }) => (
-    <div style={{
-      display: 'flex',
-      alignItems: 'baseline',
-      width,
-      justifyContent:
-        align === 'center' ? 'center'
-          : align === 'right' ? 'flex-end'
-            : 'flex-start',
-      gap: 8,
-    }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'baseline',
+        width,
+        justifyContent:
+          align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start',
+        gap: 8,
+      }}
+    >
       {label && <span style={{ whiteSpace: 'nowrap' }}>{label}</span>}
-      <span style={{
-        flex: 1,
-        minHeight: 30,
-        lineHeight: '24px',
-        padding: '0 4px 4px',
-        borderBottom: '2px dotted #333',
-        whiteSpace: 'pre-wrap',
-        overflowWrap: 'break-word',
-        display: 'inline-block',
-        textAlign: align,
-      }}>
+      <span
+        style={{
+          flex: 1,
+          minHeight: 30,
+          lineHeight: '24px',
+          padding: '0 4px 4px',
+          borderBottom: '2px dotted #333',
+          whiteSpace: 'pre-wrap',
+          overflowWrap: 'break-word',
+          display: 'inline-block',
+          textAlign: align,
+        }}
+      >
         {value || '\u00A0'}
       </span>
 
@@ -793,27 +902,23 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   //   );
   // };
 
-  function splitByWord(
-    text: string,
-    firstLimit: number,
-    otherLimit: number
-  ): string[] {
-    const words = text.replace(/\r\n/g, '\n').split(/\s+/);   // เอาคำ (ตัดด้วย space/new-line)
+  function splitByWord(text: string, firstLimit: number, otherLimit: number): string[] {
+    const words = text.replace(/\r\n/g, '\n').split(/\s+/); // เอาคำ (ตัดด้วย space/new-line)
     const lines: string[] = [];
     let cur = '';
-    let curLimit = firstLimit;           // บรรทัดแรกใช้ firstLimit  
+    let curLimit = firstLimit; // บรรทัดแรกใช้ firstLimit
     words.forEach((w, i) => {
       // จะต่อคำ w เข้า cur ไหวไหม?
       const candidate = cur ? cur + ' ' + w : w;
       if (candidate.length > curLimit) {
-        lines.push(cur.trim());           // เกิน → เก็บ cur เป็นบรรทัดจบ
-        cur = w;                          // เริ่มบรรทัดใหม่ด้วย w
-        curLimit = otherLimit;            // ตั้ง limit ถัดไป
+        lines.push(cur.trim()); // เกิน → เก็บ cur เป็นบรรทัดจบ
+        cur = w; // เริ่มบรรทัดใหม่ด้วย w
+        curLimit = otherLimit; // ตั้ง limit ถัดไป
       } else {
-        cur = candidate;                  // ยังไม่เกิน → ต่อคำ
+        cur = candidate; // ยังไม่เกิน → ต่อคำ
       }
     });
-    if (cur) lines.push(cur.trim());      // เหลือคำค้าง
+    if (cur) lines.push(cur.trim()); // เหลือคำค้าง
     return lines;
   }
 
@@ -848,7 +953,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 minHeight: lineHeightPx,
                 lineHeight: `${lineHeightPx - 6}px`,
                 padding: '0 4px',
-                borderBottom: '2px dotted #333',   // ใช้ border-bottom ให้ html2canvas เห็น
+                borderBottom: '2px dotted #333', // ใช้ border-bottom ให้ html2canvas เห็น
                 whiteSpace: 'pre-wrap',
                 overflowWrap: 'break-word',
               }}
@@ -918,11 +1023,26 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[1200px] p-2 lg:p-4" showCloseButton={false} disableBackdropClose={true} disableEscClose={true}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className="max-w-[1200px] p-2 lg:p-4"
+      showCloseButton={false}
+      disableBackdropClose={true}
+      disableEscClose={true}
+    >
       <div className="modal-body" style={{ overflowY: 'auto', maxHeight: '80vh' }}>
-
         {/* ปุ่ม Print */}
-        <div style={{ marginInline: '35px', marginTop: 20, textAlign: 'center', display: 'flex', justifyContent: 'center', gap: 12 }}>
+        <div
+          style={{
+            marginInline: '35px',
+            marginTop: 20,
+            textAlign: 'center',
+            display: 'flex',
+            justifyContent: 'center',
+            gap: 12,
+          }}
+        >
           <button
             className="bg-blue-500 text-white px-4 py-2 rounded-md"
             onClick={handleDownloadPdf}
@@ -940,7 +1060,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           </button>
         </div>
 
-
         {/* เนื้อหาเอกสาร */}
         <div
           id="page-1"
@@ -957,16 +1076,24 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
           }}
         >
           {/* โลโก้ซ้ายบน */}
-          <div style={{
-            position: 'relative', minHeight: 50, marginBottom: 8,
-            border: 'none',
-            boxShadow: 'none',
-          }}>
+          <div
+            style={{
+              position: 'relative',
+              minHeight: 50,
+              marginBottom: 8,
+              border: 'none',
+              boxShadow: 'none',
+            }}
+          >
             <img
               src={section1?.logoUrl || '/images/logo/logo.png'}
               alt="logo"
               style={{
-                height: 48, width: 'auto', position: 'absolute', left: 0, top: 0,
+                height: 48,
+                width: 'auto',
+                position: 'absolute',
+                left: 0,
+                top: 0,
                 border: 'none',
                 boxShadow: 'none',
               }}
@@ -975,10 +1102,33 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
           {/* ───────────────────────────────── ส่วนที่ 1 ───────────────────────────────── */}
           <div style={{ border: '1px solid #333' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: 'none', boxShadow: 'none', }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: 8, border: 'none', boxShadow: 'none', }}>
-                <div style={{ width: '20%', display: 'flex', alignItems: 'center', border: 'none', boxShadow: 'none', }}>
-
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                border: 'none',
+                boxShadow: 'none',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: 8,
+                  border: 'none',
+                  boxShadow: 'none',
+                }}
+              >
+                <div
+                  style={{
+                    width: '20%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    border: 'none',
+                    boxShadow: 'none',
+                  }}
+                >
                   <UnderlineField label="เล่มที่" value="" />
                 </div>
                 <div
@@ -999,8 +1149,17 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 >
                   ใบแจ้งซ่อมและบำรุงรักษา / ติดตั้งอุปกรณ์
                 </div>
-                <div style={{ width: '30%', border: 'none', boxShadow: 'none', }}>
-                  <UnderlineField label="เลขที่" value={(section1?.type === 1) ? section1?.ticket_no : (assignList?.ticket_no_assign !== null || undefined) ? assignList?.ticket_no_assign : section1?.ticket_no} />
+                <div style={{ width: '30%', border: 'none', boxShadow: 'none' }}>
+                  <UnderlineField
+                    label="เลขที่"
+                    value={
+                      section1?.type === 1
+                        ? section1?.ticket_no
+                        : assignList?.ticket_no_assign !== null || undefined
+                        ? assignList?.ticket_no_assign
+                        : section1?.ticket_no
+                    }
+                  />
                 </div>
               </div>
             </div>
@@ -1008,7 +1167,14 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             {/* ส่วนที่ 1 : ข้อมูลแจ้งซ่อม */}
             <div style={{ borderBlock: '1px solid #333', marginBottom: 8 }}>
               {/* Header */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', border: 'none', boxShadow: 'none' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  border: 'none',
+                  boxShadow: 'none',
+                }}
+              >
                 <div style={{ width: '70%', border: 'none', boxShadow: 'none' }}>
                   <div style={{ display: 'flex', border: 'none', boxShadow: 'none' }}>
                     <div
@@ -1028,7 +1194,10 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                   </div>
                 </div>
                 <div style={{ width: '30%', marginTop: 8, border: 'none', boxShadow: 'none' }}>
-                  <UnderlineField label="วันที่แจ้ง : " value={assignList?.create_date?.split(' ')[0]} />
+                  <UnderlineField
+                    label="วันที่แจ้ง : "
+                    value={assignList?.create_date?.split(' ')[0]}
+                  />
                 </div>
               </div>
 
@@ -1040,12 +1209,19 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                   justifyContent: 'space-between',
                   gap: 8,
                   marginBottom: 8,
-                  padding: 8, border: 'none', boxShadow: 'none'
+                  padding: 8,
+                  border: 'none',
+                  boxShadow: 'none',
                 }}
               >
                 <div style={{ display: 'flex', border: 'none', boxShadow: 'none' }}>
                   <div style={{ width: '40%', border: 'none', boxShadow: 'none' }}>
-                    <UnderlineField label="ชื่อผู้แจ้งซ่อม" value={section1?.type === 1 ? assignList?.action_name : assignList?.create_by_name} />
+                    <UnderlineField
+                      label="ชื่อผู้แจ้งซ่อม"
+                      value={
+                        section1?.type === 1 ? assignList?.action_name : assignList?.create_by_name
+                      }
+                    />
                   </div>
                   <div style={{ width: '30%', border: 'none', boxShadow: 'none' }}>
                     <UnderlineField label="รหัสพนักงาน :" value={assignList?.empCode} />
@@ -1072,30 +1248,61 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               </div>
 
               {/* รายละเอียดการแจ้งซ่อม */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, border: 'none', boxShadow: 'none' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  border: 'none',
+                  boxShadow: 'none',
+                }}
+              >
                 <div
                   style={{
                     padding: 8,
                     textAlign: 'center',
                     background: '#f5f5f5',
                     border: '1px solid #333',
-                    boxShadow: 'none'
+                    boxShadow: 'none',
                   }}
                 >
-                  <b style={{
-                    border: 'none', boxShadow: 'none', paddingTop: 4,
-                    paddingBottom: 10,
-                  }}>ระบุรายละเอียดการแจ้งซ่อมและบำรุงรักษา/ติดตั้งอุปกรณ์</b>
+                  <b
+                    style={{
+                      border: 'none',
+                      boxShadow: 'none',
+                      paddingTop: 4,
+                      paddingBottom: 10,
+                    }}
+                  >
+                    ระบุรายละเอียดการแจ้งซ่อมและบำรุงรักษา/ติดตั้งอุปกรณ์
+                  </b>
                 </div>
-                {Array.isArray(assignList?.serviceReq_assignList) && assignList.serviceReq_assignList.length > 0 ? (
+                {Array.isArray(assignList?.serviceReq_assignList) &&
+                assignList.serviceReq_assignList.length > 0 ? (
                   assignList.serviceReq_assignList.map((item: any, idx: number) => (
                     <React.Fragment key={idx}>
-                      <div style={{ padding: '4px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>ประเภท:
-                        &nbsp;<span style={{ border: 'none', boxShadow: 'none' }}>
+                      <div
+                        style={{
+                          padding: '4px 8px 0 8px',
+                          border: 'none',
+                          boxShadow: 'none',
+                          marginBottom: 0,
+                        }}
+                      >
+                        ประเภท: &nbsp;
+                        <span style={{ border: 'none', boxShadow: 'none' }}>
                           {item.repair_type_name}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', padding: '2px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          padding: '2px 8px 0 8px',
+                          border: 'none',
+                          boxShadow: 'none',
+                          marginBottom: 0,
+                        }}
+                      >
                         <div style={{ width: '35%', border: 'none', boxShadow: 'none' }}>
                           <UnderlineField label="หมายเลขทะเบียน" value={item.xVehicleID_c || ''} />
                         </div>
@@ -1120,7 +1327,11 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                                 parts.push(`เลขไมล์ปัจจุบัน ${item.actual_mileage}`);
                               }
                               // ถ้ามีชั่วโมงการทำงาน (> 0) และไม่มีเลขไมล์
-                              else if (item.working_hours > 0 && item.latest_mileage === 0 && item.actual_mileage === 0) {
+                              else if (
+                                item.working_hours > 0 &&
+                                item.latest_mileage === 0 &&
+                                item.actual_mileage === 0
+                              ) {
                                 parts.push(`ชั่วโมงการทำงาน ${item.working_hours}`);
                               }
 
@@ -1129,31 +1340,64 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                           />
                         </div>
                       </div>
-                      <div style={{ padding: '2px 8px 8px 8px', display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 0, border: 'none', boxShadow: 'none' }}>
-                        <MultilineField label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม" value={
-                          (() => {
+                      <div
+                        style={{
+                          padding: '2px 8px 8px 8px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                          marginBottom: 0,
+                          border: 'none',
+                          boxShadow: 'none',
+                        }}
+                      >
+                        <MultilineField
+                          label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม"
+                          value={(() => {
                             const repairNames = Array.isArray(item.repair_list)
-                              ? item.repair_list.map((r: any) => r.repair_list_name).filter(Boolean).join(', ')
+                              ? item.repair_list
+                                  .map((r: any) => r.repair_list_name)
+                                  .filter(Boolean)
+                                  .join(', ')
                               : '';
                             if (item.problem_detail && repairNames) {
                               return `${item.problem_detail} (${repairNames})`;
                             }
                             if (item.problem_detail) return item.problem_detail;
                             return repairNames;
-                          })()
-                        } firstLineLimit={100} otherLineLimit={142} />
+                          })()}
+                          firstLineLimit={100}
+                          otherLineLimit={142}
+                        />
                       </div>
                     </React.Fragment>
                   ))
-                ) : Array.isArray(assignList?.serviceReqList) && assignList.serviceReqList.length > 0 ? (
+                ) : Array.isArray(assignList?.serviceReqList) &&
+                  assignList.serviceReqList.length > 0 ? (
                   assignList.serviceReqList.map((item: any, idx: number) => (
                     <React.Fragment key={idx}>
-                      <div style={{ padding: '4px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>ประเภท:
-                        &nbsp;<span style={{ border: 'none', boxShadow: 'none' }}>
+                      <div
+                        style={{
+                          padding: '4px 8px 0 8px',
+                          border: 'none',
+                          boxShadow: 'none',
+                          marginBottom: 0,
+                        }}
+                      >
+                        ประเภท: &nbsp;
+                        <span style={{ border: 'none', boxShadow: 'none' }}>
                           {item.repair_type_name}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', padding: '2px 8px 0 8px', border: 'none', boxShadow: 'none', marginBottom: 0 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          padding: '2px 8px 0 8px',
+                          border: 'none',
+                          boxShadow: 'none',
+                          marginBottom: 0,
+                        }}
+                      >
                         <div style={{ width: '35%', border: 'none', boxShadow: 'none' }}>
                           <UnderlineField label="หมายเลขทะเบียน" value={item.xVehicleID_c || ''} />
                         </div>
@@ -1179,7 +1423,11 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                                 parts.push(`เลขไมล์ปัจจุบัน ${item.actual_mileage}`);
                               }
                               // ถ้ามีชั่วโมงการทำงาน (> 0) และไม่มีเลขไมล์
-                              else if (item.working_hours > 0 && item.latest_mileage === 0 && item.actual_mileage === 0) {
+                              else if (
+                                item.working_hours > 0 &&
+                                item.latest_mileage === 0 &&
+                                item.actual_mileage === 0
+                              ) {
                                 parts.push(`ชั่วโมงการทำงาน ${item.working_hours}`);
                               }
 
@@ -1188,58 +1436,90 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                           />
                         </div>
                       </div>
-                      <div style={{ padding: '2px 8px 8px 8px', display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 0, border: 'none', boxShadow: 'none' }}>
-                        <MultilineField label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม" value={
-                          (() => {
+                      <div
+                        style={{
+                          padding: '2px 8px 8px 8px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                          marginBottom: 0,
+                          border: 'none',
+                          boxShadow: 'none',
+                        }}
+                      >
+                        <MultilineField
+                          label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม"
+                          value={(() => {
                             const repairNames = Array.isArray(item.repair_list)
-                              ? item.repair_list.map((r: any) => r.repair_list_name).filter(Boolean).join(', ')
+                              ? item.repair_list
+                                  .map((r: any) => r.repair_list_name)
+                                  .filter(Boolean)
+                                  .join(', ')
                               : '';
                             if (item.problem_detail && repairNames) {
                               return `${item.problem_detail} (${repairNames})`;
                             }
                             if (item.problem_detail) return item.problem_detail;
                             return repairNames;
-                          })()
-                        } firstLineLimit={100} otherLineLimit={142} />
+                          })()}
+                          firstLineLimit={100}
+                          otherLineLimit={142}
+                        />
                       </div>
                     </React.Fragment>
                   ))
-                ) :
-                  (
-                    <>
-                      <div style={{ padding: 8, border: 'none', boxShadow: 'none' }}>ระบุประเภท</div>
-                      <div style={{ display: 'flex', padding: 8, border: 'none', boxShadow: 'none' }}>
-                        <div style={{ width: '35%', border: 'none', boxShadow: 'none' }}>
-                          <UnderlineField
-                            label="หมายเลขทะเบียน"
-                            value={
-                              ""
-                            }
-                          />
-                        </div>
-                        <div style={{ width: '65%', border: 'none', boxShadow: 'none' }}>
-                          <UnderlineField
-                            label="เบอร์ :"
-                            value={
-                              ""
-                            }
-                          />
-                        </div>
+                ) : (
+                  <>
+                    <div style={{ padding: 8, border: 'none', boxShadow: 'none' }}>ระบุประเภท</div>
+                    <div style={{ display: 'flex', padding: 8, border: 'none', boxShadow: 'none' }}>
+                      <div style={{ width: '35%', border: 'none', boxShadow: 'none' }}>
+                        <UnderlineField label="หมายเลขทะเบียน" value={''} />
                       </div>
-                      <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 8, border: 'none', boxShadow: 'none' }}>
-                        <UnderlineField
-                          label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม"
-                          value={
-                            ""
-                          }
-                        />
-                        <UnderlineField label="" value=" " />
+                      <div style={{ width: '65%', border: 'none', boxShadow: 'none' }}>
+                        <UnderlineField label="เบอร์ :" value={''} />
                       </div>
-                    </>
-                  )}
+                    </div>
+                    <div
+                      style={{
+                        padding: 8,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        marginBottom: 8,
+                        border: 'none',
+                        boxShadow: 'none',
+                      }}
+                    >
+                      <UnderlineField label="➤ รายละเอียดของปัญหาที่แจ้งซ่อม" value={''} />
+                      <UnderlineField label="" value=" " />
+                    </div>
+                  </>
+                )}
 
-                <div style={{ marginTop: 16, marginRight: 10, marginBottom: 10, display: 'flex', justifyContent: 'end', border: 'none', boxShadow: 'none' }}>
-                  <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: "end", minWidth: '100%', width: "auto", border: 'none', boxShadow: 'none' }}>
+                <div
+                  style={{
+                    marginTop: 16,
+                    marginRight: 10,
+                    marginBottom: 10,
+                    display: 'flex',
+                    justifyContent: 'end',
+                    border: 'none',
+                    boxShadow: 'none',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      justifyContent: 'end',
+                      minWidth: '100%',
+                      width: 'auto',
+                      border: 'none',
+                      boxShadow: 'none',
+                    }}
+                  >
                     <span style={{ minWidth: '40%', border: 'none', boxShadow: 'none' }}>
                       <UnderlineField
                         label="ลงชื่อผู้อนุมัติการซ่อม"
@@ -1254,7 +1534,14 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             {/* ───────────────────────────────── ส่วนที่ 2 ───────────────────────────────── */}
             <div style={{ marginBottom: 8 }}>
               {/* Header */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', border: 'none', boxShadow: 'none' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  border: 'none',
+                  boxShadow: 'none',
+                }}
+              >
                 <div style={{ width: '50%', border: 'none', boxShadow: 'none' }}>
                   <div style={{ display: 'flex', border: 'none', boxShadow: 'none' }}>
                     <div
@@ -1271,23 +1558,74 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                     </div>
                   </div>
                 </div>
-                <div style={{ width: '50%', marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8, border: 'none', boxShadow: 'none' }}>
-                  <UnderlineField label="วันที่" value={assignList?.is_retroact === 1 ? assignList?.assigned_date?.split(' ')[0] + ' [แจ้งซ่อมย้อนหลัง]' : assignList?.assigned_date?.split(' ')[0]} />
-                  <UnderlineField label="ผจก.แผนก/หัวหน้า" value={assignList?.assigned_by_name ?? ''} />
+                <div
+                  style={{
+                    width: '50%',
+                    marginTop: 8,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    border: 'none',
+                    boxShadow: 'none',
+                  }}
+                >
+                  <UnderlineField
+                    label="วันที่"
+                    value={
+                      assignList?.is_retroact === 1
+                        ? assignList?.assigned_date?.split(' ')[0] + ' [แจ้งซ่อมย้อนหลัง]'
+                        : assignList?.assigned_date?.split(' ')[0]
+                    }
+                  />
+                  <UnderlineField
+                    label="ผจก.แผนก/หัวหน้า"
+                    value={assignList?.assigned_by_name ?? ''}
+                  />
                 </div>
               </div>
 
               {/* การวิเคราะห์ & คำสั่ง */}
-              <div style={{ display: 'flex', flexDirection: 'column', border: 'none', boxShadow: 'none' }}>
-                <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8, border: 'none', boxShadow: 'none' }}>
-                  <MultilineField label="การวิเคราะห์" value={assignList?.diagnosis} firstLineLimit={120} otherLineLimit={142} />
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  border: 'none',
+                  boxShadow: 'none',
+                }}
+              >
+                <div
+                  style={{
+                    padding: 8,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    border: 'none',
+                    boxShadow: 'none',
+                  }}
+                >
+                  <MultilineField
+                    label="การวิเคราะห์"
+                    value={assignList?.diagnosis}
+                    firstLineLimit={120}
+                    otherLineLimit={142}
+                  />
                 </div>
 
-                <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8, border: 'none', boxShadow: 'none' }}>
+                <div
+                  style={{
+                    padding: 8,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    border: 'none',
+                    boxShadow: 'none',
+                  }}
+                >
                   <MultilineField
                     label="คำสั่งให้ดำเนินการซ่อม"
                     value={assignList?.carry_out_repairs}
-                    firstLineLimit={120} otherLineLimit={142}
+                    firstLineLimit={120}
+                    otherLineLimit={142}
                   />
                 </div>
               </div>
@@ -1300,13 +1638,35 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 suspensionList={suspensionList}
               />
 
-              <div style={{ marginTop: 16, marginRight: 10, marginBottom: 10, display: 'flex', justifyContent: 'end', border: 'none', boxShadow: 'none' }}>
-                <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: "end", minWidth: '100%', width: "auto", border: 'none', boxShadow: 'none' }}>
+              <div
+                style={{
+                  marginTop: 16,
+                  marginRight: 10,
+                  marginBottom: 10,
+                  display: 'flex',
+                  justifyContent: 'end',
+                  border: 'none',
+                  boxShadow: 'none',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    justifyContent: 'end',
+                    minWidth: '100%',
+                    width: 'auto',
+                    border: 'none',
+                    boxShadow: 'none',
+                  }}
+                >
                   <span style={{ minWidth: '40%', border: 'none', boxShadow: 'none' }}>
                     <UnderlineField
                       label="ลงชื่อ"
                       value={getOperatorNames(assignList).split(',')[0] || ''}
-                      last_value='ผู้ปฏิบัติงาน (ส่งงาน) '
+                      last_value="ผู้ปฏิบัติงาน (ส่งงาน) "
                     />
                   </span>
                   <span style={{ minWidth: '24%', border: 'none', boxShadow: 'none' }}>
@@ -1317,7 +1677,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                   </span>
                 </div>
               </div>
-
             </div>
           </div>
           <div style={{ fontSize: 12, marginTop: 8, border: 'none', boxShadow: 'none' }}>
@@ -1339,43 +1698,85 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             boxShadow: 'none',
           }}
         >
-
-          <div style={{
-            position: 'relative', minHeight: 50, marginBottom: 8,
-            border: 'none',
-            boxShadow: 'none',
-          }}>
+          <div
+            style={{
+              position: 'relative',
+              minHeight: 50,
+              marginBottom: 8,
+              border: 'none',
+              boxShadow: 'none',
+            }}
+          >
             <img
               src={section1?.logoUrl || '/images/logo/logo.png'}
               alt="logo"
               style={{
-                height: 48, width: 'auto', position: 'absolute', left: 0, top: 0,
+                height: 48,
+                width: 'auto',
+                position: 'absolute',
+                left: 0,
+                top: 0,
                 border: 'none',
                 boxShadow: 'none',
               }}
             />
           </div>
 
-          <PartListCard
-            rows={9}
-            pdf={isPdfMode}
-            rowsData={section2Data}
-          />
+          <PartListCard rows={9} pdf={isPdfMode} rowsData={section2Data} />
 
-          <div style={{ fontSize: 12, marginTop: 12, background: '#eeece1', border: 'none', boxShadow: 'none', padding: "10px " }}>
-            <p style={{ fontWeight: "bold", textDecorationLine: "underline", border: 'none', boxShadow: 'none' }}>คำชี้แจง</p>
+          <div
+            style={{
+              fontSize: 12,
+              marginTop: 12,
+              background: '#eeece1',
+              border: 'none',
+              boxShadow: 'none',
+              padding: '10px ',
+            }}
+          >
+            <p
+              style={{
+                fontWeight: 'bold',
+                textDecorationLine: 'underline',
+                border: 'none',
+                boxShadow: 'none',
+              }}
+            >
+              คำชี้แจง
+            </p>
             <ol style={{ paddingLeft: 16, margin: 0, border: 'none', boxShadow: 'none' }}>
-              <li style={{ border: 'none', boxShadow: 'none' }}>1. ส่วนที่ 1 ผู้แจ้งซ่อมต้องบันทึกรายละเอียดให้ครบถ้วน</li>
-              <li style={{ border: 'none', boxShadow: 'none' }}>2. ส่วนที่ 2 กำหนดให้ผู้จัดการแผนกหรือหัวหน้าหน่วยงานที่รับผิดชอบดำเนินการวินิจฉัยและประมาณการระยะเวลาดำเนินการพร้อมทั้งออกคำสั่งแล้วมอบหมาย
-                งานให้กับผู้รับผิดชอบใต้บังคับบัญชาปฏิบัติ</li>
-              <li style={{ border: 'none', boxShadow: 'none' }}>3. การเบิกอะไหล่ กำหนดให้ผู้จัดการแผนกหรือหัวหน้าหน่วยงานที่รับผิดชอบดำเนินการอนุมัติเบิกทุกครั้ง (ทั้งผู้ขอเบิกและสโตร์)</li>
-              <li style={{ border: 'none', boxShadow: 'none' }}>4. ใบแจ้งซ่อม 1 ใบต้องปิดจบงานให้ได้ภายใน 2วัน (นับจากวันที่พิจารณาในส่วนที่ 2) <span style={{ textDecorationLine: "underline", border: 'none', boxShadow: 'none' }}>ยกเว้นงานประเภทโครงการ</span></li>
-              <li style={{ border: 'none', boxShadow: 'none' }}>5. เกณฑ์การให้คะแนนพิจารณา จาก คุณภาพของงาน (40%), เวลาดำเนินงาน (40%), และการเอาใจใส่งาน (20%)</li>
+              <li style={{ border: 'none', boxShadow: 'none' }}>
+                1. ส่วนที่ 1 ผู้แจ้งซ่อมต้องบันทึกรายละเอียดให้ครบถ้วน
+              </li>
+              <li style={{ border: 'none', boxShadow: 'none' }}>
+                2. ส่วนที่ 2
+                กำหนดให้ผู้จัดการแผนกหรือหัวหน้าหน่วยงานที่รับผิดชอบดำเนินการวินิจฉัยและประมาณการระยะเวลาดำเนินการพร้อมทั้งออกคำสั่งแล้วมอบหมาย
+                งานให้กับผู้รับผิดชอบใต้บังคับบัญชาปฏิบัติ
+              </li>
+              <li style={{ border: 'none', boxShadow: 'none' }}>
+                3. การเบิกอะไหล่
+                กำหนดให้ผู้จัดการแผนกหรือหัวหน้าหน่วยงานที่รับผิดชอบดำเนินการอนุมัติเบิกทุกครั้ง
+                (ทั้งผู้ขอเบิกและสโตร์)
+              </li>
+              <li style={{ border: 'none', boxShadow: 'none' }}>
+                4. ใบแจ้งซ่อม 1 ใบต้องปิดจบงานให้ได้ภายใน 2วัน (นับจากวันที่พิจารณาในส่วนที่ 2){' '}
+                <span
+                  style={{ textDecorationLine: 'underline', border: 'none', boxShadow: 'none' }}
+                >
+                  ยกเว้นงานประเภทโครงการ
+                </span>
+              </li>
+              <li style={{ border: 'none', boxShadow: 'none' }}>
+                5. เกณฑ์การให้คะแนนพิจารณา จาก คุณภาพของงาน (40%), เวลาดำเนินงาน (40%),
+                และการเอาใจใส่งาน (20%)
+              </li>
             </ol>
           </div>
 
           {/* ──────────────────────────────── ส่วนที่ 3 และท้ายกระดาษ ──────────────────────────────── */}
-          <div style={{ border: '1px solid #333', display: 'flex', marginBottom: 0, marginTop: 10 }}>
+          <div
+            style={{ border: '1px solid #333', display: 'flex', marginBottom: 0, marginTop: 10 }}
+          >
             {/* ช่องที่ 1: ฝั่งซ้าย */}
             <div style={{ width: '33.33%', borderRight: '1px solid #333', padding: 8 }}>
               <div
@@ -1407,29 +1808,27 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 <CheckBox checked={isRejected} pdf={isPdfMode} />
                 <span>ไม่ยอมรับ ควรแก้ไขใหม่</span>
               </div>
-              {(assignList?.rejectClose_reson) ? (
+              {assignList?.rejectClose_reson ? (
                 <div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
-                  <MultilineField
-                    label="Comment"
-                    value={assignList?.rejectClose_reson}
-                  />
+                  <MultilineField label="Comment" value={assignList?.rejectClose_reson} />
                 </div>
-              ) : (<div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
-                <MultilineField
-                  label="Comment"
-                  value={""}
-                />
-              </div>)}
+              ) : (
+                <div style={{ marginTop: 8, border: 'none', boxShadow: 'none' }}>
+                  <MultilineField label="Comment" value={''} />
+                </div>
+              )}
             </div>
 
             {/* ช่องที่ 2: ตรงกลาง */}
-            <div style={{ width: '33.33%', borderRight: '1px solid #333', padding: 8, alignContent: "end" }}>
-              <UnderlineField
-                label="ลงชื่อ"
-                value={""}
-                afterLabel="ผู้ตรวจรับงาน"
-
-              />
+            <div
+              style={{
+                width: '33.33%',
+                borderRight: '1px solid #333',
+                padding: 8,
+                alignContent: 'end',
+              }}
+            >
+              <UnderlineField label="ลงชื่อ" value={''} afterLabel="ผู้ตรวจรับงาน" />
               <UnderlineField
                 label="("
                 value={assignList?.assigned_by_name ?? ''}
@@ -1439,17 +1838,13 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               <UnderlineField
                 label="วันที่"
                 value={assignList?.reqClose_date ? assignList.reqClose_date.split(' ')[0] : ''}
-                align='center'
+                align="center"
               />
             </div>
 
             {/* ช่องที่ 3: ขวาสุด */}
-            <div style={{ width: '33.33%', padding: 8, alignContent: "end" }}>
-              <UnderlineField
-                label="ลงชื่อ"
-                value={""}
-                afterLabel="ผู้ส่งมอบงาน"
-              />
+            <div style={{ width: '33.33%', padding: 8, alignContent: 'end' }}>
+              <UnderlineField label="ลงชื่อ" value={''} afterLabel="ผู้ส่งมอบงาน" />
               <UnderlineField
                 label="("
                 value={getOperatorNames(assignList).split(',')[0] || ''}
@@ -1459,7 +1854,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               <UnderlineField
                 label="วันที่"
                 value={assignList?.finish_date ? assignList.finish_date.split(' ')[0] : ''}
-                align='center'
+                align="center"
               />
             </div>
           </div>
@@ -1468,7 +1863,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             FM-MR-31, Rev.04, 31/08/60
           </div>
         </div>
-
       </div>
     </Modal>
   );

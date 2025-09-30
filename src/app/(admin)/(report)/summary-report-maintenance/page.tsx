@@ -185,19 +185,9 @@ export default function ServiceTypePage() {
 
   const handlePrint = (id: string | number) => {
     const found = data.find((item) => item.serviceReq_id === id);
-    if (!found) return;
-
-    const hasAssign =
-      Array.isArray((found as Record<string, unknown>).serviceReqAssignData) &&
-      ((found as Record<string, unknown>).serviceReqAssignData as unknown[]).length > 0;
-
-    if (hasAssign) {
-      setPendingRecord(found);
-      setIsPickAssignOpen(true);
-    } else {
-      setSelectedRecord(found || null);
-      setIsPrintModalOpen(true);
-    }
+    console.log('Found record for printing:', found);
+    setSelectedRecord(found || null);
+    setIsPrintModalOpen(true);
   };
 
   const proceedPrintWithAssign = (assign: Record<string, unknown>) => {
@@ -295,73 +285,34 @@ export default function ServiceTypePage() {
         onClose={() => setIsPrintModalOpen(false)}
         data={{
           section1: {
-            type: (selectedRecord as Record<string, unknown>)?.ticket_no_assign ? 2 : 1,
-
             id: selectedRecord?.serviceReq_id,
-
             create_date: selectedRecord?.create_date
-              ? String(selectedRecord.create_date).split(' ')[0]
+              ? selectedRecord.create_date.split(' ')[0]
               : '-',
             create_time: selectedRecord?.create_date
-              ? String(selectedRecord.create_date).split(' ')[1] || '-'
+              ? selectedRecord.create_date.split(' ')[1] || '-'
               : '-',
-
             username: selectedRecord?.create_by_name || '-',
             user_code: selectedRecord?.empCode || '-',
             position: selectedRecord?.positions || '-',
             part_name: selectedRecord?.part_name || '-',
             department: selectedRecord?.department_name || '-',
             phone: selectedRecord?.user_phone || '-',
-
-            ticket_no: (selectedRecord as Record<string, unknown>)?.ticket_no_assign
-              ? String((selectedRecord as Record<string, unknown>).ticket_no_assign)
-              : String((selectedRecord as Record<string, unknown>)?.ticket_no) || '-',
-
-            ticket_no_assign:
-              String((selectedRecord as Record<string, unknown>)?.ticket_no_assign) || '-',
-            ticket_no_assign_origin:
-              (selectedRecord as Record<string, unknown>)?.ticket_no_assign || null,
-
-            ticket_no_assign_alt:
-              (selectedRecord as Record<string, unknown>)?.ticket_no_assign || undefined,
-
-            assigned_date:
-              String((selectedRecord as Record<string, unknown>)?.assigned_date) ||
-              String(selectedRecord?.assigned_date) ||
-              '-',
-            estimate_date:
-              String((selectedRecord as Record<string, unknown>)?.estimate_date) ||
-              String(selectedRecord?.estimate_date) ||
-              '-',
-
+            ticket_no: selectedRecord?.ticket_no || '-',
+            ticket_no_assign: selectedRecord?.ticket_no_assign || '-',
+            assigned_date: selectedRecord?.assigned_date || '-',
+            estimate_date: selectedRecord?.estimate_date || '-',
             status: selectedRecord?.status || '-',
-
-            serviceReq_assignList: Array.isArray(
-              (selectedRecord as Record<string, unknown>)?.serviceReq_assignList,
-            )
-              ? (selectedRecord as Record<string, unknown>).serviceReq_assignList
-              : [],
-
-            diagnosis:
-              String((selectedRecord as Record<string, unknown>)?.diagnosis) ??
-              String(selectedRecord?.diagnosis) ??
-              '-',
-            carry_out_repairs:
-              String((selectedRecord as Record<string, unknown>)?.carry_out_repairs) ??
-              String(selectedRecord?.carry_out_repairs) ??
-              '-',
-
+            serviceReq_assignList: selectedRecord?.serviceReq_assignList || [],
+            diagnosis: selectedRecord?.diagnosis || '-',
+            carry_out_repairs: selectedRecord?.carry_out_repairs || '-',
             serviceReq_date: selectedRecord?.serviceReq_date || '-',
-            staff_list: Array.isArray((selectedRecord as Record<string, unknown>)?.staff_list)
-              ? (
-                  (selectedRecord as Record<string, unknown>).staff_list as Record<
-                    string,
-                    unknown
-                  >[]
-                ).map(
-                  (staff: Record<string, unknown>) => `${staff.firstName_th} ${staff.lastName_th}`,
+            staff_list: Array.isArray(selectedRecord?.staff_list)
+              ? selectedRecord.staff_list.map(
+                  (staff: any) => `${staff?.firstName_th} ${staff?.lastName_th}`,
                 )
               : [],
+            type: selectedRecord?.serviceStatus_id != 4 ? 1 : 0,
           },
           section2: data,
         }}
