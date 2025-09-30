@@ -868,7 +868,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                                                 {/* หมายเหตุ */}
                                                 <div className="border border-gray-300 px-2 flex items-center" style={{ minHeight: '2.5rem' }}>
-                                                    {v.remarks}
+                                                    {/* เว้นว่างไว้ */}
                                                 </div>
                                             </div>
                                         );

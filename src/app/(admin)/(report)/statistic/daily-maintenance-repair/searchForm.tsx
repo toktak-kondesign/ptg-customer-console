@@ -214,7 +214,7 @@ export default function SearchForm({ onSearch, onClear }: SearchFormProps) {
               key={selectedOptionRepairType?.value || "no-type"}
               cacheOptions
               defaultOptions={repairOptions.length === 0 ? [{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }] : repairOptions}
-              isSearchable={false}
+              isSearchable={true}
               isClearable={false}
               styles={{
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
