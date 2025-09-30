@@ -558,6 +558,7 @@ export async function downloadDailyMaintenanceRepairExcel(
                 // หมายเหตุ - เว้นว่างไว้
                 ws.getCell(`AC${rowIndex}`).value = '';
 
+
                 // สไตล์/เส้นขอบทั้งแถว (เลี่ยงการลงสีซ้ำ G..Z อีกครั้ง)
                 for (let col = 0; col <= 28; col++) {
                     const colLetter = allColumns[col];
