@@ -179,6 +179,7 @@ export default function SearchForm({ onSearch, onClear }: SearchFormProps) {
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
+
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
@@ -189,7 +190,7 @@ export default function SearchForm({ onSearch, onClear }: SearchFormProps) {
               instanceId="repair-type-select"
               cacheOptions
               defaultOptions
-              isSearchable={false}
+              isSearchable={true}
               isClearable={false}
               styles={{
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
