@@ -10,7 +10,7 @@ import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
-
+import { FaPaperclip } from 'react-icons/fa';
 
 export default function RepairBuildingConstructPage() {
   const router = useRouter();
@@ -30,6 +30,11 @@ export default function RepairBuildingConstructPage() {
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
+      problem: (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          xxxxxxx <FaPaperclip />
+        </span>
+      ),
       status: 'รอผู้จัดการฝ่ายอนุมัติ',
     },
   ];
@@ -51,12 +56,10 @@ export default function RepairBuildingConstructPage() {
     setIsOpen(true);
   };
 
-
   // Handler for deleting
   const handleCancel = (id: string | number) => {
     setIsOpenCancel(true);
   };
-
 
   return (
     <div className="p-4">
@@ -76,8 +79,9 @@ export default function RepairBuildingConstructPage() {
               className="focus:outline-none"
             >
               <svg
-                className={`h-8 w-8 transition-colors ${(hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
-                  }`}
+                className={`h-8 w-8 transition-colors ${
+                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
+                }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >
@@ -176,7 +180,8 @@ export default function RepairBuildingConstructPage() {
             </svg>
             เพิ่มรายการแจ้งซ่อม
           </Button>
-        </div>รายการแจ้งซ่อม
+        </div>
+        รายการแจ้งซ่อม
         <div className="mt-3">
           <DataTable
             className="w-full text-sm"
@@ -220,6 +225,13 @@ export default function RepairBuildingConstructPage() {
                 sortable: true,
               },
               {
+                id: 'problem',
+                label: 'ปัญหาที่แจ้งซ่อม',
+                align: 'center',
+                nowrap: true,
+                sortable: true,
+              },
+              {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
@@ -232,24 +244,23 @@ export default function RepairBuildingConstructPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) => (
+                renderCell: (_, row) =>
                   row.status === 'ดำเนินการเสร็จแล้ว' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
                       viewHref="/repair-building-construct/form"
                       onPrint={(id) => handlePrint(id)}
                       onRate={(id) => handleRate(id)}
-                    />) :
-                    (
-                      <TableActions
-                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                        viewHref="/repair-building-construct/form"
-                        editHref="/repair-building-construct/form"
-                        onPrint={(id) => handlePrint(id)}
-                        onCancel={(id) => handleCancel(id)}
-                      />
-                    )
-                ),
+                    />
+                  ) : (
+                    <TableActions
+                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      viewHref="/repair-building-construct/form"
+                      editHref="/repair-building-construct/form"
+                      onPrint={(id) => handlePrint(id)}
+                      onCancel={(id) => handleCancel(id)}
+                    />
+                  ),
               },
             ]}
             data={repairBuildingConstruct}

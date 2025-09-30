@@ -159,7 +159,7 @@ export default function EmPositionPage() {
   return (
     <div className="p-2">
       <PageBreadCrumb
-        pageTitle="emPosition"
+        pageTitle="ตำแหน่งพนักงาน"
         pageName={['จัดการผู้ใช้งาน', 'ตำแหน่งพนักงาน']}
         paths={['', '/emPosition']}
       />
