@@ -153,7 +153,7 @@ export async function downloadDailyMaintenanceRepairExcel(
         }
 
         const workbook = new ExcelJS.Workbook();
-        const ws = workbook.addWorksheet('รายงานการซ่อมและบำรุงรักษาประจำวัน');
+        const ws = workbook.addWorksheet('รายงานการซ่อมและบำรุงรักษาประจำวัน (FM-MT-14)');
 
         // สร้างคอลัมน์ทั้งหมด
         const allColumns = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'AA', 'AB', 'AC', 'AD', 'AE', 'AF', 'AG', 'AH', 'AI', 'AJ', 'AK', 'AL', 'AM', 'AN', 'AO', 'AP', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AV', 'AW', 'AX', 'AY', 'AZ'];
@@ -184,7 +184,7 @@ export async function downloadDailyMaintenanceRepairExcel(
         // ===== หัวรายงาน =====
         safeMergeCells(ws, `A1:${lastColumn}1`);
         const title = ws.getCell('A1');
-        title.value = 'รายงานการซ่อมและบำรุงรักษาประจำวัน';
+        title.value = 'รายงานการซ่อมและบำรุงรักษาประจำวัน (FM-MT-14)';
         title.font = { bold: true, size: 16 };
         title.alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getRow(1).height = 24;

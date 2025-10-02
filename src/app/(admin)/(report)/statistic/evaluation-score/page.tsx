@@ -123,12 +123,12 @@ export default function EvaluationScorePage() {
                             console.log(`scores_by_date:`, staff.scores_by_date);
                             console.log(`dayCount: ${dayCount}`);
                             console.log(`monthYear: ${filters.month}`);
-                            
+
                             staff.scores_by_date.forEach((scoreByDate: any) => {
                                 try {
                                     const date = new Date(scoreByDate.date);
                                     const dayIndex = date.getDate() - 1; // getDate() returns 1-31, so subtract 1 for 0-based index
-                                    
+
                                     console.log(`Date string: "${scoreByDate.date}"`);
                                     console.log(`Parsed date: ${date}`);
                                     console.log(`getDate(): ${date.getDate()}`);
@@ -140,13 +140,13 @@ export default function EvaluationScorePage() {
                                         dailyScores[dayIndex] = scoreByDate.total_score || 0;
                                         console.log(`✅ Set dailyScores[${dayIndex}] = ${scoreByDate.total_score}`);
                                     } else {
-                                        console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount-1})`);
+                                        console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount - 1})`);
                                     }
                                 } catch (error) {
                                     console.warn('❌ Error parsing date:', scoreByDate.date, error);
                                 }
                             });
-                            
+
                             console.log(`Final dailyScores for ${staff.staff_name}:`, dailyScores);
                             console.log(`Non-zero scores:`, dailyScores.filter((score, index) => score > 0).map((score, index) => `Day ${index + 1}: ${score}`));
 
@@ -222,7 +222,7 @@ export default function EvaluationScorePage() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="คะแนนการประเมินของฝ่ายบริหารบำรุงรักษา ประจำเดือน"
+                pageTitle="คะแนนการประเมินของฝ่ายบริหารบำรุงรักษา ประจำเดือน (FM-MT-17)"
                 pageName={['รายงาน', 'รายงานคะแนนประเมินของฝ่ายบริหารบำรุงรักษา ประจำเดือน']}
                 paths={['', '']}
             />

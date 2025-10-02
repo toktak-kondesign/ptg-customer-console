@@ -690,7 +690,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
                                         style={{ gridColumn: `${7 + i * 2} / ${7 + i * 2 + 1}`, gridRow: '3 / 4' }}
                                     >
-                                        <span className="text-xs font-bold select-none inline-block -rotate-90 leading-none">
+                                        <span className="text-xs font-bold select-none">
                                             30
                                         </span>
                                     </div>
@@ -699,7 +699,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
                                         style={{ gridColumn: `${7 + i * 2 + 1} / ${7 + (i + 1) * 2}`, gridRow: '3 / 4' }}
                                     >
-                                        <span className="text-xs font-bold select-none inline-block -rotate-90 leading-none">
+                                        <span className="text-xs font-bold select-none">
                                             30
                                         </span>
                                     </div>
@@ -713,7 +713,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
                                     style={{ gridColumn: `${7 + i} / ${8 + i}`, gridRow: '3 / 4' }}
                                 >
-                                    <span className="text-xs font-bold select-none inline-block -rotate-90 leading-none">
+                                    <span className="text-xs font-bold select-none">
                                         {SLOT_MIN}
                                     </span>
                                 </div>
@@ -731,7 +731,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '2 / 3' }}>รวม</div>
                         <div className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
                             style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '3 / 4' }}>
-                            <span className="text-xs font-bold select-none inline-block -rotate-90 leading-none">
+                            <span className="text-xs font-bold select-none">
                                 {TOTAL_SLOTS * SLOT_MIN}
                             </span>
                         </div>

@@ -115,8 +115,14 @@ export type DayStat = {
     suspend_minutes_5?: number;  // Y - งาน PM
 };
 
-/** ป้องกัน undefined/NaN และตัดทศนิยม */
-const num = (v?: number) => (typeof v === "number" && !isNaN(v) ? Math.floor(v) : 0);
+/** ป้องกัน undefined/NaN และตัดทศนิยม และแปลงค่าติดลบเป็นค่าสัมบูรณ์ */
+const num = (v?: number) => {
+    if (typeof v === "number" && !isNaN(v)) {
+        const absValue = Math.abs(v);
+        return Math.floor(absValue);
+    }
+    return 0;
+};
 const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0);
 
 /** ค่าโชว์ในช่องรายวัน */
@@ -124,11 +130,11 @@ export function getCellValue(day: DayStat, mode: "G" | "Y"): number {
     if (mode === "G") {
         // แถว G: (total_minutes + total_minutes_5)
         const result = num(day.total_minutes) + num(day.total_minutes_5);
-        return result < 0 ? Math.abs(result) : result; // ถ้าเป็นลบให้เอาเครื่องหมาย - ออก
+        return result; // num() ฟังก์ชันจะจัดการค่าติดลบแล้ว
     } else {
         // แถว Y: suspend_minutes + suspend_minutes_5
         const result = num(day.suspend_minutes) + num(day.suspend_minutes_5);
-        return result < 0 ? Math.abs(result) : result; // ถ้าเป็นลบให้เอาเครื่องหมาย - ออก
+        return result; // num() ฟังก์ชันจะจัดการค่าติดลบแล้ว
     }
 }
 
@@ -136,16 +142,10 @@ export function getCellValue(day: DayStat, mode: "G" | "Y"): number {
 export function getRowTotals(days: DayStat[], mode: "G" | "Y") {
     if (mode === "G") {
         // แถว G: รวมงานซ่อม = total_minutes
-        const sumRepair = sum(days.map(d => {
-            const result = num(d.total_minutes);
-            return result < 0 ? Math.abs(result) : result;
-        }));
+        const sumRepair = sum(days.map(d => num(d.total_minutes)));
 
         // แถว G: รวมงาน PM = total_minutes_5
-        const sumPM = sum(days.map(d => {
-            const result = num(d.total_minutes_5);
-            return result < 0 ? Math.abs(result) : result;
-        }));
+        const sumPM = sum(days.map(d => num(d.total_minutes_5)));
 
         return {
             sumRepair,
@@ -153,16 +153,10 @@ export function getRowTotals(days: DayStat[], mode: "G" | "Y") {
         };
     } else {
         // แถว Y: รวมงานซ่อม = suspend_minutes
-        const sumRepair = sum(days.map(d => {
-            const result = num(d.suspend_minutes);
-            return result < 0 ? Math.abs(result) : result;
-        }));
+        const sumRepair = sum(days.map(d => num(d.suspend_minutes)));
 
         // แถว Y: รวมงาน PM = suspend_minutes_5
-        const sumPM = sum(days.map(d => {
-            const result = num(d.suspend_minutes_5);
-            return result < 0 ? Math.abs(result) : result;
-        }));
+        const sumPM = sum(days.map(d => num(d.suspend_minutes_5)));
 
         return {
             sumRepair,
@@ -218,8 +212,16 @@ const getSectionTotals = (vehicles: VehicleData[], dayCount: number) => {
     const dailyTotalsG = Array.from({ length: dayCount }, (_, i) =>
         vehicles.reduce((sum, v) => {
             const days = (v as any).days as DayStat[] | undefined;
-            if (days?.[i]) return sum + getCellValue(days[i], "G");
+            if (days?.[i]) return sum + num(days[i].total_minutes);
             return sum + (v.dailyHours?.[i] || 0);
+        }, 0)
+    );
+
+    const dailyTotalsGPM = Array.from({ length: dayCount }, (_, i) =>
+        vehicles.reduce((sum, v) => {
+            const days = (v as any).days as DayStat[] | undefined;
+            if (days?.[i]) return sum + num(days[i].total_minutes_5);
+            return sum + 0; // PM data not available in old format
         }, 0)
     );
 
@@ -233,12 +235,12 @@ const getSectionTotals = (vehicles: VehicleData[], dayCount: number) => {
 
     const totalRepair = vehicles.reduce((s, v) => {
         const days = (v as any).days as DayStat[] | undefined;
-        return s + (days ? getRowTotals(days, "G").sumRepair : (v.repairMinutes || 0));
+        return s + (days ? sum(days.map(d => num(d.total_minutes))) : (v.repairMinutes || 0));
     }, 0);
 
     const totalPM = vehicles.reduce((s, v) => {
         const days = (v as any).days as DayStat[] | undefined;
-        return s + (days ? getRowTotals(days, "G").sumPM : (v.pmMinutes || 0));
+        return s + (days ? sum(days.map(d => num(d.total_minutes_5))) : (v.pmMinutes || 0));
     }, 0);
 
     const totalRepairY = vehicles.reduce((s, v) => {
@@ -253,8 +255,10 @@ const getSectionTotals = (vehicles: VehicleData[], dayCount: number) => {
         return s + (days ? getRowTotals(days, "Y").sumPM : 0);
     }, 0);
 
+
     return {
         dailyTotalsG,
+        dailyTotalsGPM,
         dailyTotalsY,
         totalRepair,
         totalPM,
@@ -331,7 +335,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                             bg-gray-100 sticky top-0 z-30
                         "
                         style={{
-                            gridTemplateColumns: `48px 192px var(--no-column-width, 120px) 48px 1fr 140px 140px 160px`,
+                            gridTemplateColumns: `48px 192px var(--no-column-width, 120px) 48px 1fr 140px 140px 140px 160px`,
                             position: 'sticky',
                             top: 0
                         }}
@@ -345,13 +349,12 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                         <div className="border border-gray-300 border-r-0 text-center font-bold text-sm p-2 flex items-center justify-center">
                             ระบุชั่วโมงการซ่อม/บำรุงรักษา
                         </div>
-                        <div className="border border-gray-300 border-l-0 col-span-2"></div>
+                        {/* <div className="border border-gray-300 border-l-0 col-span-2"></div>
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap">
                             หมายเหตุ
-                        </div>
-
+                        </div> */}
                         {/* days */}
-                        <div className={`border border-gray-300 grid`} style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
+                        {/* <div className={`border border-gray-300 grid`} style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
                             {Array.from({ length: dayCount }, (_, i) => (
                                 <div key={i} className="border border-gray-300 text-center font-bold text-xs p-1.5 flex items-center justify-center">
                                     {i + 1}
@@ -359,6 +362,28 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                             ))}
                         </div>
 
+                        <div className="border border-gray-300 border-l-0 border-r-0 text-center font-bold text-xs md:text-sm px-6 py-1.5 flex items-center justify-center whitespace-nowrap">
+                            รวมงานซ่อม (นาที)
+                        </div>
+                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-6 py-1.5 flex items-center justify-center whitespace-nowrap">
+                            รวมงาน PM (นาที)
+                        </div> */}
+                        <div className="border border-gray-300 border-l-0 col-span-2"></div>
+                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap">
+                            ผลรวม
+                        </div>
+                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap">
+                            หมายเหตุ
+                        </div>
+                        <div className="border border-gray-300 grid" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
+                            {Array.from({ length: dayCount }, (_, i) => (
+                                <div key={i} className="border border-gray-300 text-center font-bold text-xs p-1.5 flex items-center justify-center">
+                                    {i + 1}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* แถวล่าง: 2 คอลัมน์สรุป G */}
                         <div className="border border-gray-300 border-l-0 border-r-0 text-center font-bold text-xs md:text-sm px-6 py-1.5 flex items-center justify-center whitespace-nowrap">
                             รวมงานซ่อม (นาที)
                         </div>
@@ -382,30 +407,27 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                     ) : (
                         (data || createMockData(dayCount)).map((section: SectionData, sectionIdx: number) => {
                             const totals = getSectionTotals(section.vehicles, dayCount);
+                            const sectionCombined =
+                                totals.totalRepair +
+                                totals.totalPM +
+                                totals.totalRepairY +
+                                totals.totalPMY;
+
                             return (
                                 <React.Fragment key={sectionIdx}>
                                     {/* section title */}
                                     <div
                                         className="grid sticky top-0 z-20"
                                         style={{
-                                            gridTemplateColumns: `48px 192px var(--no-column-width, 120px) 48px 1fr 140px 140px 160px`,
+                                            gridTemplateColumns: `48px 192px var(--no-column-width, 120px) 48px 1fr 140px 140px 140px 160px`,
                                             position: 'sticky',
                                             top: 0
                                         }}
                                     >
-                                        <div
-                                            className="
-                                                col-span-4
-                                                sticky left-0 z-20
-                                                border-start border-gray-300
-                                                text-left font-bold text-sm p-2
-                                                bg-[#fde9d9]
-                                                whitespace-nowrap
-                                                "
-                                        >
+                                        <div className="col-span-4 sticky left-0 z-20 border-start border-gray-300 text-left font-bold text-sm p-2 bg-[#fde9d9] whitespace-nowrap">
                                             {section.title}
                                         </div>
-                                        <div className="col-span-4 border-b border-gray-300 bg-[#fde9d9]" />
+                                        <div className="col-span-5 border-b border-gray-300 bg-[#fde9d9]" />
                                     </div>
 
                                     {/* vehicles */}
@@ -419,21 +441,30 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                         const apiDays = (v as any).days as DayStat[] | undefined;
 
                                         const gDaily = apiDays?.length
-                                            ? apiDays.map((d: DayStat) => getCellValue(d, "G"))
+                                            ? apiDays.map((d: DayStat) => num(d.total_minutes))
                                             : v.dailyHours;
+
+                                        const gDailyPM = apiDays?.length
+                                            ? apiDays.map((d: DayStat) => num(d.total_minutes_5))
+                                            : Array(dayCount).fill(0);
 
                                         const yDaily = apiDays?.length
                                             ? apiDays.map((d: DayStat) => getCellValue(d, "Y"))
                                             : yHours;
 
                                         const gSum = apiDays?.length
-                                            ? getRowTotals(apiDays, "G")
+                                            ? { sumRepair: sum(apiDays.map(d => num(d.total_minutes))), sumPM: sum(apiDays.map(d => num(d.total_minutes_5))) }
                                             : { sumRepair: v.repairMinutes, sumPM: v.pmMinutes };
 
                                         const ySum = apiDays?.length
                                             ? getRowTotals(apiDays, "Y")
                                             : { sumRepair: yTotal, sumPM: 0 };
 
+                                        const combinedTotal =
+                                            (gSum.sumRepair || 0) +
+                                            (gSum.sumPM || 0) +
+                                            (ySum.sumRepair || 0) +
+                                            (ySum.sumPM || 0);
                                         // ตรวจสอบว่ามีค่าหรือไม่ (G หรือ Y ต้องมีค่าอย่างน้อย 1)
                                         const hasGValue = gSum.sumRepair > 0 || gSum.sumPM > 0 || gDaily.some(val => val > 0);
                                         const hasYValue = ySum.sumRepair > 0 || ySum.sumPM > 0 || yDaily.some(val => val > 0);
@@ -443,26 +474,25 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                             return null;
                                         }
 
-
                                         return (
                                             <div
                                                 key={v.id}
                                                 className="
                                                 grid
-                                                [grid-template-rows:auto_auto]
+                                                [grid-template-rows:auto_auto_auto]
                                             "
                                                 style={{
-                                                    gridTemplateColumns: `48px 192px var(--no-column-width, 120px) 48px 1fr 140px 140px 160px`
+                                                    gridTemplateColumns: `48px 192px var(--no-column-width, 120px) 48px 1fr 140px 140px 140px 160px`
                                                 }}
                                             >
-                                                {/* ซ้ายรวมสองแถว */}
-                                                <div className="border border-gray-300 text-center text-sm p-2 flex items-center justify-center row-span-2 sticky left-0 bg-white z-10">
+                                                {/* ซ้ายรวมสามแถว */}
+                                                <div className="border border-gray-300 text-center text-sm p-2 flex items-center justify-center row-span-3 sticky left-0 bg-white z-10">
                                                     {rowIndex + 1}
                                                 </div>
-                                                <div className="border border-gray-300 text-center text-sm p-2 flex items-center justify-center row-span-2 sticky left-[48px] bg-white z-10">
+                                                <div className="border border-gray-300 text-center text-sm p-2 flex items-center justify-center row-span-3 sticky left-[48px] bg-white z-10">
                                                     {v.registration}
                                                 </div>
-                                                <div className="border border-gray-300 text-center text-sm p-2 flex items-center justify-center row-span-2 sticky left-[240px] bg-white z-10 whitespace-nowrap" data-no-column>
+                                                <div className="border border-gray-300 text-center text-sm p-2 flex items-center justify-center row-span-3 sticky left-[240px] bg-white z-10 whitespace-nowrap" data-no-column>
                                                     {v.number}
                                                 </div>
 
@@ -493,7 +523,10 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                     {formatNumber(gSum.sumRepair)}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumber(gSum.sumPM)}
+                                                    {formatNumber(0)}
+                                                </div>
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-bold flex items-center justify-center bg-gray-200">
+                                                    {formatNumber(gSum.sumRepair)}
                                                 </div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkG}</div>
 
@@ -521,26 +554,68 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                     ))}
                                                 </div>
 
-                                                <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">{formatNumber(ySum.sumRepair)}</div>
-                                                <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">{formatNumber(ySum.sumPM)}</div>
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
+                                                    {formatNumber(ySum.sumRepair)}
+                                                </div>
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
+                                                    {formatNumber(ySum.sumPM)}
+                                                </div>
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-bold flex items-center justify-center bg-gray-200">
+                                                    {formatNumber(ySum.sumRepair + ySum.sumPM)}
+                                                </div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkY}</div>
+
+                                                {/* ----- แถวที่ 3 : G (สีเทา) ----- */}
+                                                <div
+                                                    className={
+                                                        "border border-gray-300 text-center text-sm p-0 flex items-center justify-center bg-[#808080] text-white sticky z-10"
+                                                    }
+                                                    style={{ left: 'calc(48px + 192px + var(--no-column-width, 120px))' }}
+                                                >
+                                                    G
+                                                </div>
+
+                                                <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
+                                                    {gDailyPM.map((m: number, i: number) => (
+                                                        <div
+                                                            key={i}
+                                                            className={
+                                                                "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
+                                                                (m > 0 ? "bg-[#808080] text-white font-semibold" : "")
+                                                            }
+                                                        >
+                                                            {m}
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
+                                                    {formatNumber(0)}
+                                                </div>
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
+                                                    {formatNumber(gSum.sumPM)}
+                                                </div>
+                                                <div className="border border-gray-300 text-center text-sm p-2 font-bold flex items-center justify-center bg-gray-200">
+                                                    {formatNumber(gSum.sumPM)}
+                                                </div>
+                                                <div className="border border-gray-300 text-sm p-2">{remarkG}</div>
                                             </div>
                                         );
                                     })}
 
-                                    {/* ===== SUMMARY (รวมช่องซ้าย + G/Y) ===== */}
+                                    {/* ===== SUMMARY (รวมช่องซ้าย + G/Y/G) ===== */}
                                     <div
                                         className="
                                         grid
-                                        [grid-template-rows:auto_auto]
+                                        [grid-template-rows:auto_auto_auto]
                                         bg-gray-50
                                     "
                                         style={{
-                                            gridTemplateColumns: `48px 192px var(--no-column-width, 120px) 48px 1fr 140px 140px 160px`
+                                            gridTemplateColumns: `48px 192px var(--no-column-width, 120px) 48px 1fr 140px 140px 140px 160px`
                                         }}
                                     >
                                         {/* left merged */}
-                                        <div className="border border-gray-300 text-sm p-2 font-bold flex items-center justify-center col-span-3 row-span-2 sticky left-0 bg-gray-50 z-10" data-no-column>
+                                        <div className="border border-gray-300 text-sm p-2 font-bold flex items-center justify-center col-span-3 row-span-3 sticky left-0 bg-gray-50 z-10" data-no-column>
                                             สรุปเวลารวม (นาที)
                                         </div>
 
@@ -559,8 +634,14 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                             {formatNumber(totals.totalRepair)}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#808080] text-white font-bold flex items-center justify-center">
-                                            {formatNumber(totals.totalPM)}
+                                            {formatNumber(0)}
                                         </div>
+
+                                        <div className="border border-gray-300 text-center text-sm p-2 font-bold bg-gray-200">
+                                            {formatNumber(totals.totalRepair)}
+                                        </div>
+
+
                                         <div className="border border-gray-300 text-sm p-2 font-bold" />
 
                                         {/* Y totals (จาก dailyHoursY) */}
@@ -580,8 +661,37 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                             ))}
                                         </div>
                                         {/* รวมงานซ่อม/PM ของ Y */}
-                                        <div className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center">{formatNumber(totals.totalRepairY)}</div>
-                                        <div className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center">{formatNumber(totals.totalPMY)}</div>
+                                        <div className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center">
+                                            {formatNumber(totals.totalRepairY)}
+                                        </div>
+                                        <div className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center">
+                                            {formatNumber(totals.totalPMY)}
+                                        </div>
+                                        <div className="border border-gray-300 text-center text-sm p-2 font-bold bg-gray-200">
+                                            {formatNumber(totals.totalRepairY + totals.totalPMY)}
+                                        </div>
+                                        <div className="border border-gray-300 text-sm p-2 font-bold" />
+
+                                        {/* G totals (สีเทา) */}
+                                        <div className="border border-gray-300 text-center text-sm py-1 flex items-center justify-center bg-[#808080] text-white font-bold sticky z-10" style={{ left: 'calc(48px + 192px + var(--no-column-width, 120px))' }}>
+                                            G
+                                        </div>
+                                        <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
+                                            {totals.dailyTotalsGPM.map((m: number, i: number) => (
+                                                <div key={i} className="border border-gray-300 text-center text-xs p-1.5 font-bold flex items-center justify-center">
+                                                    {m === 0 ? 0 : formatNumber(m)}
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div className="border border-gray-300 text-center text-sm p-2 bg-[#808080] text-white font-bold flex items-center justify-center">
+                                            {formatNumber(0)}
+                                        </div>
+                                        <div className="border border-gray-300 text-center text-sm p-2 bg-[#808080] text-white font-bold flex items-center justify-center">
+                                            {formatNumber(totals.totalPM)}
+                                        </div>
+                                        <div className="border border-gray-300 text-center text-sm p-2 font-bold bg-gray-200">
+                                            {formatNumber(totals.totalPM)}
+                                        </div>
                                         <div className="border border-gray-300 text-sm p-2 font-bold" />
                                     </div>
                                 </React.Fragment>

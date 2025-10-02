@@ -106,7 +106,7 @@ export async function downloadExcel(
     // ===== หัวรายงาน =====
     ws.mergeCells('A1:H1');
     const title = ws.getCell('A1');
-    title.value = 'รายงานประวัติการซ่อมและบำรุงรักษา(แยกตาม Equipment)';
+    title.value = 'รายงานประวัติการซ่อมและบำรุงรักษา (แยกตาม Equipment) (FM-MT-06)';
     title.font = { bold: true, size: 16 };
     title.alignment = { horizontal: 'center', vertical: 'middle' };
     ws.getRow(1).height = 24;

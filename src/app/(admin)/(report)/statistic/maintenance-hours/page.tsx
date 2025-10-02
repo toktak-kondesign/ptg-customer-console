@@ -222,8 +222,9 @@ export default function MaintenanceHours() {
                         vehicle.days.forEach((day: any, index: number) => {
                             const dayKey = (index + 1).toString();
 
-                            // คำนวณ G row: (total_minutes + total_minutes_5)
-                            const gResult = Math.floor(day.total_minutes || 0) + Math.floor(day.total_minutes_5 || 0);
+                            // คำนวณ G row: (total_minutes , total_minutes_5)
+                            const gResult = Math.floor(day.total_minutes || 0);
+                            gDailyMinutes[dayKey] = gResult < 0 ? Math.abs(gResult) : gResult;
                             gDailyMinutes[dayKey] = gResult < 0 ? Math.abs(gResult) : gResult;
 
                             // คำนวณ Y row: suspend_minutes + suspend_minutes_5
@@ -299,7 +300,8 @@ export default function MaintenanceHours() {
                         yRepairMinutes: yRepairTotal,
                         yPmMinutes: yPmTotal,
                         gNote: vehicle.remarksG || vehicle.remarks || '',
-                        yNote: vehicle.remarksY || ''
+                        yNote: vehicle.remarksY || '',
+                        days: vehicle.days,
                     };
                 }).filter((item: any) => {
                     // กรองแถวที่ไม่มีค่าเลย (0 ทั้งแถว G และ Y)
@@ -343,7 +345,7 @@ export default function MaintenanceHours() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษาประจำเดือน"
+                pageTitle="รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษาประจำเดือน (FM-MT-15)"
                 pageName={['รายงาน', 'รายงานสรุปชั่วโมงการซ่อม/บำรุงรักษาประจำเดือน']}
                 paths={['', '']}
             />
@@ -360,6 +362,11 @@ export default function MaintenanceHours() {
                             <div className="flex items-center gap-1">
                                 <span className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center"><span className="text-black">Yellow</span></span>
                                 <span>รออะไหล่</span>
+                            </div>
+                            &nbsp; &nbsp; &nbsp;
+                            <div className="flex items-center gap-1">
+                                <span className="border border-gray-300 text-center text-sm p-2 bg-[#808080] font-bold flex items-center justify-center"><span className="text-white">Gray</span></span>
+                                <span>บำรุงรักษา</span>
                             </div>
                         </div>
                         <button
