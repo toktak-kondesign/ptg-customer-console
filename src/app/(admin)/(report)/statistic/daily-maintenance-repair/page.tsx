@@ -489,18 +489,34 @@ export default function DailyMaintenanceRepair() {
 
                     <div className="flex justify-between mt-2 mb-4">
                         <div className="flex items-center gap-2">
-                            <button
-                                className={`px-3 py-1 rounded border ${mode === "fit" ? "bg-blue-600 text-white" : "bg-white"}`}
-                                onClick={() => setMode("fit")}
-                            >
-                                ภาพรวม
-                            </button>
-                            <button
-                                className={`px-3 py-1 rounded border ${mode === "scroll" ? "bg-blue-600 text-white" : "bg-white"}`}
-                                onClick={() => setMode("scroll")}
-                            >
-                                ขยายตาราง
-                            </button>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    className={`px-3 py-1 rounded border ${mode === "fit" ? "bg-blue-600 text-white" : "bg-white"}`}
+                                    onClick={() => setMode("fit")}
+                                >
+                                    ภาพรวม
+                                </button>
+                                <button
+                                    className={`px-3 py-1 rounded border ${mode === "scroll" ? "bg-blue-600 text-white" : "bg-white"}`}
+                                    onClick={() => setMode("scroll")}
+                                >
+                                    ขยายตาราง
+                                </button>
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <span className="border border-gray-300 text-center text-sm p-2 bg-green-600 font-bold flex items-center justify-center"><span className="text-white">Green</span></span>
+                                <span>ดำเนินการซ่อม</span>
+                            </div>
+                            &nbsp; &nbsp; &nbsp;
+                            <div className="flex items-center gap-1">
+                                <span className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center"><span className="text-black">Yellow</span></span>
+                                <span>รออะไหล่</span>
+                            </div>
+                            &nbsp; &nbsp; &nbsp;
+                            <div className="flex items-center gap-1">
+                                <span className="border border-gray-300 text-center text-sm p-2 bg-[#808080] font-bold flex items-center justify-center"><span className="text-white">Gray</span></span>
+                                <span>บำรุงรักษา</span>
+                            </div>
                         </div>
                         <button
                             onClick={handleExport}
@@ -514,7 +530,6 @@ export default function DailyMaintenanceRepair() {
                             Download Excel
                         </button>
                     </div>
-
 
                     {hasSearched && (
                         <div className="mb-3 flex items-center gap-2">

@@ -102,7 +102,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
     // ฟังก์ชันแปลงข้อมูลจาก API เป็นรูปแบบที่ตารางต้องการ
 
     const DAY_START_MIN = 7 * 60;   // 07:00
-    const DAY_END_MIN = 17 * 60;  // 17:00
+    const DAY_END_MIN = 16 * 60;  // 16:00
 
     function parseClockToMinutes(clock: string | number) {
         const s = String(clock);
@@ -131,7 +131,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
         }
 
         const DAY_START_MIN = 7 * 60;   // 07:00
-        const DAY_END_MIN = 17 * 60;  // 17:00
+        const DAY_END_MIN = 16 * 60;  // 16:00
 
         function parseTimeSlotToMinutes(timeSlot: string) {
             if (!timeSlot || typeof timeSlot !== 'string') return 0;
@@ -226,12 +226,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                     validStaffAssignments.forEach(staff => {
 
-                        // สร้าง timeSlots array (20 ช่องสำหรับ 7.00-17.00, 2 ช่องต่อชั่วโมง)
-                        const timeSlots = new Array(20).fill(0);
+                        // สร้าง timeSlots array (18 ช่องสำหรับ 7.00-16.00, 2 ช่องต่อชั่วโมง)
+                        const timeSlots = new Array(18).fill(0);
 
                         // แปลงเวลาจาก service_assign_list
                         if (!staff.service_assign_list || !Array.isArray(staff.service_assign_list) || staff.service_assign_list.length === 0) {
-                            const emptyTimeSlots = new Array(20).fill(0);
+                            const emptyTimeSlots = new Array(18).fill(0);
                             const emptySegments: { start: number; end: number; sum: number }[] = [];
                             const emptyTotal = 0;
 
@@ -283,7 +283,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                 const e = Math.ceil((endClamped - DAY_START_MIN) / 30); // exclusive
 
                                 // ใช้ค่าจริงที่บวกกันแล้วแทนที่จะแบ่ง
-                                for (; s < e && s < 20; s++) {
+                                for (; s < e && s < 18; s++) {
                                     timeSlots[s] = totalMinutes;
                                 }
                             }
@@ -469,7 +469,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             department: firstAssignment?.part_name || '', // แผนก/ฝ่าย มาจาก part_name
                             repairType: firstAssignment?.solution_detail || '', // แสดงลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติจาก solution_detail
                             solution_detail: firstAssignment?.solution_detail || null,
-                            timeSlots: new Array(20).fill(0),
+                            timeSlots: new Array(18).fill(0),
                             segments: [],
                             total: 0,
                             remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง` // แสดงจำนวนครั้งและชั่วโมงใน remarks
@@ -489,13 +489,13 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
     // คำนวณจำนวนช่องเวลาและขนาดช่องตามโหมด
     const getTimeSlotConfig = () => {
-        const hourCount = 10; // 07:00–17:00 (ไม่เอา 17:00–18:00)
+        const hourCount = 9; // 07:00–16:00 (ไม่เอา 16:00–17:00)
 
         if (timeSlotMode === '30-slots') {
             return {
                 slotsPerHour: 30,            // 30 ช่อง/ชั่วโมง
                 minutesPerSlot: 2,           // 2 นาที/ช่อง
-                totalSlots: hourCount * 30,  // 10 ชม. x 30 = 300 ช่อง
+                totalSlots: hourCount * 30,  // 9 ชม. x 30 = 270 ช่อง
                 slotWidth: 28,
                 timeLabels: Array.from({ length: hourCount }, (_, h) =>
                     Array.from({ length: 30 }, (_, s) => {
@@ -517,7 +517,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
             return {
                 slotsPerHour: 2,              // 2 ช่อง/ชั่วโมง (30 นาที/ช่อง)
                 minutesPerSlot: 30,           // 30 นาที/ช่อง
-                totalSlots: hourCount * 2,    // 10 ชม. x 2 = 20 ช่อง
+                totalSlots: hourCount * 2,    // 9 ชม. x 2 = 18 ช่อง
                 slotWidth: 84,
                 timeLabels: Array.from({ length: hourCount }, (_, h) => [
                     `${(h + 7).toString().padStart(2, '0')}.00-${(h + 7)
@@ -530,7 +530,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                 hourLabels: Array.from({ length: hourCount }, (_, h) => {
                     const a = (h + 7).toString().padStart(1, '0');
                     const b = (h + 8).toString().padStart(1, '0');
-                    return `${a}.00-${b}.00`; // 7.00-8.00 ... 16.00-17.00
+                    return `${a}.00-${b}.00`; // 7.00-8.00 ... 15.00-16.00
                 })
             };
         }
@@ -577,25 +577,25 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
     // ฟังก์ชันแปลงข้อมูล timeSlots ให้รองรับจำนวนช่องเวลาที่เปลี่ยนแปลง
     const convertTimeSlots = (originalTimeSlots: number[]) => {
         if (timeSlotMode === '30-slots') {
-            const out = new Array(300).fill(0); // 10 ชม. x 30
-            const src = originalTimeSlots.length === 20
+            const out = new Array(270).fill(0); // 9 ชม. x 30
+            const src = originalTimeSlots.length === 18
                 ? originalTimeSlots
-                : Array.from({ length: 20 }, (_, i) => originalTimeSlots[i] || 0);
+                : Array.from({ length: 18 }, (_, i) => originalTimeSlots[i] || 0);
 
             // 1 ช่อง (30 นาที) -> 15 ช่องย่อย (2 นาที)
             src.forEach((min, i) => {
                 if (min > 0) {
                     const start = i * 15;
                     const fill = Math.ceil(min / 2);
-                    for (let k = 0; k < fill && start + k < 300; k++) out[start + k] = 2;
+                    for (let k = 0; k < fill && start + k < 270; k++) out[start + k] = 2;
                 }
             });
             return out;
         } else {
-            const out = new Array(20).fill(0); // 10 ชม. x 2
-            const src = originalTimeSlots.length === 20
+            const out = new Array(18).fill(0); // 9 ชม. x 2
+            const src = originalTimeSlots.length === 18
                 ? originalTimeSlots
-                : Array.from({ length: 20 }, (_, i) => originalTimeSlots[i] || 0);
+                : Array.from({ length: 18 }, (_, i) => originalTimeSlots[i] || 0);
             src.forEach((min, i) => { if (min > 0) out[i] = 30; });
             return out;
         }
@@ -608,7 +608,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
     return (
         <div className="w-full overflow-x-auto">
-            <div className="relative" style={{ minWidth: `${60 + 220 + 120 + 160 + 140 + 280 + TOTAL_SLOTS * TIME_W + 60 + 60 + 120}px` }}>
+            <div className="relative" style={{ minWidth: `${60 + 220 + 120 + 160 + 140 + 280 + 80 + TOTAL_SLOTS * TIME_W + 60 + 120 + 120 + 60 + 120}px` }}>
                 <div className="border border-gray-300 bg-white" ref={tableRef}>
                     {/* ===== Header ===== */}
                     <div
@@ -616,9 +616,9 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         style={{
                             // 3 แถวสำหรับทั้งสองโหมด
                             gridTemplateRows: '48px 36px 36px',
-                            // ที่ | ทะเบียน | No. | ชื่อ | แผนก | ลักษณะงาน | ช่วงเวลา | OT | รวม | หมายเหตุ
+                            // ที่ | ทะเบียน | No. | ชื่อ | แผนก | ลักษณะงาน | สี | ช่วงเวลา | OT | รวมงานซ่อม | รวมงาน PM | รวม | หมายเหตุ
                             gridTemplateColumns:
-                                `60px 220px 120px 160px 140px 280px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 60px 120px`,
+                                `60px 220px 120px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
                         }}
                     >
                         {/* คงคอลัมน์หลักให้กิน 3 แถวเต็ม */}
@@ -645,10 +645,16 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ
                         </div>
 
-                        {/* กลุ่มเวลาหัวแถวบนสุด รวม OT และ รวม */}
+                        {/* สี กิน 3 แถว */}
+                        <div className="border border-gray-300 font-bold text-sm p-2 flex items-center justify-center text-center bg-[#f2f2f2]"
+                            style={{ gridColumn: '7 / 8', gridRow: '1 / 4' }}>
+                            สี
+                        </div>
+
+                        {/* กลุ่มเวลาหัวแถวบนสุด รวม OT, รวมงานซ่อม, รวมงาน PM และ รวม */}
                         <div
                             className="border border-gray-300 font-bold text-sm p-2 flex items-center justify-center text-center bg-[#f2f2f2]"
-                            style={{ gridColumn: `7 / ${10 + TOTAL_SLOTS}`, gridRow: '1 / 2' }}
+                            style={{ gridColumn: `8 / ${14 + TOTAL_SLOTS}`, gridRow: '1 / 2' }}
                         >
                             ระบุแถบสีที่กำหนด
                             &nbsp;<span style={{ color: '#bfbfbf' }}>
@@ -662,7 +668,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                 <div
                                     key={hourLabel}
                                     className="border border-gray-300 font-bold text-xs p-1.5 flex items-center justify-center text-center bg-[#f2f2f2] whitespace-nowrap"
-                                    style={{ gridColumn: `${7 + i * 2} / ${7 + (i + 1) * 2}`, gridRow: '2 / 3' }}
+                                    style={{ gridColumn: `${8 + i * 2} / ${8 + (i + 1) * 2}`, gridRow: '2 / 3' }}
                                 >
                                     {hourLabel}
                                 </div>
@@ -673,7 +679,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                 <div
                                     key={t}
                                     className="border border-gray-300 font-bold text-xs p-1.5 flex items-center justify-center text-center bg-[#f2f2f2] whitespace-nowrap"
-                                    style={{ gridColumn: `${7 + i} / ${8 + i}`, gridRow: '2 / 3' }}
+                                    style={{ gridColumn: `${8 + i} / ${9 + i}`, gridRow: '2 / 3' }}
                                 >
                                     {t}
                                 </div>
@@ -688,7 +694,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     {/* ตัวเลข 30 ตัวแรก */}
                                     <div
                                         className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
-                                        style={{ gridColumn: `${7 + i * 2} / ${7 + i * 2 + 1}`, gridRow: '3 / 4' }}
+                                        style={{ gridColumn: `${8 + i * 2} / ${8 + i * 2 + 1}`, gridRow: '3 / 4' }}
                                     >
                                         <span className="text-xs font-bold select-none">
                                             30
@@ -697,7 +703,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     {/* ตัวเลข 30 ตัวที่สอง */}
                                     <div
                                         className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
-                                        style={{ gridColumn: `${7 + i * 2 + 1} / ${7 + (i + 1) * 2}`, gridRow: '3 / 4' }}
+                                        style={{ gridColumn: `${8 + i * 2 + 1} / ${8 + (i + 1) * 2}`, gridRow: '3 / 4' }}
                                     >
                                         <span className="text-xs font-bold select-none">
                                             30
@@ -711,7 +717,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                 <div
                                     key={`min-${i}`}
                                     className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
-                                    style={{ gridColumn: `${7 + i} / ${8 + i}`, gridRow: '3 / 4' }}
+                                    style={{ gridColumn: `${8 + i} / ${9 + i}`, gridRow: '3 / 4' }}
                                 >
                                     <span className="text-xs font-bold select-none">
                                         {SLOT_MIN}
@@ -722,15 +728,27 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                         {/* OT (merge แถว 2–3) */}
                         <div className="border border-gray-300 font-bold text-sm p-2 flex items-center justify-center bg-[#f2f2f2]"
-                            style={{ gridColumn: `${7 + TOTAL_SLOTS} / ${8 + TOTAL_SLOTS}`, gridRow: '2 / 4' }}>
+                            style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '2 / 4' }}>
                             OT
                         </div>
 
-                        {/* รวม: หัวบนแถว 2 + ค่ารวม 600 แนวตั้งแถวล่าง */}
+                        {/* รวมงานซ่อม (merge แถว 2–3) */}
+                        <div className="border border-gray-300 font-bold text-sm p-2 flex items-center justify-center bg-[#f2f2f2] whitespace-nowrap"
+                            style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '2 / 4' }}>
+                            รวมงานซ่อม (นาที)
+                        </div>
+
+                        {/* รวมงาน PM (merge แถว 2–3) */}
+                        <div className="border border-gray-300 font-bold text-sm p-2 flex items-center justify-center bg-[#f2f2f2] whitespace-nowrap"
+                            style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '2 / 4' }}>
+                            รวมงาน PM (นาที)
+                        </div>
+
+                        {/* รวม: หัวบนแถว 2 + ค่ารวม 540 แนวตั้งแถวล่าง */}
                         <div className="border border-gray-300 font-bold text-sm p-2 flex items-center justify-center bg-[#bfbfbf]"
-                            style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '2 / 3' }}>รวม</div>
+                            style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '2 / 3' }}>รวม</div>
                         <div className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
-                            style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '3 / 4' }}>
+                            style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '3 / 4' }}>
                             <span className="text-xs font-bold select-none">
                                 {TOTAL_SLOTS * SLOT_MIN}
                             </span>
@@ -738,7 +756,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                         {/* หมายเหตุ ครอบ 3 แถว */}
                         <div className="border border-gray-300 font-bold text-sm p-2 flex items-center justify-center bg-[#f2f2f2]"
-                            style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '1 / 4' }}>หมายเหตุ</div>
+                            style={{ gridColumn: `${12 + TOTAL_SLOTS} / ${13 + TOTAL_SLOTS}`, gridRow: '1 / 4' }}>หมายเหตุ</div>
                     </div>
 
                     {/* ===== Content Area (placeholder for now) ===== */}
@@ -765,12 +783,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         className="grid"
                                         style={{
                                             gridTemplateColumns:
-                                                `60px 220px 120px 160px 140px 280px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 60px 120px`,
+                                                `60px 220px 120px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
                                         }}
                                     >
                                         <div
                                             className="col-span-full border border-gray-300 bg-[#f8d9bf] text-sm font-semibold px-3 py-1"
-                                            style={{ gridColumn: `1 / ${10 + TOTAL_SLOTS}` }}
+                                            style={{ gridColumn: `1 / ${13 + TOTAL_SLOTS}` }}
                                         >
                                             {section.title || ''}
                                         </div>
@@ -794,57 +812,58 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                 key={`row-${sIdx}-${rIdx}`}
                                                 className="grid"
                                                 style={{
+                                                    gridTemplateRows: 'auto auto auto',
                                                     gridTemplateColumns:
-                                                        `60px 220px 120px 160px 140px 280px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 60px 120px`,
+                                                        `60px 220px 120px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
                                                 }}
                                             >
-                                                {/* 1) ที่ */}
-                                                <div className="border border-gray-300 px-2 flex items-center justify-center">
+                                                {/* ซ้ายรวมสามแถว */}
+                                                <div className="border border-gray-300 px-2 flex items-center justify-center row-span-3">
                                                     {rIdx + 1}
                                                 </div>
 
-                                                {/* 2) ทะเบียน */}
-                                                <div className="border border-gray-300 px-2 flex items-center">
+                                                <div className="border border-gray-300 px-2 flex items-center row-span-3">
                                                     {v.registration}
                                                 </div>
 
-                                                {/* 3) No. (ถ้าไม่มีข้อมูลจริง ใช้ v.id แทน) */}
-                                                <div className="border border-gray-300 px-2 flex items-center justify-center text-xs">
+                                                <div className="border border-gray-300 px-2 flex items-center justify-center text-xs row-span-3">
                                                     {v.id}
                                                 </div>
 
-                                                {/* 4) ชื่อผู้แจ้งซ่อม */}
-                                                <div className="border border-gray-300 px-2 flex items-center">
+                                                <div className="border border-gray-300 px-2 flex items-center row-span-3">
                                                     {v.reporterName}
                                                 </div>
 
-                                                {/* 5) แผนก/ฝ่าย */}
-                                                <div className="border border-gray-300 px-2 flex items-center">
+                                                <div className="border border-gray-300 px-2 flex items-center row-span-3">
                                                     {v.department}
                                                 </div>
 
-                                                {/* 6) ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ */}
-                                                <div className="border border-gray-300 px-2 flex items-center text-xs leading-tight" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                                                <div className="border border-gray-300 px-2 flex items-center text-xs leading-tight row-span-3" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                     {v.repairType}
+                                                </div>
+
+                                                {/* ----- แถวที่ 1 : G (สีเขียว) ----- */}
+                                                <div className="border border-gray-300 text-center text-sm p-0 flex items-center justify-center bg-green-600 text-white" style={{ gridColumn: '7 / 8', gridRow: '1' }}>
+                                                    G
                                                 </div>
 
                                                 {Array.from({ length: TOTAL_SLOTS }).map((_, j) => (
                                                     <div
-                                                        key={`bg-${j}`}
+                                                        key={`bg-g-${j}`}
                                                         className="border border-gray-300 bg-white flex items-center justify-center"
-                                                        style={{ gridColumn: `${7 + j} / ${8 + j}`, gridRow: '1', minHeight: '2.5rem' }}
+                                                        style={{ gridColumn: `${8 + j} / ${9 + j}`, gridRow: '1', minHeight: '2.5rem' }}
                                                     />
                                                 ))}
                                                 {segs.map((seg, idx) => {
                                                     const safeEnd = Math.min(seg.end, TOTAL_SLOTS - 1);
-                                                    const colStart = 7 + seg.start;
-                                                    const colEnd = 7 + safeEnd + 1;
+                                                    const colStart = 8 + seg.start;
+                                                    const colEnd = 8 + safeEnd + 1;
 
                                                     return (
                                                         <div
-                                                            key={`seg-${idx}`}
+                                                            key={`seg-g-${idx}`}
                                                             style={{
-                                                                gridColumn: `${colStart} / ${colEnd}`, // ไม่ล้ำเข้า OT แล้ว
+                                                                gridColumn: `${colStart} / ${colEnd}`,
                                                                 gridRow: '1',
                                                                 minHeight: '2.5rem',
                                                                 margin: '2px 1px'
@@ -859,15 +878,85 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                 })}
 
                                                 {/* OT (ปล่อยว่าง/หรือโชว์จากข้อมูลจริงถ้ามี) */}
-                                                <div className="border border-gray-300 flex items-center justify-center" style={{ minHeight: '2.5rem' }}></div>
+                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}></div>
+
+                                                {/* รวมงานซ่อม (นาที) - เว้นว่างไว้ */}
+                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}></div>
+
+                                                {/* รวมงาน PM (นาที) - เว้นว่างไว้ */}
+                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}></div>
 
                                                 {/* รวม */}
-                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ minHeight: '2.5rem' }}>
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}>
                                                     {total}
                                                 </div>
 
                                                 {/* หมายเหตุ */}
-                                                <div className="border border-gray-300 px-2 flex items-center" style={{ minHeight: '2.5rem' }}>
+                                                <div className="border border-gray-300 px-2 flex items-center" style={{ gridColumn: `${12 + TOTAL_SLOTS} / ${13 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}>
+
+                                                </div>
+
+                                                {/* ----- แถวที่ 2 : Y (สีเหลือง) ----- */}
+                                                <div className="border border-gray-300 text-center text-sm p-0 flex items-center justify-center bg-[#fdff00] text-black" style={{ gridColumn: '7 / 8', gridRow: '2' }}>
+                                                    Y
+                                                </div>
+
+                                                {Array.from({ length: TOTAL_SLOTS }).map((_, j) => (
+                                                    <div
+                                                        key={`bg-y-${j}`}
+                                                        className="border border-gray-300 bg-white flex items-center justify-center"
+                                                        style={{ gridColumn: `${8 + j} / ${9 + j}`, gridRow: '2', minHeight: '2.5rem' }}
+                                                    />
+                                                ))}
+
+                                                {/* OT (ปล่อยว่าง/หรือโชว์จากข้อมูลจริงถ้ามี) */}
+                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}></div>
+
+                                                {/* รวมงานซ่อม (นาที) - เว้นว่างไว้ */}
+                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}></div>
+
+                                                {/* รวมงาน PM (นาที) - เว้นว่างไว้ */}
+                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}></div>
+
+                                                {/* รวม */}
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}>
+                                                    0
+                                                </div>
+
+                                                {/* หมายเหตุ */}
+                                                <div className="border border-gray-300 px-2 flex items-center" style={{ gridColumn: `${12 + TOTAL_SLOTS} / ${13 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}>
+
+                                                </div>
+
+                                                {/* ----- แถวที่ 3 : G (สีเทา) ----- */}
+                                                <div className="border border-gray-300 text-center text-sm p-0 flex items-center justify-center bg-[#808080] text-white" style={{ gridColumn: '7 / 8', gridRow: '3' }}>
+                                                    G
+                                                </div>
+
+                                                {Array.from({ length: TOTAL_SLOTS }).map((_, j) => (
+                                                    <div
+                                                        key={`bg-g2-${j}`}
+                                                        className="border border-gray-300 bg-white flex items-center justify-center"
+                                                        style={{ gridColumn: `${8 + j} / ${9 + j}`, gridRow: '3', minHeight: '2.5rem' }}
+                                                    />
+                                                ))}
+
+                                                {/* OT (ปล่อยว่าง/หรือโชว์จากข้อมูลจริงถ้ามี) */}
+                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem' }}></div>
+
+                                                {/* รวมงานซ่อม (นาที) - เว้นว่างไว้ */}
+                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem' }}></div>
+
+                                                {/* รวมงาน PM (นาที) - เว้นว่างไว้ */}
+                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem' }}></div>
+
+                                                {/* รวม */}
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem' }}>
+                                                    0
+                                                </div>
+
+                                                {/* หมายเหตุ */}
+                                                <div className="border border-gray-300 px-2 flex items-center" style={{ gridColumn: `${12 + TOTAL_SLOTS} / ${13 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem' }}>
 
                                                 </div>
                                             </div>
