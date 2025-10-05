@@ -19,135 +19,108 @@ interface SectionData {
     vehicles: VehicleData[];
 }
 
-// API Response interfaces
-interface StaffPerformance {
-    staff_id: string;
-    staff_name: string;
+// API Response interfaces (updated for new structure)
+interface UserGroup {
+    id: string;
+    text: string;
+    orgUnitLowCode: string;
+    orgUnitLowName: string;
+    users: User[];
+    userCount: number;
+    create_date: string;
+}
+
+interface User {
+    user_id: number;
+    running_no: number;
+    empCode: string;
+    fullName: string;
+    firstName_th: string;
+    lastName_th: string;
+    dailyScores: DailyScore[];
+    totalScore: number;
+    totalTasks: number;
+}
+
+interface DailyScore {
+    assigned_date: string;
     total_score: number;
-    total_count: number;
-    average_score: number;
-    service_count: number;
-    scores_by_date: Array<{
-        date: string;
-        total_score: number;
-        count: number;
-        scores: number[];
-    }>;
-    services: Array<{
-        serviceReq_id: string;
-        serviceReqAssign_id: string;
-        ticket_no_assign: string;
-        assigned_date: string;
-        equipType_code: string;
-        create_date: string;
-        serviceStatus_id: number;
-        EquipID: string;
-        solution_detail: string | null;
-        date: string;
-        score: number;
-    }>;
-}
-
-interface Equipment {
-    equipType_code: string;
-    EquipID: string;
-    xVehicleID_c: string;
-    Description: string;
-    solution_detail: string;
-    staff_performance: StaffPerformance[];
-}
-
-interface EquipType {
-    equipType_id: string;
-    equipType_code: string;
-    equipType_name: string;
-    equipments: Equipment[];
-}
-
-interface RepairType {
-    repair_type_id: string;
-    type_name: string;
-    equip_types: EquipType[];
+    task_count: number;
 }
 
 interface ApiResponse {
     status: boolean;
     message: string;
-    data: RepairType[];
+    data: UserGroup[];
 }
 
 interface DataTableEvaluationScoreProps {
     data?: SectionData[];
-    apiData?: RepairType[]; // ข้อมูลจาก API
+    apiData?: UserGroup[]; // ข้อมูลจาก API (user groups)
     monthYear?: string; // format: "2025-02"
     loading?: boolean;
 }
 
 // ฟังก์ชันแปลงข้อมูล API เป็นรูปแบบที่ตารางใช้ได้
-const transformApiData = (apiData: RepairType[], monthYear: string, dayCount: number): SectionData[] => {
+const transformApiData = (apiData: UserGroup[], monthYear: string, dayCount: number): SectionData[] => {
     if (!apiData || apiData.length === 0) return [];
 
     const sections: SectionData[] = [];
 
-    apiData.forEach(repairType => {
-        // วนลูปผ่าน equip_types
-        repairType.equip_types.forEach(equipType => {
-            // วนลูปผ่าน equipments ที่มี staff_performance
-            equipType.equipments.forEach(equipment => {
-                // ตรวจสอบว่ามี staff_performance หรือไม่
-                if (equipment.staff_performance && equipment.staff_performance.length > 0) {
-                    const vehicles: VehicleData[] = [];
+    apiData.forEach(userGroup => {
+        // ตรวจสอบว่ามี users หรือไม่
+        if (userGroup.users && userGroup.users.length > 0) {
+            const vehicles: VehicleData[] = [];
 
-                    equipment.staff_performance.forEach((staff, index) => {
-                        // สร้าง dailyScores array สำหรับทุกวันในเดือน
-                        const dailyScores = Array(dayCount).fill(0);
+            userGroup.users.forEach((user: User, index: number) => {
+                // ตรวจสอบว่ามี dailyScores หรือไม่
+                if (user.dailyScores && user.dailyScores.length > 0) {
+                    // สร้าง dailyScores array สำหรับทุกวันในเดือน
+                    const dailyScores = Array(dayCount).fill(0);
 
-                        // แปลงข้อมูลจาก scores_by_date เป็น dailyScores
-                        if (staff.scores_by_date) {
-                            staff.scores_by_date.forEach((scoreByDate: any) => {
-                                try {
-                                    const date = new Date(scoreByDate.date);
-                                    const dayIndex = date.getDate() - 1; // วันที่ 1 = index 0
+                    // แปลงข้อมูลจาก dailyScores เป็น dailyScores array
+                    user.dailyScores.forEach((dailyScore: DailyScore) => {
+                        try {
+                            const date = new Date(dailyScore.assigned_date);
+                            const dayIndex = date.getDate() - 1; // วันที่ 1 = index 0
 
-                                    if (dayIndex >= 0 && dayIndex < dayCount) {
-                                        dailyScores[dayIndex] = scoreByDate.total_score || 0;
-                                    }
-                                } catch (error) {
-                                    console.warn('Error parsing date:', scoreByDate.date, error);
-                                }
-                            });
+                            if (dayIndex >= 0 && dayIndex < dayCount) {
+                                dailyScores[dayIndex] = dailyScore.total_score || 0;
+                            }
+                        } catch (error) {
+                            console.warn('Error parsing date:', dailyScore.assigned_date, error);
                         }
-
-                        // คำนวณ total score จากผลรวมของ dailyScores
-                        const totalScore =  dailyScores.reduce((sum, score) => sum + score, 0);
-
-                        // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
-                        const workingDays = dailyScores.filter(score => score > 0).length;
-                        const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
-                        // console.log(`=== Processing dailyScores: ${dailyScores} ===`);
-                        vehicles.push({
-                            id: parseInt(staff.staff_id) + index * 1000, // สร้าง unique ID
-                            registration: staff.staff_id,
-                            number: equipment.EquipID,
-                            name: staff.staff_name,
-                            operationSet: equipment.Description,
-                            totalScore: totalScore,
-                            averageScore: averageScore,
-                            totalCount: staff.total_count,
-                            dailyScores: dailyScores
-                        });
                     });
 
-                    // สร้าง section สำหรับแต่ละ equipment ที่มี staff_performance
-                    if (vehicles.length > 0) {
-                        sections.push({
-                            title: `${equipType.equipType_name} - ${equipment.Description}`,
-                            vehicles: vehicles
-                        });
-                    }
+                    // คำนวณ total score จากผลรวมของ dailyScores
+                    const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+
+                    // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
+                    const workingDays = dailyScores.filter(score => score > 0).length;
+                    const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
+
+                    vehicles.push({
+                        id: parseInt(user.user_id.toString()) + index * 1000, // สร้าง unique ID
+                        registration: user.empCode,
+                        number: user.user_id.toString(),
+                        name: user.fullName,
+                        operationSet: userGroup.orgUnitLowName,
+                        totalScore: totalScore,
+                        averageScore: averageScore,
+                        totalCount: user.totalTasks || 0,
+                        dailyScores: dailyScores
+                    });
                 }
             });
-        });
+
+            // สร้าง section สำหรับแต่ละ user group ที่มี users
+            if (vehicles.length > 0) {
+                sections.push({
+                    title: `${userGroup.orgUnitLowName}`,
+                    vehicles: vehicles
+                });
+            }
+        }
     });
 
     return sections;

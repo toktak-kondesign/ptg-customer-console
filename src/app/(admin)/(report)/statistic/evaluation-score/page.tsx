@@ -28,12 +28,10 @@ export default function EvaluationScorePage() {
         }
 
         if (apiData && apiData.length > 0) {
-            // ตรวจสอบว่ามี equip_types ที่มี equipments ที่มี staff_performance หรือไม่
-            const hasValidData = apiData.some((repairType: any) =>
-                repairType.equip_types.some((equipType: any) =>
-                    equipType.equipments.some((equipment: any) =>
-                        equipment.staff_performance && equipment.staff_performance.length > 0
-                    )
+            // ตรวจสอบว่ามี users ที่มี dailyScores หรือไม่
+            const hasValidData = apiData.some((userGroup: any) =>
+                userGroup.users.some((user: any) =>
+                    user.dailyScores && user.dailyScores.length > 0
                 )
             );
             return !hasValidData;
@@ -57,7 +55,7 @@ export default function EvaluationScorePage() {
                 status: boolean;
                 message: string;
                 data: any[];
-            }>(`/v1/report/maintenance-score-by-user?${params}`, "GET");
+            }>(`/v1/report/maintenance-score-by-user-group?${params}`, "GET");
 
             // ตรวจสอบ status จาก API
             if (!response.status || !response.data || response.data.length === 0) {
@@ -70,14 +68,14 @@ export default function EvaluationScorePage() {
             // เก็บข้อมูล API ไว้สำหรับส่งไปยัง DataTableEvaluationScore
             setApiData(response.data);
 
-            // นับจำนวน equip_types ที่มี staff_performance
-            const equipTypesWithData = response.data.reduce((total: number, repairType: any) => {
-                return total + repairType.equip_types.filter((equipType: any) =>
-                    equipType.staff_performance && equipType.staff_performance.length > 0
+            // นับจำนวน users ที่มี dailyScores
+            const usersWithData = response.data.reduce((total: number, userGroup: any) => {
+                return total + userGroup.users.filter((user: any) =>
+                    user.dailyScores && user.dailyScores.length > 0
                 ).length;
             }, 0);
 
-            setTotalCount(equipTypesWithData);
+            setTotalCount(usersWithData);
         } catch (error) {
             console.error('Error fetching data:', error);
             setApiData([]);
@@ -109,76 +107,74 @@ export default function EvaluationScorePage() {
 
         const sections: any[] = [];
 
-        apiData.forEach((repairType: any) => {
-            repairType.equip_types.forEach((equipType: any) => {
-                equipType.equipments.forEach((equipment: any) => {
-                    if (equipment.staff_performance && equipment.staff_performance.length > 0) {
-                        const vehicles: any[] = [];
+        apiData.forEach((userGroup: any) => {
+            if (userGroup.users && userGroup.users.length > 0) {
+                const vehicles: any[] = [];
 
-                        equipment.staff_performance.forEach((staff: any, index: number) => {
-                            const dailyScores = Array(dayCount).fill(0);
+                userGroup.users.forEach((user: any, index: number) => {
+                    if (user.dailyScores && user.dailyScores.length > 0) {
+                        const dailyScores = Array(dayCount).fill(0);
 
-                            // แปลงข้อมูลจาก scores_by_date เป็น dailyScores
-                            console.log(`=== Processing staff: ${staff.staff_name} ===`);
-                            console.log(`scores_by_date:`, staff.scores_by_date);
-                            console.log(`dayCount: ${dayCount}`);
-                            console.log(`monthYear: ${filters.month}`);
+                        // แปลงข้อมูลจาก dailyScores เป็น dailyScores array
+                        console.log(`=== Processing user: ${user.fullName} ===`);
+                        console.log(`dailyScores:`, user.dailyScores);
+                        console.log(`dayCount: ${dayCount}`);
+                        console.log(`monthYear: ${filters.month}`);
 
-                            staff.scores_by_date.forEach((scoreByDate: any) => {
-                                try {
-                                    const date = new Date(scoreByDate.date);
-                                    const dayIndex = date.getDate() - 1; // getDate() returns 1-31, so subtract 1 for 0-based index
+                        user.dailyScores.forEach((dailyScore: any) => {
+                            try {
+                                const date = new Date(dailyScore.assigned_date);
+                                const dayIndex = date.getDate() - 1; // getDate() returns 1-31, so subtract 1 for 0-based index
 
-                                    console.log(`Date string: "${scoreByDate.date}"`);
-                                    console.log(`Parsed date: ${date}`);
-                                    console.log(`getDate(): ${date.getDate()}`);
-                                    console.log(`DayIndex: ${dayIndex}`);
-                                    console.log(`Score: ${scoreByDate.total_score}`);
-                                    console.log(`Range check: ${dayIndex >= 0 && dayIndex < dayCount ? 'PASS' : 'FAIL'}`);
+                                console.log(`Date string: "${dailyScore.assigned_date}"`);
+                                console.log(`Parsed date: ${date}`);
+                                console.log(`getDate(): ${date.getDate()}`);
+                                console.log(`DayIndex: ${dayIndex}`);
+                                console.log(`Score: ${dailyScore.total_score}`);
+                                console.log(`Range check: ${dayIndex >= 0 && dayIndex < dayCount ? 'PASS' : 'FAIL'}`);
 
-                                    if (dayIndex >= 0 && dayIndex < dayCount) {
-                                        dailyScores[dayIndex] = scoreByDate.total_score || 0;
-                                        console.log(`✅ Set dailyScores[${dayIndex}] = ${scoreByDate.total_score}`);
-                                    } else {
-                                        console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount - 1})`);
-                                    }
-                                } catch (error) {
-                                    console.warn('❌ Error parsing date:', scoreByDate.date, error);
+                                if (dayIndex >= 0 && dayIndex < dayCount) {
+                                    dailyScores[dayIndex] = dailyScore.total_score || 0;
+                                    console.log(`✅ Set dailyScores[${dayIndex}] = ${dailyScore.total_score}`);
+                                } else {
+                                    console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount - 1})`);
                                 }
-                            });
-
-                            console.log(`Final dailyScores for ${staff.staff_name}:`, dailyScores);
-                            console.log(`Non-zero scores:`, dailyScores.filter((score, index) => score > 0).map((score, index) => `Day ${index + 1}: ${score}`));
-
-                            // คำนวณ total score จากผลรวมของ dailyScores
-                            const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
-
-                            // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
-                            const workingDays = dailyScores.filter(score => score > 0).length;
-                            const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
-
-                            vehicles.push({
-                                id: parseInt(staff.staff_id) + index * 1000,
-                                registration: staff.staff_id,
-                                number: equipment.EquipID,
-                                name: staff.staff_name,
-                                operationSet: equipment.Description,
-                                totalScore: totalScore,
-                                averageScore: averageScore,
-                                totalCount: staff.total_count || staff.service_count || 0,
-                                dailyScores: dailyScores
-                            });
+                            } catch (error) {
+                                console.warn('❌ Error parsing date:', dailyScore.assigned_date, error);
+                            }
                         });
 
-                        if (vehicles.length > 0) {
-                            sections.push({
-                                title: `${equipType.equipType_name} - ${equipment.Description}`,
-                                vehicles: vehicles
-                            });
-                        }
+                        console.log(`Final dailyScores for ${user.fullName}:`, dailyScores);
+                        console.log(`Non-zero scores:`, dailyScores.filter((score, index) => score > 0).map((score, index) => `Day ${index + 1}: ${score}`));
+
+                        // คำนวณ total score จากผลรวมของ dailyScores
+                        const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+
+                        // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
+                        const workingDays = dailyScores.filter(score => score > 0).length;
+                        const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
+
+                        vehicles.push({
+                            id: parseInt(user.user_id) + index * 1000,
+                            registration: user.empCode,
+                            number: user.user_id,
+                            name: user.fullName,
+                            operationSet: userGroup.orgUnitLowName,
+                            totalScore: totalScore,
+                            averageScore: averageScore,
+                            totalCount: user.totalTasks || 0,
+                            dailyScores: dailyScores
+                        });
                     }
                 });
-            });
+
+                if (vehicles.length > 0) {
+                    sections.push({
+                        title: `${userGroup.orgUnitLowName}`,
+                        vehicles: vehicles
+                    });
+                }
+            }
         });
 
         // ดึงข้อมูลผู้ใช้จาก local storage
@@ -231,26 +227,6 @@ export default function EvaluationScorePage() {
                 <div className="overflow-x-auto mt-4">
                     <div className="flex justify-between mt-2 mb-4">
                         <div className="flex items-center gap-2">
-                            {/* <div className="flex items-center gap-1">
-                                <span className="border border-gray-300 text-center text-sm p-2 bg-[#fe0100] font-bold flex items-center justify-center"></span>
-                                <span>หยุดประจำสัปดาห์</span>
-                            </div>
-                            &nbsp; &nbsp; &nbsp;
-                            <div className="flex items-center gap-1">
-                                <span className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center"></span>
-                                <span>ลางาน,ขาดงาน</span>
-                            </div>
-                            &nbsp; &nbsp; &nbsp;
-                            <div className="flex items-center gap-1">
-                                <span className="border border-gray-300 text-center text-sm p-2 bg-white font-bold flex items-center justify-center"></span>
-                                <span>ไม่ส่งใบงาน (รอ UPDATE)</span>
-                            </div>
-                            &nbsp; &nbsp; &nbsp;
-                            <div className="flex items-center gap-1">
-                                <span className="border border-gray-300 text-center text-sm p-2 bg-[#0eb0ef] font-bold flex items-center justify-center"></span>
-                                <span>หยุดตามปฏิทินบริษัท / สลับวันหยุด</span>
-                            </div> */}
-
                             <button
                                 className={`px-3 py-1 rounded border ${mode === "fit" ? "bg-blue-600 text-white" : "bg-white"}`}
                                 onClick={() => setMode("fit")}
@@ -277,22 +253,6 @@ export default function EvaluationScorePage() {
                             Download Excel
                         </button>
                     </div>
-
-                    {/* <div className="mb-3 flex items-center gap-2">
-                        <button
-                            className={`px-3 py-1 rounded border ${mode === "fit" ? "bg-blue-600 text-white" : "bg-white"}`}
-                            onClick={() => setMode("fit")}
-                        >
-                            ภาพรวม
-                        </button>
-                        <button
-                            className={`px-3 py-1 rounded border ${mode === "scroll" ? "bg-blue-600 text-white" : "bg-white"}`}
-                            onClick={() => setMode("scroll")}
-                        >
-                            ขยายตาราง
-                        </button>
-
-                    </div> */}
 
                     {mode === "fit" ? (
                         <FitToWidth forceContain minScale={0.3} maxScale={1} className="rounded border">

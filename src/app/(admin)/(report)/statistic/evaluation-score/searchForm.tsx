@@ -66,7 +66,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     callback: (options: ReactSelectOption[]) => void
   ) => {
     callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/repair_type`,
+      `${API_BASE_URL}/v1/select/userGroup`,
       "POST",
       {
         search: inputValue,
@@ -87,42 +87,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   };
 
 
-  const loadEquipmentOptions = async (
-    inputValue: string,
-    repairTypeId: string
-  ): Promise<Equipment[]> => {
-    if (!repairTypeId) return [];
-    const data = await callApi<Equipment[]>(
-      `${API_BASE_URL}v1/select/EquipmentsByRepair_list/${repairTypeId}`,
-      "POST",
-      { search: inputValue, length: "-1" }
-    );
-    return data.map((item: Equipment) => ({
-      ...item,
-      value: item.id,
-      label: `${item.option.xVehicleID_c} | ${item.text}`, // assuming name is a string
-    }));
-  };
-  const loadRepairItemOptions = async (repairTypeId: string) => {
-    if (!repairTypeId) return [];
-    const data = await callApi<any[]>(
-      `${API_BASE_URL}v1/select/equipType`,
-      "POST",
-      {
-        length: "-1",
-        search: "",
-        repair_type: repairTypeId
-      }
-    );
-    // เพิ่ม value field และ label ที่ถูกต้องเพื่อให้ตรงกับ AsyncSelect
-    const optionsWithValue = data.map((item: any) => ({
-      ...item,
-      value: item.id,
-      label: `${item.code} | ${item.text}`
-    }));
-    setRepairOptions(optionsWithValue);
-  };
-
   const handleResetForm = useCallback(() => {
     // ตั้งค่าเดือน/ปี เป็นเดือน/ปี ปัจจุบัน
     const currentDate = dayjs();
@@ -141,10 +105,11 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
   const handleSubmit = () => {
     onSearch({
+      
       month: monthAPI, // ส่งค่าในรูปแบบ API
       monthDisplay: month, // ส่งค่าแสดงผลแยกต่างหาก
-      repair_type_id: selectedOptionRepairType?.value || "", // ส่ง repair_type_id
-      equipType_id: equipmentDetail?.id || "",
+      search: selectedOptionRepairType?.value || "", // ส่ง repair_type_id
+      // equipType_id: equipmentDetail?.id || "",
       equipmentDetail: equipmentDetail?.id || "",
       equipmentDetailValue: equipmentDetail
     });
@@ -189,7 +154,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       <form>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
           <div style={{ display: 'grid' }}>
-            <label style={{ marginBottom: 6 }}>ระบุประเภท <span className="text-red-500">*</span></label>
+            <label style={{ marginBottom: 6 }}>กลุ่มพนังาน <span className="text-red-500">*</span></label>
             <AsyncSelect<ReactSelectOption, false>
               instanceId="repair-type-select"
               cacheOptions
@@ -202,7 +167,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               onChange={(option) => {
                 setSelectedOptionRepairType(option);
                 setEquipmentDetail(null);
-                loadRepairItemOptions(option?.value || "");
+                
                 setIsFlagType(option?.is_flagtype || "");
               }}
               value={selectedOptionRepairType}
@@ -211,48 +176,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             />
           </div>
 
-          <div style={{ display: 'grid' }}>
-            <label style={{ marginBottom: 6 }}>ประเภทอุปกรณ์ </label>
-            <AsyncSelect<Option, false>
-              instanceId="repair-item-select"
-              key={selectedOptionRepairType?.value || "no-type"}
-              cacheOptions
-              defaultOptions={repairOptions.length === 0 ? [{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }] : repairOptions}
-              styles={{
-                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                menu: (base) => ({ ...base, zIndex: 9999 }),
-              }}
-              loadOptions={(inputValue, callback) => {
-                if (!inputValue) {
-                  if (repairOptions.length === 0) {
-                    callback([{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }]);
-                  } else {
-                    callback(repairOptions);
-                  }
-                  return;
-                }
-                const filtered = repairOptions.filter(option => {
-                  const searchText = option.label ?? `${option.code ?? ''} | ${option.text}`;
-                  return searchText.toLowerCase().includes(inputValue.toLowerCase());
-                });
-                if (filtered.length === 0) {
-                  callback([{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }]);
-                } else {
-                  callback(filtered);
-                }
-              }}
-              onChange={(option) => {
-                if (option && option.id !== 'no-data') {
-                  setEquipmentDetail(option);
-                }
-              }}
-              value={equipmentDetail}
-              placeholder="กรุณาพิมพ์คำค้น"
-              isDisabled={!selectedOptionRepairType}
-              isOptionDisabled={(option) => option.id === 'no-data'}
-              aria-activedescendant={undefined}
-            />
-          </div>
+      
           <div>
             <Label>เดือน/ปี <span className="text-red-500">*</span></Label>
             <div className="relative">
