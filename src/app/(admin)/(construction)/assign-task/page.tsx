@@ -121,14 +121,6 @@ export default function AssignTaskPage() {
                 sortable: true,
               },
               {
-                id: 'engineer',
-                label: 'วิศวกร',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-              },
-              {
                 id: 'PCTechnician',
                 label: 'ช่างซ่อม',
                 align: 'left',
@@ -142,6 +134,14 @@ export default function AssignTaskPage() {
                 align: 'center',
                 sortable: true,
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
+              },
+              {
+                id: 'engineer',
+                label: 'วิศวกร',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
                 id: 'actions',
