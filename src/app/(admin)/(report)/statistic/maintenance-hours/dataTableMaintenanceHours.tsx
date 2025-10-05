@@ -1,5 +1,16 @@
 import React, { useEffect, useRef } from "react";
 
+interface ServiceReq {
+    serviceReq_id: string;
+    serviceType_id: number; // 2 = ซ่อม, 5 = PM
+    assigned_date: string; // "YYYY-MM-DD"
+    finish_date: string; // "YYYY-MM-DD"
+    total_minutes?: number;
+    total_minutes_5?: number;
+    suspend_minutes?: number;
+    suspend_minutes_5?: number;
+}
+
 interface VehicleData {
     id: number;
     registration: string;
@@ -15,6 +26,8 @@ interface VehicleData {
     dailyHoursY?: number[];
     /** API data structure for new format */
     days?: DayStat[];
+    /** Service requests for background color calculation */
+    serviceReqs?: ServiceReq[];
 }
 
 interface SectionData {
@@ -39,6 +52,39 @@ const createMockData = (dayCount: number): SectionData[] => {
                     dailyHours: [240, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, dayCount),
                     // ตัวอย่าง Y มีค่าเล็กน้อย
                     dailyHoursY: [0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, dayCount),
+                    // ตัวอย่าง serviceReqs สำหรับทดสอบพื้นหลังสี (รวมช่วงวันที่)
+                    serviceReqs: [
+                        {
+                            serviceReq_id: "SR001",
+                            serviceType_id: 2, // ซ่อม
+                            assigned_date: "2025-01-11",
+                            finish_date: "2025-01-13",
+                            total_minutes: 120,
+                            total_minutes_5: 0,
+                            suspend_minutes: 0,
+                            suspend_minutes_5: 0
+                        },
+                        {
+                            serviceReq_id: "SR002",
+                            serviceType_id: 2, // ซ่อม (เหมือนกัน) - จะรวมช่วงวันที่
+                            assigned_date: "2025-01-15",
+                            finish_date: "2025-01-17",
+                            total_minutes: 90,
+                            total_minutes_5: 0,
+                            suspend_minutes: 0,
+                            suspend_minutes_5: 0
+                        },
+                        {
+                            serviceReq_id: "SR003",
+                            serviceType_id: 5, // PM
+                            assigned_date: "2025-01-20",
+                            finish_date: "2025-01-22",
+                            total_minutes: 0,
+                            total_minutes_5: 60,
+                            suspend_minutes: 0,
+                            suspend_minutes_5: 0
+                        }
+                    ]
                 },
                 {
                     id: 2,
@@ -104,6 +150,84 @@ const createMockData = (dayCount: number): SectionData[] => {
 };
 
 /** ---------- Helpers ---------- */
+
+/** คำนวณพื้นหลังสีตาม serviceReq และวันที่ (รวมช่วงวันที่ทั้งหมด) */
+const getBackgroundColorForDate = (
+    serviceReqs: ServiceReq[] | undefined,
+    currentDate: string, // "YYYY-MM-DD"
+    serviceType: "G" | "Y" | "PM"
+): string => {
+    if (!serviceReqs || serviceReqs.length === 0) return "";
+
+    const targetServiceType = serviceType === "G" ? 2 : 5; // 2 = ซ่อม, 5 = PM
+    const currentDateObj = new Date(currentDate);
+    currentDateObj.setHours(0, 0, 0, 0);
+
+    // ตรวจสอบทุก serviceReq ที่มี serviceType_id เดียวกัน
+    for (const req of serviceReqs) {
+        if (req.serviceType_id === targetServiceType) {
+            const assignedDate = new Date(req.assigned_date);
+            const finishDate = new Date(req.finish_date);
+
+            // เปรียบเทียบแค่วัน ไม่ดูเวลา
+            assignedDate.setHours(0, 0, 0, 0);
+            finishDate.setHours(23, 59, 59, 999);
+
+            // ถ้าวันที่อยู่ในช่วงใดช่วงหนึ่ง ให้แสดงพื้นหลังสี
+            if (currentDateObj >= assignedDate && currentDateObj <= finishDate) {
+                if (serviceType === "G") {
+                    return "bg-green-600 text-white font-semibold";
+                } else if (serviceType === "Y") {
+                    return "bg-[#fdff00] font-semibold";
+                } else if (serviceType === "PM") {
+                    return "bg-[#808080] text-white font-semibold";
+                }
+            }
+        }
+    }
+
+    return "";
+};
+
+/** คำนวณพื้นหลังสีสำหรับช่วงวันที่ (ข้ามวัน) */
+const getBackgroundColorForDateRange = (
+    serviceReqs: ServiceReq[] | undefined,
+    startDate: string, // "YYYY-MM-DD"
+    endDate: string, // "YYYY-MM-DD"
+    serviceType: "G" | "Y" | "PM"
+): string => {
+    if (!serviceReqs || serviceReqs.length === 0) return "";
+
+    const targetServiceType = serviceType === "G" ? 2 : 5;
+
+    for (const req of serviceReqs) {
+        if (req.serviceType_id === targetServiceType) {
+            const reqAssignedDate = new Date(req.assigned_date);
+            const reqFinishDate = new Date(req.finish_date);
+            const checkStartDate = new Date(startDate);
+            const checkEndDate = new Date(endDate);
+
+            // เปรียบเทียบแค่วัน ไม่ดูเวลา
+            reqAssignedDate.setHours(0, 0, 0, 0);
+            reqFinishDate.setHours(23, 59, 59, 999);
+            checkStartDate.setHours(0, 0, 0, 0);
+            checkEndDate.setHours(23, 59, 59, 999);
+
+            // ตรวจสอบว่าช่วงวันที่ทับซ้อนกันหรือไม่
+            if (checkStartDate <= reqFinishDate && checkEndDate >= reqAssignedDate) {
+                if (serviceType === "G") {
+                    return "bg-green-600 text-white font-semibold";
+                } else if (serviceType === "Y") {
+                    return "bg-[#fdff00] font-semibold";
+                } else if (serviceType === "PM") {
+                    return "bg-[#808080] text-white font-semibold";
+                }
+            }
+        }
+    }
+
+    return "";
+};
 
 /** ---------- Types ---------- */
 export type DayStat = {
@@ -347,7 +471,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                         <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 sticky bg-gray-100 z-10" style={{ left: 'calc(48px + 192px + var(--no-column-width, 120px))' }}>สี</div>
 
                         <div className="border border-gray-300 border-r-0 text-center font-bold text-sm p-2 flex items-center justify-center">
-                            ระบุชั่วโมงการซ่อม/บำรุงรักษา
+                            ระบุชั่วโมงการซ่อม/บำรุงรักษา (นาที)
                         </div>
                         {/* <div className="border border-gray-300 border-l-0 col-span-2"></div>
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap">
@@ -439,6 +563,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
 
                                         // Get API data if available
                                         const apiDays = (v as any).days as DayStat[] | undefined;
+                                        const serviceReqs = (v as any).serviceReqs as ServiceReq[] | undefined;
 
                                         const gDaily = apiDays?.length
                                             ? apiDays.map((d: DayStat) => num(d.total_minutes))
@@ -507,17 +632,27 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                 </div>
 
                                                 <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
-                                                    {gDaily.map((m: number, i: number) => (
-                                                        <div
-                                                            key={i}
-                                                            className={
-                                                                "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
-                                                                (m > 0 ? "bg-green-600 text-white font-semibold" : "")
-                                                            }
-                                                        >
-                                                            {m}
-                                                        </div>
-                                                    ))}
+                                                    {gDaily.map((m: number, i: number) => {
+                                                        // สร้างวันที่สำหรับตรวจสอบ
+                                                        const currentMonthYear = monthYear || '';
+                                                        const [year, month] = currentMonthYear.split('-');
+                                                        const currentDate = `${year}-${month.padStart(2, '0')}-${(i + 1).toString().padStart(2, '0')}`;
+
+                                                        // ตรวจสอบพื้นหลังสีจาก serviceReq
+                                                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "G");
+
+                                                        return (
+                                                            <div
+                                                                key={i}
+                                                                className={
+                                                                    "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
+                                                                    (bgColor || (m > 0 ? "bg-green-600 text-white font-semibold" : ""))
+                                                                }
+                                                            >
+                                                                {m}
+                                                            </div>
+                                                        );
+                                                    })}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
                                                     {formatNumber(gSum.sumRepair)}
@@ -541,17 +676,27 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                 </div>
 
                                                 <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
-                                                    {yDaily.map((m: number, i: number) => (
-                                                        <div
-                                                            key={i}
-                                                            className={
-                                                                "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
-                                                                (m > 0 ? "bg-[#fdff00] font-semibold" : "")
-                                                            }
-                                                        >
-                                                            {m}
-                                                        </div>
-                                                    ))}
+                                                    {yDaily.map((m: number, i: number) => {
+                                                        // สร้างวันที่สำหรับตรวจสอบ
+                                                        const currentMonthYear = monthYear || '';
+                                                        const [year, month] = currentMonthYear.split('-');
+                                                        const currentDate = `${year}-${month.padStart(2, '0')}-${(i + 1).toString().padStart(2, '0')}`;
+
+                                                        // ตรวจสอบพื้นหลังสีจาก serviceReq
+                                                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "Y");
+
+                                                        return (
+                                                            <div
+                                                                key={i}
+                                                                className={
+                                                                    "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
+                                                                    (bgColor || (m > 0 ? "bg-[#fdff00] font-semibold" : ""))
+                                                                }
+                                                            >
+                                                                {m}
+                                                            </div>
+                                                        );
+                                                    })}
                                                 </div>
 
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
@@ -576,17 +721,27 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                 </div>
 
                                                 <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
-                                                    {gDailyPM.map((m: number, i: number) => (
-                                                        <div
-                                                            key={i}
-                                                            className={
-                                                                "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
-                                                                (m > 0 ? "bg-[#808080] text-white font-semibold" : "")
-                                                            }
-                                                        >
-                                                            {m}
-                                                        </div>
-                                                    ))}
+                                                    {gDailyPM.map((m: number, i: number) => {
+                                                        // สร้างวันที่สำหรับตรวจสอบ
+                                                        const currentMonthYear = monthYear || '';
+                                                        const [year, month] = currentMonthYear.split('-');
+                                                        const currentDate = `${year}-${month.padStart(2, '0')}-${(i + 1).toString().padStart(2, '0')}`;
+
+                                                        // ตรวจสอบพื้นหลังสีจาก serviceReq (PM ใช้ serviceType_id = 5)
+                                                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "PM");
+
+                                                        return (
+                                                            <div
+                                                                key={i}
+                                                                className={
+                                                                    "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
+                                                                    (bgColor || (m > 0 ? "bg-[#808080] text-white font-semibold" : ""))
+                                                                }
+                                                            >
+                                                                {m}
+                                                            </div>
+                                                        );
+                                                    })}
                                                 </div>
 
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">

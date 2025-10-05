@@ -14,6 +14,11 @@ export type VehicleData = {
     segments?: { start: number; end: number; sum: number }[];
     total: number;
     remarks: string;
+    // เพิ่มข้อมูลสำหรับ Y และ G2
+    segmentsY?: { start: number; end: number; sum: number }[];
+    segmentsG2?: { start: number; end: number; sum: number }[];
+    totalY?: number;
+    totalG2?: number;
 };
 
 export type SectionData = {
@@ -752,17 +757,37 @@ export async function downloadDailyMaintenanceRepairExcel(
                     right: { style: 'thin', color: { argb: 'FF000000' } }
                 };
 
-                // Time slots สำหรับแถวที่ 2 (Y) - ว่างเปล่า
+                // Time slots สำหรับแถวที่ 2 (Y) - ใช้ข้อมูลจาก vehicle
+                const segsY = vehicle.segmentsY || [];
                 for (let idx = 0; idx < TOTAL_SLOTS; idx++) {
                     const col = allColumns[TIME_START_COL + idx];
                     ws.getCell(`${col}${rowIndex + 1}`).value = '';
                 }
 
+                // วางแท่งสีเหลือง/merge ตาม segsY
+                segsY.forEach(seg => {
+                    const startIdx = Math.max(0, Math.min(seg.start, TOTAL_SLOTS - 1));
+                    const endIdx = Math.max(0, Math.min(seg.end, TOTAL_SLOTS - 1));
+
+                    const startCol = allColumns[TIME_START_COL + startIdx];
+                    const endCol = allColumns[TIME_START_COL + endIdx];
+
+                    const cell = ws.getCell(`${startCol}${rowIndex + 1}`);
+                    cell.value = seg.sum;
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    cell.font = { size: 9, bold: true, color: { argb: 'FF000000' } };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEFF00' } };
+
+                    if (endIdx > startIdx) {
+                        safeMergeCells(ws, `${startCol}${rowIndex + 1}:${endCol}${rowIndex + 1}`);
+                    }
+                });
+
                 // Summary columns สำหรับแถวที่ 2 (Y)
                 ws.getCell(`Z${rowIndex + 1}`).value = ''; // OT
                 ws.getCell(`AA${rowIndex + 1}`).value = ''; // รวมงานซ่อม
                 ws.getCell(`AB${rowIndex + 1}`).value = ''; // รวมงาน PM
-                ws.getCell(`AC${rowIndex + 1}`).value = 0; // รวม
+                ws.getCell(`AC${rowIndex + 1}`).value = vehicle.totalY || 0; // รวม
                 ws.getCell(`AD${rowIndex + 1}`).value = ''; // หมายเหตุ
 
                 // ===== แถวที่ 3: G (สีเทา) =====
@@ -782,17 +807,37 @@ export async function downloadDailyMaintenanceRepairExcel(
                     right: { style: 'thin', color: { argb: 'FF000000' } }
                 };
 
-                // Time slots สำหรับแถวที่ 3 (G) - ว่างเปล่า
+                // Time slots สำหรับแถวที่ 3 (G) - ใช้ข้อมูลจาก vehicle
+                const segsG2 = vehicle.segmentsG2 || [];
                 for (let idx = 0; idx < TOTAL_SLOTS; idx++) {
                     const col = allColumns[TIME_START_COL + idx];
                     ws.getCell(`${col}${rowIndex + 2}`).value = '';
                 }
 
+                // วางแท่งสีเทา/merge ตาม segsG2
+                segsG2.forEach(seg => {
+                    const startIdx = Math.max(0, Math.min(seg.start, TOTAL_SLOTS - 1));
+                    const endIdx = Math.max(0, Math.min(seg.end, TOTAL_SLOTS - 1));
+
+                    const startCol = allColumns[TIME_START_COL + startIdx];
+                    const endCol = allColumns[TIME_START_COL + endIdx];
+
+                    const cell = ws.getCell(`${startCol}${rowIndex + 2}`);
+                    cell.value = seg.sum;
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } };
+
+                    if (endIdx > startIdx) {
+                        safeMergeCells(ws, `${startCol}${rowIndex + 2}:${endCol}${rowIndex + 2}`);
+                    }
+                });
+
                 // Summary columns สำหรับแถวที่ 3 (G)
                 ws.getCell(`Z${rowIndex + 2}`).value = ''; // OT
                 ws.getCell(`AA${rowIndex + 2}`).value = ''; // รวมงานซ่อม
                 ws.getCell(`AB${rowIndex + 2}`).value = ''; // รวมงาน PM
-                ws.getCell(`AC${rowIndex + 2}`).value = 0; // รวม
+                ws.getCell(`AC${rowIndex + 2}`).value = vehicle.totalG2 || 0; // รวม
                 ws.getCell(`AD${rowIndex + 2}`).value = ''; // หมายเหตุ
 
                 // ===== สไตล์/เส้นขอบทั้ง 3 แถว =====

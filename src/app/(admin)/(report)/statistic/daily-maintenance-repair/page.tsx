@@ -82,18 +82,6 @@ interface VehicleData {
     registration: string;
     reporterName: string;
     department: string;
-    repairType: string;
-    timeSlots: number[];
-    segments?: { start: number; end: number; sum: number }[];
-    total: number;
-    remarks: string;
-}
-
-interface VehicleData {
-    id: string;
-    registration: string;
-    reporterName: string;
-    department: string;
     part_name?: string | null;
     repairType: string;
     solution_detail?: string | null;
@@ -101,6 +89,11 @@ interface VehicleData {
     segments?: { start: number; end: number; sum: number }[]; // segments สำหรับการแสดงผลแบบต่อเนื่อง
     total: number;
     remarks: string;
+    // เพิ่มข้อมูลสำหรับ Y และ G2
+    segmentsY?: { start: number; end: number; sum: number }[];
+    segmentsG2?: { start: number; end: number; sum: number }[];
+    totalY?: number;
+    totalG2?: number;
 }
 
 interface SectionData {
@@ -209,69 +202,87 @@ const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
                 }
 
                 validStaffAssignments.forEach(staff => {
-                    // สร้าง timeSlots array (20 ช่องสำหรับ 7.00-17.00, 2 ช่องต่อชั่วโมง)
-                    const timeSlots = new Array(20).fill(0);
+                    // สร้าง timeSlots array สำหรับแต่ละแถว (G, Y, G)
+                    const timeSlotsG = new Array(18).fill(0);      // G (เขียว) - total_hours
+                    const timeSlotsY = new Array(18).fill(0);       // Y (เหลือง) - suspend_hours + suspend_hours_5
+                    const timeSlotsG2 = new Array(18).fill(0);     // G (เทา) - total_hours_5
 
-                    // แปลงเวลาจาก service_assign_list
-                    if (!staff.service_assign_list || !Array.isArray(staff.service_assign_list) || staff.service_assign_list.length === 0) {
-                        const emptyTimeSlots = new Array(20).fill(0);
-                        const emptySegments: { start: number; end: number; sum: number }[] = [];
-                        const emptyTotal = 0;
+                    // ใช้ข้อมูลจาก staff โดยตรง แทนที่จะใช้จาก service_assign_list
+                    const staffTotalHours = staff.total_hours || 0;
+                    const staffSuspendHours = (staff.suspend_hours || 0) + (staff.suspend_hours_5 || 0);
+                    const staffTotalHours5 = staff.total_hours_5 || 0;
 
-                        // Get solution_detail from the first assignment if available
-                        const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
-                            ? staff.service_assign_list[0]
-                            : null;
+                    // กระจายข้อมูลใน timeSlots (ใช้ข้อมูลจาก staff โดยตรง)
+                    if (staffTotalHours > 0) {
+                        // กระจาย total_hours ใน timeSlotsG (ใช้เวลาเดียวกันกับ service_assign_list)
+                        if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
+                            // ใช้ time_slot จาก service_assign_list เพื่อกำหนดตำแหน่ง
+                            for (const assignment of staff.service_assign_list) {
+                                const timeSlot = assignment.time_slot;
+                                const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
-                        vehicles.push({
-                            id: equipment.Description || '',
-                            registration: equipment.xVehicleID_c || '',
-                            reporterName: staff.staff_name || '',
-                            department: firstAssignment?.part_name || '',
-                            repairType: firstAssignment?.solution_detail || '',
-                            solution_detail: firstAssignment?.solution_detail || null,
-                            timeSlots: emptyTimeSlots,
-                            segments: emptySegments,
-                            total: emptyTotal,
-                            remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง`,
-                        });
-                        return;
-                    } else {
-                        // Group assignments by time_slot and sum total_work_minutes
-                        const timeSlotGroups = new Map<string, number>();
-
-                        for (const assignment of staff.service_assign_list) {
-                            const timeSlot = assignment.time_slot;
-                            const workMinutes = assignment.total_work_minutes || 0;
-
-                            if (timeSlotGroups.has(timeSlot)) {
-                                timeSlotGroups.set(timeSlot, timeSlotGroups.get(timeSlot)! + workMinutes);
-                            } else {
-                                timeSlotGroups.set(timeSlot, workMinutes);
+                                // ตรวจสอบว่าเวลาอยู่ในช่วง 07:00-16:00 หรือไม่
+                                if (slotIndex >= 0 && slotIndex < 18 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
+                                    timeSlotsG[slotIndex] = staffTotalHours;
+                                } else {
+                                    // ถ้าเวลาอยู่นอกช่วง ให้กระจายในช่องสุดท้าย (15:30-16:00)
+                                    timeSlotsG[17] = staffTotalHours;
+                                }
                             }
+                        } else {
+                            // ถ้าไม่มี service_assign_list ให้กระจายในช่องแรก
+                            timeSlotsG[0] = staffTotalHours;
                         }
+                    }
 
-                        // Process each time slot group
-                        for (const [timeSlot, totalMinutes] of timeSlotGroups) {
-                            const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-
-                            const startClamped = Math.max(timeSlotMinutes, DAY_START_MIN);
-                            const endClamped = Math.min(timeSlotMinutes + totalMinutes, DAY_END_MIN);
-                            if (endClamped <= startClamped) continue;
-
-                            // เติมค่าจริงที่บวกกันแล้ว
-                            let s = Math.floor((startClamped - DAY_START_MIN) / 30);
-                            const e = Math.ceil((endClamped - DAY_START_MIN) / 30); // exclusive
-
-                            // ใช้ค่าจริงที่บวกกันแล้วแทนที่จะแบ่ง
-                            for (; s < e && s < 20; s++) {
-                                timeSlots[s] = totalMinutes;
+                    if (staffSuspendHours > 0) {
+                        // กระจาย suspend_hours ใน timeSlotsY (ใช้เวลาเดียวกันกับ G)
+                        for (let i = 0; i < 18; i++) {
+                            if (timeSlotsG[i] > 0) {
+                                timeSlotsY[i] = staffSuspendHours;
                             }
                         }
                     }
 
-                    const segs = buildSegments(timeSlots, 30, true); // ใช้ค่าจริงใน timeSlots
-                    const total = segs.reduce((sum, g) => sum + g.sum, 0);
+                    if (staffTotalHours5 > 0) {
+                        // กระจาย total_hours_5 ใน timeSlotsG2 (ใช้เวลาเดียวกันกับ G)
+                        for (let i = 0; i < 18; i++) {
+                            if (timeSlotsG[i] > 0) {
+                                timeSlotsG2[i] = staffTotalHours5;
+                            }
+                        }
+                    }
+
+                    // สร้าง segments สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
+                    const segsG = buildSegments(timeSlotsG, 30, true); // G (เขียว) - total_hours
+                    const segsY = buildSegments(timeSlotsY, 30, true); // Y (เหลือง) - suspend_hours + suspend_hours_5
+                    const segsG2 = buildSegments(timeSlotsG2, 30, true); // G (เทา) - total_hours_5
+
+                    // แก้ไข segments สำหรับ Y และ G2 ให้ใช้ข้อมูลจาก staff โดยตรง
+                    if (staffSuspendHours > 0 && segsY.length > 0) {
+                        segsY.forEach(seg => {
+                            seg.sum = staffSuspendHours;
+                        });
+                    }
+
+                    if (staffTotalHours5 > 0 && segsG2.length > 0) {
+                        segsG2.forEach(seg => {
+                            seg.sum = staffTotalHours5;
+                        });
+                    }
+
+                    // แก้ไข segments สำหรับ G (เขียว) ให้ใช้ข้อมูลจาก staff โดยตรง
+                    if (staffTotalHours > 0 && segsG.length > 0) {
+                        segsG.forEach(seg => {
+                            seg.sum = staffTotalHours;
+                        });
+                    }
+
+                    // คำนวณ total สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
+                    const totalG = staffTotalHours; // G (เขียว) - total_hours
+                    const totalY = staffSuspendHours; // Y (เหลือง) - suspend_hours + suspend_hours_5
+                    const totalG2 = staffTotalHours5; // G (เทา) - total_hours_5
 
                     // Get solution_detail from the first assignment if available
                     const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
@@ -285,10 +296,15 @@ const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
                         department: firstAssignment?.part_name || '',
                         repairType: firstAssignment?.solution_detail || '',
                         solution_detail: firstAssignment?.solution_detail || null,
-                        timeSlots,
-                        segments: segs,
-                        total,
+                        timeSlots: timeSlotsG, // ใช้ timeSlotsG เป็นหลัก
+                        segments: segsG, // ใช้ segsG เป็นหลัก
+                        total: totalG, // ใช้ totalG เป็นหลัก
                         remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง`,
+                        // เพิ่มข้อมูลสำหรับ Y และ G2
+                        segmentsY: segsY,
+                        segmentsG2: segsG2,
+                        totalY: totalY,
+                        totalG2: totalG2,
                     });
                 });
             });

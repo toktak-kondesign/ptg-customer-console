@@ -3,6 +3,18 @@
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
 
+// Interface สำหรับ serviceReq
+interface ServiceReq {
+    serviceReq_id: string;
+    serviceType_id: number; // 2 = ซ่อม, 5 = PM
+    assigned_date: string; // "YYYY-MM-DD"
+    finish_date: string; // "YYYY-MM-DD"
+    total_minutes?: number;
+    total_minutes_5?: number;
+    suspend_minutes?: number;
+    suspend_minutes_5?: number;
+}
+
 export type MaintenanceData = {
     id?: number;
     vehicle_id?: string;
@@ -16,6 +28,8 @@ export type MaintenanceData = {
     yPmMinutes?: number;
     gNote?: string;
     yNote?: string;
+    /** Service requests for background color calculation */
+    serviceReqs?: ServiceReq[];
 };
 
 export type MaintenanceSection = {
@@ -46,6 +60,44 @@ const num = (v?: number) => {
         return Math.floor(absValue);
     }
     return 0;
+};
+
+/** คำนวณพื้นหลังสีตาม serviceReq และวันที่ (รวมช่วงวันที่ทั้งหมด) */
+const getBackgroundColorForDate = (
+    serviceReqs: ServiceReq[] | undefined,
+    currentDate: string, // "YYYY-MM-DD"
+    serviceType: "G" | "Y" | "PM"
+): string => {
+    if (!serviceReqs || serviceReqs.length === 0) return "";
+
+    const targetServiceType = serviceType === "G" ? 2 : 5; // 2 = ซ่อม, 5 = PM
+    const currentDateObj = new Date(currentDate);
+    currentDateObj.setHours(0, 0, 0, 0);
+
+    // ตรวจสอบทุก serviceReq ที่มี serviceType_id เดียวกัน
+    for (const req of serviceReqs) {
+        if (req.serviceType_id === targetServiceType) {
+            const assignedDate = new Date(req.assigned_date);
+            const finishDate = new Date(req.finish_date);
+
+            // เปรียบเทียบแค่วัน ไม่ดูเวลา
+            assignedDate.setHours(0, 0, 0, 0);
+            finishDate.setHours(23, 59, 59, 999);
+
+            // ถ้าวันที่อยู่ในช่วงใดช่วงหนึ่ง ให้แสดงพื้นหลังสี
+            if (currentDateObj >= assignedDate && currentDateObj <= finishDate) {
+                if (serviceType === "G") {
+                    return "green"; // สีเขียว
+                } else if (serviceType === "Y") {
+                    return "yellow"; // สีเหลือง
+                } else if (serviceType === "PM") {
+                    return "gray"; // สีเทา
+                }
+            }
+        }
+    }
+
+    return "";
 };
 
 // ค่าโชว์ในช่องรายวัน
@@ -307,7 +359,7 @@ export async function downloadExcel(
 
         // หัวตาราง - แถว 4 (รวมช่องวันที่ + ช่องว่าง 2 ช่อง)
         ws.mergeCells(`${dayColumns[0]}4:${summaryCols[1]}4`);
-        ws.getCell(`${dayColumns[0]}4`).value = 'ระบุชั่วโมงการซ่อม/บำรุงรักษา';
+        ws.getCell(`${dayColumns[0]}4`).value = 'ระบุชั่วโมงการซ่อม/บำรุงรักษา (นาที)';
         ws.getCell(`${dayColumns[0]}4`).font = { bold: true };
         ws.getCell(`${dayColumns[0]}4`).alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell(`${dayColumns[0]}4`).fill = {
@@ -529,7 +581,14 @@ export async function downloadExcel(
                             right: { style: 'thin', color: { argb: 'FF000000' } }
                         };
 
-                        if (minutes > 0) {
+                        // ตรวจสอบพื้นหลังสีจาก serviceReq
+                        const serviceReqs = (item as any).serviceReqs as ServiceReq[] | undefined;
+                        const monthYear = meta.monthYear || '';
+                        const [year, month] = monthYear.split('-');
+                        const currentDate = `${year}-${month.padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "G");
+
+                        if (bgColor === "green" || minutes > 0) {
                             dayCell.fill = {
                                 type: 'pattern',
                                 pattern: 'solid',
@@ -652,7 +711,14 @@ export async function downloadExcel(
                             right: { style: 'thin', color: { argb: 'FF000000' } }
                         };
 
-                        if (minutes > 0) {
+                        // ตรวจสอบพื้นหลังสีจาก serviceReq
+                        const serviceReqs = (item as any).serviceReqs as ServiceReq[] | undefined;
+                        const monthYear = meta.monthYear || '';
+                        const [year, month] = monthYear.split('-');
+                        const currentDate = `${year}-${month.padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "Y");
+
+                        if (bgColor === "yellow" || minutes > 0) {
                             dayCell.fill = {
                                 type: 'pattern',
                                 pattern: 'solid',
@@ -777,7 +843,14 @@ export async function downloadExcel(
                             right: { style: 'thin', color: { argb: 'FF000000' } }
                         };
 
-                        if (minutes > 0) {
+                        // ตรวจสอบพื้นหลังสีจาก serviceReq (PM ใช้ serviceType_id = 5)
+                        const serviceReqs = (item as any).serviceReqs as ServiceReq[] | undefined;
+                        const monthYear = meta.monthYear || '';
+                        const [year, month] = monthYear.split('-');
+                        const currentDate = `${year}-${month.padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "PM");
+
+                        if (bgColor === "gray" || minutes > 0) {
                             dayCell.fill = {
                                 type: 'pattern',
                                 pattern: 'solid',
