@@ -8,7 +8,7 @@ import FitToWidth from "./FitToWidth";
 import HorizontalScroller from "./HorizontalScroller";
 import DataTableEvaluationScore from "../evaluation-score/dataTableEvaluationScore";
 import DataTableDailyMaintenanceRepair from "./dataTableDailyMaintenanceRepair";
-import { downloadDailyMaintenanceRepairExcel } from "./downloadReport";
+import { downloadDailyMaintenanceRepairExcel, transformApiDataForDownload } from "./downloadReport";
 
 // API Response interfaces
 interface ServiceAssignment {
@@ -102,7 +102,7 @@ interface SectionData {
 }
 
 // Transform API data to table data function
-const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
+const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string): SectionData[] => {
     if (!apiData || !Array.isArray(apiData)) {
         return [];
     }
@@ -214,20 +214,101 @@ const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
 
                     // กระจายข้อมูลใน timeSlots (ใช้ข้อมูลจาก staff โดยตรง)
                     if (staffTotalHours > 0) {
-                        // กระจาย total_hours ใน timeSlotsG (ใช้เวลาเดียวกันกับ service_assign_list)
+                        // ตรวจสอบการข้ามวัน
                         if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
-                            // ใช้ time_slot จาก service_assign_list เพื่อกำหนดตำแหน่ง
-                            for (const assignment of staff.service_assign_list) {
-                                const timeSlot = assignment.time_slot;
-                                const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                            const firstAssignment = staff.service_assign_list[0];
+                            const assignedDate = firstAssignment.assigned_date;
+                            const finishDate = firstAssignment.finish_date;
 
-                                // ตรวจสอบว่าเวลาอยู่ในช่วง 07:00-16:00 หรือไม่
-                                if (slotIndex >= 0 && slotIndex < 18 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
-                                    timeSlotsG[slotIndex] = staffTotalHours;
-                                } else {
-                                    // ถ้าเวลาอยู่นอกช่วง ให้กระจายในช่องสุดท้าย (15:30-16:00)
-                                    timeSlotsG[17] = staffTotalHours;
+                            // แปลงวันที่ฟิวเตอร์เป็นรูปแบบที่เปรียบเทียบได้
+                            const filterDateStr = filterDate ? new Date(filterDate).toISOString().split('T')[0] : null;
+                            const assignedDateOnly = assignedDate ? new Date(assignedDate).toISOString().split('T')[0] : null;
+                            const finishDateOnly = finishDate ? new Date(finishDate).toISOString().split('T')[0] : null;
+
+                            // เงื่อนไขการแสดงผลตามการข้ามวัน
+                            if (assignedDateOnly === filterDateStr && finishDateOnly === filterDateStr) {
+                                // กรณีที่ 1: วันเริ่ม = วันที่ฟิวเตอร์ และ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาของ finish_date
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const startSlotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    // คำนวณเวลาสิ้นสุดจาก finish_date
+                                    const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
+                                    const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
+                                    const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+
+                                    // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาสิ้นสุด
+                                    const startIndex = Math.max(0, Math.min(startSlotIndex, 17));
+                                    const endIndex = Math.max(startIndex, Math.min(endSlotIndex, 17));
+
+                                    // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง (slot > 17) ให้แสดงในช่องสุดท้าย
+                                    if (startSlotIndex > 17) {
+                                        timeSlotsG[17] = staffTotalHours;
+                                    } else {
+                                        for (let i = startIndex; i <= endIndex; i++) {
+                                            timeSlotsG[i] = staffTotalHours;
+                                        }
+                                    }
+                                }
+                            } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
+                                // กรณีที่ 2: วันเริ่ม = วันที่ฟิวเตอร์ แต่ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                    const startIndex = Math.max(0, Math.min(slotIndex, 17));
+                                    for (let i = startIndex; i < 18; i++) {
+                                        timeSlotsG[i] = staffTotalHours;
+                                    }
+                                }
+                            } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
+                                // กรณีที่ 3: วันเริ่ม ≠ วันที่ฟิวเตอร์ แต่ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                    for (let i = 0; i <= Math.min(slotIndex, 17); i++) {
+                                        timeSlotsG[i] = staffTotalHours;
+                                    }
+                                }
+                            } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
+                                // กรณีที่ 4: วันเริ่ม ≠ วันที่ฟิวเตอร์ และ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                // แสดงเต็มวัน แต่ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    if (slotIndex > 17) {
+                                        // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                        timeSlotsG[17] = staffTotalHours;
+                                    } else {
+                                        // แสดงเต็มวัน
+                                        for (let i = 0; i < 18; i++) {
+                                            timeSlotsG[i] = staffTotalHours;
+                                        }
+                                    }
+                                }
+                            } else {
+                                // กรณีอื่นๆ ใช้ logic เดิม
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    if (slotIndex >= 0 && slotIndex < 18 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
+                                        timeSlotsG[slotIndex] = staffTotalHours;
+                                    } else {
+                                        timeSlotsG[17] = staffTotalHours;
+                                    }
                                 }
                             }
                         } else {
@@ -360,7 +441,7 @@ export default function DailyMaintenanceRepair() {
 
         try {
             // แปลงข้อมูลจาก apiData เหมือนกับที่ทำใน DataTable component
-            const transformedData = transformApiDataToTableData(apiData);
+            const transformedData = transformApiDataForDownload(apiData, filters.date);
 
             downloadDailyMaintenanceRepairExcel(
                 transformedData, // ใช้ข้อมูลที่แปลงแล้ว
@@ -422,7 +503,7 @@ export default function DailyMaintenanceRepair() {
         try {
             // ใช้ข้อมูลจาก DataTable component ที่แปลงแล้ว
             // ต้องแปลงข้อมูลจาก apiData เหมือนกับที่ทำใน DataTable component
-            const transformedData = transformApiDataToTableData(apiData);
+            const transformedData = transformApiDataForDownload(apiData, filters.date);
 
             // Validate transformed data structure
             if (!transformedData || !Array.isArray(transformedData) || transformedData.length === 0) {

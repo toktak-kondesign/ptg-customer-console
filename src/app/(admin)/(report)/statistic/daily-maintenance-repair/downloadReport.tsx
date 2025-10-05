@@ -35,6 +35,73 @@ export type UserInfo = {
     name?: string;
 };
 
+// API Response interfaces
+interface ServiceAssignment {
+    running_no: number;
+    serviceReq_assignList_id: string;
+    serviceReq_assign: string;
+    EquipID: string;
+    EquipDescription: string;
+    xVehicleID_c: string;
+    repair_type_id: string;
+    repair_list_id: string;
+    problem_detail: string;
+    create_date: string;
+    serviceReq_id: string;
+    serviceReqAssign_id: string;
+    ticket_no_assign: string;
+    serviceReq_date: string;
+    assigned_date: string;
+    estimate_date: string;
+    finish_date: string | null;
+    staff_id: string;
+    diagnosis: string;
+    carry_out_repairs: string;
+    solution_detail: string | null;
+    serviceStatus_id: number;
+    estimate_work_time: number;
+    time_slot: string;
+    total_work_minutes: number;
+    staff_firstName: string;
+    staff_lastName: string;
+    part_name: string;
+    [key: string]: any;
+}
+
+interface StaffAssignment {
+    staff_id: string;
+    staff_name: string;
+    part_name: string;
+    total_hours: number;
+    total_hours_5: number;
+    count: number;
+    suspend_hours: number;
+    suspend_hours_5: number;
+    service_assign_list: ServiceAssignment[];
+}
+
+interface Equipment {
+    equipType_code: string;
+    EquipID: string;
+    xVehicleID_c: string;
+    Description: string;
+    service_assign_list: StaffAssignment[];
+}
+
+interface EquipType {
+    equipType_id: string;
+    equipType_code: string;
+    equipType_name: string;
+    equipments: Equipment[];
+    EquipID: string;
+}
+
+interface RepairType {
+    repair_type_id: string;
+    type_name: string;
+    equip_types: EquipType[];
+}
+
 function downloadBlob(buffer: ArrayBuffer, filename: string) {
     try {
         const blob = new Blob([buffer], {
@@ -144,6 +211,315 @@ function buildSegments(
         }
     }
     return segs;
+}
+
+// Transform API data to table data function with cross-day logic
+const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string): SectionData[] => {
+    if (!apiData || !Array.isArray(apiData)) {
+        return [];
+    }
+
+    const DAY_START_MIN = 7 * 60;   // 07:00
+    const DAY_END_MIN = 16 * 60;  // 16:00
+
+    function parseTimeSlotToMinutes(timeSlot: string) {
+        if (!timeSlot || typeof timeSlot !== 'string') return 0;
+        const [hours, minutes] = timeSlot.split(':').map(n => parseInt(n || '0', 10));
+        return hours * 60 + minutes;
+    }
+
+    function parseClockToMinutes(clock: string | number) {
+        const s = String(clock);
+        if (s.includes(':')) {
+            const [hh, mm] = s.split(':').map(n => Number(n || 0));
+            return hh * 60 + mm;
+        }
+        const n = parseFloat(s);
+        const hh = Math.trunc(n);
+        const mm = Math.round((n - hh) * 100);
+        return hh * 60 + mm;
+    }
+
+    function parseDurationToMinutes(val: string | number) {
+        const n = typeof val === 'number' ? val : parseFloat(String(val).replace(':', '.'));
+        if (!Number.isFinite(n)) return 0;
+        if (n < 10) return Math.round(n * 60); // 1 -> 60 นาที
+        const hh = Math.trunc(n);
+        const mm = Math.round((n - hh) * 100);
+        return hh * 60 + mm;
+    }
+
+    function buildSegments(
+        arr: Array<number | string | null | undefined>,
+        minutesPerSlot: number,
+        sumByMinutes = false
+    ) {
+        const a = arr.map(v => {
+            if (v == null) return 0;
+            const n = typeof v === 'string' ? Number(v) : (v as number);
+            return Number.isFinite(n) ? n : 0;
+        });
+        const segs: { start: number; end: number; sum: number }[] = [];
+        let i = 0;
+        while (i < a.length) {
+            if (a[i] > 0) {
+                const start = i;
+                let sum = 0;
+                while (i < a.length && a[i] > 0) {
+                    sum += sumByMinutes ? a[i] : minutesPerSlot;
+                    i++;
+                }
+                const end = i - 1;
+                segs.push({ start, end, sum });
+            } else {
+                i++;
+            }
+        }
+        return segs;
+    }
+
+    return apiData.map(repairType => {
+        const sections: SectionData[] = [];
+
+        if (!repairType.equip_types || !Array.isArray(repairType.equip_types)) {
+            return sections;
+        }
+        repairType.equip_types.forEach(equipType => {
+            if (!equipType.equipments || !Array.isArray(equipType.equipments) || equipType.equipments.length === 0) {
+                return;
+            }
+
+            // ตรวจสอบว่ามี service_assign_list อย่างน้อย 1 ตัวที่มีข้อมูล
+            const hasValidServiceAssignments = equipType.equipments.some(equipment =>
+                equipment.service_assign_list &&
+                Array.isArray(equipment.service_assign_list) &&
+                equipment.service_assign_list.length > 0 &&
+                equipment.service_assign_list.some(staff => staff.total_hours > 0)
+            );
+
+            if (!hasValidServiceAssignments) {
+                return;
+            }
+            const vehicles: VehicleData[] = [];
+
+            equipType.equipments.forEach(equipment => {
+                if (!equipment.service_assign_list || !Array.isArray(equipment.service_assign_list) || equipment.service_assign_list.length === 0) {
+                    return;
+                }
+
+                // ตรวจสอบว่ามี staff ที่มี total_hours > 0
+                const validStaffAssignments = equipment.service_assign_list.filter(staff => staff.total_hours > 0);
+                if (validStaffAssignments.length === 0) {
+                    return;
+                }
+
+                validStaffAssignments.forEach(staff => {
+
+                    // สร้าง timeSlots array สำหรับแต่ละแถว (G, Y, G)
+                    const timeSlotsG = new Array(18).fill(0);      // G (เขียว) - total_hours
+                    const timeSlotsY = new Array(18).fill(0);       // Y (เหลือง) - suspend_hours + suspend_hours_5
+                    const timeSlotsG2 = new Array(18).fill(0);     // G (เทา) - total_hours_5
+
+                    // ใช้ข้อมูลจาก staff โดยตรง แทนที่จะใช้จาก service_assign_list
+                    const staffTotalHours = staff.total_hours || 0;
+                    const staffSuspendHours = (staff.suspend_hours || 0) + (staff.suspend_hours_5 || 0);
+                    const staffTotalHours5 = staff.total_hours_5 || 0;
+
+                    // กระจายข้อมูลใน timeSlots (ใช้ข้อมูลจาก staff โดยตรง)
+                    if (staffTotalHours > 0) {
+                        // ตรวจสอบการข้ามวัน
+                        if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
+                            const firstAssignment = staff.service_assign_list[0];
+                            const assignedDate = firstAssignment.assigned_date;
+                            const finishDate = firstAssignment.finish_date;
+
+                            // แปลงวันที่ฟิวเตอร์เป็นรูปแบบที่เปรียบเทียบได้
+                            const filterDateStr = filterDate ? new Date(filterDate).toISOString().split('T')[0] : null;
+                            const assignedDateOnly = assignedDate ? new Date(assignedDate).toISOString().split('T')[0] : null;
+                            const finishDateOnly = finishDate ? new Date(finishDate).toISOString().split('T')[0] : null;
+
+                            // เงื่อนไขการแสดงผลตามการข้ามวัน
+                            if (assignedDateOnly === filterDateStr && finishDateOnly === filterDateStr) {
+                                // กรณีที่ 1: วันเริ่ม = วันที่ฟิวเตอร์ และ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาของ finish_date
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const startSlotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    // คำนวณเวลาสิ้นสุดจาก finish_date
+                                    const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
+                                    const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
+                                    const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+
+                                    // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาสิ้นสุด
+                                    const startIndex = Math.max(0, Math.min(startSlotIndex, 17));
+                                    const endIndex = Math.max(startIndex, Math.min(endSlotIndex, 17));
+
+                                    // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง (slot > 17) ให้แสดงในช่องสุดท้าย
+                                    if (startSlotIndex > 17) {
+                                        timeSlotsG[17] = staffTotalHours;
+                                    } else {
+                                        for (let i = startIndex; i <= endIndex; i++) {
+                                            timeSlotsG[i] = staffTotalHours;
+                                        }
+                                    }
+                                }
+                            } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
+                                // กรณีที่ 2: วันเริ่ม = วันที่ฟิวเตอร์ แต่ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                    const startIndex = Math.max(0, Math.min(slotIndex, 17));
+                                    for (let i = startIndex; i < 18; i++) {
+                                        timeSlotsG[i] = staffTotalHours;
+                                    }
+                                }
+                            } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
+                                // กรณีที่ 3: วันเริ่ม ≠ วันที่ฟิวเตอร์ แต่ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                    for (let i = 0; i <= Math.min(slotIndex, 17); i++) {
+                                        timeSlotsG[i] = staffTotalHours;
+                                    }
+                                }
+                            } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
+                                // กรณีที่ 4: วันเริ่ม ≠ วันที่ฟิวเตอร์ และ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                // แสดงเต็มวัน แต่ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    if (slotIndex > 17) {
+                                        // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                        timeSlotsG[17] = staffTotalHours;
+                                    } else {
+                                        // แสดงเต็มวัน
+                                        for (let i = 0; i < 18; i++) {
+                                            timeSlotsG[i] = staffTotalHours;
+                                        }
+                                    }
+                                }
+                            } else {
+                                // กรณีอื่นๆ ใช้ logic เดิม
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    if (slotIndex >= 0 && slotIndex < 18 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
+                                        timeSlotsG[slotIndex] = staffTotalHours;
+                                    } else {
+                                        timeSlotsG[17] = staffTotalHours;
+                                    }
+                                }
+                            }
+                        } else {
+                            // ถ้าไม่มี service_assign_list ให้กระจายในช่องแรก
+                            timeSlotsG[0] = staffTotalHours;
+                        }
+                    }
+
+                    if (staffSuspendHours > 0) {
+                        // กระจาย suspend_hours ใน timeSlotsY (ใช้เวลาเดียวกันกับ G)
+                        for (let i = 0; i < 18; i++) {
+                            if (timeSlotsG[i] > 0) {
+                                timeSlotsY[i] = staffSuspendHours;
+                            }
+                        }
+                    }
+
+                    if (staffTotalHours5 > 0) {
+                        // กระจาย total_hours_5 ใน timeSlotsG2 (ใช้เวลาเดียวกันกับ G)
+                        for (let i = 0; i < 18; i++) {
+                            if (timeSlotsG[i] > 0) {
+                                timeSlotsG2[i] = staffTotalHours5;
+                            }
+                        }
+                    }
+
+                    // สร้าง segments สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
+                    const segsG = buildSegments(timeSlotsG, 30, true); // G (เขียว) - total_hours
+                    const segsY = buildSegments(timeSlotsY, 30, true); // Y (เหลือง) - suspend_hours + suspend_hours_5
+                    const segsG2 = buildSegments(timeSlotsG2, 30, true); // G (เทา) - total_hours_5
+
+                    // แก้ไข segments สำหรับ Y และ G2 ให้ใช้ข้อมูลจาก staff โดยตรง
+                    if (staffSuspendHours > 0 && segsY.length > 0) {
+                        segsY.forEach(seg => {
+                            seg.sum = staffSuspendHours;
+                        });
+                    }
+
+                    if (staffTotalHours5 > 0 && segsG2.length > 0) {
+                        segsG2.forEach(seg => {
+                            seg.sum = staffTotalHours5;
+                        });
+                    }
+
+                    // แก้ไข segments สำหรับ G (เขียว) ให้ใช้ข้อมูลจาก staff โดยตรง
+                    if (staffTotalHours > 0 && segsG.length > 0) {
+                        segsG.forEach(seg => {
+                            seg.sum = staffTotalHours;
+                        });
+                    }
+
+                    // คำนวณ total สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
+                    const totalG = staffTotalHours; // G (เขียว) - total_hours
+                    const totalY = staffSuspendHours; // Y (เหลือง) - suspend_hours + suspend_hours_5
+                    const totalG2 = staffTotalHours5; // G (เทา) - total_hours_5
+
+                    // Get solution_detail from the first assignment if available
+                    const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
+                        ? staff.service_assign_list[0]
+                        : null;
+                    const solutionDetail = firstAssignment?.solution_detail || '';
+
+                    vehicles.push({
+                        id: equipment.Description || '',
+                        registration: equipment.xVehicleID_c || '',
+                        reporterName: staff.staff_name || '',
+                        department: firstAssignment?.part_name || '',
+                        repairType: firstAssignment?.solution_detail || '',
+                        solution_detail: firstAssignment?.solution_detail || null,
+                        timeSlots: timeSlotsG, // ใช้ timeSlotsG เป็นหลัก
+                        segments: segsG, // ใช้ segsG เป็นหลัก
+                        total: totalG, // ใช้ totalG เป็นหลัก
+                        remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง`,
+                        // เพิ่มข้อมูลสำหรับ Y และ G2
+                        segmentsY: segsY,
+                        segmentsG2: segsG2,
+                        totalY: totalY,
+                        totalG2: totalG2,
+                    });
+                });
+            });
+
+            if (vehicles.length > 0) {
+                const title = `${repairType.type_name || ''} : ${equipType.equipType_code || ''} | ${equipType.equipType_name || ''}`;
+                sections.push({
+                    title: title,
+                    vehicles: vehicles
+                });
+            }
+        });
+
+        return sections;
+    }).flat();
+};
+
+// Function to transform API data with cross-day logic
+export function transformApiDataForDownload(apiData: RepairType[], filterDate?: string): SectionData[] {
+    return transformApiDataToTableData(apiData, filterDate);
 }
 
 export async function downloadDailyMaintenanceRepairExcel(
@@ -735,9 +1111,15 @@ export async function downloadDailyMaintenanceRepairExcel(
 
                 // Summary columns สำหรับแถวที่ 1 (G)
                 ws.getCell(`Z${rowIndex}`).value = ''; // OT
-                ws.getCell(`AA${rowIndex}`).value = ''; // รวมงานซ่อม
-                ws.getCell(`AB${rowIndex}`).value = ''; // รวมงาน PM
+                ws.getCell(`AA${rowIndex}`).value = vehicle.total || 0; // รวมงานซ่อม - แสดงค่าจริง
+                ws.getCell(`AA${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00A63D' } }; // สีเขียว
+                ws.getCell(`AA${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                ws.getCell(`AB${rowIndex}`).value = 0; // รวมงาน PM - แสดง 0 สำหรับแถว G (เขียว)
+                ws.getCell(`AB${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } }; // สีเทา
+                ws.getCell(`AB${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
                 ws.getCell(`AC${rowIndex}`).value = total; // รวม
+                ws.getCell(`AC${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
+                ws.getCell(`AC${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา
                 ws.getCell(`AD${rowIndex}`).value = ''; // หมายเหตุ
 
                 // ===== แถวที่ 2: Y (สีเหลือง) =====
@@ -785,9 +1167,15 @@ export async function downloadDailyMaintenanceRepairExcel(
 
                 // Summary columns สำหรับแถวที่ 2 (Y)
                 ws.getCell(`Z${rowIndex + 1}`).value = ''; // OT
-                ws.getCell(`AA${rowIndex + 1}`).value = ''; // รวมงานซ่อม
-                ws.getCell(`AB${rowIndex + 1}`).value = ''; // รวมงาน PM
+                ws.getCell(`AA${rowIndex + 1}`).value = vehicle.totalY || 0; // รวมงานซ่อม - แสดงค่าจริง
+                ws.getCell(`AA${rowIndex + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEFF00' } }; // สีเหลือง
+                ws.getCell(`AA${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวอักษรดำ
+                ws.getCell(`AB${rowIndex + 1}`).value = 0; // รวมงาน PM - แสดงค่าจริง
+                ws.getCell(`AB${rowIndex + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEFF00' } }; // สีเหลือง
+                ws.getCell(`AB${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวอักษรดำ
                 ws.getCell(`AC${rowIndex + 1}`).value = vehicle.totalY || 0; // รวม
+                ws.getCell(`AC${rowIndex + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
+                ws.getCell(`AC${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา, ตัวอักษรดำ
                 ws.getCell(`AD${rowIndex + 1}`).value = ''; // หมายเหตุ
 
                 // ===== แถวที่ 3: G (สีเทา) =====
@@ -835,9 +1223,15 @@ export async function downloadDailyMaintenanceRepairExcel(
 
                 // Summary columns สำหรับแถวที่ 3 (G)
                 ws.getCell(`Z${rowIndex + 2}`).value = ''; // OT
-                ws.getCell(`AA${rowIndex + 2}`).value = ''; // รวมงานซ่อม
-                ws.getCell(`AB${rowIndex + 2}`).value = ''; // รวมงาน PM
+                ws.getCell(`AA${rowIndex + 2}`).value = 0; // รวมงานซ่อม - แสดงค่าจริง
+                ws.getCell(`AA${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } }; // สีเทา
+                ws.getCell(`AA${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวอักษรขาว
+                ws.getCell(`AB${rowIndex + 2}`).value = vehicle.totalG2 || 0; // รวมงาน PM - แสดงค่าจริง
+                ws.getCell(`AB${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } }; // สีเทา
+                ws.getCell(`AB${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวอักษรขาว
                 ws.getCell(`AC${rowIndex + 2}`).value = vehicle.totalG2 || 0; // รวม
+                ws.getCell(`AC${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
+                ws.getCell(`AC${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา
                 ws.getCell(`AD${rowIndex + 2}`).value = ''; // หมายเหตุ
 
                 // ===== สไตล์/เส้นขอบทั้ง 3 แถว =====
@@ -860,7 +1254,8 @@ export async function downloadDailyMaintenanceRepairExcel(
                             // คอลัมน์ G อื่นๆ (G เขียวและ G เทา) - ตัวหนาและสีขาว
                             cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
                         } else {
-                            cell.font = colLetter === 'AC' ? { size: 9, bold: true } : { size: 9 };
+                            // ไม่ต้องตั้งค่า font สำหรับคอลัมน์ AC เพราะจะทับการตั้งค่าที่กำหนดไว้แล้ว
+                            cell.font = { size: 9 };
                         }
 
                         cell.alignment =

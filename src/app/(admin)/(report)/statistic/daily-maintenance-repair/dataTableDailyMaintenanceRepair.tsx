@@ -130,7 +130,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
         return hh * 60 + mm;
     }
 
-    const transformApiDataToTableData = (apiData: RepairType[]): SectionData[] => {
+    const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string): SectionData[] => {
         if (!apiData || !Array.isArray(apiData)) {
             return [];
         }
@@ -243,20 +243,101 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                         // กระจายข้อมูลใน timeSlots (ใช้ข้อมูลจาก staff โดยตรง)
                         if (staffTotalHours > 0) {
-                            // กระจาย total_hours ใน timeSlotsG (ใช้เวลาเดียวกันกับ service_assign_list)
+                            // ตรวจสอบการข้ามวัน
                             if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
-                                // ใช้ time_slot จาก service_assign_list เพื่อกำหนดตำแหน่ง
-                                for (const assignment of staff.service_assign_list) {
-                                    const timeSlot = assignment.time_slot;
-                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                const firstAssignment = staff.service_assign_list[0];
+                                const assignedDate = firstAssignment.assigned_date;
+                                const finishDate = firstAssignment.finish_date;
 
-                                    // ตรวจสอบว่าเวลาอยู่ในช่วง 07:00-16:00 หรือไม่
-                                    if (slotIndex >= 0 && slotIndex < 18 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
-                                        timeSlotsG[slotIndex] = staffTotalHours;
-                                    } else {
-                                        // ถ้าเวลาอยู่นอกช่วง ให้กระจายในช่องสุดท้าย (15:30-16:00)
-                                        timeSlotsG[17] = staffTotalHours;
+                                // แปลงวันที่ฟิวเตอร์เป็นรูปแบบที่เปรียบเทียบได้
+                                const filterDateStr = filterDate ? new Date(filterDate).toISOString().split('T')[0] : null;
+                                const assignedDateOnly = assignedDate ? new Date(assignedDate).toISOString().split('T')[0] : null;
+                                const finishDateOnly = finishDate ? new Date(finishDate).toISOString().split('T')[0] : null;
+
+                                // เงื่อนไขการแสดงผลตามการข้ามวัน
+                                if (assignedDateOnly === filterDateStr && finishDateOnly === filterDateStr) {
+                                    // กรณีที่ 1: วันเริ่ม = วันที่ฟิวเตอร์ และ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                    // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาของ finish_date
+                                    for (const assignment of staff.service_assign_list) {
+                                        const timeSlot = assignment.time_slot;
+                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                        const startSlotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                        // คำนวณเวลาสิ้นสุดจาก finish_date
+                                        const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
+                                        const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
+                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+
+                                        // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาสิ้นสุด
+                                        const startIndex = Math.max(0, Math.min(startSlotIndex, 17));
+                                        const endIndex = Math.max(startIndex, Math.min(endSlotIndex, 17));
+
+                                        // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง (slot > 17) ให้แสดงในช่องสุดท้าย
+                                        if (startSlotIndex > 17) {
+                                            timeSlotsG[17] = staffTotalHours;
+                                        } else {
+                                            for (let i = startIndex; i <= endIndex; i++) {
+                                                timeSlotsG[i] = staffTotalHours;
+                                            }
+                                        }
+                                    }
+                                } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
+                                    // กรณีที่ 2: วันเริ่ม = วันที่ฟิวเตอร์ แต่ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                    // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                    for (const assignment of staff.service_assign_list) {
+                                        const timeSlot = assignment.time_slot;
+                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                        // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                        const startIndex = Math.max(0, Math.min(slotIndex, 17));
+                                        for (let i = startIndex; i < 18; i++) {
+                                            timeSlotsG[i] = staffTotalHours;
+                                        }
+                                    }
+                                } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
+                                    // กรณีที่ 3: วันเริ่ม ≠ วันที่ฟิวเตอร์ แต่ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                    // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                    for (const assignment of staff.service_assign_list) {
+                                        const timeSlot = assignment.time_slot;
+                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                        // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                        for (let i = 0; i <= Math.min(slotIndex, 17); i++) {
+                                            timeSlotsG[i] = staffTotalHours;
+                                        }
+                                    }
+                                } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
+                                    // กรณีที่ 4: วันเริ่ม ≠ วันที่ฟิวเตอร์ และ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                    // แสดงเต็มวัน แต่ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                    for (const assignment of staff.service_assign_list) {
+                                        const timeSlot = assignment.time_slot;
+                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                        if (slotIndex > 17) {
+                                            // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                            timeSlotsG[17] = staffTotalHours;
+                                        } else {
+                                            // แสดงเต็มวัน
+                                            for (let i = 0; i < 18; i++) {
+                                                timeSlotsG[i] = staffTotalHours;
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    // กรณีอื่นๆ ใช้ logic เดิม
+                                    for (const assignment of staff.service_assign_list) {
+                                        const timeSlot = assignment.time_slot;
+                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                        if (slotIndex >= 0 && slotIndex < 18 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
+                                            timeSlotsG[slotIndex] = staffTotalHours;
+                                        } else {
+                                            timeSlotsG[17] = staffTotalHours;
+                                        }
                                     }
                                 }
                             } else {
@@ -442,7 +523,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
     // ใช้ข้อมูลจาก API หรือ data ที่ส่งมา หรือ demo data
     const transformedApiData = apiData && apiData.length > 0
-        ? transformApiDataToTableData(apiData)
+        ? transformApiDataToTableData(apiData, date)
         : [];
 
     // ถ้ามี apiData ให้สร้างข้อมูลตามโครงสร้างจริง
@@ -918,14 +999,18 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                 {/* OT (ปล่อยว่าง/หรือโชว์จากข้อมูลจริงถ้ามี) */}
                                                 <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}></div>
 
-                                                {/* รวมงานซ่อม (นาที) - เว้นว่างไว้ */}
-                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}></div>
+                                                {/* รวมงานซ่อม (นาที) - แสดงค่าจริง */}
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold text-white" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem', backgroundColor: '#00a63d' }}>
+                                                    {total}
+                                                </div>
 
-                                                {/* รวมงาน PM (นาที) - เว้นว่างไว้ */}
-                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}></div>
+                                                {/* รวมงาน PM (นาที) - แสดงค่าจริง */}
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold text-white" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem', backgroundColor: '#808080' }}>
+                                                    0
+                                                </div>
 
                                                 {/* รวม */}
-                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}>
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem', backgroundColor: '#e4e7ec' }}>
                                                     {total}
                                                 </div>
 
@@ -973,14 +1058,18 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                 {/* OT (ปล่อยว่าง/หรือโชว์จากข้อมูลจริงถ้ามี) */}
                                                 <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}></div>
 
-                                                {/* รวมงานซ่อม (นาที) - เว้นว่างไว้ */}
-                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}></div>
+                                                {/* รวมงานซ่อม (นาที) - แสดงค่าจริง */}
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold text-black" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem', backgroundColor: '#fdff00' }}>
+                                                    {totalY}
+                                                </div>
 
-                                                {/* รวมงาน PM (นาที) - เว้นว่างไว้ */}
-                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}></div>
+                                                {/* รวมงาน PM (นาที) - แสดงค่าจริง */}
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold text-black" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem', backgroundColor: '#fdff00' }}>
+                                                    0
+                                                </div>
 
                                                 {/* รวม */}
-                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}>
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem', backgroundColor: '#e4e7ec' }}>
                                                     {totalY}
                                                 </div>
 
@@ -1028,14 +1117,18 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                 {/* OT (ปล่อยว่าง/หรือโชว์จากข้อมูลจริงถ้ามี) */}
                                                 <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem' }}></div>
 
-                                                {/* รวมงานซ่อม (นาที) - เว้นว่างไว้ */}
-                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem' }}></div>
+                                                {/* รวมงานซ่อม (นาที) - แสดงค่าจริง */}
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold text-white" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem', backgroundColor: '#808080' }}>
+                                                    0
+                                                </div>
 
-                                                {/* รวมงาน PM (นาที) - เว้นว่างไว้ */}
-                                                <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem' }}></div>
+                                                {/* รวมงาน PM (นาที) - แสดงค่าจริง */}
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold text-white" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem', backgroundColor: '#808080' }}>
+                                                    {totalG2}
+                                                </div>
 
                                                 {/* รวม */}
-                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem' }}>
+                                                <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem', backgroundColor: '#e4e7ec' }}>
                                                     {totalG2}
                                                 </div>
 
