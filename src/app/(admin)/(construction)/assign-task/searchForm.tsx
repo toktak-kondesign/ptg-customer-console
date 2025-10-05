@@ -94,9 +94,21 @@ export default function SearchForm() {
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
-  function handleResetForm(event: MouseEvent<HTMLButtonElement, MouseEvent>): void {
-    throw new Error('Function not implemented.');
-  }
+  // Reset all form fields to initial state
+  const handleResetForm = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+
+    // Reset all state values
+    setSearchTerm(null);
+    setServiceTypeFilter(null);
+    setStatusFilter(null);
+    setStartDate('');
+    setEndDate('');
+
+    // Close calendar if open
+    setCalendarOpen(false);
+    setActiveCalendar(null);
+  };
 
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">

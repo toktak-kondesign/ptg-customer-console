@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-// import { useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
@@ -11,8 +11,24 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 
+interface TaskData {
+  id: number;
+  service_no: string;
+  service_items: number;
+  service_date: string;
+  service_contact: string;
+  project_no: string;
+  project_name: string;
+  engineer: string;
+  PCTechnician: string;
+  status: string;
+}
+
 export default function AssignTaskPage() {
   const router = useRouter();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<TaskData | null>(null);
+
   // Original data from API (with numeric IDs)
   const originalData = [
     {
@@ -24,9 +40,9 @@ export default function AssignTaskPage() {
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
-      engineer: '',
       PCTechnician: '',
       status: 'รอมอบหมายงาน',
+      engineer: '',
     },
     {
       id: 2,
@@ -37,9 +53,9 @@ export default function AssignTaskPage() {
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
-      engineer: 'นายวิศวกร ขยันมาก',
       PCTechnician: 'นายเอ ช่างปูน<br/>นายบี ดีมาก',
       status: 'รอวิศวกรบันทึก',
+      engineer: 'นายวิศวกร ขยันมาก',
     },
   ];
   // Use original data with numeric IDs for display
@@ -64,6 +80,34 @@ export default function AssignTaskPage() {
     console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
     router.push('/');
+  };
+
+  // Handler for accepting task by engineer
+  const handleAcceptTask = (id: string | number) => {
+    console.log('Engineer accepting task:', id);
+    const task = originalData.find(item => item.id === id);
+    if (task) {
+      setSelectedTask(task);
+      setIsModalOpen(true);
+    }
+  };
+
+  // Handler for confirming task acceptance
+  const handleConfirmAccept = () => {
+    if (selectedTask) {
+      // TODO: Call API to assign engineer to this task
+      console.log('Confirming task acceptance for:', selectedTask);
+      
+      // Navigate to the specified URL
+      const encryptedId = encryptId(selectedTask.id);
+      router.push(`/approve-repair-request/form/${encryptedId}/?mode=approve&no=${selectedTask.service_no}&assignEngineerTab`);
+    }
+  };
+
+  // Handler for canceling modal
+  const handleCancelModal = () => {
+    setIsModalOpen(false);
+    setSelectedTask(null);
   };
 
   return (
@@ -141,7 +185,33 @@ export default function AssignTaskPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                renderCell: (value, row) => {
+                  if (!value || value === '') {
+                    return (
+                      <button
+                        onClick={() => handleAcceptTask(row.id)}
+                        className="px-4 py-2 bg-green-500 text-white text-sm rounded-md hover:bg-green-600 transition-colors duration-200 flex items-center gap-2"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                        กดรับงาน
+                      </button>
+                    );
+                  }
+                  return <div dangerouslySetInnerHTML={{ __html: String(value) }} />;
+                },
               },
               {
                 id: 'actions',
@@ -175,6 +245,70 @@ export default function AssignTaskPage() {
           />
         </div>
       </div>
+
+      {/* Confirmation Modal */}
+      {isModalOpen && selectedTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4">
+            {/* Modal Header */}
+            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+              <h2 className="text-xl font-semibold text-green-600 dark:text-green-400 text-center">
+                ยืนยันการรับงาน
+              </h2>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6">
+              <p className="text-center text-gray-700 dark:text-gray-300 mb-6">
+                ท่านต้องการยืนยันการรับงานนี้หรือไม่?
+              </p>
+
+              <div className="space-y-3 text-sm">
+                <div>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">เลขคำขอ : </span>
+                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.service_no}</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">ประเภทคำขอ : </span>
+                  <span className="text-gray-600 dark:text-gray-400">คำขอยื่นรายงานการส่งออก</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">กรอบความตกลง : </span>
+                  <span className="text-gray-600 dark:text-gray-400">RCEP</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">เลขประจำตัวผู้เสียภาษี : </span>
+                  <span className="text-gray-600 dark:text-gray-400">0115539000403</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">บริษัท : </span>
+                  <span className="text-gray-600 dark:text-gray-400">บริษัท สยามนิต จำกัด</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">ผู้รับผิดชอบ : </span>
+                  <span className="text-gray-600 dark:text-gray-400">suntaree pronprue</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-center gap-4">
+              <button
+                onClick={handleConfirmAccept}
+                className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors duration-200 font-medium min-w-[100px]"
+              >
+                บันทึก
+              </button>
+              <button
+                onClick={handleCancelModal}
+                className="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors duration-200 font-medium min-w-[100px]"
+              >
+                ยกเลิก
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
