@@ -97,7 +97,7 @@ export default function AssignTaskPage() {
     if (selectedTask) {
       // TODO: Call API to assign engineer to this task
       console.log('Confirming task acceptance for:', selectedTask);
-      
+
       // Navigate to the specified URL
       const encryptedId = encryptId(selectedTask.id);
       router.push(`/approve-repair-request/form/${encryptedId}/?mode=approve&no=${selectedTask.service_no}&assignEngineerTab`);
@@ -248,7 +248,7 @@ export default function AssignTaskPage() {
 
       {/* Confirmation Modal */}
       {isModalOpen && selectedTask && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-50">
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4">
             {/* Modal Header */}
             <div className="p-6 border-b border-gray-200 dark:border-gray-700">
