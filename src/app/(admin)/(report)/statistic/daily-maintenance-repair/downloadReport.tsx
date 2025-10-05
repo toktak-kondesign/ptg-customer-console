@@ -166,20 +166,23 @@ export async function downloadDailyMaintenanceRepairExcel(
         columnWidths.push({ key: 'D', width: 20 });  // ชื่อผู้แจ้งซ่อม
         columnWidths.push({ key: 'E', width: 15 });  // แผนก/ฝ่าย
         columnWidths.push({ key: 'F', width: 25 });  // ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ
+        columnWidths.push({ key: 'G', width: 10 });  // สี
 
-        // คอลัมน์เวลา 20 ช่อง (10 ชั่วโมง x 2)
-        for (let i = 0; i < 20; i++) {
-            columnWidths.push({ key: allColumns[6 + i], width: 8 });
+        // คอลัมน์เวลา 18 ช่อง (9 ชั่วโมง x 2)
+        for (let i = 0; i < 18; i++) {
+            columnWidths.push({ key: allColumns[7 + i], width: 8 });
         }
 
-        columnWidths.push({ key: allColumns[26], width: 8 });  // OT (Z)
-        columnWidths.push({ key: allColumns[27], width: 8 });  // รวม (AA)
-        columnWidths.push({ key: allColumns[28], width: 20 }); // หมายเหตุ (AB)
+        columnWidths.push({ key: allColumns[25], width: 8 });  // OT (Y)
+        columnWidths.push({ key: allColumns[26], width: 15 }); // รวมงานซ่อม (Z)
+        columnWidths.push({ key: allColumns[27], width: 15 }); // รวมงาน PM (AA)
+        columnWidths.push({ key: allColumns[28], width: 8 });  // รวม (AB)
+        columnWidths.push({ key: allColumns[29], width: 20 }); // หมายเหตุ (AC)
 
         ws.columns = columnWidths;
 
         // คำนวณคอลัมน์สุดท้าย
-        const lastColumn = allColumns[28]; // A-AC (28 คอลัมน์)
+        const lastColumn = allColumns[29]; // A-AD (29 คอลัมน์)
 
         // ===== หัวรายงาน =====
         safeMergeCells(ws, `A1:${lastColumn}1`);
@@ -189,58 +192,127 @@ export async function downloadDailyMaintenanceRepairExcel(
         title.alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getRow(1).height = 24;
 
-        // วันที่ - A2:B2 รวมกัน
+
+        // ===== แถวสีและข้อความอธิบาย =====
+        // Row 3 - สีและข้อความอธิบาย
+        // Green
+        ws.getCell('A2').value = 'Green';
+        ws.getCell('A2').font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('A2').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF008001' } // สีเขียว
+        };
+        ws.getCell('A2').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        ws.getCell('B2').value = ': ดำเนินการซ่อม';
+        ws.getCell('B2').font = { bold: true };
+        ws.getCell('B2').alignment = { horizontal: 'left', vertical: 'middle' };
+        // ไม่มีกรอบสำหรับช่องข้อความ
+
+        // Yellow
+        ws.getCell('C2').value = 'Yellow';
+        ws.getCell('C2').font = { bold: true, color: { argb: 'FF000000' } };
+        ws.getCell('C2').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('C2').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFFEFF00' } // สีเหลือง
+        };
+        ws.getCell('C2').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        ws.getCell('D2').value = ': รออะไหล่';
+        ws.getCell('D2').font = { bold: true };
+        ws.getCell('D2').alignment = { horizontal: 'left', vertical: 'middle' };
+        // ไม่มีกรอบสำหรับช่องข้อความ
+
+        // Gray
+        ws.getCell('E2').value = 'Gray';
+        ws.getCell('E2').font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        ws.getCell('E2').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('E2').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: '808081' } // สีเทา
+        };
+        ws.getCell('E2').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        ws.getCell('F2').value = ': บำรุงรักษา';
+        ws.getCell('F2').font = { bold: true };
+        ws.getCell('F2').alignment = { horizontal: 'left', vertical: 'middle' };
+        // ไม่มีกรอบสำหรับช่องข้อความ
+
+        ws.getRow(3).height = 20;
+
+        // วันที่ - A3:B3 รวมกัน
         const reportDate = meta.date ? formatThaiDate(meta.date) : 'ไม่ระบุวันที่';
-        safeMergeCells(ws, 'A2:B2');
-        ws.getCell('A2').value = reportDate;
-        ws.getCell('A2').font = { bold: true, size: 12 };
-        ws.getCell('A2').alignment = { horizontal: 'left', vertical: 'middle' };
-        ws.getRow(2).height = 20;
+        safeMergeCells(ws, 'A3:B3');
+        ws.getCell('A3').value = reportDate;
+        ws.getCell('A3').font = { bold: true, size: 12 };
+        ws.getCell('A3').alignment = { horizontal: 'left', vertical: 'middle' };
+        ws.getRow(3).height = 20;
+
 
         // ===== หัวตาราง =====
-        // Row 3 - Main headers
-        safeMergeCells(ws, 'A3:A5');
-        ws.getCell('A3').value = 'ที่';
-        ws.getCell('A3').font = { bold: true };
-        ws.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('A3').fill = {
+        // Row 4 - Main headers (เลื่อนจาก 3 เป็น 4)
+        safeMergeCells(ws, 'A4:A6');
+        ws.getCell('A4').value = 'ที่';
+        ws.getCell('A4').font = { bold: true };
+        ws.getCell('A4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('A4').fill = {
             type: 'pattern',
             pattern: 'solid',
             fgColor: { argb: 'FFDCE7F3' }
         };
-        ws.getCell('A3').border = {
+        ws.getCell('A4').border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        safeMergeCells(ws, 'B3:B5');
-        ws.getCell('B3').value = 'ทะเบียนรถ/ทะเบียนเครื่องจักร';
-        ws.getCell('B3').font = { bold: true };
-        ws.getCell('B3').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('B3').fill = {
+        safeMergeCells(ws, 'B4:B6');
+        ws.getCell('B4').value = 'ทะเบียนรถ/ทะเบียนเครื่องจักร';
+        ws.getCell('B4').font = { bold: true };
+        ws.getCell('B4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('B4').fill = {
             type: 'pattern',
             pattern: 'solid',
             fgColor: { argb: 'FFDCE7F3' }
         };
-        ws.getCell('B3').border = {
+        ws.getCell('B4').border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        safeMergeCells(ws, 'C3:C5');
-        ws.getCell('C3').value = 'No.';
-        ws.getCell('C3').font = { bold: true };
-        ws.getCell('C3').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('C3').fill = {
+        safeMergeCells(ws, 'C4:C6');
+        ws.getCell('C4').value = 'No.';
+        ws.getCell('C4').font = { bold: true };
+        ws.getCell('C4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('C4').fill = {
             type: 'pattern',
             pattern: 'solid',
             fgColor: { argb: 'FFDCE7F3' }
         };
-        ws.getCell('C3').border = {
+        ws.getCell('C4').border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -248,24 +320,8 @@ export async function downloadDailyMaintenanceRepairExcel(
         };
 
         // ผู้แจ้งซ่อม
-        safeMergeCells(ws, 'D3:E3');
-        ws.getCell('D3').value = 'ผู้แจ้งซ่อม';
-        ws.getCell('D3').font = { bold: true };
-        ws.getCell('D3').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('D3').fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: 'FFDCE7F3' }
-        };
-        ws.getCell('D3').border = {
-            top: { style: 'thin', color: { argb: 'FF000000' } },
-            left: { style: 'thin', color: { argb: 'FF000000' } },
-            bottom: { style: 'thin', color: { argb: 'FF000000' } },
-            right: { style: 'thin', color: { argb: 'FF000000' } }
-        };
-
-        safeMergeCells(ws, 'D4:D5');
-        ws.getCell('D4').value = 'ชื่อผู้แจ้งซ่อม';
+        safeMergeCells(ws, 'D4:E4');
+        ws.getCell('D4').value = 'ผู้แจ้งซ่อม';
         ws.getCell('D4').font = { bold: true };
         ws.getCell('D4').alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell('D4').fill = {
@@ -280,32 +336,65 @@ export async function downloadDailyMaintenanceRepairExcel(
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        safeMergeCells(ws, 'E4:E5');
-        ws.getCell('E4').value = 'แผนก/ฝ่าย';
-        ws.getCell('E4').font = { bold: true };
-        ws.getCell('E4').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('E4').fill = {
+        safeMergeCells(ws, 'D5:D6');
+        ws.getCell('D5').value = 'ชื่อผู้แจ้งซ่อม';
+        ws.getCell('D5').font = { bold: true };
+        ws.getCell('D5').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('D5').fill = {
             type: 'pattern',
             pattern: 'solid',
             fgColor: { argb: 'FFDCE7F3' }
         };
-        ws.getCell('E4').border = {
+        ws.getCell('D5').border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        safeMergeCells(ws, 'F3:F5');
-        ws.getCell('F3').value = 'ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ';
-        ws.getCell('F3').font = { bold: true };
-        ws.getCell('F3').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('F3').fill = {
+        safeMergeCells(ws, 'E5:E6');
+        ws.getCell('E5').value = 'แผนก/ฝ่าย';
+        ws.getCell('E5').font = { bold: true };
+        ws.getCell('E5').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('E5').fill = {
             type: 'pattern',
             pattern: 'solid',
             fgColor: { argb: 'FFDCE7F3' }
         };
-        ws.getCell('F3').border = {
+        ws.getCell('E5').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        safeMergeCells(ws, 'F4:F6');
+        ws.getCell('F4').value = 'ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ';
+        ws.getCell('F4').font = { bold: true };
+        ws.getCell('F4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('F4').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFDCE7F3' }
+        };
+        ws.getCell('F4').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // สี - merge 3 แถวเป็น "สี" เหมือนหน้าบ้าน
+        safeMergeCells(ws, 'G4:G6');
+        ws.getCell('G4').value = 'สี';
+        ws.getCell('G4').font = { bold: true };
+        ws.getCell('G4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('G4').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFDCE7F3' }
+        };
+        ws.getCell('G4').border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -313,16 +402,16 @@ export async function downloadDailyMaintenanceRepairExcel(
         };
 
         // ระบุแถบสีที่กำหนด
-        safeMergeCells(ws, 'G3:AB3');
-        ws.getCell('G3').value = 'ระบุแถบสีที่กำหนด (ชั่วโมงที่ 1 เริ่มที่เวลา 07.00 น.)';
-        ws.getCell('G3').font = { bold: true };
-        ws.getCell('G3').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('G3').fill = {
+        safeMergeCells(ws, 'H4:AC4');
+        ws.getCell('H4').value = 'ระบุแถบสีที่กำหนด (ชั่วโมงที่ 1 เริ่มที่เวลา 07.00 น.)';
+        ws.getCell('H4').font = { bold: true };
+        ws.getCell('H4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('H4').fill = {
             type: 'pattern',
             pattern: 'solid',
             fgColor: { argb: 'FFDCE7F3' }
         };
-        ws.getCell('G3').border = {
+        ws.getCell('H4').border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -332,29 +421,29 @@ export async function downloadDailyMaintenanceRepairExcel(
         // Time slots headers
         const timeLabels = [
             '7.00-8.00', '8.00-9.00', '9.00-10.00', '10.00-11.00', '11.00-12.00',
-            '12.00-13.00', '13.00-14.00', '14.00-15.00', '15.00-16.00', '16.00-17.00'
+            '12.00-13.00', '13.00-14.00', '14.00-15.00', '15.00-16.00'
         ];
 
-        // Time slots header - แถว 4: ช่วงเวลา 1 ชั่วโมง (merge 2 คอลัมน์)
+        // Time slots header - แถว 5: ช่วงเวลา 1 ชั่วโมง (merge 2 คอลัมน์)
         timeLabels.forEach((label, index) => {
-            const startCol = allColumns[6 + (index * 2)];
-            const endCol = allColumns[6 + (index * 2) + 1];
+            const startCol = allColumns[7 + (index * 2)];
+            const endCol = allColumns[7 + (index * 2) + 1];
 
             try {
-                safeMergeCells(ws, `${startCol}4:${endCol}4`);
+                safeMergeCells(ws, `${startCol}5:${endCol}5`);
             } catch (error) {
-                console.warn(`Cannot merge ${startCol}4:${endCol}4, already merged:`, error);
+                console.warn(`Cannot merge ${startCol}5:${endCol}5, already merged:`, error);
             }
 
-            ws.getCell(`${startCol}4`).value = label;
-            ws.getCell(`${startCol}4`).font = { bold: true, size: 10 };
-            ws.getCell(`${startCol}4`).alignment = { horizontal: 'center', vertical: 'middle' };
-            ws.getCell(`${startCol}4`).fill = {
+            ws.getCell(`${startCol}5`).value = label;
+            ws.getCell(`${startCol}5`).font = { bold: true, size: 10 };
+            ws.getCell(`${startCol}5`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`${startCol}5`).fill = {
                 type: 'pattern',
                 pattern: 'solid',
                 fgColor: { argb: 'FFDCE7F3' }
             };
-            ws.getCell(`${startCol}4`).border = {
+            ws.getCell(`${startCol}5`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
                 left: { style: 'thin', color: { argb: 'FF000000' } },
                 bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -362,25 +451,25 @@ export async function downloadDailyMaintenanceRepairExcel(
             };
         });
 
-        // 30 minute intervals - แถว 5: เลข "30" แนวตั้ง (แต่ละคอลัมน์แยกกัน)
+        // 30 minute intervals - แถว 6: เลข "30" แนวตั้ง (แต่ละคอลัมน์แยกกัน)
         timeLabels.forEach((label, index) => {
-            const col1 = allColumns[6 + (index * 2)];
-            const col2 = allColumns[6 + (index * 2) + 1];
+            const col1 = allColumns[7 + (index * 2)];
+            const col2 = allColumns[7 + (index * 2) + 1];
 
             // คอลัมน์แรก
-            ws.getCell(`${col1}5`).value = '30';
-            ws.getCell(`${col1}5`).font = { bold: true, size: 10 };
-            ws.getCell(`${col1}5`).alignment = {
+            ws.getCell(`${col1}6`).value = '30';
+            ws.getCell(`${col1}6`).font = { bold: true, size: 10 };
+            ws.getCell(`${col1}6`).alignment = {
                 horizontal: 'center',
                 vertical: 'middle',
                 textRotation: 90
             };
-            ws.getCell(`${col1}5`).fill = {
+            ws.getCell(`${col1}6`).fill = {
                 type: 'pattern',
                 pattern: 'solid',
                 fgColor: { argb: 'FFDCE7F3' }
             };
-            ws.getCell(`${col1}5`).border = {
+            ws.getCell(`${col1}6`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
                 left: { style: 'thin', color: { argb: 'FF000000' } },
                 bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -388,19 +477,19 @@ export async function downloadDailyMaintenanceRepairExcel(
             };
 
             // คอลัมน์ที่สอง
-            ws.getCell(`${col2}5`).value = '30';
-            ws.getCell(`${col2}5`).font = { bold: true, size: 10 };
-            ws.getCell(`${col2}5`).alignment = {
+            ws.getCell(`${col2}6`).value = '30';
+            ws.getCell(`${col2}6`).font = { bold: true, size: 10 };
+            ws.getCell(`${col2}6`).alignment = {
                 horizontal: 'center',
                 vertical: 'middle',
                 textRotation: 90
             };
-            ws.getCell(`${col2}5`).fill = {
+            ws.getCell(`${col2}6`).fill = {
                 type: 'pattern',
                 pattern: 'solid',
                 fgColor: { argb: 'FFDCE7F3' }
             };
-            ws.getCell(`${col2}5`).border = {
+            ws.getCell(`${col2}6`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
                 left: { style: 'thin', color: { argb: 'FF000000' } },
                 bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -408,47 +497,46 @@ export async function downloadDailyMaintenanceRepairExcel(
             };
         });
 
-        // OT - 4AA กับ 5AA รวมกัน
-        safeMergeCells(ws, 'AA4:AA5');
-        ws.getCell('AA4').value = 'OT';
-        ws.getCell('AA4').font = { bold: true };
-        ws.getCell('AA4').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('AA4').fill = {
+
+        // OT - 5Z และ 6Z รวมกัน
+        safeMergeCells(ws, 'Z5:Z6');
+        ws.getCell('Z5').value = 'OT';
+        ws.getCell('Z5').font = { bold: true };
+        ws.getCell('Z5').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('Z5').fill = {
             type: 'pattern',
             pattern: 'solid',
             fgColor: { argb: 'FFDCE7F3' }
         };
-        ws.getCell('AA4').border = {
+        ws.getCell('Z5').border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        // รวม - 4AB
-        ws.getCell('AB4').value = 'รวม';
-        ws.getCell('AB4').font = { bold: true };
-        ws.getCell('AB4').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('AB4').fill = {
+        // รวมงานซ่อม - 5AA และ 6AA รวมกัน
+        safeMergeCells(ws, 'AA5:AA6');
+        ws.getCell('AA5').value = 'รวมงานซ่อม (นาที)';
+        ws.getCell('AA5').font = { bold: true };
+        ws.getCell('AA5').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('AA5').fill = {
             type: 'pattern',
             pattern: 'solid',
             fgColor: { argb: 'FFDCE7F3' }
         };
-        ws.getCell('AB4').border = {
+        ws.getCell('AA5').border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        // 600 - 5AB (ข้อความแนวตั้ง)
-        ws.getCell('AB5').value = '600';
-        ws.getCell('AB5').font = { bold: true, size: 10 };
-        ws.getCell('AB5').alignment = {
-            horizontal: 'center',
-            vertical: 'middle',
-            textRotation: 90
-        };
+        // รวมงาน PM - 5AB และ 6AB รวมกัน
+        safeMergeCells(ws, 'AB5:AB6');
+        ws.getCell('AB5').value = 'รวมงาน PM (นาที)';
+        ws.getCell('AB5').font = { bold: true };
+        ws.getCell('AB5').alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell('AB5').fill = {
             type: 'pattern',
             pattern: 'solid',
@@ -461,29 +549,47 @@ export async function downloadDailyMaintenanceRepairExcel(
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        // หมายเหตุ - 3AC, 4AC และ 5AC รวมกัน
-        safeMergeCells(ws, 'AC3:AC5');
-        ws.getCell('AC3').value = 'หมายเหตุ';
-        ws.getCell('AC3').font = { bold: true };
-        ws.getCell('AC3').alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell('AC3').fill = {
+        // รวม - 5AC และ 6AC รวมกัน
+        safeMergeCells(ws, 'AC5:AC6');
+        ws.getCell('AC5').value = 'รวม';
+        ws.getCell('AC5').font = { bold: true };
+        ws.getCell('AC5').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('AC5').fill = {
             type: 'pattern',
             pattern: 'solid',
             fgColor: { argb: 'FFDCE7F3' }
         };
-        ws.getCell('AC3').border = {
+        ws.getCell('AC5').border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        ws.getRow(3).height = 20;
+
+        // หมายเหตุ - 4AD, 5AD และ 6AD รวมกัน
+        safeMergeCells(ws, 'AD4:AD6');
+        ws.getCell('AD4').value = 'หมายเหตุ';
+        ws.getCell('AD4').font = { bold: true };
+        ws.getCell('AD4').alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell('AD4').fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFDCE7F3' }
+        };
+        ws.getCell('AD4').border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
         ws.getRow(4).height = 20;
         ws.getRow(5).height = 20;
+        ws.getRow(6).height = 20;
 
         // Add data rows
-        let rowIndex = 6;
+        let rowIndex = 7;
 
         data.forEach((section) => {
             // Section title row
@@ -505,31 +611,105 @@ export async function downloadDailyMaintenanceRepairExcel(
             ws.getRow(rowIndex).height = 20;
             rowIndex++;
 
-            // Vehicle data rows
+            // Vehicle data rows - แสดง 3 แถวต่อรถ (G, Y, G) เหมือนหน้าบ้าน
             section.vehicles.forEach((vehicle, vehicleIndex) => {
                 const segs =
                     vehicle.segments && vehicle.segments.length > 0
                         ? vehicle.segments
                         : buildSegments(convertTimeSlots(vehicle.timeSlots || [], '2-slots'), 30, true);
 
-                const TIME_START_COL = 6; // คอลัมน์ G เป็น index 6 (0-based)
-                const TOTAL_SLOTS = 20;   // 20 ช่อง (07:00–17:00)
+                const TIME_START_COL = 7; // คอลัมน์ H เป็น index 7 (0-based)
+                const TOTAL_SLOTS = 18;   // 18 ช่อง (07:00–16:00)
 
-                // คอลัมน์คงที่ A..F
+                // คำนวณ total
+                const total = segs.reduce((sum, seg) => sum + seg.sum, 0);
+
+                // ===== แถวที่ 1: G (สีเขียว) =====
+                // คอลัมน์คงที่ A..F - merge 3 แถว
+                safeMergeCells(ws, `A${rowIndex}:A${rowIndex + 2}`);
                 ws.getCell(`A${rowIndex}`).value = vehicleIndex + 1;
-                ws.getCell(`B${rowIndex}`).value = vehicle.registration;
-                ws.getCell(`C${rowIndex}`).value = vehicle.id;
-                ws.getCell(`D${rowIndex}`).value = vehicle.reporterName;
-                ws.getCell(`E${rowIndex}`).value = vehicle.department || '';
-                ws.getCell(`F${rowIndex}`).value = vehicle.repairType || '';
+                ws.getCell(`A${rowIndex}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`A${rowIndex}`).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
 
-                // เคลียร์ค่า G..Z ก่อน
+                safeMergeCells(ws, `B${rowIndex}:B${rowIndex + 2}`);
+                ws.getCell(`B${rowIndex}`).value = vehicle.registration;
+                ws.getCell(`B${rowIndex}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`B${rowIndex}`).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                safeMergeCells(ws, `C${rowIndex}:C${rowIndex + 2}`);
+                ws.getCell(`C${rowIndex}`).value = vehicle.id;
+                ws.getCell(`C${rowIndex}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`C${rowIndex}`).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                safeMergeCells(ws, `D${rowIndex}:D${rowIndex + 2}`);
+                ws.getCell(`D${rowIndex}`).value = vehicle.reporterName;
+                ws.getCell(`D${rowIndex}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`D${rowIndex}`).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                safeMergeCells(ws, `E${rowIndex}:E${rowIndex + 2}`);
+                ws.getCell(`E${rowIndex}`).value = vehicle.department || '';
+                ws.getCell(`E${rowIndex}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`E${rowIndex}`).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                safeMergeCells(ws, `F${rowIndex}:F${rowIndex + 2}`);
+                ws.getCell(`F${rowIndex}`).value = vehicle.repairType || '';
+                ws.getCell(`F${rowIndex}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`F${rowIndex}`).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                // คอลัมน์ G - แถวที่ 1: G (สีเขียว)
+                ws.getCell(`G${rowIndex}`).value = 'G';
+                ws.getCell(`G${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // สีขาว
+                ws.getCell(`G${rowIndex}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`G${rowIndex}`).fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FF16A34A' } // สีเขียว
+                };
+                ws.getCell(`G${rowIndex}`).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                // ===== Time slots และ Summary columns สำหรับแถวที่ 1 (G) =====
+                // เคลียร์ค่า H..Y ก่อน
                 for (let idx = 0; idx < TOTAL_SLOTS; idx++) {
                     const col = allColumns[TIME_START_COL + idx];
                     ws.getCell(`${col}${rowIndex}`).value = '';
                 }
 
-                // วางแท่งเขียว/merge ตาม segs (ไม่ต้อง *2)
+                // วางแท่งเขียว/merge ตาม segs
                 segs.forEach(seg => {
                     const startIdx = Math.max(0, Math.min(seg.start, TOTAL_SLOTS - 1));
                     const endIdx = Math.max(0, Math.min(seg.end, TOTAL_SLOTS - 1));
@@ -548,46 +728,113 @@ export async function downloadDailyMaintenanceRepairExcel(
                     }
                 });
 
-                // OT เว้นว่าง
-                ws.getCell(`AA${rowIndex}`).value = '';
+                // Summary columns สำหรับแถวที่ 1 (G)
+                ws.getCell(`Z${rowIndex}`).value = ''; // OT
+                ws.getCell(`AA${rowIndex}`).value = ''; // รวมงานซ่อม
+                ws.getCell(`AB${rowIndex}`).value = ''; // รวมงาน PM
+                ws.getCell(`AC${rowIndex}`).value = total; // รวม
+                ws.getCell(`AD${rowIndex}`).value = ''; // หมายเหตุ
 
-                // รวม (ใช้ vehicle.total ถ้ามี ไม่งั้นใช้ผลรวมจาก segs)
-                const sumFromSegs = segs.reduce((s, g) => s + g.sum, 0);
-                ws.getCell(`AB${rowIndex}`).value = vehicle.total > 0 ? vehicle.total : sumFromSegs;
+                // ===== แถวที่ 2: Y (สีเหลือง) =====
+                // คอลัมน์ G - แถวที่ 2: Y (สีเหลือง)
+                ws.getCell(`G${rowIndex + 1}`).value = 'Y';
+                ws.getCell(`G${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // สีดำ
+                ws.getCell(`G${rowIndex + 1}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`G${rowIndex + 1}`).fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FFFEFF00' } // สีเหลือง
+                };
+                ws.getCell(`G${rowIndex + 1}`).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
 
-                // หมายเหตุ - เว้นว่างไว้
-                ws.getCell(`AC${rowIndex}`).value = '';
-
-
-                // สไตล์/เส้นขอบทั้งแถว (เลี่ยงการลงสีซ้ำ G..Z อีกครั้ง)
-                for (let col = 0; col <= 28; col++) {
-                    const colLetter = allColumns[col];
-                    const cell = ws.getCell(`${colLetter}${rowIndex}`);
-
-                    const isTimeCol = col >= 6 && col <= 25; // G..Z
-                    const keepFont = isTimeCol && (cell.fill as any)?.fgColor?.argb === 'FF16A34A';
-
-                    if (keepFont) {
-                        cell.font = { ...(cell.font || {}), size: 9, bold: true }; // preserve color
-                    } else {
-                        cell.font = colLetter === 'AB' ? { size: 9, bold: true } : { size: 9 };
-                    }
-
-                    cell.alignment =
-                        ['B', 'C', 'D', 'E', 'F', 'AC'].includes(colLetter)
-                            ? { horizontal: 'left', vertical: 'middle' }
-                            : { horizontal: 'center', vertical: 'middle' };
-
-                    cell.border = {
-                        top: { style: 'thin', color: { argb: 'FF000000' } },
-                        left: { style: 'thin', color: { argb: 'FF000000' } },
-                        bottom: { style: 'thin', color: { argb: 'FF000000' } },
-                        right: { style: 'thin', color: { argb: 'FF000000' } },
-                    };
+                // Time slots สำหรับแถวที่ 2 (Y) - ว่างเปล่า
+                for (let idx = 0; idx < TOTAL_SLOTS; idx++) {
+                    const col = allColumns[TIME_START_COL + idx];
+                    ws.getCell(`${col}${rowIndex + 1}`).value = '';
                 }
 
-                ws.getRow(rowIndex).height = 20;
-                rowIndex++;
+                // Summary columns สำหรับแถวที่ 2 (Y)
+                ws.getCell(`Z${rowIndex + 1}`).value = ''; // OT
+                ws.getCell(`AA${rowIndex + 1}`).value = ''; // รวมงานซ่อม
+                ws.getCell(`AB${rowIndex + 1}`).value = ''; // รวมงาน PM
+                ws.getCell(`AC${rowIndex + 1}`).value = 0; // รวม
+                ws.getCell(`AD${rowIndex + 1}`).value = ''; // หมายเหตุ
+
+                // ===== แถวที่ 3: G (สีเทา) =====
+                // คอลัมน์ G - แถวที่ 3: G (สีเทา)
+                ws.getCell(`G${rowIndex + 2}`).value = 'G';
+                ws.getCell(`G${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // สีขาว
+                ws.getCell(`G${rowIndex + 2}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`G${rowIndex + 2}`).fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FF808080' } // สีเทา
+                };
+                ws.getCell(`G${rowIndex + 2}`).border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+
+                // Time slots สำหรับแถวที่ 3 (G) - ว่างเปล่า
+                for (let idx = 0; idx < TOTAL_SLOTS; idx++) {
+                    const col = allColumns[TIME_START_COL + idx];
+                    ws.getCell(`${col}${rowIndex + 2}`).value = '';
+                }
+
+                // Summary columns สำหรับแถวที่ 3 (G)
+                ws.getCell(`Z${rowIndex + 2}`).value = ''; // OT
+                ws.getCell(`AA${rowIndex + 2}`).value = ''; // รวมงานซ่อม
+                ws.getCell(`AB${rowIndex + 2}`).value = ''; // รวมงาน PM
+                ws.getCell(`AC${rowIndex + 2}`).value = 0; // รวม
+                ws.getCell(`AD${rowIndex + 2}`).value = ''; // หมายเหตุ
+
+                // ===== สไตล์/เส้นขอบทั้ง 3 แถว =====
+                for (let row = 0; row < 3; row++) {
+                    const currentRow = rowIndex + row;
+
+                    for (let col = 0; col <= 29; col++) {
+                        const colLetter = allColumns[col];
+                        const cell = ws.getCell(`${colLetter}${currentRow}`);
+
+                        const isTimeCol = col >= 7 && col <= 24; // H..Y
+                        const keepFont = isTimeCol && (cell.fill as any)?.fgColor?.argb === 'FF16A34A';
+
+                        if (keepFont) {
+                            cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+                        } else if (colLetter === 'G' && (cell.fill as any)?.fgColor?.argb === 'FFFEFF00') {
+                            // คอลัมน์ G ที่เป็นสีเหลือง (Y) - ตัวหนาและสีดำ
+                            cell.font = { size: 9, bold: true, color: { argb: 'FF000000' } };
+                        } else if (colLetter === 'G') {
+                            // คอลัมน์ G อื่นๆ (G เขียวและ G เทา) - ตัวหนาและสีขาว
+                            cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+                        } else {
+                            cell.font = colLetter === 'AC' ? { size: 9, bold: true } : { size: 9 };
+                        }
+
+                        cell.alignment =
+                            ['B', 'C', 'D', 'E', 'F', 'AD'].includes(colLetter)
+                                ? { horizontal: 'left', vertical: 'middle' }
+                                : { horizontal: 'center', vertical: 'middle' };
+
+                        cell.border = {
+                            top: { style: 'thin', color: { argb: 'FF000000' } },
+                            left: { style: 'thin', color: { argb: 'FF000000' } },
+                            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                            right: { style: 'thin', color: { argb: 'FF000000' } },
+                        };
+                    }
+
+                    ws.getRow(currentRow).height = 20;
+                }
+
+                rowIndex += 3; // เพิ่ม 3 แถวต่อรถ
             });
         });
 
@@ -604,8 +851,8 @@ export async function downloadDailyMaintenanceRepairExcel(
         const userName = userInfo?.name || 'ผู้ใช้';
         const printText = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} เวลา ${printTime} น.`;
 
-        // Calculate the last column index (AB = 28)
-        const lastColumnIndex = 28; // A-AB (28 columns)
+        // Calculate the last column index (AD = 29)
+        const lastColumnIndex = 29; // A-AD (29 columns)
         const startPrintCol = allColumns[lastColumnIndex - 4]; // 5 columns from the end
         const endPrintCol = allColumns[lastColumnIndex]; // Last column
         safeMergeCells(ws, `${startPrintCol}${footerRow}:${endPrintCol}${footerRow}`);
