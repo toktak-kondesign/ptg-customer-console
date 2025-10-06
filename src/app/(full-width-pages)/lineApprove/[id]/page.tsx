@@ -215,6 +215,7 @@ export default function LineApproveForm() {
         []
     );
     const [lightbox, setLightbox] = useState<{ isOpen: boolean, imageUrl: string }>({ isOpen: false, imageUrl: "" });
+    const [serviceStatusList, setServiceStatusList] = useState<ServiceStatusData[]>([]);
     const isValid = (val: any) => val !== null && val !== "" && val !== undefined;
     useEffect(() => {
         const fetchEditData = async () => {
@@ -246,6 +247,7 @@ export default function LineApproveForm() {
             }
         };
         fetchEditData();
+        fetchServiceStatusList();
     }, [id, router]);
 
     const fetchCompanyData = async (id: string) => {
@@ -295,16 +297,15 @@ export default function LineApproveForm() {
             console.error("Error loading user data:", error);
         }
     };
-    const fetchServiceStatusData = async (id: string) => {
+    const fetchServiceStatusList = async () => {
         try {
-            const responseEditData = await callApi<ServiceStatusData>(
-                `${API_BASE_URL}/v1/serviceStatus/view/${id}`,
+            const response = await callApi<ServiceStatusData[]>(
+                `${API_BASE_URL}/v1/select/service-status-list`,
                 "GET"
             );
-            setServiceStatusData(responseEditData);
-            console.log("All Service Status Data:", responseEditData);
+            setServiceStatusList(response);
         } catch (error) {
-            console.error("Error loading data:", error);
+            console.error("Error loading service status list:", error);
         }
     };
 
@@ -728,7 +729,7 @@ export default function LineApproveForm() {
                             {mainData?.serviceStatus_id !== 1 && (
                                 <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
                                     <p className="text-sm text-yellow-800">
-                                        <span className="font-semibold">สถานะปัจจุบัน:</span> {mainData?.serviceStatus_name || 'ไม่ทราบสถานะ'}
+                                        <span className="font-semibold">สถานะปัจจุบัน:</span> {serviceStatusList.find(status => status.serviceStatus_id === mainData?.serviceStatus_id)?.serviceStatus_name || 'ไม่ทราบสถานะ'}
                                     </p>
                                     <p className="text-xs text-yellow-700 mt-1">
                                         ไม่สามารถแก้ไขข้อมูลได้เนื่องจากสถานะไม่อยู่ในขั้นตอน &quot;รอผู้จัดการฝ่ายอนุมัติ&quot;
