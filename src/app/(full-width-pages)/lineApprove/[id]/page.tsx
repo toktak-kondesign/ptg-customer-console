@@ -28,7 +28,11 @@ interface LightboxProps {
     imageUrl: string;
     onClose: () => void;
 }
-
+interface ServiceStatusData {
+    serviceStatus_id: number;
+    serviceStatus_name: string;
+    status: number;
+}
 const Lightbox = ({ isOpen, imageUrl, onClose }: LightboxProps) => {
     if (!isOpen) return null;
 
@@ -289,6 +293,18 @@ export default function LineApproveForm() {
             setSubDepartmentData(responseDepartmentData);
         } catch (error) {
             console.error("Error loading user data:", error);
+        }
+    };
+    const fetchServiceStatusData = async (id: string) => {
+        try {
+            const responseEditData = await callApi<ServiceStatusData>(
+                `${API_BASE_URL}/v1/serviceStatus/view/${id}`,
+                "GET"
+            );
+            setServiceStatusData(responseEditData);
+            console.log("All Service Status Data:", responseEditData);
+        } catch (error) {
+            console.error("Error loading data:", error);
         }
     };
 
