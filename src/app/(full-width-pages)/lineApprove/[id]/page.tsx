@@ -732,7 +732,7 @@ export default function LineApproveForm() {
                                         <span className="font-semibold">สถานะปัจจุบัน:</span> {serviceStatusList.find(status => status.id === mainData?.serviceStatus_id)?.text || 'ไม่ทราบสถานะ'}
                                     </p>
                                     <p className="text-xs text-yellow-700 mt-1">
-                                        ไม่สามารถแก้ไขข้อมูลได้เนื่องจากสถานะไม่อยู่ในขั้นตอน &quot;รอผู้จัดการฝ่ายอนุมัติ&quot;
+                                        ไม่สามารถทำรายการได้เนื่องจากสถานะไม่อยู่ในขั้นตอน &quot;รอผู้จัดการฝ่ายอนุมัติ&quot;
                                     </p>
                                 </div>
                             )}
