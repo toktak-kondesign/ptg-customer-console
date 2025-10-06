@@ -29,9 +29,8 @@ interface LightboxProps {
     onClose: () => void;
 }
 interface ServiceStatusData {
-    serviceStatus_id: number;
-    serviceStatus_name: string;
-    status: number;
+    id: number;
+    text: string;
 }
 const Lightbox = ({ isOpen, imageUrl, onClose }: LightboxProps) => {
     if (!isOpen) return null;
@@ -300,8 +299,9 @@ export default function LineApproveForm() {
     const fetchServiceStatusList = async () => {
         try {
             const response = await callApi<ServiceStatusData[]>(
-                `${API_BASE_URL}/v1/select/service-status-list`,
-                "GET"
+                `${API_BASE_URL}/v1/select/serviceStatus`,
+                "POST",
+                {}
             );
             setServiceStatusList(response);
         } catch (error) {
@@ -729,7 +729,7 @@ export default function LineApproveForm() {
                             {mainData?.serviceStatus_id !== 1 && (
                                 <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
                                     <p className="text-sm text-yellow-800">
-                                        <span className="font-semibold">สถานะปัจจุบัน:</span> {serviceStatusList.find(status => status.serviceStatus_id === mainData?.serviceStatus_id)?.serviceStatus_name || 'ไม่ทราบสถานะ'}
+                                        <span className="font-semibold">สถานะปัจจุบัน:</span> {serviceStatusList.find(status => status.id === mainData?.serviceStatus_id)?.text || 'ไม่ทราบสถานะ'}
                                     </p>
                                     <p className="text-xs text-yellow-700 mt-1">
                                         ไม่สามารถแก้ไขข้อมูลได้เนื่องจากสถานะไม่อยู่ในขั้นตอน &quot;รอผู้จัดการฝ่ายอนุมัติ&quot;
