@@ -1119,7 +1119,7 @@ export async function downloadDailyMaintenanceRepairExcel(
                 ws.getCell(`AB${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
                 ws.getCell(`AC${rowIndex}`).value = total; // รวม
                 ws.getCell(`AC${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
-                ws.getCell(`AC${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา
+                ws.getCell(`AC${rowIndex}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา
                 ws.getCell(`AD${rowIndex}`).value = ''; // หมายเหตุ
 
                 // ===== แถวที่ 2: Y (สีเหลือง) =====
@@ -1231,9 +1231,10 @@ export async function downloadDailyMaintenanceRepairExcel(
                 ws.getCell(`AB${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวอักษรขาว
                 ws.getCell(`AC${rowIndex + 2}`).value = vehicle.totalG2 || 0; // รวม
                 ws.getCell(`AC${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
-                ws.getCell(`AC${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา
+                ws.getCell(`AC${rowIndex + 2}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา
                 ws.getCell(`AD${rowIndex + 2}`).value = ''; // หมายเหตุ
 
+                // ===== สไตล์/เส้นขอบทั้ง 3 แถว =====
                 // ===== สไตล์/เส้นขอบทั้ง 3 แถว =====
                 for (let row = 0; row < 3; row++) {
                     const currentRow = rowIndex + row;
@@ -1241,28 +1242,42 @@ export async function downloadDailyMaintenanceRepairExcel(
                     for (let col = 0; col <= 29; col++) {
                         const colLetter = allColumns[col];
                         const cell = ws.getCell(`${colLetter}${currentRow}`);
+                        const isTimeCol = col >= 7 && col <= 24; // H..Y = ช่องเวลา
+                        const fg = String((cell.fill as any)?.fgColor?.argb || '').toUpperCase();
 
-                        const isTimeCol = col >= 7 && col <= 24; // H..Y
-                        const keepFont = isTimeCol && (cell.fill as any)?.fgColor?.argb === 'FF16A34A';
-
-                        if (keepFont) {
-                            cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
-                        } else if (colLetter === 'G' && (cell.fill as any)?.fgColor?.argb === 'FFFEFF00') {
-                            // คอลัมน์ G ที่เป็นสีเหลือง (Y) - ตัวหนาและสีดำ
-                            cell.font = { size: 9, bold: true, color: { argb: 'FF000000' } };
-                        } else if (colLetter === 'G') {
-                            // คอลัมน์ G อื่นๆ (G เขียวและ G เทา) - ตัวหนาและสีขาว
-                            cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+                        // -------- FONT เฉพาะ "ช่องเวลา" --------
+                        if (isTimeCol) {
+                            if (fg === 'FF16A34A' || fg === 'FF808080') {
+                                // เขียว หรือ เทา -> ตัวอักษรสีขาว ขนาดเท่ากัน
+                                cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+                            } else if (fg === 'FFFEFF00') {
+                                // เหลือง -> ตัวอักษรสีดำ
+                                cell.font = { size: 9, bold: true, color: { argb: 'FF000000' } };
+                            } else {
+                                cell.font = { size: 9 };
+                            }
                         } else {
-                            // ไม่ต้องตั้งค่า font สำหรับคอลัมน์ AC เพราะจะทับการตั้งค่าที่กำหนดไว้แล้ว
-                            cell.font = { size: 9 };
+                            // คอลัมน์อื่น ๆ (ไม่ใช่ H..Y)
+                            if (colLetter === 'G') {
+                                // ป้าย G/Y/G ให้สีตัวอักษรตามพื้นหลัง
+                                if (fg === 'FFFEFF00') {
+                                    cell.font = { size: 9, bold: true, color: { argb: 'FF000000' } };
+                                } else {
+                                    cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
+                                }
+                            } else if (!['AA', 'AB', 'AC'].includes(colLetter)) {
+                                // อย่าไปทับคอลัมน์สรุปที่ตั้งไว้ก่อนแล้ว
+                                cell.font = { size: 9 };
+                            }
                         }
 
+                        // -------- ALIGN --------
                         cell.alignment =
                             ['B', 'C', 'D', 'E', 'F', 'AD'].includes(colLetter)
                                 ? { horizontal: 'left', vertical: 'middle' }
                                 : { horizontal: 'center', vertical: 'middle' };
 
+                        // -------- BORDER --------
                         cell.border = {
                             top: { style: 'thin', color: { argb: 'FF000000' } },
                             left: { style: 'thin', color: { argb: 'FF000000' } },
@@ -1274,7 +1289,7 @@ export async function downloadDailyMaintenanceRepairExcel(
                     ws.getRow(currentRow).height = 20;
                 }
 
-                rowIndex += 3; // เพิ่ม 3 แถวต่อรถ
+                rowIndex += 3; // เพิ่ม 3 แถว
             });
         });
 
