@@ -75,6 +75,7 @@ interface ServiceReqData {
     cancel_reason: string;
     is_assessment: any;
     serviceStatus_id: number;
+    serviceStatus_name?: string;
     repair_type_id: string;
     approve_date: any;
     approve_by: any;
@@ -427,27 +428,8 @@ export default function LineApproveForm() {
                                     </button>
                                 </div>
                             </div>
-                        ) : mainData?.serviceStatus_id !== 1 ? (
-                            <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
-                                <div className="flex flex-col items-center text-center">
-                                    <div className="rounded-full bg-green-100 p-3 text-green-500 mb-3">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M20 6L9 17l-5-5"></path>
-                                        </svg>
-                                    </div>
-                                    <h3 className="text-lg font-semibold text-green-700 mb-1">สถานะใบแจ้งซ่อมปัจจุบัน</h3>
-                                    <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะ <br></br>&quot;รอผู้จัดการฝ่ายอนุมัติ&quot;</p>
-                                    <button
-                                        type="button"
-                                        onClick={handleCloseWindow}
-                                        className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
-                                    >
-                                        ปิดหน้านี้
-                                    </button>
-                                </div>
-                            </div>
-                        ) : null}
-
+                        ) : null
+                }
 
 
 
@@ -723,94 +705,108 @@ export default function LineApproveForm() {
                         </div>
                     </div>
                 )}
-                {mainData?.serviceStatus_id === 1 && (
-                    <form onSubmit={handleSubmit}>
-                        {!isViewMode && (
-                            <div className="rounded-md mt-5 border p-4">
-                                <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
-                                <div className="mb-2 flex items-center space-x-4">
-                                    <Radio
-                                        label="รออนุมัติ"
-                                        value="1"
-                                        id="1"
-                                        name="1"
-                                        checked={checked === 1}
-                                        onChange={() => setChecked(1)}
-                                    />
-                                    <Radio
-                                        label="อนุมัติ"
-                                        value="2"
-                                        id="2"
-                                        name="2"
-                                        checked={checked === 2}
-                                        onChange={() => setChecked(2)}
-                                    />
-                                    <Radio
-                                        label="ไม่อนุมัติ"
-                                        value="10"
-                                        id="10"
-                                        name="10"
-                                        checked={checked === 10}
-                                        onChange={() => setChecked(10)}
-                                    />
+                <form onSubmit={handleSubmit}>
+                    {!isViewMode && (
+                        <div className="rounded-md mt-5 border p-4">
+                            <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
+                            {mainData?.serviceStatus_id !== 1 && (
+                                <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+                                    <p className="text-sm text-yellow-800">
+                                        <span className="font-semibold">สถานะปัจจุบัน:</span> {mainData?.serviceStatus_name || 'ไม่ทราบสถานะ'}
+                                    </p>
+                                    <p className="text-xs text-yellow-700 mt-1">
+                                        ไม่สามารถแก้ไขข้อมูลได้เนื่องจากสถานะไม่อยู่ในขั้นตอน &quot;รอผู้จัดการฝ่ายอนุมัติ&quot;
+                                    </p>
                                 </div>
-
-                                <TextArea
-                                    className="mt-2 w-full px-3 py-2"
-                                    placeholder="ระบุเหตุผล"
-                                    rows={4}
-                                    value={reason}
-                                    onChange={(value) => setReason(value)}
+                            )}
+                            <div className="mb-2 flex items-center space-x-4">
+                                <Radio
+                                    label="รออนุมัติ"
+                                    value="1"
+                                    id="1"
+                                    name="1"
+                                    checked={checked === 1}
+                                    onChange={() => setChecked(1)}
+                                    disabled={mainData?.serviceStatus_id !== 1}
+                                />
+                                <Radio
+                                    label="อนุมัติ"
+                                    value="2"
+                                    id="2"
+                                    name="2"
+                                    checked={checked === 2}
+                                    onChange={() => setChecked(2)}
+                                    disabled={mainData?.serviceStatus_id !== 1}
+                                />
+                                <Radio
+                                    label="ไม่อนุมัติ"
+                                    value="10"
+                                    id="10"
+                                    name="10"
+                                    checked={checked === 10}
+                                    onChange={() => setChecked(10)}
+                                    disabled={mainData?.serviceStatus_id !== 1}
                                 />
                             </div>
-                        )}
-                        <div className="flex justify-center space-x-4 border-t pt-6">
 
-                            {isViewMode ? (
-                                <button
-                                    type="button"
-                                    onClick={handleCloseWindow}
-                                    className="flex items-center w-1/3 rounded-lg border border-gray-300 bg-gray-600 px-3 py-3 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
-                                >
-                                    ปิด
-                                </button>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={handleCancel}
-                                    className="flex items-center w-1/3 rounded-lg border border-gray-300 bg-gray-600 px-3 py-3 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
-                                >
-
-                                    <img
-                                        src="/images/cancel.svg"
-                                        width={24}
-                                        height={24}
-                                        alt="Cancel"
-                                        className="mr-2"
-                                    />
-
-                                    ยกเลิก
-                                </button>
-                            )}
-
-                            {!isViewMode && (
-                                <button
-                                    type="submit"
-                                    className="primary-root flex justify-center items-center w-2/3 rounded-lg px-3 py-3 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-                                >
-                                    <img
-                                        src="/images/approved.svg"
-                                        width={24}
-                                        height={24}
-                                        alt="Approved"
-                                        className="mr-2"
-                                    />
-                                    บันทึก
-                                </button>
-                            )}
+                            <TextArea
+                                className="mt-2 w-full px-3 py-2"
+                                placeholder="ระบุเหตุผล"
+                                rows={4}
+                                value={reason}
+                                onChange={(value) => setReason(value)}
+                                disabled={mainData?.serviceStatus_id !== 1}
+                            />
                         </div>
-                    </form>
-                )}
+                    )}
+                    <div className="flex justify-center space-x-4 border-t pt-6">
+
+                        {isViewMode ? (
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center w-1/3 rounded-lg border border-gray-300 bg-gray-600 px-3 py-3 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
+                            >
+                                ปิด
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                className="flex items-center w-1/3 rounded-lg border border-gray-300 bg-gray-600 px-3 py-3 text-sm font-medium text-white justify-center transition hover:bg-gray-500"
+                                disabled={mainData?.serviceStatus_id !== 1}
+                            >
+
+                                <img
+                                    src="/images/cancel.svg"
+                                    width={24}
+                                    height={24}
+                                    alt="Cancel"
+                                    className="mr-2"
+                                />
+
+                                ยกเลิก
+                            </button>
+                        )}
+
+                        {!isViewMode && (
+                            <button
+                                type="submit"
+                                className="primary-root flex justify-center items-center w-2/3 rounded-lg px-3 py-3 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled={mainData?.serviceStatus_id !== 1}
+                            >
+                                <img
+                                    src="/images/approved.svg"
+                                    width={24}
+                                    height={24}
+                                    alt="Approved"
+                                    className="mr-2"
+                                />
+                                บันทึก
+                            </button>
+                        )}
+                    </div>
+                </form>
             </div>
         </div >
     );

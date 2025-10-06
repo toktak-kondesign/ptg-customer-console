@@ -54,7 +54,7 @@ export default function AssignTaskPage() {
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
       PCTechnician: 'นายเอ ช่างปูน<br/>นายบี ดีมาก',
-      status: 'รอวิศวกรบันทึก',
+      status: 'รอตรวจสอบ BOQ',
       engineer: 'นายวิศวกร ขยันมาก',
     },
   ];
@@ -113,8 +113,8 @@ export default function AssignTaskPage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="วิศวกรรับงาน/มอบหมายงาน"
-        pageName={['งานซ่อมอาคารและก่อสร้าง', 'วิศวกรรับงาน/มอบหมายงาน']}
+        pageTitle="วิศวกรรับงาน/มอบหมายงาน/บันทึก BOQ"
+        pageName={['งานซ่อมอาคารและก่อสร้าง', 'วิศวกรรับงาน/มอบหมายงาน/บันทึก BOQ']}
         paths={['', '']}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
@@ -248,7 +248,7 @@ export default function AssignTaskPage() {
 
       {/* Confirmation Modal */}
       {isModalOpen && selectedTask && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-50">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80">
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4">
             {/* Modal Header */}
             <div className="p-6 border-b border-gray-200 dark:border-gray-700">
@@ -259,34 +259,39 @@ export default function AssignTaskPage() {
 
             {/* Modal Body */}
             <div className="p-6">
-              <p className="text-center text-gray-700 dark:text-gray-300 mb-6">
+              <p className="text-center text-orange-700 dark:text-orange-300 mb-6 rouned text-lg">
                 ท่านต้องการยืนยันการรับงานนี้หรือไม่?
               </p>
 
               <div className="space-y-3 text-sm">
                 <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">เลขคำขอ : </span>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">เลขที่แจ้งซ่อม : </span>
                   <span className="text-gray-600 dark:text-gray-400">{selectedTask.service_no}</span>
                 </div>
                 <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">ประเภทคำขอ : </span>
-                  <span className="text-gray-600 dark:text-gray-400">คำขอยื่นรายงานการส่งออก</span>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">วันที่แจ้ง : </span>
+                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.service_date}</span>
                 </div>
                 <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">กรอบความตกลง : </span>
-                  <span className="text-gray-600 dark:text-gray-400">RCEP</span>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">โครงการ : </span>
+                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.project_no} {selectedTask.project_name}</span>
                 </div>
-                <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">เลขประจำตัวผู้เสียภาษี : </span>
-                  <span className="text-gray-600 dark:text-gray-400">0115539000403</span>
-                </div>
-                <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">บริษัท : </span>
-                  <span className="text-gray-600 dark:text-gray-400">บริษัท สยามนิต จำกัด</span>
-                </div>
-                <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">ผู้รับผิดชอบ : </span>
-                  <span className="text-gray-600 dark:text-gray-400">suntaree pronprue</span>
+                <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
+                  <div className="font-semibold text-gray-700 dark:text-gray-300 mb-2">ผู้ขอรับบริการ :</div>
+                  <div className="pl-4 space-y-1">
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">นายธีระ พงษ์จีน</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 dark:text-gray-400 text-xs">ตำแหน่ง : พนักงานขับรถหินวิ่งนอก</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 dark:text-gray-400 text-xs">แผนก : แผนกยานพาหนะ</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 dark:text-gray-400 text-xs">โทร : -</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
