@@ -397,6 +397,9 @@ export default function UserGroupFormPage() {
   const [selectedChoiceByQ, setSelectedChoiceByQ] = useState<
     Record<number, { choiceId: number; score: number }>
   >({});
+  const [typeOption, setTypeOption] = useState<string>('1');
+  const [typeOptions, setTypeOptions] = useState<{ value: string; label: string }[]>([]);
+
 
   const [finishDate, setFinishDate] = useState<string>('');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false); // State สำหรับการสร้าง PDF
@@ -1081,12 +1084,13 @@ export default function UserGroupFormPage() {
     e.preventDefault();
 
     const hasRequired = isEditMode
-      ? operationalDetails.trim() !== '' && status && finishDate // *edit*  ต้องมีแค่ 3 ช่องนี้
+      ? operationalDetails.trim() !== '' && status && finishDate && typeOption // *edit*  
       : diagnosis.trim() !== '' &&
       repairOrder.trim() !== '' &&
       operationalDetails.trim() !== '' &&
       status &&
-      finishDate;
+      finishDate &&
+      typeOption;
 
     if (!hasRequired) {
       Swal.fire({
@@ -1124,6 +1128,7 @@ export default function UserGroupFormPage() {
         }
         formData.append('status_id', status); // 8 หรือ 4
         formData.append('expenses', expense || '0');
+        formData.append('service_type_id', typeOption);
         if (finishDateTime) {
           formData.append('finish_date', finishDateTime);
         }
@@ -1138,6 +1143,7 @@ export default function UserGroupFormPage() {
         formData.append('solution_detail', operationalDetails);
         formData.append('status_id', status);
         formData.append('expenses', expense || '0');
+        formData.append('service_type_id', typeOption);
         if (finishDateTime) {
           formData.append('finish_date', finishDateTime);
         }
@@ -1417,6 +1423,30 @@ export default function UserGroupFormPage() {
       }
     }
   }, [finishDate, finishHour, finishMinute, assignList?.assigned_date]);
+
+  const fetchServiceTypeOptions = async () => {
+    try {
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/servicetype/get-service-type-list?status=0`,
+        'GET',
+      );
+
+      const options =
+        res?.data?.map((item: any) => ({
+          value: item.serviceTypeID.toString(),
+          label: item.serviceType_name,
+        })) ?? [];
+
+      setTypeOptions(options);
+    } catch (error) {
+      console.error('Error fetching service type options:', error);
+    }
+  };
+
+  useEffect(() => {
+    fetchServiceTypeOptions();
+  }, []);
+
 
   return (
     <div className="p-6">
@@ -1735,6 +1765,19 @@ export default function UserGroupFormPage() {
                       required
                     /> */}
                       {/* <div className="min-h-28 bg-gray-50 px-3 py-2 text-gray-500 text-sm">sample data mockup (ไม่พบข้อมูล)</div> */}
+                    </div>
+
+                    <div className="mb-2 md:col-span-2">
+                      <label className="mb-1 block text-sm font-medium">
+                        ประเภทบริการ <span className="text-red-500">*</span>
+                      </label>
+                      <Select
+                        value={typeOptions.find((o) => o.value === typeOption)}
+                        options={typeOptions}
+                        placeholder="ประเภทบริการ"
+                        onChange={(option) => option && setTypeOption(option.value)}
+                        classNamePrefix="select"
+                      />
                     </div>
 
                     {/* รายละเอียดการดำเนินงาน */}

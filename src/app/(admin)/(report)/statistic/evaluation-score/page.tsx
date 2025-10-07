@@ -218,8 +218,8 @@ export default function EvaluationScorePage() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="คะแนนการประเมินของฝ่ายบริหารบำรุงรักษา ประจำเดือน (FM-MT-17)"
-                pageName={['รายงาน', 'รายงานคะแนนประเมินของฝ่ายบริหารบำรุงรักษา ประจำเดือน']}
+                pageTitle="รายงานผลการปฏิบัติงานของพนักงาน (คะแนนประเมิน) ประจำเดือน (FM-MT-17)"
+                pageName={['รายงาน', 'รายงานผลการปฏิบัติงานของพนักงาน (คะแนนประเมิน) ประจำเดือน']}
                 paths={['', '']}
             />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
