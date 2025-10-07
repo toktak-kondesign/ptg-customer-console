@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
@@ -18,6 +18,8 @@ import ShowImage from '../../ShowImage';
 import { Image } from "antd";
 import { Modal } from '@/components/ui/modal';
 import ImageUpload from './component/ImageUpload';
+import { RowData } from '@/components/ui/table/DataTable';
+import PrintModal from '@/components/pdf/PrintModal';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
@@ -294,7 +296,9 @@ export default function UserGroupFormPage() {
   const [startHour, setStartHour] = useState<string>('00');
   const [startMinute, setStartMinute] = useState<string>('00');
   const [typeOptions, setTypeOptions] = useState<{ value: string; label: string }[]>([]);
-
+  const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
+  const [dataPrint, setDataPrint] = useState<RowData[]>([]);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
   // const typeOptions = [
   //   { value: '1', label: 'การติดตั้ง' },
   //   { value: '2', label: 'ซ่อมแซม' },
@@ -567,6 +571,67 @@ export default function UserGroupFormPage() {
       });
     }
   };
+
+  const handlePrint = (ticketNo: string | number) => {
+    setSelectedRecord(mainData);
+    setIsOpenPrint(true);
+    console.log('HANDLE PRINT CLICKED :::', ticketNo);
+  };
+
+  const fetchDataForPrint = useCallback(async () => {
+    try {
+      const response = await callApi<{ data: any[]; total: number }>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?is_supplier=1&page=1&perPage=1000`
+      );
+
+      const enrichedData = response.data.map((item, idx) => {
+        const start = dayjs(item.start_date);
+        const end = dayjs(item.end_date);
+        const diff = end.diff(start, 'minute');
+
+        let repairDuration = '';
+        if (diff > 0) {
+          const d = Math.floor(diff / 1440);
+          const h = Math.floor((diff % 1440) / 60);
+          const m = diff % 60;
+          repairDuration = `${d > 0 ? d + ' วัน ' : ''}${h} ชม. ${m} นาที`;
+        }
+
+        return {
+          ...item,
+          id: idx + 1,
+          create_date: item.create_date,
+          service_contact: `
+          ${item.create_by_name ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+        `,
+          detail: item.detail || '',
+          solution_detail: (() => {
+            const resultText = item.solution_detail ?? '';
+            const cost = item.expenses ?? "";
+            if (cost && !isNaN(Number(cost))) {
+              const formattedCost = Number(cost).toLocaleString();
+              return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+            }
+            return resultText;
+          })(),
+          assigned_date: item.assigned_date || '',
+          estimate_date: item.estimate_date || '',
+          service_progress: Number(item.service_progress ?? 0),
+        };
+      });
+
+      setDataPrint(enrichedData);
+    } catch (error) {
+      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูลสำหรับพิมพ์', error);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDataForPrint();
+  }, [fetchDataForPrint]);
 
   const fetchServiceReqList = async (serviceReq_id: string) => {
     try {
@@ -961,8 +1026,17 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
-            <div className="rounded-md border p-4">
+            <div className="rounded-md border p-4" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {ticketNoAssign ? ticketNoAssign : ticketNo} {isRetroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
+              <button
+                type="button"
+                onClick={() => handlePrint(ticketNoAssign ? ticketNoAssign : ticketNo || '')}
+                className="flex items-center rounded-lg border border-gray-300 bg-green-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-green-700"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+                </svg>
+              </button>
             </div>
             {/* <div className="w-full max-w-2xl"> */}
             <div className="rounded-md border p-4">
@@ -1677,6 +1751,42 @@ export default function UserGroupFormPage() {
           </button>
         </div>
       </Modal>
+
+      <PrintModal
+        isOpen={isOpenPrint}
+        onClose={() => setIsOpenPrint(false)}
+        data={{
+          section1: {
+            id: selectedRecord?.serviceReq_id,
+            create_date: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[0]
+              : '-',
+            create_time: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[1] || '-'
+              : '-',
+            username: selectedRecord?.create_by_name || '-',
+            user_code: selectedRecord?.empCode || '-',
+            position: selectedRecord?.positions || '-',
+            part_name: selectedRecord?.part_name || '-',
+            department: selectedRecord?.department_name || '-',
+            phone: selectedRecord?.user_phone || '-',
+            ticket_no: selectedRecord?.ticket_no || '-',
+            ticket_no_assign: selectedRecord?.ticket_no_assign || '-',
+            assigned_date: selectedRecord?.assigned_date || '-',
+            estimate_date: selectedRecord?.estimate_date || '-',
+            status: selectedRecord?.status || '-',
+            serviceReq_assignList: selectedRecord?.serviceReq_assignList || [],
+            diagnosis: selectedRecord?.diagnosis || '-',
+            carry_out_repairs: selectedRecord?.carry_out_repairs || '-',
+            serviceReq_date: selectedRecord?.serviceReq_date || '-',
+            staff_list: Array.isArray(selectedRecord?.staff_list)
+              ? selectedRecord.staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+              : [],
+
+          },
+          section2: dataPrint,
+        }}
+      />
     </div>
   );
 }
