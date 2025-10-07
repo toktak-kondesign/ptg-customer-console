@@ -682,9 +682,9 @@ export default function Page() {
                 align: "left",
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
+                renderCell: (value, row: RowData) => (
                   <a
-                    href={`/repair-service-records/tracking/${value}`} // Adjust URL as needed
+                    href={`/repair-service-approve/view/${row.serviceReq_id}?mode=view&type=undefined&no=`} // Adjust URL as needed
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ color: "#0d6efd", textDecoration: "underline" }}

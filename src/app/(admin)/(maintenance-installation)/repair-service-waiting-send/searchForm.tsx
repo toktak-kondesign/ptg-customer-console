@@ -143,7 +143,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               style={{ userSelect: 'none' }}
             >
               <span>{item.serviceStatus_name}</span>
-              <span className={`ml-1 ${statusColor(item.serviceStatus_id)} text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold`}>
+              <span className={`ml-1 ${statusColor(item.serviceStatus_id)} text-white rounded-sm px-3 w-5 h-5 flex items-center justify-center text-xs font-bold`}>
                 {item.count}
               </span>
             </div>
@@ -749,7 +749,7 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
         <div
           key={`day-${day}`}
           className={`
-                        flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
+                        flex items-center justify-center h-8 w-8 rounded-sm cursor-pointer
                         ${isToday
               ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
               : ''

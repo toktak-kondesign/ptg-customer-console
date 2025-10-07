@@ -667,7 +667,7 @@ export default function UserGroupFormPage() {
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             {/* <div className="w-full max-w-2xl"> */}
-            <div className="rounded-md border p-4">
+            <div className="rounded-md border p-4 bg-[#cbf2ff]">
               <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no} {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
             </div>
             <div className="rounded-md border p-4">

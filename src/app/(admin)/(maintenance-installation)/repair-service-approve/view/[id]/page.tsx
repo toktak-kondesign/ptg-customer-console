@@ -458,7 +458,7 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-0 md:p-8 shadow dark:bg-gray-800">
         <form>
           <div className="space-y-6">
-            <div className="rounded-md border p-4">
+            <div className="rounded-md border p-4 bg-[#cbf2ff]">
               <label className="mb-1 block text-sm font-medium">
                 <span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span>{' '}
                 {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no}{' '}
@@ -632,16 +632,16 @@ export default function UserGroupFormPage() {
                             <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
                               {problem.FileData?.length > 0
                                 ? problem.FileData.map((att: any, idx: number) => (
-                                    <a
-                                      key={idx}
-                                      href={att?.linkFile}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
-                                    >
-                                      {att.file_name}
-                                    </a>
-                                  ))
+                                  <a
+                                    key={idx}
+                                    href={att?.linkFile}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                                  >
+                                    {att.file_name}
+                                  </a>
+                                ))
                                 : ''}
                             </td>
                           </tr>
@@ -668,7 +668,7 @@ export default function UserGroupFormPage() {
                       loading={false}
                       totalCount={listAssignWorkData.length}
                       refetchTrigger={0}
-                      onFetchData={() => {}}
+                      onFetchData={() => { }}
                     />
                   </div>
                 </div>

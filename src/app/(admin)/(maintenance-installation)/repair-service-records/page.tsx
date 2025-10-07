@@ -574,8 +574,8 @@ export default function Page() {
             >
               <svg
                 className={`h-8 w-8 transition-colors ${(hover || rating) >= star
-                    ? "text-yellow-400"
-                    : "text-gray-300"
+                  ? "text-yellow-400"
+                  : "text-gray-300"
                   }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
@@ -856,9 +856,9 @@ export default function Page() {
                 align: "left",
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
+                renderCell: (value, row: RowData) => (
                   <a
-                    href={`/repair-service-records/tracking/${value}`} // Adjust URL as needed
+                    href={`/repair-service-records/view/${row.serviceReq_id}?mode=view&no=`}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ color: "#0d6efd", textDecoration: "underline" }}

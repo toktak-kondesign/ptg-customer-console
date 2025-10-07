@@ -828,7 +828,7 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
-            <div className="rounded-md border p-4">
+            <div className="rounded-md border p-4 bg-[#cbf2ff]">
               <label className="mb-1 block text-sm font-medium">
                 <span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span>{' '}
                 {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no}{' '}
@@ -1306,14 +1306,14 @@ export default function UserGroupFormPage() {
                   <button
                     type="submit"
                     className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 &&
-                        selectedOptions.length > 0 &&
-                        diagnosis &&
-                        repairOrder &&
-                        selectedTime &&
-                        ((usedHour && parseInt(usedHour) > 0) ||
-                          (usedMinute && parseInt(usedMinute) > 0))
-                        ? 'bg-blue-500 hover:bg-blue-600'
-                        : 'bg-gray-400 cursor-not-allowed'
+                      selectedOptions.length > 0 &&
+                      diagnosis &&
+                      repairOrder &&
+                      selectedTime &&
+                      ((usedHour && parseInt(usedHour) > 0) ||
+                        (usedMinute && parseInt(usedMinute) > 0))
+                      ? 'bg-blue-500 hover:bg-blue-600'
+                      : 'bg-gray-400 cursor-not-allowed'
                       }`}
                     disabled={
                       selectedProblems.length === 0 ||

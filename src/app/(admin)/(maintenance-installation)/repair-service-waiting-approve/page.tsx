@@ -298,7 +298,7 @@ export default function ExternalRepairListPage() {
                 renderCell: (_, row) => (
                   <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
                     <a
-                      href={`/repair-service-records/tracking/${row.ticket_no}`}
+                      href={`/repair-service-waiting-approve/view/${row.serviceReq_id}?mode=view&type=undefined&no=${row.ticket_no_assign}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{

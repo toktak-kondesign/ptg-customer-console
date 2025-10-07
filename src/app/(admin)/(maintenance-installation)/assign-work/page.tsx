@@ -703,7 +703,7 @@ export default function ExternalRepairListPage() {
                 renderCell: (_, row) => (
                   <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
                     <a
-                      href={`/repair-service-records/tracking/${row.ticket_no}`}
+                      href={`/assign-work/form/${row.serviceReqAssign_id}?mode=view&type=internal&no=${row.ticket_no_assign}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{

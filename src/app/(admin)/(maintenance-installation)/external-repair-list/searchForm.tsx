@@ -160,7 +160,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               style={{ userSelect: 'none' }}
             >
               <span>{item.serviceStatus_name}</span>
-              <span className={`ml-1 ${statusColor(item.serviceStatus_id)} text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold`}>
+              <span className={`ml-1 ${statusColor(item.serviceStatus_id)} text-white rounded-sm px-3 w-5 h-5 flex items-center justify-center text-xs font-bold`}>
                 {item.count}
               </span>
             </div>

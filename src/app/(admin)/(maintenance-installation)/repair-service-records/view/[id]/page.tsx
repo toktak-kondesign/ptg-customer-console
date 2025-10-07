@@ -356,7 +356,7 @@ export default function UserGroupFormPage() {
       <div className="rounded-lg bg-white p-2 md:p-8 shadow dark:bg-gray-800">
         <form>
           <div className="space-y-6">
-            <div className="rounded-md border p-4 bg-[#00bfff]">
+            <div className="rounded-md border p-4 bg-[#cbf2ff]">
               <label className="mb-1 block text-sm font-medium">
                 <span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span>{' '}
                 {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no}{' '}
