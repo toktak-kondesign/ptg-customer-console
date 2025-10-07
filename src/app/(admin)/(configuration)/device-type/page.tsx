@@ -227,7 +227,7 @@ export default function DeviceTypePage() {
               },
               {
                 id: "type_name",
-                label: "หมวดอุปกรณ์",
+                label: "ประเภทงานซ่อม",
                 align: "left",
                 nowrap: true,
                 sortable: true,

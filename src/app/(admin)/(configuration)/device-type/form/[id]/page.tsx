@@ -186,7 +186,7 @@ export default function DeviceTypeFormPage() {
             </div>
             <div className="flex items-center gap-4">
               <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                หมวดอุปกรณ์ :<span className="text-red-500"> *</span>
+                ประเภทงานซ่อม :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
                 <select
@@ -197,7 +197,7 @@ export default function DeviceTypeFormPage() {
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
-                  <option value="">-- เลือกหมวดอุปกรณ์ --</option>
+                  <option value="">-- เลือกประเภทงานซ่อม --</option>
                   {repairType.map((repair_type) => (
                     <option key={repair_type.id} value={repair_type.id}>
                       {repair_type.text}
