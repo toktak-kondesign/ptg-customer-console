@@ -137,7 +137,7 @@ export default function SearchForm({
         case 9:
           return "bg-purple-500"; // รออนุมัติคืนงาน
         case 11:
-          return "bg-gray-500"; // รออนุมัติปิดงาน
+          return "bg-gray-500"; // รออนุมัติปิดใบแจ้งซ่อม
         case 12:
           return "bg-teal-500"; // คืนงาน
         case 13:
@@ -440,7 +440,7 @@ export default function SearchForm({
               className="w-8/8 p-0"
               fetchOptions={fetchCompaniesData}
               isSearchable={true}
-              // required={true}
+            // required={true}
             />
             {/* <Input
               placeholder="บริษัท/ร้านซ่อม"
@@ -633,16 +633,14 @@ function DatePickerCalendar({
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-                            : ""
-                        }
-                        ${
-                          isSelected
-                            ? "bg-blue-500 text-white"
-                            : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                        }
+                        ${isToday
+              ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+              : ""
+            }
+                        ${isSelected
+              ? "bg-blue-500 text-white"
+              : "hover:bg-gray-100 dark:hover:bg-gray-700"
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);

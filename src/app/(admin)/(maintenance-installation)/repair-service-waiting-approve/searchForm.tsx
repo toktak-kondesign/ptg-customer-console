@@ -108,7 +108,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         case 7: return 'bg-pink-500';   // รออนุมัติพักใบงาน
         case 8: return 'bg-cyan-500';   // ส่งซ่อมภายนอก
         case 9: return 'bg-purple-500'; // รออนุมัติคืนงาน
-        case 11: return 'bg-gray-500';  // รออนุมัติปิดงาน
+        case 11: return 'bg-gray-500';  // รออนุมัติปิดใบแจ้งซ่อม
         case 12: return 'bg-teal-500';  // คืนงาน
         default: return 'bg-gray-400';
       }
@@ -473,7 +473,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               options={[
                 { value: '7,9,11', label: 'ทั้งหมด' },
                 { value: '9', label: 'รออนุมัติคืนงาน' },
-                { value: '11', label: 'รออนุมัติปิดงาน' },
+                { value: '11', label: 'รออนุมัติปิดใบแจ้งซ่อม' },
                 { value: '7', label: 'รออนุมัติพักใบงาน' },
               ]}
               onChange={(value) => setStatusFilter(value)}

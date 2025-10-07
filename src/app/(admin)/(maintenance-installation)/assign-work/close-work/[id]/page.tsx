@@ -308,7 +308,7 @@ export default function UserGroupFormPage() {
   const statusOptions = [
     { value: '8', label: 'ส่งซ่อมภายนอก' },
     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
-    { value: '11', label: 'รออนุมัติปิดงาน' },
+    { value: '11', label: 'รออนุมัติปิดใบแจ้งซ่อม' },
   ];
   const [typeOption, setTypeOption] = useState<string>('1');
 

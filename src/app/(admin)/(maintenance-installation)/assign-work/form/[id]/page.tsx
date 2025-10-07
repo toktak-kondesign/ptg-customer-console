@@ -305,7 +305,7 @@ export default function UserGroupFormPage() {
     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
     { value: '7', label: 'รออนุมัติพักใบงาน' },
     { value: '9', label: 'รออนุมัติคืนงาน' },
-    { value: '11', label: 'รออนุมัติปิดงาน' },
+    { value: '11', label: 'รออนุมัติปิดใบแจ้งซ่อม' },
   ];
   const [typeOption, setTypeOption] = useState<string>('1');
   // const typeOptions = [

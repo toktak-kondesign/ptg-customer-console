@@ -171,7 +171,7 @@ const statusColorsForPie: Record<string, string> = {
   ดำเนินการเสร็จแล้ว: 'oklch(62.7% 0.194 149.214)',
   ยกเลิก: 'oklch(57.7% 0.245 27.325)',
   ส่งซ่อมภายนอก: 'oklch(55.8% 0.288 302.321)',
-  รออนุมัติปิดงาน: '#98a2b3',
+  รออนุมัติปิดใบแจ้งซ่อม: '#98a2b3',
 };
 
 // Pie Chart component
@@ -363,9 +363,9 @@ export default function Dashboard() {
         linkurl: urlLink + item.running_no,
       }));
 
-      // Filter out "รออนุมัติปิดงาน" from statusPieData
+      // Filter out "รออนุมัติปิดใบแจ้งซ่อม" from statusPieData
       const filteredStatusPieData = statusPieData.filter(
-        (item) => !item.name.includes('รออนุมัติปิดงาน'),
+        (item) => !item.name.includes('รออนุมัติปิดใบแจ้งซ่อม'),
       );
 
       setRepairTypePieData(repairPieData);
@@ -389,7 +389,7 @@ export default function Dashboard() {
     พักใบงาน: 'bg-gray-500',
     รออนุมัติพักใบงาน: 'bg-gray-500',
     ส่งซ่อมภายนอก: 'bg-purple-600',
-    รออนุมัติปิดงาน: 'bg-gray-400',
+    รออนุมัติปิดใบแจ้งซ่อม: 'bg-gray-400',
     ผู้จัดการฝ่ายไม่อนุมัติ: 'bg-gray-500',
     คืนงาน: 'bg-gray-500',
     รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก: 'bg-gray-500',

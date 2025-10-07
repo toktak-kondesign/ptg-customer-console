@@ -950,11 +950,11 @@ export default function UserGroupFormPage() {
   return (
     <div className="p-6">
       <PageBreadCrumb
-        pageTitle="รออนุมัติปิดงาน"
+        pageTitle="รออนุมัติปิดใบแจ้งซ่อม"
         pageName={[
           'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
           'รายการซ่อมรออนุมัติ',
-          'รออนุมัติปิดงาน',
+          'รออนุมัติปิดใบแจ้งซ่อม',
         ]}
         paths={['', '', '/repair-service-waiting-approve']}
       />

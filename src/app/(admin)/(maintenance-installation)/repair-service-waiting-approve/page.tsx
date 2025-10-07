@@ -500,7 +500,7 @@ export default function ExternalRepairListPage() {
                       ? '/repair-service-waiting-approve/suspension-work'
                       : row.status === 'รออนุมัติคืนงาน'
                         ? '/repair-service-waiting-approve/return-work'
-                        : row.status === 'รออนุมัติปิดงาน'
+                        : row.status === 'รออนุมัติปิดใบแจ้งซ่อม'
                           ? '/repair-service-waiting-approve/close-work'
                           : '';
 

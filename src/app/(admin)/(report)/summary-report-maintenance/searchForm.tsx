@@ -426,7 +426,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
                 // { value: '6', label: 'พักใบงาน' },
                 // { value: '7', label: 'รออนุมัติพักใบงาน' },
                 { value: '8', label: 'ส่งซ่อมภายนอก' },
-                { value: '11', label: 'รออนุมัติปิดงาน' },
+                { value: '11', label: 'รออนุมัติปิดใบแจ้งซ่อม' },
               ]}
               onChange={(value) => setStatusFilter(value || '')}
             />
@@ -460,7 +460,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               className="w-8/8 p-0"
               fetchOptions={fetchCompaniesData}
               isSearchable={true}
-              // required={true}
+            // required={true}
             />
             {/* <Select
               placeholder="บริษัท"
@@ -699,9 +699,8 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
       calendarDays.push(
         <div
           key={`day-${day}`}
-          className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full ${
-            isToday ? 'bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300' : ''
-          } ${isSelected ? 'bg-blue-500 text-white' : 'hover:bg-gray-100 dark:hover:bg-gray-700'} `}
+          className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full ${isToday ? 'bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300' : ''
+            } ${isSelected ? 'bg-blue-500 text-white' : 'hover:bg-gray-100 dark:hover:bg-gray-700'} `}
           onClick={() => {
             setSelectedDate(date);
             onSelect(date);

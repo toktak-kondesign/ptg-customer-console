@@ -880,7 +880,7 @@ export default function ExternalRepairListPage() {
                       }}
                       viewNo={raw}
                       closeHref={
-                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดใบแจ้งซ่อม' ||
                           row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
                           || row.status === 'คืนงาน'
                           ? undefined :
@@ -890,7 +890,7 @@ export default function ExternalRepairListPage() {
                       }}
                       closeNo={raw}
                       onReturnWork={
-                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดใบแจ้งซ่อม' ||
                           row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว'
                           || row.status === 'คืนงาน'
                           ? undefined
@@ -901,7 +901,7 @@ export default function ExternalRepairListPage() {
                       }
                       // onBreakWork={(id) => handleBreakWork(id)}
                       onStartWork={
-                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดใบแจ้งซ่อม' ||
                           row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'พักใบงาน'
                           || row.status === 'คืนงาน'
                           ? undefined
@@ -911,7 +911,7 @@ export default function ExternalRepairListPage() {
                           }
                       }
                       onStopWork={
-                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดงาน' ||
+                        row.status === 'รออนุมัติพักใบงาน' || row.status === 'รออนุมัติปิดใบแจ้งซ่อม' ||
                           row.status === 'รออนุมัติคืนงาน' || row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'คืนงาน'
                           ? undefined
                           : row.status === 'พักใบงาน'

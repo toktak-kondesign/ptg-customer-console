@@ -721,7 +721,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
     return (
         <div className="w-full overflow-x-auto">
-            <div className="relative" style={{ minWidth: `${60 + 220 + 120 + 160 + 140 + 280 + 80 + TOTAL_SLOTS * TIME_W + 60 + 120 + 120 + 60 + 120}px` }}>
+            <div className="relative" style={{ minWidth: `${60 + 220 + 200 + 160 + 140 + 280 + 80 + TOTAL_SLOTS * TIME_W + 60 + 120 + 120 + 60 + 120}px` }}>
                 <div className="border border-gray-300 bg-white" ref={tableRef}>
                     {/* ===== Header ===== */}
                     <div
@@ -731,7 +731,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             gridTemplateRows: '48px 36px 36px',
                             // ที่ | ทะเบียน | No. | ชื่อ | แผนก | ลักษณะงาน | สี | ช่วงเวลา | OT | รวมงานซ่อม | รวมงาน PM | รวม | หมายเหตุ
                             gridTemplateColumns:
-                                `60px 220px 120px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
+                                `60px 220px 200px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
                         }}
                     >
                         {/* คงคอลัมน์หลักให้กิน 3 แถวเต็ม */}
@@ -896,7 +896,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         className="grid"
                                         style={{
                                             gridTemplateColumns:
-                                                `60px 220px 120px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
+                                                `60px 220px 200px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
                                         }}
                                     >
                                         <div
@@ -933,7 +933,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                 style={{
                                                     gridTemplateRows: 'auto auto auto',
                                                     gridTemplateColumns:
-                                                        `60px 220px 120px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
+                                                        `60px 220px 200px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
                                                 }}
                                             >
                                                 {/* ซ้ายรวมสามแถว */}
@@ -945,7 +945,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     {v.registration}
                                                 </div>
 
-                                                <div className="border border-gray-300 px-2 flex items-center justify-center text-xs row-span-3">
+                                                <div className="border border-gray-300 px-2 flex items-center text-xs row-span-3" style={{ wordBreak: 'break-all', whiteSpace: 'pre-wrap', overflowWrap: 'break-word' }}>
                                                     {v.id}
                                                 </div>
 

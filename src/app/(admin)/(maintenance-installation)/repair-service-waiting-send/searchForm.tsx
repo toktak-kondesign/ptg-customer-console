@@ -101,7 +101,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         case 7: return 'bg-pink-500';   // รออนุมัติพักใบงาน
         case 8: return 'bg-cyan-500';   // ส่งซ่อมภายนอก
         case 9: return 'bg-purple-500'; // รออนุมัติคืนงาน
-        case 11: return 'bg-gray-500';  // รออนุมัติปิดงาน
+        case 11: return 'bg-gray-500';  // รออนุมัติปิดใบแจ้งซ่อม
         case 12: return 'bg-teal-500';  // คืนงาน
         case 13: return 'bg-red-500';  // รอผู้จัดการฝ่ายอนุมัติส่งงานภายนอก
         default: return 'bg-gray-400';
@@ -498,7 +498,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 { value: '6', label: 'พักใบงาน' },
                 { value: '7', label: 'รออนุมัติพักใบงาน' },
                 { value: '9', label: 'รออนุมัติคืนงาน' },
-                { value: '11', label: 'รออนุมัติปิดงาน' },
+                { value: '11', label: 'รออนุมัติปิดใบแจ้งซ่อม' },
                 { value: '12', label: 'คืนงาน' },
                 { value: '13', label: 'รอผู้จัดการฝ่ายอนุมัติส่งงานภายนอก' },
               ]}
