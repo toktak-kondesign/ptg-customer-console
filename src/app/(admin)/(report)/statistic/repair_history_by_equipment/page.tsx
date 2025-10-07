@@ -86,7 +86,6 @@ export default function RepairHistoryByEquipment() {
             });
         }
         setRefetchTrigger((prev) => prev + 1);
-        fetchData({ page: 1, pageSize: 10, ...newFilters });
     };
 
     const exportToExcel = async () => {
@@ -295,7 +294,7 @@ export default function RepairHistoryByEquipment() {
                         totalCount={totalCount}
                         isLoading={loading}
                         pageSizeOptions={[10, 25, 50, 100]}
-                        defaultSortColumn="assign_create_date"
+                        defaultSortColumn="date"
                         defaultSortDirection="desc"
                         stateSave={true}
                         stateDuration={0}

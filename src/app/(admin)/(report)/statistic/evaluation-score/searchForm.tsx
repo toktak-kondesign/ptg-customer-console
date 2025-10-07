@@ -105,7 +105,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
   const handleSubmit = () => {
     onSearch({
-      
+
       month: monthAPI, // ส่งค่าในรูปแบบ API
       monthDisplay: month, // ส่งค่าแสดงผลแยกต่างหาก
       search: selectedOptionRepairType?.value || "", // ส่ง repair_type_id
@@ -154,7 +154,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       <form>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
           <div style={{ display: 'grid' }}>
-            <label style={{ marginBottom: 6 }}>กลุ่มพนังาน <span className="text-red-500">*</span></label>
+            <label style={{ marginBottom: 6 }}>กลุ่มพนักงาน <span className="text-red-500">*</span></label>
             <AsyncSelect<ReactSelectOption, false>
               instanceId="repair-type-select"
               cacheOptions
@@ -167,7 +167,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               onChange={(option) => {
                 setSelectedOptionRepairType(option);
                 setEquipmentDetail(null);
-                
+
                 setIsFlagType(option?.is_flagtype || "");
               }}
               value={selectedOptionRepairType}
@@ -176,7 +176,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             />
           </div>
 
-      
+
           <div>
             <Label>เดือน/ปี <span className="text-red-500">*</span></Label>
             <div className="relative">

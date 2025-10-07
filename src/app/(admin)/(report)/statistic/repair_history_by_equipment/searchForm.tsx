@@ -117,15 +117,15 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     });
   };
 
-  useEffect(() => {
-    onSearch({
-      startDate,
-      endDate,
-      equipmentDetail: equipmentDetail?.value,
-      equipmentDetailValue: equipmentDetail
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // useEffect(() => {
+  //   onSearch({
+  //     startDate,
+  //     endDate,
+  //     equipmentDetail: equipmentDetail?.value,
+  //     equipmentDetailValue: equipmentDetail
+  //   });
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // }, []);
 
   useEffect(() => {
     if (!startDate || !endDate) return;

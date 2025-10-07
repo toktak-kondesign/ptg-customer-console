@@ -122,7 +122,7 @@ export async function downloadEvaluationScoreReport(
     // ===== หัวรายงาน =====
     ws.mergeCells(`A1:${lastColumn}1`);
     const title = ws.getCell('A1');
-    title.value = 'รายงานคะแนนการประเมินของฝ่ายบริหารบำรุงรักษา ประจำเดือน (FM-MT-17)';
+    title.value = 'รายงานผลการปฏิบัติงานของพนักงาน (คะแนนประเมิน) ประจำเดือน (FM-MT-17)';
     title.font = { bold: true, size: 16 };
     title.alignment = { horizontal: 'center', vertical: 'middle' };
     ws.getRow(1).height = 24;
