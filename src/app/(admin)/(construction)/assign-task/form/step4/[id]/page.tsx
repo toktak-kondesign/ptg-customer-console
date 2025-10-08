@@ -3,6 +3,8 @@ import * as React from 'react';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter, useParams } from 'next/navigation';
+import Select, { MultiValue } from 'react-select';
+import { AsyncPaginate, type LoadOptions } from 'react-select-async-paginate';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
@@ -15,6 +17,8 @@ import Radio from '@/components/form/input/Radio';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
+import callApi, { API_BASE_URL } from '@/services/api';
+import { useAuth } from '@/context/auth/AuthContext';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -48,14 +52,40 @@ interface Problem {
     additionalDetails: string;
 }
 
+interface UnderTakerOption {
+    value: string;
+    label: string;
+    running_no: number;
+}
+
+interface SupplierOption {
+    value: string;
+    label: string;
+    running_no: number;
+}
+
+interface User {
+    running_no: number;
+    user_id: string;
+    prefix_name: string;
+    firstName_th: string;
+    lastName_th: string;
+    company_id: string;
+    company_name: string;
+}
+
 export default function BuildingNConstructionFormPage() {
     const router = useRouter();
     const params = useParams();
     const id = params.id as string;
     const isEditMode = id !== 'new';
     const isViewMode = id === 'view';
+    const { user } = useAuth();
 
     const [checked, setChecked] = useState<number>(0);
+    const [options, setOptions] = useState<UnderTakerOption[]>([]);
+    const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
+    const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
         name: 'John Doe',
         employeeId: '12345',
@@ -129,6 +159,13 @@ export default function BuildingNConstructionFormPage() {
             company: 'บริษัท ผาทองทุ่งสง จำกัด',
         });
     }, []);
+
+    // Fetch undertaker list when user is available
+    useEffect(() => {
+        if (user?.company_id) {
+            fetchUnderTakerList();
+        }
+    }, [user]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<string>('PTG-M');
@@ -380,6 +417,59 @@ export default function BuildingNConstructionFormPage() {
         }));
     };
 
+    // Handle multi-select change for undertakers
+    const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
+        setSelectedOptions([...newValue]);
+    };
+
+    // Handle multi-select change for suppliers
+    const handleSupplierChange = (newValue: MultiValue<SupplierOption>) => {
+        setSelectedSuppliers([...newValue]);
+    };
+
+    // Fetch undertaker list from API
+    const fetchUnderTakerList = async () => {
+        try {
+            const response = await callApi<User[]>(
+                `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}&group_position=1`,
+                'GET',
+            );
+            const formattedOptions = response.map((user) => ({
+                value: user.user_id,
+                label: `${user.firstName_th} ${user.lastName_th}`,
+                running_no: user.running_no,
+            }));
+            setOptions(formattedOptions);
+        } catch (error) {
+            console.error('โหลดผู้รับผิดชอบล้มเหลว:', error);
+        }
+    };
+
+    // Load supplier options with async paginate
+    const loadSupplierOptions: LoadOptions<SupplierOption, never, { page: number } | undefined> = async (
+        inputValue: string,
+        loadedOptions: readonly SupplierOption[],
+        additional: { page: number } | undefined
+    ) => {
+        const page = additional?.page ?? 1;
+        const res = await callApi<any>(
+            `${API_BASE_URL}/v1/supplier/list?page=${page}&perPage=100&order=running_no&sort=asc&search=${encodeURIComponent(inputValue)}`,
+            'GET'
+        );
+        const options: SupplierOption[] = (res?.data ?? []).map((item: any) => ({
+            value: item?.supplier_id ?? '',
+            label: `[${item?.supplier_code || '—'}] ${item?.supplier_name?.trim() || ''}`,
+            running_no: item?.running_no,
+        }));
+        return {
+            options,
+            hasMore: (res?.data?.length ?? 0) === 100,
+            additional: {
+                page: page + 1,
+            },
+        };
+    };
+
     // Handle form submission
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -544,11 +634,11 @@ export default function BuildingNConstructionFormPage() {
                             {/* Project Information Display */}
                             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <div className="py-1">
-                                    <span className="text-sm font-medium text-gray-700">วันที่แจ้งซ่อม:</span>
+                                    <span className="text-sm font-bold text-gray-700">วันที่แจ้งซ่อม:</span>
                                     <span className="ml-2 text-sm text-gray-900">{formattedCurrentDate}</span>
                                 </div>
                                 <div className="py-1">
-                                    <span className="text-sm font-medium text-gray-700">ประเภท:</span>
+                                    <span className="text-sm font-bold text-gray-700">ประเภท:</span>
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
                                         <Select2
                                             options={buildingTypeOptions}
@@ -564,9 +654,9 @@ export default function BuildingNConstructionFormPage() {
                                 {/* ฝั่งซ้าย: โครงการ */}
                                 <div>
                                     <div className="py-1">
-                                        <span className="text-sm font-medium text-gray-700">โครงการ:</span>
+                                        <span className="text-sm font-bold text-gray-700">โครงการ:</span>
                                         <div className="mt-1">
-                                            <span className="text-sm text-orange-500">
+                                            <span className="text-sm text-amber-500">
                                                 [{selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}]
                                             </span>
                                             <span className="ml-2 text-sm text-gray-900">
@@ -580,8 +670,8 @@ export default function BuildingNConstructionFormPage() {
 
                                 {/* ฝั่งขวา: ประมาณการระยะเวลาทำงาน */}
                                 <div>
-                                    <div className="mb-2">
-                                        <span className="text-sm font-medium text-gray-700">ประมาณการระยะเวลาทำงาน</span>
+                                    <div className="mb-2 border-b pb-1">
+                                        <span className="text-sm font-bold text-gray-700">ประมาณการระยะเวลาทำงาน</span>
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                         <div>
@@ -902,6 +992,197 @@ export default function BuildingNConstructionFormPage() {
                                         </div>
                                     )}
                                 </div>
+                            </div>
+                        </div>
+                        <div className="rounded-md border p-4">
+                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 3 : การควบคุมงาน</h2>
+                            <div className="py-1">
+                                <span className="text-sm font-bold text-gray-700">ผู้ควบคุมงาน :</span>
+                                <span className="ml-2 text-sm text-gray-900"> นายวิศกร ช่างทดสอบ</span>
+                            </div>
+                            <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
+                                <Radio
+                                    label="ใช้คนงานของ PTG"
+                                    value="0"
+                                    id="0"
+                                    name="0"
+                                    checked={checked === 0}
+                                    onChange={() => setChecked(0)}
+                                />
+                                <Radio
+                                    label="บริษัทผู้รับเหมา"
+                                    value="1"
+                                    id="1"
+                                    name="1"
+                                    checked={checked === 1}
+                                    onChange={() => setChecked(1)}
+                                />
+
+                            </div>
+
+                            <div className="py-4 mb-2 flex items-center space-x-4">
+                                <div className="mb-2 relative z-100 flex w-full">
+                                    <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+                                        {checked === 0 ? 'กำหนดผู้ควบคุมงาน:' : 'เลือกบริษัทผู้รับเหมา:'}
+                                    </label>
+
+                                    {checked === 0 ? (
+                                        <Select
+                                            isMulti
+                                            options={options}
+                                            value={selectedOptions}
+                                            onChange={handleMultiAssignChange}
+                                            classNamePrefix="select"
+                                            placeholder="เลือกผู้รับผิดชอบ..."
+                                            noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                                            className="basic-multi-select w-full"
+                                        />
+                                    ) : (
+                                        <AsyncPaginate
+                                            isMulti
+                                            value={selectedSuppliers}
+                                            loadOptions={loadSupplierOptions}
+                                            onChange={handleSupplierChange}
+                                            classNamePrefix="select"
+                                            placeholder="เลือกบริษัท/ร้านซ่อม..."
+                                            noOptionsMessage={() => 'ไม่พบข้อมูลบริษัท/ร้านซ่อม'}
+                                            className="basic-multi-select w-full"
+                                            additional={{ page: 1 }}
+                                        />
+                                    )}
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div className="rounded-md border p-4">
+                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 4 : รายการค่าใช้จ่าย</h2>
+
+                            <div className="mt-4 overflow-x-auto">
+                                <table className="min-w-full border-collapse border border-gray-300 text-xs">
+                                    <thead className="bg-gray-100">
+                                        <tr>
+                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
+                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
+                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
+                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
+                                            <th colSpan={2} rowSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-blue-50">ค่าวัสดุ</th>
+                                            <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-green-100">
+                                                A: ประมาณการมูลค่าโครงการขอเสนออนุมัติ
+                                            </th>
+                                            <th rowSpan={4} className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100">รวม</th>
+                                        </tr>
+                                        <tr>
+                                            <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-green-50">
+                                                ค่าแรง / เครื่องจักร
+                                            </th>
+                                        </tr>
+                                        <tr>
+                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-blue-50">ค่าวัสดุ</th>
+
+                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-green-50">
+                                                ค่าแรงผู้รับเหมาภายใน (PTG)
+                                            </th>
+                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-green-50">
+                                                ค่าแรงผู้รับเหมาภายนอก (Outsourcing)
+                                            </th>
+                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-green-50">
+                                                ค่าจ้างเหมา(วัสดุ+ค่าแรง) (Outsourcing)
+                                            </th>
+                                        </tr>
+                                        <tr className="bg-gray-50 text-[10px]">
+                                            <th colSpan={4}></th>
+                                            <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
+                                            <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
+                                            <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
+                                            <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
+                                            <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
+                                            <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
+                                            <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
+                                            <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {/* งานคอนกรีตผสมแล้ว */}
+                                        <tr className="bg-gray-50 font-semibold">
+                                            <td className="border border-gray-300 px-2 py-2 text-center">1</td>
+                                            <td className="border border-gray-300 px-2 py-2">งานคอนกรีตผสมแล้ว</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right">100.00</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-center">ตร.ว</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">325,500.00</td>
+                                        </tr>
+                                        <tr>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1 pl-6">- คอนกรีตผสมแล้ว St240Ksc.</td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-1 text-center">ตร.ว</td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right">1,800.00</td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                        </tr>
+                                        <tr>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1 pl-6">- รายแบบ3.0ขม.</td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right">50.00</td>
+                                            <td className="border border-gray-300 px-2 py-1 text-center">ตร.ม</td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right">2,750.00</td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                        </tr>
+                                        <tr>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1 pl-6">- ค่าแรงเทพื้นบดจากแฝ</td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-1 text-center">ตร.ม</td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right">80.00</td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                            <td className="border border-gray-300 px-2 py-1 text-right">8,000.00</td>
+                                        </tr>
+
+                                        {/* Add more rows as needed */}
+                                        <tr className="font-semibold bg-gray-100">
+                                            <td colSpan={4} className="border border-gray-300 px-2 py-2 text-right">รวม</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right">561,400.00</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right">74,200.00</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right">75,000.00</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">710,700.00</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                         {/* {!isViewMode && (
