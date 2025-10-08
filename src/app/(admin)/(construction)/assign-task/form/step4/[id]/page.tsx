@@ -1,0 +1,513 @@
+'use client';
+import * as React from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Swal from 'sweetalert2';
+import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
+import TableActions from '@/components/ui/table/TableActions';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
+import Select2 from '@/components/ui/select/Select2';
+import ProjectModal from '@/components/ui/modal/ProjectModal';
+import Radio from '@/components/form/input/Radio';
+
+interface EmployeeInfo {
+    name: string;
+    employeeId: string;
+    position: string;
+    department: string;
+    section: string;
+    division: string;
+    company: string;
+    departmentGroup: string;
+}
+
+interface EquipmentData {
+    registrationNumber: string;
+    engineNumber: string;
+    equipmentType: string;
+    phoneNumber: string;
+    brand: string;
+    model: string;
+    employeeId: string;
+    name: string;
+}
+interface Problem {
+    id: number;
+    equipment: EquipmentData | null;
+    description: string;
+    additionalDetails: string;
+}
+
+export default function BuildingNConstructionFormPage() {
+    const router = useRouter();
+    const params = useParams();
+    const id = params.id as string;
+    const isEditMode = id !== 'new';
+    const isViewMode = id === 'view';
+
+    const [checked, setChecked] = useState<number>(0);
+    const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
+        name: 'John Doe',
+        employeeId: '12345',
+        position: 'Manager',
+        department: 'IT Development',
+        section: '',
+        division: 'กิจการ',
+        company: 'บริษัท ผาทองทุ่งสง จำกัด',
+        departmentGroup: '',
+    });
+
+    const [repairItems, setRepairItems] = useState<string[]>([]);
+    const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
+    const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
+    //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+    const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
+    const [selectedProject, setSelectedProject] = useState<string>('');
+
+    // ข้อมูล options สำหรับ โครงการ
+    const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
+        { value: 'project1', label: 'project1, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
+        { value: 'project2', label: 'project2, โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
+        { value: 'project3', label: 'project3, โครงการซ่อมแซมอาคารคลังสินค้า' },
+        { value: 'project4', label: 'project4, โครงการติดตั้งระบบความปลอดภัย' },
+        { value: 'project5', label: 'project5, โครงการปรับปรุงภูมิทัศน์' },
+    ]);
+
+    // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
+    const handleAddNewProject = (projectData: { name: string; code: string }) => {
+        // สร้าง project ใหม่และเพิ่มลงใน options
+        const newProjectValue = `project-${Date.now()}`;
+        const newOption = {
+            value: newProjectValue,
+            label: `${projectData.name} (${projectData.code})`,
+        };
+
+        // Update projectOptions และ select โครงการใหม่
+        // หมายเหตุ: ในการพัฒนาจริงคุณควรใช้ API เพื่อบันทึกข้อมูลลงฐานข้อมูล
+        // จากนั้นค่อยดึงข้อมูลมาแสดงใหม่
+        setProjectOptions([...projectOptions, newOption]);
+        setSelectedProject(newProjectValue);
+
+        // แสดงข้อความแจ้งเตือนการเพิ่มโครงการสำเร็จ
+        Swal.fire({
+            title: 'เพิ่มโครงการสำเร็จ',
+            text: `เพิ่มโครงการ ${projectData.name} เรียบร้อยแล้ว`,
+            icon: 'success',
+            confirmButtonText: 'ตกลง',
+        });
+    };
+
+    useEffect(() => {
+        const now = new Date();
+        setFormattedCurrentDate(formatDateThai(now));
+        setFormattedRequestDate(formatDateThai(now));
+
+        setEmployeeInfo({
+            name: 'John Doe',
+            employeeId: '12345',
+            position: 'Manager',
+            department: 'IT',
+            section: 'Development',
+            division: 'Software',
+            departmentGroup: '',
+            company: 'บริษัท ผาทองทุ่งสง จำกัด',
+        });
+    }, []);
+
+    const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
+    const [selectedEquipment, setSelectedEquipment] = useState<string>('');
+    const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
+    const [problemDetails, setProblemDetails] = useState<Problem[]>([]);
+    const [newProblem, setNewProblem] = useState<Problem>({
+        id: 0,
+        equipment: null,
+        description: '',
+        additionalDetails: '',
+    });
+    const attachedFiles = [
+        { name: 'แบบแปลนก่อสร้าง_1.pdf' },
+        { name: 'แบบแปลนก่อสร้าง_2.pdf' },
+        { name: 'แบบแปลนก่อสร้าง_3.pdf' },
+    ];
+    // ข้อมูลอุปกรณ์สมมติ (แทนที่ด้วยข้อมูลจริงจาก API หรือฐานข้อมูล)
+    const equipmentOptions = [
+        { id: 'REG001', text: 'REG001 (รถเก๋ง)' },
+        { id: 'ENG002', text: 'ENG002 (รถเก๋ง)' },
+        // ... รายการอุปกรณ์อื่น ๆ
+    ];
+
+    const repairOptions: string[] = [
+        'เปลี่ยนถ่ายน้ำมันเครื่อง',
+        'เปลี่ยนถ่ายน้ำมันเกียร์',
+        'เปลี่ยนถ่ายน้ำมันเบรค',
+        'น้ำยาหม้อน้ำ',
+        'อื่นๆ',
+    ];
+
+    const equipmentData: { [key: string]: EquipmentData } = {
+        REG001: {
+            registrationNumber: 'กก-81 สุรินทร์',
+            engineNumber: 'ENG-8888',
+            equipmentType: 'รถเก๋ง',
+            phoneNumber: '081-123-4567',
+            brand: 'Toyota',
+            model: 'Camry',
+            employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
+            name: 'ประกาศิต ศรีมุกดา',
+        },
+        ENG002: {
+            registrationNumber: 'กก-99 กรุงเทพมหานคร',
+            engineNumber: 'ENG-5678',
+            equipmentType: 'รถเก๋ง',
+            phoneNumber: '081-123-4567',
+            brand: 'Toyota',
+            model: 'Yaris',
+            employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
+            name: 'ประกาศิต ศรีมุกดา',
+        },
+        // ... ข้อมูลอุปกรณ์อื่น ๆ
+    };
+
+    useEffect(() => {
+        if (selectedEquipment && equipmentData[selectedEquipment]) {
+            setEquipmentDetails(equipmentData[selectedEquipment]);
+        } else {
+            setEquipmentDetails(null);
+        }
+    }, [selectedEquipment, equipmentData]);
+
+    useEffect(() => {
+        if (isEditMode) {
+        }
+    }, [isEditMode, id]);
+
+    // Handle form submission
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        // Show success message
+        Swal.fire({
+            title: 'บันทึกสำเร็จ!',
+            text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+            icon: 'success',
+            confirmButtonText: 'ตกลง',
+        }).then(() => {
+            // Navigate back to the list page
+            router.push('/approve-repair-request');
+        });
+    };
+
+    // Handle cancel
+    const handleCancel = () => {
+        router.push('/approve-repair-request');
+    };
+
+    const handleAddProblem = () => {
+        if (equipmentDetails) {
+            setProblemDetails([
+                ...problemDetails,
+                { ...newProblem, id: problemDetails.length + 1, equipment: equipmentDetails },
+            ]);
+            setNewProblem({ id: 0, equipment: null, description: '', additionalDetails: '' });
+        }
+    };
+
+    const handleDeleteProblem = (id: number | string) => {
+        setProblemDetails(problemDetails.filter((item) => item.id !== id));
+    };
+
+    //   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    //     if (event.target.files) {
+    //       setAttachedFiles([...attachedFiles, ...Array.from(event.target.files)]);
+    //     }
+    //   };
+
+    //   const removeFile = (index: number | string) => {
+    //     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
+    //   };
+    // สร้าง mock data สำหรับแสดงผลใน stepper
+    const serviceRequestSteps: StepData[] = [
+        {
+            stepNumber: 1,
+            title: 'แจ้งซ่อม',
+            name: 'หทัยชนก สังข์แก้ว',
+            position: '(พนักงานบริหารงานข้อมูล)',
+            dateTime: '14 มี.ค. 2568 14:08 น.',
+            isActive: true,
+        },
+        {
+            stepNumber: 2,
+            title: 'ผู้จัดการฝ่าย',
+            name: 'มานะ ทดสอบ',
+            position: '(ฝ่ายบริหารข้อมูล)',
+            dateTime: '14 มี.ค. 2568 16:00 น.',
+            isActive: true,
+        },
+        {
+            stepNumber: 3,
+            title: 'ผู้จัดการฝ่ายอำนวยการ',
+            isActive: true,
+        },
+        {
+            stepNumber: 4,
+            title: 'วิศวกรที่ได้รับมอบหมาย',
+            isActive: false,
+        },
+        {
+            stepNumber: 5,
+            title: 'ผู้จัดการฝ่ายอนุมัติ BOQ',
+            isActive: false,
+        },
+        {
+            stepNumber: 6,
+            title: 'MD อนุมัติ BOQ',
+            isActive: false,
+        },
+    ];
+
+    return (
+        <div className="p-4">
+            <PageBreadCrumb
+                pageTitle="วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ"
+                pageName={[
+                    'งานซ่อมอาคารและก่อสร้าง',
+                    'วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ',
+                    'วิศกรที่ได้รับมอบหมาย',
+                ]}
+                paths={['', '/assign-task/', '']}
+            />
+
+            <div className="mb-3 space-y-4 bg-white dark:bg-white/[0.03] rounded-lg shadow-md p-4">
+                <DynamicStepper steps={serviceRequestSteps} />
+            </div>
+
+            <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
+                <form onSubmit={handleSubmit}>
+                    <div className="space-y-6">
+                        {/* ข้อมูลผู้แจ้งซ่อม */}
+                        <div className="rounded-md border p-4">
+                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-orange-100">ข้อมูลผู้แจ้งซ่อม</h2>
+                            {/* Hidden inputs to store data */}
+                            <input type="hidden" name="employeeName" value={employeeInfo.name} />
+                            <input type="hidden" name="employeeId" value={employeeInfo.employeeId} />
+                            <input type="hidden" name="employeePosition" value={employeeInfo.position} />
+                            <input type="hidden" name="employeeCompany" value={employeeInfo.company} />
+                            <input type="hidden" name="employeeDivision" value={employeeInfo.division} />
+                            <input type="hidden" name="employeeSection" value={employeeInfo.section} />
+                            <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo.departmentGroup} />
+
+                            {/* Clean text display of user information */}
+                            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                                <div className="mb-1 py-1">
+                                    <span className="text-sm font-medium text-gray-700">ชื่อผู้แจ้งซ่อม:</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.name}</span>
+                                </div>
+                                <div className="py-1 flex">
+                                    <div className="mr-6">
+                                        <span className="text-sm font-medium text-gray-700">รหัสพนักงาน:</span>
+                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo.employeeId}</span>
+                                    </div>
+                                    <div>
+                                        <span className="text-sm font-medium text-gray-700">ตำแหน่ง:</span>
+                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo.position}</span>
+                                    </div>
+                                </div>
+                                <div className="py-1">
+                                    <span className="text-sm font-medium text-gray-700">บริษัท:</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.company}</span>
+                                </div>
+                                <div className="py-1">
+                                    <span className="text-sm font-medium text-gray-700">ฝ่าย:</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.division}</span>
+                                </div>
+                                <div className="py-1">
+                                    <span className="text-sm font-medium text-gray-700">แผนก:</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.section || '-'}</span>
+                                </div>
+                                <div className="py-1">
+                                    <span className="text-sm font-medium text-gray-700">หน่วยงาน:</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.departmentGroup || '-'}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="rounded-md border p-4">
+                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 1 : ข้อมูลโครงการ</h2>
+
+                            {/* Hidden inputs to store project data */}
+                            <input type="hidden" name="formattedCurrentDate" value={formattedCurrentDate} />
+                            <input type="hidden" name="equipmentType" value={equipmentType} />
+                            <input type="hidden" name="selectedProject" value={selectedProject} />
+                            <input type="hidden" name="projectDetails" value={newProblem.additionalDetails} />
+
+                            {/* Project Information Display */}
+                            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                                <div className="py-1">
+                                    <span className="text-sm font-medium text-gray-700">วันที่แจ้งซ่อม:</span>
+                                    <span className="ml-2 text-sm text-gray-900">{formattedCurrentDate}</span>
+                                </div>
+                                <div className="py-1">
+                                    <span className="text-sm font-medium text-gray-700">ประเภท:</span>
+                                    <span className="ml-2 text-sm text-gray-900">อาคาร & ก่อสร้าง</span>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-2 md:grid-cols-12 mt-2">
+                                <div className="py-1 md:col-span-3">
+                                    <span className="text-sm font-medium text-gray-700">เลขที่โครงการ:</span>
+                                    <span className="ml-2 text-sm text-gray-900">
+                                        {selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}
+                                    </span>
+                                </div>
+                                <div className="py-1 md:col-span-9">
+                                    <div className="flex justify-between items-center">
+                                        <div>
+                                            <span className="text-sm font-medium text-gray-700">ชื่อโครงการ:</span>
+                                            <span className="ml-2 text-sm text-gray-900">
+                                                {selectedProject ?
+                                                    projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
+                                                    : '-'}
+                                            </span>
+                                        </div>
+                                        {/* <span className="text-xs text-gray-400">ปุ่มเพิ่มโครงการถูกปิดใช้งาน</span> */}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="mt-4">
+                                <h3 className="text-sm font-medium text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
+                                <div className="mt-1 p-3 bg-gray-50 rounded-md border border-gray-200 min-h-[100px]">
+                                    <p className="text-sm text-gray-900 whitespace-pre-wrap">
+                                        {newProblem.additionalDetails ||
+                                            <span className="text-gray-400 italic">ไม่มีรายละเอียดเพิ่มเติม</span>}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="rounded-md border p-4">
+                            <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
+                            <div className="mt-4">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
+                                    {attachedFiles.map((file, index) => {
+                                        // Determine file type and icon
+                                        const getFileIcon = () => {
+                                            const extension = file.name.split('.').pop()?.toLowerCase();
+
+                                            if (extension === 'pdf') {
+                                                return (
+                                                    <svg className="h-8 w-8 text-red-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                                                    </svg>
+                                                );
+                                            } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension || '')) {
+                                                return (
+                                                    <svg className="h-8 w-8 text-blue-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                                                    </svg>
+                                                );
+                                            } else if (['doc', 'docx', 'txt', 'rtf'].includes(extension || '')) {
+                                                return (
+                                                    <svg className="h-8 w-8 text-blue-700" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                                                    </svg>
+                                                );
+                                            } else if (['xls', 'xlsx', 'csv'].includes(extension || '')) {
+                                                return (
+                                                    <svg className="h-8 w-8 text-green-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fillRule="evenodd" d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z" clipRule="evenodd" />
+                                                    </svg>
+                                                );
+                                            } else {
+                                                return (
+                                                    <svg className="h-8 w-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
+                                                    </svg>
+                                                );
+                                            }
+                                        };
+
+                                        return (
+                                            <Tooltip key={index} content={file.name}>
+                                                <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
+                                                    {getFileIcon()}
+                                                    <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
+                                                        {file.name.length > 15 ? `${file.name.substring(0, 12)}...` : file.name}
+                                                    </span>
+                                                </div>
+                                            </Tooltip>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                        {!isViewMode && (
+                            <div className="rounded-md border p-4">
+                                <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
+                                <div className="mb-2 flex items-center space-x-4">
+                                    <Radio
+                                        label="รออนุมัติ"
+                                        value="0"
+                                        id="0"
+                                        name="0"
+                                        checked={checked === 0}
+                                        onChange={() => setChecked(0)}
+                                    />
+                                    <Radio
+                                        label="อนุมัติ"
+                                        value="1"
+                                        id="1"
+                                        name="1"
+                                        checked={checked === 1}
+                                        onChange={() => setChecked(1)}
+                                    />
+                                    <Radio
+                                        label="ไม่อนุมัติ"
+                                        value="2"
+                                        id="2"
+                                        name="2"
+                                        checked={checked === 2}
+                                        onChange={() => setChecked(2)}
+                                    />
+                                </div>
+                                {/* <label className="mb-4 text-lg font-semibold"></label> */}
+                                <div className="flex items-center space-x-4">
+                                    <textarea
+                                        placeholder="ระบุเหตุผล"
+                                        rows={4}
+                                        className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                                    ></textarea>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="flex justify-end space-x-4 border-t pt-6">
+                        <button
+                            type="submit"
+                            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                        >
+                            {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={handleCancel}
+                            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                        >
+                            ยกเลิก
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {/* Modal สำหรับเพิ่มโครงการใหม่ - แยกออกมาไว้นอก form เพื่อป้องกันปัญหา nested form */}
+            <ProjectModal
+                isOpen={isProjectModalOpen}
+                onClose={() => setIsProjectModalOpen(false)}
+                onSave={handleAddNewProject}
+            />
+        </div>
+    );
+}

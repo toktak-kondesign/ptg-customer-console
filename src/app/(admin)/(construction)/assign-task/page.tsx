@@ -100,7 +100,7 @@ export default function AssignTaskPage() {
 
       // Navigate to the specified URL
       const encryptedId = encryptId(selectedTask.id);
-      router.push(`/approve-repair-request/form/${encryptedId}/?mode=approve&no=${selectedTask.service_no}&assignEngineerTab`);
+      router.push(`/assign-task/form/step4/${encryptedId}/?mode=approve&no=${selectedTask.service_no}`);
     }
   };
 
