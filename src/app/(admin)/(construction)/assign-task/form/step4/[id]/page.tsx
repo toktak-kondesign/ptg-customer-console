@@ -64,7 +64,7 @@ export default function BuildingNConstructionFormPage() {
     const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
-    const [selectedProject, setSelectedProject] = useState<string>('');
+    const [selectedProject, setSelectedProject] = useState<string>('project4');
 
     // ข้อมูล options สำหรับ โครงการ
     const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
@@ -247,12 +247,15 @@ export default function BuildingNConstructionFormPage() {
         {
             stepNumber: 3,
             title: 'ผู้จัดการฝ่ายอำนวยการ',
+            name: 'ผู้อำนวยการทดสอบ',
+            position: '(ฝ่ายอำนวยการ)',
+            dateTime: '14 มี.ค. 2568 16:08 น.',
             isActive: true,
         },
         {
             stepNumber: 4,
             title: 'วิศวกรที่ได้รับมอบหมาย',
-            isActive: false,
+            isActive: true,
         },
         {
             stepNumber: 5,
@@ -354,25 +357,21 @@ export default function BuildingNConstructionFormPage() {
                             </div>
 
                             <div className="grid grid-cols-1 gap-2 md:grid-cols-12 mt-2">
-                                <div className="py-1 md:col-span-3">
-                                    <span className="text-sm font-medium text-gray-700">เลขที่โครงการ:</span>
+                                <div className="py-1 md:col-span-8 flex">
+                                    <span className="text-sm font-medium text-gray-700">โครงการ:</span>
+                                    <span className="ml-2 text-sm text-orange-500">
+                                        [{selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}]
+                                    </span>
+
                                     <span className="ml-2 text-sm text-gray-900">
-                                        {selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}
+                                        {selectedProject ?
+                                            projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
+                                            : '-'}
                                     </span>
                                 </div>
-                                <div className="py-1 md:col-span-9">
-                                    <div className="flex justify-between items-center">
-                                        <div>
-                                            <span className="text-sm font-medium text-gray-700">ชื่อโครงการ:</span>
-                                            <span className="ml-2 text-sm text-gray-900">
-                                                {selectedProject ?
-                                                    projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
-                                                    : '-'}
-                                            </span>
-                                        </div>
-                                        {/* <span className="text-xs text-gray-400">ปุ่มเพิ่มโครงการถูกปิดใช้งาน</span> */}
-                                    </div>
-                                </div>
+                                {/* <span className="text-xs text-gray-400">ปุ่มเพิ่มโครงการถูกปิดใช้งาน</span> */}
+
+
                             </div>
 
                             <div className="mt-4">

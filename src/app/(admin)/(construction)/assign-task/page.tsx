@@ -33,26 +33,26 @@ export default function AssignTaskPage() {
   const originalData = [
     {
       id: 1,
-      service_no: '68-03-0001',
+      service_no: 'JR6810080001',
       service_items: 1,
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
-      project_name: 'xxxxxxx',
+      project_name: 'ProjetA Building 0012',
       PCTechnician: '',
       status: 'รอมอบหมายงาน',
       engineer: '',
     },
     {
       id: 2,
-      service_no: '68-03-0002',
+      service_no: 'JR6810080002',
       service_items: 1,
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
-      project_name: 'xxxxxxx',
+      project_name: 'ProjetA Building 0012',
       PCTechnician: 'นายเอ ช่างปูน<br/>นายบี ดีมาก',
       status: 'รอตรวจสอบ BOQ',
       engineer: 'นายวิศวกร ขยันมาก',
