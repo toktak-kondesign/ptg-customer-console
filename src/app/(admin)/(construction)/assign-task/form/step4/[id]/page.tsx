@@ -66,6 +66,12 @@ export default function BuildingNConstructionFormPage() {
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('project4');
 
+    // ข้อมูล options สำหรับ ประเภทอาคาร
+    const buildingTypeOptions = [
+        { value: 'PTG-M', label: 'PTG-M' },
+        { value: 'PTG-MD', label: 'PTG-MD' },
+    ];
+
     // ข้อมูล options สำหรับ โครงการ
     const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
         { value: 'project1', label: 'project1, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
@@ -117,6 +123,7 @@ export default function BuildingNConstructionFormPage() {
     }, []);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
+    const [buildingType, setBuildingType] = useState<string>('PTG-M');
     const [selectedEquipment, setSelectedEquipment] = useState<string>('');
     const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
     const [problemDetails, setProblemDetails] = useState<Problem[]>([]);
@@ -130,6 +137,7 @@ export default function BuildingNConstructionFormPage() {
         { name: 'แบบแปลนก่อสร้าง_1.pdf' },
         { name: 'แบบแปลนก่อสร้าง_2.pdf' },
         { name: 'แบบแปลนก่อสร้าง_3.pdf' },
+        { name: 'บริเวณหน้าอาคาร.jpg' },
     ];
     // ข้อมูลอุปกรณ์สมมติ (แทนที่ด้วยข้อมูลจริงจาก API หรือฐานข้อมูล)
     const equipmentOptions = [
@@ -352,7 +360,13 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">ประเภท:</span>
-                                    <span className="ml-2 text-sm text-gray-900">อาคาร & ก่อสร้าง</span>
+                                    <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
+                                        <Select2
+                                            options={buildingTypeOptions}
+                                            value={buildingType}
+                                            onChange={(value) => setBuildingType(value)}
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
@@ -383,9 +397,7 @@ export default function BuildingNConstructionFormPage() {
                                     </p>
                                 </div>
                             </div>
-                        </div>
 
-                        <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
                             <div className="mt-4">
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
@@ -441,7 +453,8 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                             </div>
                         </div>
-                        {!isViewMode && (
+
+                        {/* {!isViewMode && (
                             <div className="rounded-md border p-4">
                                 <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
                                 <div className="mb-2 flex items-center space-x-4">
@@ -470,7 +483,7 @@ export default function BuildingNConstructionFormPage() {
                                         onChange={() => setChecked(2)}
                                     />
                                 </div>
-                                {/* <label className="mb-4 text-lg font-semibold"></label> */}
+                               
                                 <div className="flex items-center space-x-4">
                                     <textarea
                                         placeholder="ระบุเหตุผล"
@@ -479,7 +492,8 @@ export default function BuildingNConstructionFormPage() {
                                     ></textarea>
                                 </div>
                             </div>
-                        )}
+                        )} 
+                        */ }
                     </div>
 
                     <div className="flex justify-end space-x-4 border-t pt-6">
