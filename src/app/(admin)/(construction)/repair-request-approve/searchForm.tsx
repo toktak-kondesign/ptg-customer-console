@@ -219,7 +219,7 @@ export default function SearchForm() {
             <button
               type="button"
               id="search"
-              className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex items-center justify-center mr-2 gap-2 w-fit primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -227,7 +227,7 @@ export default function SearchForm() {
                 viewBox="0 0 24 24"
                 strokeWidth={1.5}
                 stroke="currentColor"
-                className="size-6 me-2"
+                className="w-5 h-5"
               >
                 <path
                   strokeLinecap="round"
@@ -237,7 +237,29 @@ export default function SearchForm() {
               </svg>
               ค้นหา
             </button>
+            <button
+              type="button"
+              // onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+            </button>
           </div>
+          
         </div>
       </form>
     </div>

@@ -24,6 +24,7 @@ export default function RepairRequestApprovePage() {
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
+      problem: 'xxxxxxxxxxxxxxxxxxxx',
       approver: '',
       status: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
     },
@@ -36,6 +37,7 @@ export default function RepairRequestApprovePage() {
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       project_no: 'PTG6612-00001',
       project_name: 'xxxxxxx',
+      problem: 'xxxxxxxxxxxxxxxxxxxx',
       approver:
         'นายผู้จัดการฝ่ายอำนวยการ<br /><span style="color:#858585;font-size:12px">วันที่ 31/03/2568<br />10:25:51<span><br />',
       status: 'รอมอบหมายงาน',
@@ -119,6 +121,13 @@ export default function RepairRequestApprovePage() {
                 nowrap: true,
                 sortable: true,
               },
+               {
+                id: 'problem',
+                label: 'ปัญหาที่แจ้งซ่อม',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
               {
                 id: 'approver',
                 label: 'ผู้อนุมัติ',
@@ -144,13 +153,13 @@ export default function RepairRequestApprovePage() {
                   row.status === 'รอมอบหมายงาน' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/approve-repair-request/form"
+                      viewHref="/approve-repair-request/view"
                       onPrint={(id) => handlePrint(id)}
                     />
                   ) : (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/approve-repair-request/form"
+                      viewHref="/approve-repair-request/view"
                       onPrint={(id) => handlePrint(id)}
                       approveHref="/approve-repair-request/form"
                     />

@@ -128,7 +128,12 @@ export default function SearchForm() {
               defaultValue={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
+                { value: '1', label: 'รอตรวจสอบ BOQ' },
+                { value: '2', label: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ BOQ' },
+                { value: '3', label: 'รอ MD อนุมัติ BOQ' },
+                { value: '4', label: 'อนุมัติ' },
+                { value: '5', label: 'ไม่อนุมัติ' },
+                { value: '6', label: 'ยกเลิก' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />

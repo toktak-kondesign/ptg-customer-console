@@ -40,10 +40,12 @@ interface Problem {
   additionalDetails: string;
 }
 
+
+
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
-  const params = useParams();
-  const id = params.id as string;
+ const params = useParams();
+  const id = (params?.id ?? '') as string; // 👈 ป้องกัน null
   const isEditMode = id !== 'new';
   const isViewMode = id === 'view';
 
