@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import { formatDateTime, formatDate } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
@@ -9,6 +9,9 @@ import { useAuth } from '@/context/auth/AuthContext';
 import Star from '@/components/ui/badges/StarDisplay';
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import ListAssignWork from './list-Assign-work';
+import PrintModal from '@/components/pdf/PrintModal';
+import { RowData } from '@/components/ui/table/DataTable';
+import dayjs from 'dayjs';
 
 interface ServiceReqData {
   running_no: number;
@@ -220,6 +223,11 @@ export default function UserGroupFormPage() {
   const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>([]);
   const [listAssignWorkData, setListAssignWork] = useState<any[]>([]);
 
+  const [printData, setPrintData] = useState<any>(null);
+  const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
+  const [dataPrint, setDataPrint] = useState<RowData[]>([]);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
+
   useEffect(() => {
     if (!user) return;
     const fetchUserData = async () => {
@@ -273,6 +281,16 @@ export default function UserGroupFormPage() {
     return () => clearInterval(timerId);
   }, [isEditMode, createdDate]);
 
+  useEffect(() => {
+    if (isEditMode) {
+      fetchPrintData();
+    }
+    if (id) {
+      fetchPrintData();
+    }
+  }, [isEditMode, id]);
+
+
   const handleSelectResult = async (ticket_no: string) => {
     try {
       const data = await callApi<TicketDetails>(
@@ -290,6 +308,18 @@ export default function UserGroupFormPage() {
       fetchListAssignWork(id);
     }
   }, [id]);
+
+  const fetchPrintData = async () => {
+    const response = await callApi<any>(
+      `${API_BASE_URL}/v1/repair-service-approve/view/${id}`,
+      'GET',
+    );
+    if (response) {
+      const res_main = response;
+      setPrintData(res_main);
+    }
+  };
+
   const fetchListAssignWork = async (serviceReq_id: string) => {
     console.log('serviceReq_id', serviceReq_id);
     const query = new URLSearchParams({
@@ -342,6 +372,67 @@ export default function UserGroupFormPage() {
 
     setListAssignWork(enrichedData);
   };
+
+  const fetchDataForPrint = useCallback(async () => {
+    try {
+      const response = await callApi<{ data: any[]; total: number }>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?is_supplier=1&page=1&perPage=1000`
+      );
+
+      const enrichedData = response.data.map((item, idx) => {
+        const start = dayjs(item.start_date);
+        const end = dayjs(item.end_date);
+        const diff = end.diff(start, 'minute');
+
+        let repairDuration = '';
+        if (diff > 0) {
+          const d = Math.floor(diff / 1440);
+          const h = Math.floor((diff % 1440) / 60);
+          const m = diff % 60;
+          repairDuration = `${d > 0 ? d + ' วัน ' : ''}${h} ชม. ${m} นาที`;
+        }
+
+        return {
+          ...item,
+          id: idx + 1,
+          create_date: item.create_date,
+          service_contact: `
+            ${item.create_by_name ?? ''}<br/>
+            ตำแหน่ง ${item.positions ?? '-'}<br/>
+            <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+            <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+          `,
+          detail: item.detail || '',
+          solution_detail: (() => {
+            const resultText = item.solution_detail ?? '';
+            const cost = item.expenses ?? "";
+            if (cost && !isNaN(Number(cost))) {
+              const formattedCost = Number(cost).toLocaleString();
+              return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
+            }
+            return resultText;
+          })(),
+          assigned_date: item.assigned_date || '',
+          estimate_date: item.estimate_date || '',
+          service_progress: Number(item.service_progress ?? 0),
+        };
+      });
+
+      setDataPrint(enrichedData);
+    } catch (error) {
+      console.error('เกิดข้อผิดพลาดในการโหลดข้อมูลสำหรับพิมพ์', error);
+    }
+  }, []);
+  useEffect(() => {
+    fetchDataForPrint();
+  }, [fetchDataForPrint]);
+
+  const handlePrint = (ticketNo: string | number) => {
+    setSelectedRecord(printData);
+    setIsOpenPrint(true);
+    console.log('HANDLE PRINT CLICKED :::', ticketNo);
+  };
+
   return (
     <div className="p-2 md:p-6">
       <PageBreadCrumb
@@ -357,10 +448,22 @@ export default function UserGroupFormPage() {
         <form>
           <div className="space-y-6">
             <div className="rounded-md border p-4 bg-[#cbf2ff]">
-              <label className="mb-1 block text-sm font-medium">
-                <span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span>{' '}
-                {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no}{' '}
-                {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}
+              <label className="mb-1 block text-sm font-medium" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span>{' '}
+                  {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no}{' '}
+                  {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handlePrint(printData?.ticket_no_assign ? printData?.ticket_no_assign : printData?.ticket_no)}
+                  className="flex items-center rounded-lg border border-gray-300 bg-green-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-green-700"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+                  </svg>
+                </button>
               </label>
             </div>
 
@@ -654,6 +757,68 @@ export default function UserGroupFormPage() {
           </button>
         </div> */}
       </div>
+
+      <PrintModal
+        key={
+          (selectedRecord as any)?.ticket_no_assign
+          || (selectedRecord as any)?.ticket_no
+          || 'no-ticket'
+        }
+        isOpen={isOpenPrint}
+        onClose={() => setIsOpenPrint(false)}
+        data={{
+          section1: {
+            type: (selectedRecord as any)?.ticket_no_assign ? 2 : 1,
+
+            id: selectedRecord?.serviceReq_id,
+
+            create_date: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[0]
+              : '-',
+            create_time: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(' ')[1] || '-'
+              : '-',
+
+            username: selectedRecord?.create_by_name || '-',
+            user_code: selectedRecord?.empCode || '-',
+            position: selectedRecord?.positions || '-',
+            part_name: selectedRecord?.part_name || '-',
+            department: selectedRecord?.department_name || '-',
+            phone: selectedRecord?.user_phone || '-',
+
+            // ใช้ ticket_no_assign ถ้ามี ไม่งั้น fallback ไป ticket_no เดิม
+            ticket_no: (selectedRecord as any)?.ticket_no_assign
+              ? (selectedRecord as any).ticket_no_assign
+              : (selectedRecord as any)?.ticket_no || '-',
+
+            // เก็บช่องนี้ไว้เผื่อ Template ภายใน PrintModal ต้องการแยกแสดง
+            ticket_no_assign: (selectedRecord as any)?.ticket_no_assign || '-',
+            ticket_no_assign_origin: (selectedRecord as any)?.ticket_no_assign || null,
+
+            ticket_no_assign_alt: (selectedRecord as any)?.ticket_no_assign || undefined,
+
+            // วันเวลาจาก assignment ถ้ามี (จะถูก set ตอน proceedPrintWithAssign)
+            assigned_date: (selectedRecord as any)?.assigned_date || selectedRecord?.assigned_date || '-',
+            estimate_date: (selectedRecord as any)?.estimate_date || selectedRecord?.estimate_date || '-',
+
+            status: selectedRecord?.status || '-',
+
+            // รายการงาน แทนที่ด้วยของ assignment ที่เลือกถ้ามี
+            serviceReq_assignList: Array.isArray((selectedRecord as any)?.serviceReq_assignList)
+              ? (selectedRecord as any).serviceReq_assignList
+              : [],
+
+            diagnosis: (selectedRecord as any)?.diagnosis ?? selectedRecord?.diagnosis ?? '-',
+            carry_out_repairs: (selectedRecord as any)?.carry_out_repairs ?? selectedRecord?.carry_out_repairs ?? '-',
+
+            serviceReq_date: selectedRecord?.serviceReq_date || '-',
+            staff_list: Array.isArray((selectedRecord as any)?.staff_list)
+              ? (selectedRecord as any).staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+              : [],
+          },
+          section2: dataPrint,
+        }}
+      />
     </div>
   );
 }

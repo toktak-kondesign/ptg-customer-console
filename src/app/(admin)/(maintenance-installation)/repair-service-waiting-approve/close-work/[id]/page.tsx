@@ -11,6 +11,7 @@ import Radio from '@/components/form/input/Radio';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { showApiErrorAlert } from '@/utils/errorHandler';
+import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
 import dayjs from 'dayjs';
 import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
@@ -338,27 +339,11 @@ export default function UserGroupFormPage() {
     return dayjs(`${adYear}-${M}-${d} ${hh}:${mm}`, 'YYYY-MM-DD HH:mm', true);
   };
 
-  // Function to calculate score like in PrintModal
-  const getEstimateHourColumnIndex = (estimate_work_time: number) => {
-    if (estimate_work_time < 1) return 1; // <1
-    if (estimate_work_time < 2) return 2; // 1
-    if (estimate_work_time < 4) return 3; // 2
-    if (estimate_work_time < 8) return 4; // 4
-    if (estimate_work_time < 12) return 5; // 8
-    if (estimate_work_time < 16) return 6; // 12
-    if (estimate_work_time < 24) return 7; // 16
-    return 0;
-  };
-
-  // Calculate score based on estimate_work_time like in PrintModal
+  // Calculate score using utility function
   const calculateScore = () => {
-    const pointLabels = [1, 2, 3, 5, 10, 15, 20];
     const isFinished = Boolean(assignList?.finish_date) || checked === 4;
-    const colIdx1based = getEstimateHourColumnIndex(assignList?.estimate_work_time || 0);
-    const selIdx0 = Math.max(0, colIdx1based - 1);
-
-    // Return score only if finished and has valid column index
-    return isFinished && colIdx1based > 0 ? pointLabels[selIdx0] : 0;
+    const scoreString = calculateScoreFromAssignList({ ...assignList, finish_date: isFinished ? assignList?.finish_date : null });
+    return scoreString ? parseInt(scoreString) : 0;
   };
 
   // Modal functions

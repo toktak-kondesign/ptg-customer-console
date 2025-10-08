@@ -19,6 +19,7 @@ import 'dayjs/locale/th';
 import { useAuth } from '@/context/auth/AuthContext';
 import Star from "@/components/ui/badges/StarDisplay";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
+import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
 import PrintModal from '@/components/pdf/PrintModal';
 
 export default function ExternalRepairListPage() {
@@ -809,24 +810,57 @@ export default function ExternalRepairListPage() {
                 id: 'action_name',
                 label: 'ผู้รับผิดชอบ',
                 align: 'left',
-                nowrap: true,
+                nowrap: false,
                 sortable: true,
+                width: '200px',
                 renderCell: (_, row) => {
-                  if (Array.isArray(row.staff_list) && row.staff_list.length > 0) {
-                    const staffNames = row.staff_list
-                      .map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
-                      .join(', ');
-                    return <>{staffNames}</>;
-                  }
+                  const names =
+                    Array.isArray(row.staff_list) && row.staff_list.length
+                      ? row.staff_list
+                        .map((s: any) => [s?.firstName_th, s?.lastName_th].filter(Boolean).join(' '))
+                        .filter(Boolean)
+                        .join(', ')
+                      : Array.isArray(row.supplier_list) && row.supplier_list.some((s: any) => s?.supplier_id)
+                        ? row.supplier_list.map((s: any) => s?.supplier_name).filter(Boolean).join(', ')
+                        : '';
 
-                  if (Array.isArray(row.supplier_list) && row.supplier_list.some((s: any) => s.supplier_id)) {
-                    const supplierNames = row.supplier_list
-                      .map((supplier: any) => supplier.supplier_name)
-                      .join(', ');
-                    return <>{supplierNames}</>;
-                  }
+                  const score = calculateScoreFromAssignList(row);
 
-                  return <></>;
+                  return (
+                    <div
+                      style={{
+                        minWidth: 200,            // กันหด
+                        maxWidth: 700,            // คุมไม่ให้กว้างเกิน
+                        whiteSpace: 'normal',     // ให้ตัดบรรทัดตามธรรมชาติ
+                        wordBreak: 'break-word',  // กันคำยาว/ชื่อยาวล้น
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <span>{names || '-'}</span>
+                        {score ? (
+                          <span
+                            style={{
+                              position: 'relative',
+                              display: 'inline-block',
+                              width: 20,
+                              height: 20,
+                              borderRadius: '50%',
+                              border: '2px solid #dc2626',
+                              backgroundColor: 'transparent',
+                              color: '#000',
+                              fontSize: 11,
+                              fontWeight: 'bold',
+                              textAlign: 'center',
+                              lineHeight: '16px',
+                            }}
+                          >
+                            {score}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
                 },
               },
               {

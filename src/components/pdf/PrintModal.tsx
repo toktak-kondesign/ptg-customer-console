@@ -8,6 +8,7 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import html2canvas from 'html2canvas';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
+import { getScoreDisplayData, getEstimateHourColumnIndex } from '@/utils/scoreUtils';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 dayjs.extend(customParseFormat);
 
@@ -157,8 +158,8 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             item.suspend_remark_id === 1
               ? 'เบิกอะไหล่'
               : item.suspend_remark_id === 2
-              ? 'อื่นๆ'
-              : 'พักงาน',
+                ? 'อื่นๆ'
+                : 'พักงาน',
         };
       });
 
@@ -276,269 +277,257 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
   const EstimateWorkTimeCard: React.FC<{
     assignList: any;
-    getEstimateHourColumnIndex: (v?: any) => number;
     calculateElapsedTimeWithOverdue: (v?: any) => { label: string };
     pdf?: boolean;
     suspensionList?: any[];
   }> = ({
     assignList,
-    getEstimateHourColumnIndex,
     calculateElapsedTimeWithOverdue,
     pdf,
     suspensionList = [],
   }) => {
-    const FZ12 = pdf ? { fontSize: 13 } : undefined;
-    const H36 = pdf ? 38 : undefined;
-    const border = '1px solid #333';
-    const headerBg = '#f2f2f2';
+      const FZ12 = pdf ? { fontSize: 13 } : undefined;
+      const H36 = pdf ? 38 : undefined;
+      const border = '1px solid #333';
+      const headerBg = '#f2f2f2';
 
-    const Cell: React.FC<{
-      w: string;
-      center?: boolean;
-      bold?: boolean;
-      top?: boolean;
-      h?: number;
-      style?: React.CSSProperties;
-      children?: React.ReactNode;
-    }> = ({ w, center, bold, h, style, children }) => (
-      <div
-        style={{
-          flex: `0 0 ${w}`,
-          border,
-          padding: 2,
-          // textAlign: center ? 'center' : undefined,
-          fontWeight: bold ? 'bold' : undefined,
-          // height: h,
-          textAlign: center ? 'center' : 'left',
-          display: 'flex',
-          justifyContent: center ? 'center' : 'flex-start',
-          alignItems: top ? 'flex-start' : center ? 'center' : 'flex-start',
-          minHeight: h,
-          whiteSpace: 'pre-wrap',
-          paddingBottom: pdf ? '18px' : '2px',
-          ...style,
-        }}
-      >
-        {children}
-      </div>
-    );
-    const workDetails = assignList?.workDetails ?? [];
-    const suspensionDetails = suspensionList ?? [];
-
-    // รวมข้อมูล work details และ suspension details
-    const allDetails = [...workDetails, ...suspensionDetails];
-    const rows = allDetails.length ? allDetails : Array(7).fill({});
-
-    const HRow = pdf ? 42 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
-
-    const hourLabels = ['<1', '1', '2', '4', '8', '12', '16'];
-    const pointLabels = ['1', '2', '3', '5', '10', '15', '20'];
-
-    const isFinished = Boolean(assignList?.finish_date);
-    const colIdx1based = getEstimateHourColumnIndex(assignList?.estimate_work_time);
-    const selIdx0 = Math.max(0, colIdx1based - 1);
-
-    // วงบน (เวลา) : แสดงได้เลยถ้ามี estimate
-    const showHourMark = colIdx1based > 0;
-
-    // วงล่าง (คะแนน) + ค่า "คะแนนที่ได้" : แสดงเฉพาะเมื่อจบงาน
-    const showPointMark = isFinished && colIdx1based > 0;
-    const earnedPoint = showPointMark ? pointLabels[selIdx0] : '';
-
-    return (
-      <div
-        style={{
-          width: '100%',
-          border,
-          margin: '16px 0',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        {/* แถวหัวข้อใหญ่ */}
-        <div style={{ display: 'flex' }}>
-          <Cell w="76%" center bold h={50} style={{ background: headerBg, padding: '8px' }}>
-            ประมาณการเวลาการซ่อม [ ทำเครื่องหมาย ○ ระยะเวลาประมาณการ ]
-          </Cell>
-          <Cell w="24%" center bold h={50} style={{ background: headerBg, padding: '8px' }}>
-            ผลการปฏิบัติงาน
-          </Cell>
+      const Cell: React.FC<{
+        w: string;
+        center?: boolean;
+        bold?: boolean;
+        top?: boolean;
+        h?: number;
+        style?: React.CSSProperties;
+        children?: React.ReactNode;
+      }> = ({ w, center, bold, h, style, children }) => (
+        <div
+          style={{
+            flex: `0 0 ${w}`,
+            border,
+            padding: 2,
+            // textAlign: center ? 'center' : undefined,
+            fontWeight: bold ? 'bold' : undefined,
+            // height: h,
+            textAlign: center ? 'center' : 'left',
+            display: 'flex',
+            justifyContent: center ? 'center' : 'flex-start',
+            alignItems: top ? 'flex-start' : center ? 'center' : 'flex-start',
+            minHeight: h,
+            whiteSpace: 'pre-wrap',
+            paddingBottom: pdf ? '18px' : '2px',
+            ...style,
+          }}
+        >
+          {children}
         </div>
+      );
+      const workDetails = assignList?.workDetails ?? [];
+      const suspensionDetails = suspensionList ?? [];
 
-        {/* แถวเวลา (ชั่วโมง) */}
-        <div style={{ display: 'flex' }}>
-          <Cell w="20%" center h={H36} style={FZ12}>
-            เวลา (ชั่วโมง)
-          </Cell>
-          {hourLabels.map((lab, i) => (
-            <Cell key={lab} w="8%" center style={FZ12}>
-              {showHourMark && selIdx0 === i ? (
-                <span
-                  style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}
-                >
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      fontSize: pdf ? 12 : undefined,
-                      lineHeight: 1,
-                      margin: 0,
-                    }}
-                  >
-                    {lab}
-                  </span>
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: `calc(50% + ${pdf ? 5 : 0}px)`,
-                      left: '50%',
-                      width: '100%',
-                      height: '100%',
-                      transform: 'translate(-50%, -50%)',
-                      border: '2px solid #333',
-                      borderRadius: '50%',
-                      boxSizing: 'border-box',
-                      pointerEvents: 'none',
-                    }}
-                  />
-                </span>
-              ) : (
-                lab
-              )}
+      // รวมข้อมูล work details และ suspension details
+      const allDetails = [...workDetails, ...suspensionDetails];
+      const rows = allDetails.length ? allDetails : Array(7).fill({});
+
+      const HRow = pdf ? 42 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
+
+      // ใช้ utility function สำหรับการคำนวณคะแนน
+      const scoreData = getScoreDisplayData(assignList);
+      const { hourLabels, pointLabels, isFinished, showHourMark, showPointMark, selIdx0, earnedPoint } = scoreData;
+
+      return (
+        <div
+          style={{
+            width: '100%',
+            border,
+            margin: '16px 0',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          {/* แถวหัวข้อใหญ่ */}
+          <div style={{ display: 'flex' }}>
+            <Cell w="76%" center bold h={50} style={{ background: headerBg, padding: '8px' }}>
+              ประมาณการเวลาการซ่อม [ ทำเครื่องหมาย ○ ระยะเวลาประมาณการ ]
             </Cell>
-          ))}
-          <Cell w="12%" center style={FZ12}>
-            เวลา (ชม.)
-          </Cell>
-          <Cell w="12%" center style={{ fontSize: '12px' }}>
-            {elapsedAssignedToFinish(assignList)} {/* จะว่างถ้าไม่มี finish_date */}
-          </Cell>
-        </div>
-
-        {/* แถวระดับคะแนน */}
-        <div style={{ display: 'flex' }}>
-          <Cell w="20%" center h={H36} style={FZ12}>
-            ระดับคะแนน
-          </Cell>
-
-          {pointLabels.map((pt, i) => (
-            <Cell key={pt} w="8%" center style={FZ12}>
-              {showPointMark && selIdx0 === i ? (
-                <span
-                  style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}
-                >
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      fontSize: pdf ? 12 : undefined,
-                      lineHeight: 1,
-                      margin: 0,
-                    }}
-                  >
-                    {pt}
-                  </span>
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: `calc(50% + ${pdf ? 5 : 0}px)`,
-                      left: '50%',
-                      width: '100%',
-                      height: '100%',
-                      transform: 'translate(-50%, -50%)',
-                      border: '2px solid #333',
-                      borderRadius: '50%',
-                      boxSizing: 'border-box',
-                      pointerEvents: 'none',
-                    }}
-                  />
-                </span>
-              ) : (
-                pt
-              )}
+            <Cell w="24%" center bold h={50} style={{ background: headerBg, padding: '8px' }}>
+              ผลการปฏิบัติงาน
             </Cell>
-          ))}
+          </div>
 
-          <Cell w="12%" center style={FZ12}>
-            คะแนนที่ได้
-          </Cell>
-          <Cell w="12%" center style={FZ12}>
-            {earnedPoint}
-          </Cell>
-        </div>
+          {/* แถวเวลา (ชั่วโมง) */}
+          <div style={{ display: 'flex' }}>
+            <Cell w="20%" center h={H36} style={FZ12}>
+              เวลา (ชั่วโมง)
+            </Cell>
+            {hourLabels.map((lab, i) => (
+              <Cell key={lab} w="8%" center style={FZ12}>
+                {showHourMark && selIdx0 === i ? (
+                  <span
+                    style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}
+                  >
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: '50%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
+                        fontSize: pdf ? 12 : undefined,
+                        lineHeight: 1,
+                        margin: 0,
+                      }}
+                    >
+                      {lab}
+                    </span>
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: `calc(50% + ${pdf ? 5 : 0}px)`,
+                        left: '50%',
+                        width: '100%',
+                        height: '100%',
+                        transform: 'translate(-50%, -50%)',
+                        border: '2px solid #333',
+                        borderRadius: '50%',
+                        boxSizing: 'border-box',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  </span>
+                ) : (
+                  lab
+                )}
+              </Cell>
+            ))}
+            <Cell w="12%" center style={FZ12}>
+              เวลา (ชม.)
+            </Cell>
+            <Cell w="12%" center style={{ fontSize: '12px' }}>
+              {elapsedAssignedToFinish(assignList)} {/* จะว่างถ้าไม่มี finish_date */}
+            </Cell>
+          </div>
 
-        {/* แถวผู้ดำเนินการซ่อม */}
-        <div style={{ display: 'flex' }}>
-          <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>
-            ผู้ดำเนินการซ่อม
-          </Cell>
-          <Cell h={H36} w="80%" style={{ paddingLeft: 10 }}>
-            {Array.isArray(assignList?.staff_list) && assignList.staff_list.length
-              ? assignList.staff_list
+          {/* แถวระดับคะแนน */}
+          <div style={{ display: 'flex' }}>
+            <Cell w="20%" center h={H36} style={FZ12}>
+              ระดับคะแนน
+            </Cell>
+
+            {pointLabels.map((pt, i) => (
+              <Cell key={pt} w="8%" center style={FZ12}>
+                {showPointMark && selIdx0 === i ? (
+                  <span
+                    style={{ position: 'relative', display: 'inline-block', width: 24, height: 24 }}
+                  >
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: '50%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
+                        fontSize: pdf ? 12 : undefined,
+                        lineHeight: 1,
+                        margin: 0,
+                      }}
+                    >
+                      {pt}
+                    </span>
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: `calc(50% + ${pdf ? 5 : 0}px)`,
+                        left: '50%',
+                        width: '100%',
+                        height: '100%',
+                        transform: 'translate(-50%, -50%)',
+                        border: '2px solid #333',
+                        borderRadius: '50%',
+                        boxSizing: 'border-box',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  </span>
+                ) : (
+                  pt
+                )}
+              </Cell>
+            ))}
+
+            <Cell w="12%" center style={FZ12}>
+              คะแนนที่ได้
+            </Cell>
+            <Cell w="12%" center style={FZ12}>
+              {earnedPoint}
+            </Cell>
+          </div>
+
+          {/* แถวผู้ดำเนินการซ่อม */}
+          <div style={{ display: 'flex' }}>
+            <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>
+              ผู้ดำเนินการซ่อม
+            </Cell>
+            <Cell h={H36} w="80%" style={{ paddingLeft: 10 }}>
+              {Array.isArray(assignList?.staff_list) && assignList.staff_list.length
+                ? assignList.staff_list
                   .map((s: any) => `${s.firstName_th || ''} ${s.lastName_th || ''}`.trim())
                   .filter(Boolean)
                   .join(', ')
-              : Array.isArray(assignList?.supplier_list) && assignList.supplier_list.length
-              ? assignList.supplier_list
-                  .map((sup: any) => sup.supplier_name)
-                  .filter(Boolean)
-                  .join(', ')
-              : ''}
-          </Cell>
-        </div>
-        <div style={{ display: 'flex' }}>
-          <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>
-            Comment (อธิบายเพิ่มเติม)
-          </Cell>
-          <Cell h={H36} w="80%" style={{ paddingLeft: 10 }}>
-            {assignList?.solution_detail ?? ''}
-          </Cell>
-        </div>
-
-        {/* แถววันที่ / รวมเวลา / รายละเอียด */}
-        <div style={{ display: 'flex', background: headerBg, fontWeight: 600 }}>
-          <Cell h={H36} w="10%" center>
-            ว/ด/ป
-          </Cell>
-          <Cell w="10%" center>
-            เวลา(จาก-ถึง)
-          </Cell>
-          <Cell w="15%" center>
-            รวมเวลา
-          </Cell>
-          <Cell w="40%" center>
-            รายละเอียดการดำเนินการ
-          </Cell>
-          <Cell w="25%" center>
-            หมายเหตุ
-          </Cell>
-        </div>
-        {rows.map((row: any, idx: any) => (
-          <div style={{ display: 'flex' }} key={idx}>
-            <Cell h={HRow} w="10%" center>
-              {row.date ?? ''}
-            </Cell>
-            <Cell h={HRow} w="10%" center>
-              {row.time_range ?? ''}
-            </Cell>
-            <Cell h={HRow} w="15%" center>
-              {row.duration ?? ''}
-            </Cell>
-            <Cell h={HRow} w="40%">
-              {row.solution_detail ?? ''}
-            </Cell>
-            <Cell h={HRow} w="25%">
-              {row.remark ?? ''}
+                : Array.isArray(assignList?.supplier_list) && assignList.supplier_list.length
+                  ? assignList.supplier_list
+                    .map((sup: any) => sup.supplier_name)
+                    .filter(Boolean)
+                    .join(', ')
+                  : ''}
             </Cell>
           </div>
-        ))}
-      </div>
-    );
-  };
+          <div style={{ display: 'flex' }}>
+            <Cell h={H36} w="20%" center bold style={{ background: headerBg }}>
+              Comment (อธิบายเพิ่มเติม)
+            </Cell>
+            <Cell h={H36} w="80%" style={{ paddingLeft: 10 }}>
+              {assignList?.solution_detail ?? ''}
+            </Cell>
+          </div>
+
+          {/* แถววันที่ / รวมเวลา / รายละเอียด */}
+          <div style={{ display: 'flex', background: headerBg, fontWeight: 600 }}>
+            <Cell h={H36} w="10%" center>
+              ว/ด/ป
+            </Cell>
+            <Cell w="10%" center>
+              เวลา(จาก-ถึง)
+            </Cell>
+            <Cell w="15%" center>
+              รวมเวลา
+            </Cell>
+            <Cell w="40%" center>
+              รายละเอียดการดำเนินการ
+            </Cell>
+            <Cell w="25%" center>
+              หมายเหตุ
+            </Cell>
+          </div>
+          {rows.map((row: any, idx: any) => (
+            <div style={{ display: 'flex' }} key={idx}>
+              <Cell h={HRow} w="10%" center>
+                {row.date ?? ''}
+              </Cell>
+              <Cell h={HRow} w="10%" center>
+                {row.time_range ?? ''}
+              </Cell>
+              <Cell h={HRow} w="15%" center>
+                {row.duration ?? ''}
+              </Cell>
+              <Cell h={HRow} w="40%">
+                {row.solution_detail ?? ''}
+              </Cell>
+              <Cell h={HRow} w="25%">
+                {row.remark ?? ''}
+              </Cell>
+            </div>
+          ))}
+        </div>
+      );
+    };
 
   /** CheckBox: กล่อง 14×14 px, ✓ สีดำ, กล่องขาว
    *  - boxShift  : ขยับทั้งกล่องลง (เฉพาะ pdf)
@@ -970,17 +959,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   };
 
   // Helper function to map estimate_work_time to the correct column index
-
-  function getEstimateHourColumnIndex(estimate_work_time: number) {
-    if (estimate_work_time < 1) return 1; // <1
-    if (estimate_work_time < 2) return 2; // 1
-    if (estimate_work_time < 4) return 3; // 2
-    if (estimate_work_time < 8) return 4; // 4
-    if (estimate_work_time < 12) return 5; // 8
-    if (estimate_work_time < 16) return 6; // 12
-    if (estimate_work_time < 24) return 7; // 16
-    return 0;
-  }
+  // (moved to utils/scoreUtils.ts)
 
   // ฟังก์ชันคำนวณระยะเวลาซ่อม (days, hours, minutes) แบบเดียวกับหน้าหลัก
   function calculateElapsedTime(assignedDate: string) {
@@ -1156,8 +1135,8 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                       section1?.type === 1
                         ? section1?.ticket_no
                         : assignList?.ticket_no_assign !== null || undefined
-                        ? assignList?.ticket_no_assign
-                        : section1?.ticket_no
+                          ? assignList?.ticket_no_assign
+                          : section1?.ticket_no
                     }
                   />
                 </div>
@@ -1278,7 +1257,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                   </b>
                 </div>
                 {Array.isArray(assignList?.serviceReq_assignList) &&
-                assignList.serviceReq_assignList.length > 0 ? (
+                  assignList.serviceReq_assignList.length > 0 ? (
                   assignList.serviceReq_assignList.map((item: any, idx: number) => (
                     <React.Fragment key={idx}>
                       <div
@@ -1356,9 +1335,9 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                           value={(() => {
                             const repairNames = Array.isArray(item.repair_list)
                               ? item.repair_list
-                                  .map((r: any) => r.repair_list_name)
-                                  .filter(Boolean)
-                                  .join(', ')
+                                .map((r: any) => r.repair_list_name)
+                                .filter(Boolean)
+                                .join(', ')
                               : '';
                             if (item.problem_detail && repairNames) {
                               return `${item.problem_detail} (${repairNames})`;
@@ -1452,9 +1431,9 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                           value={(() => {
                             const repairNames = Array.isArray(item.repair_list)
                               ? item.repair_list
-                                  .map((r: any) => r.repair_list_name)
-                                  .filter(Boolean)
-                                  .join(', ')
+                                .map((r: any) => r.repair_list_name)
+                                .filter(Boolean)
+                                .join(', ')
                               : '';
                             if (item.problem_detail && repairNames) {
                               return `${item.problem_detail} (${repairNames})`;
@@ -1632,7 +1611,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
 
               <EstimateWorkTimeCard
                 assignList={assignList}
-                getEstimateHourColumnIndex={getEstimateHourColumnIndex}
                 calculateElapsedTimeWithOverdue={calculateElapsedTimeWithOverdue}
                 pdf={isPdfMode}
                 suspensionList={suspensionList}
