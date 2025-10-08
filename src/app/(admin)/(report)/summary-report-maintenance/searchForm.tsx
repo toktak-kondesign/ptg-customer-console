@@ -418,7 +418,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               value={statusFilter || ''}
               options={[
                 { value: '', label: 'ทั้งหมด' },
-                { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
+                { value: '1', label: 'รออนุมัติเปิดใบแจ้งซ่อม' },
                 { value: '2', label: 'รอมอบหมายงานช่าง' },
                 { value: '3', label: 'อยู่ระหว่างดำเนินการ' },
                 { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
