@@ -217,10 +217,16 @@ export default function BuildingNConstructionFormPage() {
 
     // Handle date selection
     const handleDateSelect = (date: dayjs.Dayjs) => {
+        console.log('Date selected:', date.format('YYYY-MM-DD'), 'for:', activeCalendar);
+        
         if (activeCalendar === 'start') {
             setStartDate(formatToBuddhistDate(date));
+            setStartDateObj(date);
+            console.log('Set start date:', date.format('YYYY-MM-DD'));
         } else if (activeCalendar === 'end') {
             setEndDate(formatToBuddhistDate(date));
+            setEndDateObj(date);
+            console.log('Set end date:', date.format('YYYY-MM-DD'));
         }
         setCalendarOpen(false);
     };
@@ -258,20 +264,26 @@ export default function BuildingNConstructionFormPage() {
         console.log('activeCalendar:', activeCalendar);
     }, [calendarOpen, activeCalendar]);
 
+    // Store actual dayjs objects for date comparison
+    const [startDateObj, setStartDateObj] = React.useState<dayjs.Dayjs | null>(null);
+    const [endDateObj, setEndDateObj] = React.useState<dayjs.Dayjs | null>(null);
+
     // Calculate work days when both dates are selected
     useEffect(() => {
-        if (startDate && endDate) {
-            // Parse dates from Thai Buddhist format back to dayjs
-            const start = dayjs(startDate, 'DD MMMM BBBB', 'th');
-            const end = dayjs(endDate, 'DD MMMM BBBB', 'th');
+        if (startDateObj && endDateObj) {
+            console.log('Calculating work days...');
+            console.log('Start date:', startDateObj.format('YYYY-MM-DD'));
+            console.log('End date:', endDateObj.format('YYYY-MM-DD'));
             
-            if (start.isValid() && end.isValid()) {
-                const days = end.diff(start, 'day') + 1; // +1 to include both start and end date
+            if (startDateObj.isValid() && endDateObj.isValid()) {
+                const days = endDateObj.diff(startDateObj, 'day') + 1; // +1 to include both start and end date
                 setWorkDays(days.toString());
                 console.log('Calculated work days:', days);
             }
+        } else {
+            console.log('Missing dates:', { startDateObj: !!startDateObj, endDateObj: !!endDateObj });
         }
-    }, [startDate, endDate]);
+    }, [startDateObj, endDateObj]);
 
     // Position the calendar popup at center of viewport
     useEffect(() => {
@@ -736,7 +748,7 @@ export default function BuildingNConstructionFormPage() {
                     >
                         <DatePickerCalendar 
                             onSelect={handleDateSelect} 
-                            minDate={activeCalendar === 'end' && startDate ? dayjs(startDate, 'DD MMMM BBBB', 'th') : undefined}
+                            minDate={activeCalendar === 'end' && startDateObj ? startDateObj : undefined}
                         />
                     </div>
                 </>,
