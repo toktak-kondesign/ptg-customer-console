@@ -11,6 +11,8 @@ import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper
 import Select2 from '@/components/ui/select/Select2';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
 import Radio from '@/components/form/input/Radio';
+import path from 'path';
+import path from 'path';
 
 interface EmployeeInfo {
     name: string;
@@ -134,10 +136,10 @@ export default function BuildingNConstructionFormPage() {
         additionalDetails: '',
     });
     const attachedFiles = [
-        { name: 'แบบแปลนก่อสร้าง_1.pdf' },
-        { name: 'แบบแปลนก่อสร้าง_2.pdf' },
-        { name: 'แบบแปลนก่อสร้าง_3.pdf' },
-        { name: 'บริเวณหน้าอาคาร.jpg' },
+        { name: 'แบบแปลนก่อสร้าง_1.pdf', path: "" },
+        { name: 'แบบแปลนก่อสร้าง_2.pdf', path: "" },
+        { name: 'แบบแปลนก่อสร้าง_3.pdf', path: "" },
+        { name: 'บริเวณหน้าอาคาร.jpg', path: "" },
     ];
     // ข้อมูลอุปกรณ์สมมติ (แทนที่ด้วยข้อมูลจริงจาก API หรือฐานข้อมูล)
     const equipmentOptions = [
