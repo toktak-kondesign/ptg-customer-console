@@ -157,6 +157,15 @@ export default function BuildingNConstructionFormPage() {
         { name: 'แบบแปลนก่อสร้าง_3.pdf', path: "" },
         { name: 'บริเวณหน้าอาคาร.jpg', path: "" },
     ];
+
+    // State for construction documents
+    const [constructionDocs, setConstructionDocs] = useState({
+        boq: { checked: false, file: null as File | null },
+        workPlan: { checked: false, file: null as File | null },
+        safetyPlan: { checked: false, file: null as File | null },
+        certificate: { checked: false, file: null as File | null },
+        other: { checked: false, files: [] as File[], description: '' }
+    });
     // ข้อมูลอุปกรณ์สมมติ (แทนที่ด้วยข้อมูลจริงจาก API หรือฐานข้อมูล)
     const equipmentOptions = [
         { id: 'REG001', text: 'REG001 (รถเก๋ง)' },
@@ -218,7 +227,7 @@ export default function BuildingNConstructionFormPage() {
     // Handle date selection
     const handleDateSelect = (date: dayjs.Dayjs) => {
         console.log('Date selected:', date.format('YYYY-MM-DD'), 'for:', activeCalendar);
-        
+
         if (activeCalendar === 'start') {
             setStartDate(formatToBuddhistDate(date));
             setStartDateObj(date);
@@ -274,7 +283,7 @@ export default function BuildingNConstructionFormPage() {
             console.log('Calculating work days...');
             console.log('Start date:', startDateObj.format('YYYY-MM-DD'));
             console.log('End date:', endDateObj.format('YYYY-MM-DD'));
-            
+
             if (startDateObj.isValid() && endDateObj.isValid()) {
                 const days = endDateObj.diff(startDateObj, 'day') + 1; // +1 to include both start and end date
                 setWorkDays(days.toString());
@@ -323,6 +332,53 @@ export default function BuildingNConstructionFormPage() {
             window.removeEventListener('resize', positionCalendar);
         };
     }, [calendarOpen, activeCalendar]);
+
+    // Handle construction document checkbox change
+    const handleDocCheckChange = (docType: keyof typeof constructionDocs) => {
+        setConstructionDocs(prev => ({
+            ...prev,
+            [docType]: {
+                ...prev[docType],
+                checked: !prev[docType].checked
+            }
+        }));
+    };
+
+    // Handle file upload for single file documents
+    const handleSingleFileUpload = (docType: 'boq' | 'workPlan' | 'safetyPlan' | 'certificate', file: File | null) => {
+        setConstructionDocs(prev => ({
+            ...prev,
+            [docType]: {
+                ...prev[docType],
+                file: file
+            }
+        }));
+    };
+
+    // Handle file upload for "other" documents (multiple files)
+    const handleOtherFilesUpload = (files: FileList | null) => {
+        if (files) {
+            const fileArray = Array.from(files);
+            setConstructionDocs(prev => ({
+                ...prev,
+                other: {
+                    ...prev.other,
+                    files: [...prev.other.files, ...fileArray]
+                }
+            }));
+        }
+    };
+
+    // Remove file from "other" documents
+    const handleRemoveOtherFile = (index: number) => {
+        setConstructionDocs(prev => ({
+            ...prev,
+            other: {
+                ...prev.other,
+                files: prev.other.files.filter((_, i) => i !== index)
+            }
+        }));
+    };
 
     // Handle form submission
     const handleSubmit = (e: React.FormEvent) => {
@@ -664,6 +720,190 @@ export default function BuildingNConstructionFormPage() {
                             </div>
                         </div>
 
+                        <div className="rounded-md border p-4">
+                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 2 : เอกสารชุดบริหารงานก่อสร้าง</h2>
+
+                            <div className="mt-4 space-y-4">
+                                {/* 1. BOQ */}
+                                <div className="flex items-start gap-4">
+                                    <div className="flex items-center min-w-[400px]">
+                                        <input
+                                            type="checkbox"
+                                            id="doc-boq"
+                                            checked={constructionDocs.boq.checked}
+                                            onChange={() => handleDocCheckChange('boq')}
+                                            className="h-4 w-4 rounded border-gray-300"
+                                        />
+                                        <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                            แผนแสดงรายการประกอบแนบละราคาก่อสร้าง (BOQ)
+                                        </label>
+                                    </div>
+                                    {constructionDocs.boq.checked && (
+                                        <div className="flex-1">
+                                            <input
+                                                type="file"
+                                                accept=".pdf,.doc,.docx,.xls,.xlsx"
+                                                onChange={(e) => handleSingleFileUpload('boq', e.target.files?.[0] || null)}
+                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                            />
+                                            {constructionDocs.boq.file && (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    ไฟล์: {constructionDocs.boq.file.name}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 2. Work Plan */}
+                                <div className="flex items-start gap-4">
+                                    <div className="flex items-center min-w-[400px]">
+                                        <input
+                                            type="checkbox"
+                                            id="doc-workplan"
+                                            checked={constructionDocs.workPlan.checked}
+                                            onChange={() => handleDocCheckChange('workPlan')}
+                                            className="h-4 w-4 rounded border-gray-300"
+                                        />
+                                        <label htmlFor="doc-workplan" className="ml-2 text-sm text-gray-700">
+                                            แผนการดำเนินงาน
+                                        </label>
+                                    </div>
+                                    {constructionDocs.workPlan.checked && (
+                                        <div className="flex-1">
+                                            <input
+                                                type="file"
+                                                accept=".pdf,.doc,.docx,.xls,.xlsx"
+                                                onChange={(e) => handleSingleFileUpload('workPlan', e.target.files?.[0] || null)}
+                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                            />
+                                            {constructionDocs.workPlan.file && (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    ไฟล์: {constructionDocs.workPlan.file.name}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 3. Safety Plan */}
+                                <div className="flex items-start gap-4">
+                                    <div className="flex items-center min-w-[400px]">
+                                        <input
+                                            type="checkbox"
+                                            id="doc-safety"
+                                            checked={constructionDocs.safetyPlan.checked}
+                                            onChange={() => handleDocCheckChange('safetyPlan')}
+                                            className="h-4 w-4 rounded border-gray-300"
+                                        />
+                                        <label htmlFor="doc-safety" className="ml-2 text-sm text-gray-700">
+                                            แผนปลอดภัยก่อสร้าง
+                                        </label>
+                                    </div>
+                                    {constructionDocs.safetyPlan.checked && (
+                                        <div className="flex-1">
+                                            <input
+                                                type="file"
+                                                accept=".pdf,.doc,.docx"
+                                                onChange={(e) => handleSingleFileUpload('safetyPlan', e.target.files?.[0] || null)}
+                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                            />
+                                            {constructionDocs.safetyPlan.file && (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    ไฟล์: {constructionDocs.safetyPlan.file.name}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 4. Certificate */}
+                                <div className="flex items-start gap-4">
+                                    <div className="flex items-center min-w-[400px]">
+                                        <input
+                                            type="checkbox"
+                                            id="doc-certificate"
+                                            checked={constructionDocs.certificate.checked}
+                                            onChange={() => handleDocCheckChange('certificate')}
+                                            className="h-4 w-4 rounded border-gray-300"
+                                        />
+                                        <label htmlFor="doc-certificate" className="ml-2 text-sm text-gray-700">
+                                            สำเนาคุณวุฒิช่าง
+                                        </label>
+                                    </div>
+                                    {constructionDocs.certificate.checked && (
+                                        <div className="flex-1">
+                                            <input
+                                                type="file"
+                                                accept=".pdf,.jpg,.jpeg,.png"
+                                                onChange={(e) => handleSingleFileUpload('certificate', e.target.files?.[0] || null)}
+                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                            />
+                                            {constructionDocs.certificate.file && (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    ไฟล์: {constructionDocs.certificate.file.name}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 5. Other */}
+                                <div className="flex items-start gap-4">
+                                    <div className="flex items-center min-w-[400px]">
+                                        <input
+                                            type="checkbox"
+                                            id="doc-other"
+                                            checked={constructionDocs.other.checked}
+                                            onChange={() => handleDocCheckChange('other')}
+                                            className="h-4 w-4 rounded border-gray-300"
+                                        />
+                                        <label htmlFor="doc-other" className="ml-2 text-sm text-gray-700">
+                                            อื่นๆ ระบุ
+                                        </label>
+                                        {constructionDocs.other.checked && (
+                                            <input
+                                                type="text"
+                                                value={constructionDocs.other.description}
+                                                onChange={(e) => setConstructionDocs(prev => ({
+                                                    ...prev,
+                                                    other: { ...prev.other, description: e.target.value }
+                                                }))}
+                                                placeholder="ระบุรายละเอียด..."
+                                                className="ml-2 flex-1 rounded border border-gray-300 px-2 py-1 text-sm"
+                                            />
+                                        )}
+                                    </div>
+                                    {constructionDocs.other.checked && (
+                                        <div className="flex-1">
+                                            <input
+                                                type="file"
+                                                multiple
+                                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                                                onChange={(e) => handleOtherFilesUpload(e.target.files)}
+                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                            />
+                                            {constructionDocs.other.files.length > 0 && (
+                                                <div className="mt-2 space-y-1">
+                                                    {constructionDocs.other.files.map((file, index) => (
+                                                        <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                                                            <span className="text-sm text-gray-600">{file.name}</span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveOtherFile(index)}
+                                                                className="text-red-600 hover:text-red-800 text-sm"
+                                                            >
+                                                                ลบ
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
                         {/* {!isViewMode && (
                             <div className="rounded-md border p-4">
                                 <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
@@ -746,8 +986,8 @@ export default function BuildingNConstructionFormPage() {
                         className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
                         style={{ position: 'fixed', minWidth: '280px' }}
                     >
-                        <DatePickerCalendar 
-                            onSelect={handleDateSelect} 
+                        <DatePickerCalendar
+                            onSelect={handleDateSelect}
                             minDate={activeCalendar === 'end' && startDateObj ? startDateObj : undefined}
                         />
                     </div>
@@ -786,7 +1026,7 @@ function DatePickerCalendar({ onSelect, minDate }: { onSelect: (date: dayjs.Dayj
             const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
             const isSelected =
                 selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
-            
+
             // Check if date is before minDate
             const isDisabled = minDate && date.isBefore(minDate, 'day');
 

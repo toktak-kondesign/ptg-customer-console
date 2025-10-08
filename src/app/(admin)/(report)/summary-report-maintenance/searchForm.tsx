@@ -427,6 +427,10 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
                 // { value: '7', label: 'รออนุมัติพักใบงาน' },
                 { value: '8', label: 'ส่งซ่อมภายนอก' },
                 { value: '11', label: 'รออนุมัติปิดใบแจ้งซ่อม' },
+                { value: '10', label: 'ผู้จัดการฝ่ายไม่อนุมัติ' },
+                { value: '12', label: 'คืนงาน' },
+                { value: '13', label: 'รออนุมัติส่งซ่อมภายนอก' },
+                { value: '15', label: 'ส่งกลับ' },
               ]}
               onChange={(value) => setStatusFilter(value || '')}
             />
