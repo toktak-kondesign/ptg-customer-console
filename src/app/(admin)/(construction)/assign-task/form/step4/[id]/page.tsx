@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
@@ -11,8 +12,13 @@ import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper
 import Select2 from '@/components/ui/select/Select2';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
 import Radio from '@/components/form/input/Radio';
-import path from 'path';
-import path from 'path';
+import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import 'dayjs/locale/th';
+
+// Configure dayjs
+dayjs.extend(buddhistEra);
+dayjs.locale('th');
 
 interface EmployeeInfo {
     name: string;
@@ -126,7 +132,17 @@ export default function BuildingNConstructionFormPage() {
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<string>('PTG-M');
+    const [startDate, setStartDate] = useState<string>('');
+    const [endDate, setEndDate] = useState<string>('');
+    const [workDays, setWorkDays] = useState<string>('');
+    const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
+    const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
     const [selectedEquipment, setSelectedEquipment] = useState<string>('');
+
+    // Refs for calendar positioning
+    const startDateRef = useRef<HTMLInputElement>(null);
+    const endDateRef = useRef<HTMLInputElement>(null);
+    const calendarRef = useRef<HTMLDivElement>(null);
     const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
     const [problemDetails, setProblemDetails] = useState<Problem[]>([]);
     const [newProblem, setNewProblem] = useState<Problem>({
@@ -192,6 +208,109 @@ export default function BuildingNConstructionFormPage() {
         if (isEditMode) {
         }
     }, [isEditMode, id]);
+
+    // Format date as Buddhist Era (BE)
+    const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
+        if (!date) return '';
+        return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
+    };
+
+    // Handle date selection
+    const handleDateSelect = (date: dayjs.Dayjs) => {
+        if (activeCalendar === 'start') {
+            setStartDate(formatToBuddhistDate(date));
+        } else if (activeCalendar === 'end') {
+            setEndDate(formatToBuddhistDate(date));
+        }
+        setCalendarOpen(false);
+    };
+
+    // Open calendar for specific input
+    const openCalendar = (type: 'start' | 'end') => {
+        console.log('Opening calendar for:', type);
+        console.log('Current calendarOpen state:', calendarOpen);
+        setActiveCalendar(type);
+        setCalendarOpen(true);
+        console.log('Calendar should now be open');
+    };
+
+    // Handle Escape key to close calendar
+    useEffect(() => {
+        if (!calendarOpen) return;
+
+        const handleEscapeKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                console.log('Escape key pressed, closing calendar');
+                setCalendarOpen(false);
+            }
+        };
+
+        document.addEventListener('keydown', handleEscapeKey);
+
+        return () => {
+            document.removeEventListener('keydown', handleEscapeKey);
+        };
+    }, [calendarOpen]);
+
+    // Debug: Track calendarOpen state changes
+    useEffect(() => {
+        console.log('calendarOpen state changed to:', calendarOpen);
+        console.log('activeCalendar:', activeCalendar);
+    }, [calendarOpen, activeCalendar]);
+
+    // Calculate work days when both dates are selected
+    useEffect(() => {
+        if (startDate && endDate) {
+            // Parse dates from Thai Buddhist format back to dayjs
+            const start = dayjs(startDate, 'DD MMMM BBBB', 'th');
+            const end = dayjs(endDate, 'DD MMMM BBBB', 'th');
+            
+            if (start.isValid() && end.isValid()) {
+                const days = end.diff(start, 'day') + 1; // +1 to include both start and end date
+                setWorkDays(days.toString());
+                console.log('Calculated work days:', days);
+            }
+        }
+    }, [startDate, endDate]);
+
+    // Position the calendar popup at center of viewport
+    useEffect(() => {
+        if (!calendarOpen || !activeCalendar) {
+            console.log('Calendar positioning skipped:', { calendarOpen, activeCalendar });
+            return;
+        }
+
+        console.log('Positioning calendar at center...');
+        const positionCalendar = () => {
+            const calendarElement = calendarRef.current;
+
+            console.log('Calendar element:', !!calendarElement);
+
+            if (calendarElement) {
+                // Center the calendar on screen
+                const top = '50%';
+                const left = '50%';
+
+                console.log('Setting centered position');
+
+                calendarElement.style.top = top;
+                calendarElement.style.left = left;
+                calendarElement.style.transform = 'translate(-50%, -50%)';
+                calendarElement.style.width = '320px';
+            }
+        };
+
+        // Small delay to ensure element is rendered
+        setTimeout(() => {
+            positionCalendar();
+        }, 10);
+
+        window.addEventListener('resize', positionCalendar);
+
+        return () => {
+            window.removeEventListener('resize', positionCalendar);
+        };
+    }, [calendarOpen, activeCalendar]);
 
     // Handle form submission
     const handleSubmit = (e: React.FormEvent) => {
@@ -372,22 +491,99 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 gap-2 md:grid-cols-12 mt-2">
-                                <div className="py-1 md:col-span-8 flex">
-                                    <span className="text-sm font-medium text-gray-700">โครงการ:</span>
-                                    <span className="ml-2 text-sm text-orange-500">
-                                        [{selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}]
-                                    </span>
-
-                                    <span className="ml-2 text-sm text-gray-900">
-                                        {selectedProject ?
-                                            projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
-                                            : '-'}
-                                    </span>
+                            {/* Grid 2 columns: โครงการ และ ประมาณการระยะเวลาทำงาน */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-2">
+                                {/* ฝั่งซ้าย: โครงการ */}
+                                <div>
+                                    <div className="py-1">
+                                        <span className="text-sm font-medium text-gray-700">โครงการ:</span>
+                                        <div className="mt-1">
+                                            <span className="text-sm text-orange-500">
+                                                [{selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}]
+                                            </span>
+                                            <span className="ml-2 text-sm text-gray-900">
+                                                {selectedProject ?
+                                                    projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
+                                                    : '-'}
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
-                                {/* <span className="text-xs text-gray-400">ปุ่มเพิ่มโครงการถูกปิดใช้งาน</span> */}
 
-
+                                {/* ฝั่งขวา: ประมาณการระยะเวลาทำงาน */}
+                                <div>
+                                    <div className="mb-2">
+                                        <span className="text-sm font-medium text-gray-700">ประมาณการระยะเวลาทำงาน</span>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">เริ่มวันที่</label>
+                                            <div className="relative mt-1">
+                                                <input
+                                                    type="text"
+                                                    ref={startDateRef}
+                                                    value={startDate}
+                                                    onClick={() => openCalendar('start')}
+                                                    placeholder="วัน/เดือน/ปี"
+                                                    readOnly
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm cursor-pointer"
+                                                />
+                                                <div
+                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                                    onClick={() => openCalendar('start')}
+                                                >
+                                                    <svg
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        width="16"
+                                                        height="16"
+                                                        fill="currentColor"
+                                                        viewBox="0 0 16 16"
+                                                    >
+                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">สิ้นสุดวันที่</label>
+                                            <div className="relative mt-1">
+                                                <input
+                                                    type="text"
+                                                    ref={endDateRef}
+                                                    value={endDate}
+                                                    onClick={() => openCalendar('end')}
+                                                    placeholder="วัน/เดือน/ปี"
+                                                    readOnly
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm cursor-pointer"
+                                                />
+                                                <div
+                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                                    onClick={() => openCalendar('end')}
+                                                >
+                                                    <svg
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        width="16"
+                                                        height="16"
+                                                        fill="currentColor"
+                                                        viewBox="0 0 16 16"
+                                                    >
+                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
+                                            <input
+                                                type="number"
+                                                value={workDays}
+                                                readOnly
+                                                onChange={(e) => setWorkDays(e.target.value)}
+                                                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div className="mt-4">
@@ -400,7 +596,7 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                             </div>
 
-                            <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
+                            <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
                             <div className="mt-4">
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
                                     {attachedFiles.map((file, index) => {
@@ -523,6 +719,210 @@ export default function BuildingNConstructionFormPage() {
                 onClose={() => setIsProjectModalOpen(false)}
                 onSave={handleAddNewProject}
             />
+
+            {/* Calendar Popup - Using Portal to render at body level */}
+            {calendarOpen && typeof document !== 'undefined' && createPortal(
+                <>
+                    {/* Backdrop */}
+                    <div
+                        className="fixed inset-0 bg-black/20 z-[9998]"
+                        onClick={() => setCalendarOpen(false)}
+                    />
+                    {/* Calendar */}
+                    <div
+                        ref={calendarRef}
+                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                        style={{ position: 'fixed', minWidth: '280px' }}
+                    >
+                        <DatePickerCalendar 
+                            onSelect={handleDateSelect} 
+                            minDate={activeCalendar === 'end' && startDate ? dayjs(startDate, 'DD MMMM BBBB', 'th') : undefined}
+                        />
+                    </div>
+                </>,
+                document.body
+            )}
+        </div>
+    );
+}
+
+// Date Picker Calendar Component
+function DatePickerCalendar({ onSelect, minDate }: { onSelect: (date: dayjs.Dayjs) => void; minDate?: dayjs.Dayjs }) {
+    const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(dayjs());
+    const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(null);
+
+    // Ensure Thai locale is applied
+    dayjs.locale('th');
+
+    // Generate calendar days
+    const generateCalendarDays = () => {
+        const startOfMonth = currentMonth.startOf('month');
+        const endOfMonth = currentMonth.endOf('month');
+        const startDay = startOfMonth.day(); // Day of week (0-6)
+        const daysInMonth = endOfMonth.date();
+
+        const calendarDays = [];
+
+        // Add empty cells for days before the first day of month
+        for (let i = 0; i < startDay; i++) {
+            calendarDays.push(<div key={`empty-${i}`} className="h-8 w-8"></div>);
+        }
+
+        // Add cells for each day in the month
+        for (let day = 1; day <= daysInMonth; day++) {
+            const date = currentMonth.date(day);
+            const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
+            const isSelected =
+                selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
+            
+            // Check if date is before minDate
+            const isDisabled = minDate && date.isBefore(minDate, 'day');
+
+            calendarDays.push(
+                <div
+                    key={`day-${day}`}
+                    className={`
+                        flex items-center justify-center h-8 w-8 rounded-full
+                        ${isDisabled
+                            ? 'text-gray-300 cursor-not-allowed'
+                            : 'cursor-pointer'
+                        }
+                        ${isToday && !isDisabled
+                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+                            : ''
+                        }
+                        ${isSelected && !isDisabled
+                            ? 'bg-blue-500 text-white'
+                            : !isDisabled ? 'hover:bg-gray-100 dark:hover:bg-gray-700' : ''
+                        }
+                    `}
+                    onClick={() => {
+                        if (!isDisabled) {
+                            setSelectedDate(date);
+                            onSelect(date);
+                        }
+                    }}
+                >
+                    {day}
+                </div>,
+            );
+        }
+
+        return calendarDays;
+    };
+
+    // Previous month
+    const prevMonth = () => {
+        setCurrentMonth(currentMonth.subtract(1, 'month'));
+    };
+
+    // Next month
+    const nextMonth = () => {
+        setCurrentMonth(currentMonth.add(1, 'month'));
+    };
+
+    // Thai month names manually defined
+    const thMonths = [
+        'มกราคม',
+        'กุมภาพันธ์',
+        'มีนาคม',
+        'เมษายน',
+        'พฤษภาคม',
+        'มิถุนายน',
+        'กรกฎาคม',
+        'สิงหาคม',
+        'กันยายน',
+        'ตุลาคม',
+        'พฤศจิกายน',
+        'ธันวาคม',
+    ];
+
+    // Day names
+    const dayNames = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+    return (
+        <div className="select-none">
+            <div className="flex justify-between items-center mb-4">
+                <button
+                    data-calendar-nav="prev"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        prevMonth();
+                    }}
+                    className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        fill="currentColor"
+                        viewBox="0 0 16 16"
+                    >
+                        <path
+                            fillRule="evenodd"
+                            d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"
+                        />
+                    </svg>
+                </button>
+
+                <h3 className="text-lg font-medium">
+                    {/* Display month name and Buddhist year */}
+                    {thMonths[currentMonth.month()]} {parseInt(currentMonth.format('YYYY')) + 543}
+                </h3>
+
+                <button
+                    data-calendar-nav="next"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        nextMonth();
+                    }}
+                    className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        fill="currentColor"
+                        viewBox="0 0 16 16"
+                    >
+                        <path
+                            fillRule="evenodd"
+                            d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"
+                        />
+                    </svg>
+                </button>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1 mb-2">
+                {dayNames.map((day, index) => (
+                    <div
+                        key={`dayname-${index}`}
+                        className="text-center text-xs text-gray-500 dark:text-gray-400"
+                    >
+                        {day}
+                    </div>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1">{generateCalendarDays()}</div>
+
+            <div className="mt-4 text-right">
+                <button
+                    data-calendar-nav="today"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        const today = dayjs();
+                        setSelectedDate(today);
+                        onSelect(today);
+                    }}
+                    className="px-3 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600"
+                >
+                    วันนี้
+                </button>
+            </div>
         </div>
     );
 }
