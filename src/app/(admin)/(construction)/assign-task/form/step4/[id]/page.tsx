@@ -19,10 +19,7 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
-<<<<<<< HEAD
-=======
 import Checkbox from '@/components/form/input/Checkbox';
->>>>>>> kondesign_dev
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -90,6 +87,7 @@ export default function BuildingNConstructionFormPage() {
     const [options, setOptions] = useState<UnderTakerOption[]>([]);
     const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
+    const [acceptTerms, setAcceptTerms] = useState(false);
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
         name: 'John Doe',
         employeeId: '12345',
@@ -1027,38 +1025,34 @@ export default function BuildingNConstructionFormPage() {
                             <div className="py-4 mb-2 flex items-center space-x-4">
                                 <div className="mb-2 relative z-100 flex w-full">
                                     <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-<<<<<<< HEAD
-    { checked === 0 ? 'กำหนดผู้ควบคุมงาน:' : 'เลือกบริษัทผู้รับเหมา:' }
-=======
-                                        {checked === 0 ? 'ช่างที่ปฏิบัติงาน:' : 'เลือกบริษัทผู้รับเหมา:'}
->>>>>>> kondesign_dev
+                                        {checked === 0 ? 'กำหนดผู้ควบคุมงาน:' : 'เลือกบริษัทผู้รับเหมา:'}
                                     </label >
 
-        { checked === 0 ? (
-        <Select
-            isMulti
-            options={options}
-            value={selectedOptions}
-            onChange={handleMultiAssignChange}
-            classNamePrefix="select"
-            placeholder="เลือกผู้รับผิดชอบ..."
-            noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-            className="basic-multi-select w-full"
-        />
-    ) : (
-        <AsyncPaginate
-            isMulti
-            value={selectedSuppliers}
-            loadOptions={loadSupplierOptions}
-            onChange={handleSupplierChange}
-            classNamePrefix="select"
-            placeholder="เลือกบริษัท/ร้านซ่อม..."
-            noOptionsMessage={() => 'ไม่พบข้อมูลบริษัท/ร้านซ่อม'}
-            className="basic-multi-select w-full"
-            additional={{ page: 1 }}
-        />
-    )
-}
+                                    {checked === 0 ? (
+                                        <Select
+                                            isMulti
+                                            options={options}
+                                            value={selectedOptions}
+                                            onChange={handleMultiAssignChange}
+                                            classNamePrefix="select"
+                                            placeholder="เลือกผู้รับผิดชอบ..."
+                                            noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                                            className="basic-multi-select w-full"
+                                        />
+                                    ) : (
+                                        <AsyncPaginate
+                                            isMulti
+                                            value={selectedSuppliers}
+                                            loadOptions={loadSupplierOptions}
+                                            onChange={handleSupplierChange}
+                                            classNamePrefix="select"
+                                            placeholder="เลือกบริษัท/ร้านซ่อม..."
+                                            noOptionsMessage={() => 'ไม่พบข้อมูลบริษัท/ร้านซ่อม'}
+                                            className="basic-multi-select w-full"
+                                            additional={{ page: 1 }}
+                                        />
+                                    )
+                                    }
 
                                 </div >
 
@@ -1066,24 +1060,8 @@ export default function BuildingNConstructionFormPage() {
 
                         </div >
 
-    <div className="rounded-md border p-4">
-<<<<<<< HEAD
+                        <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 4 : รายการค่าใช้จ่าย</h2>
-=======
-                            <div className="flex items-center justify-between -m-4 p-2 bg-gray-200 mb-4">
-                                <h2 className="text-lg font-semibold">ส่วนที่ 4 : รายการค่าใช้จ่าย</h2>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsExpenseModalOpen(true)}
-                                    className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 transition"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                                    </svg>
-                                    เพิ่มรายการ
-                                </button>
-                            </div>
->>>>>>> kondesign_dev
 
                             <div className="mt-4 overflow-x-auto">
                                 <table className="min-w-full border-collapse border border-gray-300 text-xs">
@@ -1131,53 +1109,7 @@ export default function BuildingNConstructionFormPage() {
                                         </tr>
                                     </thead>
                                     <tbody>
-<<<<<<< HEAD
-{/* งานคอนกรีตผสมแล้ว */ }
-=======
-                                        {/* Dynamic expense items */}
-                                        {expenseItems.map((item, index) => (
-                                            <tr key={item.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                                                <td className="border border-gray-300 px-2 py-2 text-center">{item.no}</td>
-                                                <td className="border border-gray-300 px-2 py-2">
-                                                    <div className="font-semibold">{item.itemName}</div>
-                                                    {item.description && (
-                                                        <div className="text-xs text-gray-600 mt-1 whitespace-pre-wrap">{item.description}</div>
-                                                    )}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right">{item.quantity.toFixed(2)}</td>
-                                                <td className="border border-gray-300 px-2 py-2 text-center">{item.unit}</td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right">
-                                                    {item.materialUnitPrice > 0 ? item.materialUnitPrice.toFixed(2) : ''}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right">
-                                                    {item.materialTotal > 0 ? item.materialTotal.toFixed(2) : ''}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right">
-                                                    {item.laborPtgUnitPrice > 0 ? item.laborPtgUnitPrice.toFixed(2) : ''}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right">
-                                                    {item.laborPtgTotal > 0 ? item.laborPtgTotal.toFixed(2) : ''}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right">
-                                                    {item.laborOutsourceUnitPrice > 0 ? item.laborOutsourceUnitPrice.toFixed(2) : ''}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right">
-                                                    {item.laborOutsourceTotal > 0 ? item.laborOutsourceTotal.toFixed(2) : ''}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right">
-                                                    {item.contractUnitPrice > 0 ? item.contractUnitPrice.toFixed(2) : ''}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right">
-                                                    {item.contractTotal > 0 ? item.contractTotal.toFixed(2) : ''}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
-                                                    {item.grandTotal.toFixed(2)}
-                                                </td>
-                                            </tr>
-                                        ))}
-
-                                        {/* Static example rows - งานคอนกรีตผสมแล้ว */}
->>>>>>> kondesign_dev
+                                        {/* งานคอนกรีตผสมแล้ว */}
                                         <tr className="bg-gray-50 font-semibold">
                                             <td className="border border-gray-300 px-2 py-2 text-center">1</td>
                                             <td className="border border-gray-300 px-2 py-2">งานคอนกรีตผสมแล้ว</td>
@@ -1239,24 +1171,24 @@ export default function BuildingNConstructionFormPage() {
                                             <td className="border border-gray-300 px-2 py-1 text-right">8,000.00</td>
                                         </tr>
 
-{/* Add more rows as needed */ }
-<tr className="font-semibold bg-gray-100">
-    <td colSpan={4} className="border border-gray-300 px-2 py-2 text-right">รวม</td>
-    <td className="border border-gray-300 px-2 py-2 text-right"></td>
-    <td className="border border-gray-300 px-2 py-2 text-right">561,400.00</td>
-    <td className="border border-gray-300 px-2 py-2 text-right"></td>
-    <td className="border border-gray-300 px-2 py-2 text-right">74,200.00</td>
-    <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-    <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-    <td className="border border-gray-300 px-2 py-2 text-right"></td>
-    <td className="border border-gray-300 px-2 py-2 text-right">75,000.00</td>
-    <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">710,700.00</td>
-</tr>
+                                        {/* Add more rows as needed */}
+                                        <tr className="font-semibold bg-gray-100">
+                                            <td colSpan={4} className="border border-gray-300 px-2 py-2 text-right">รวม</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right">561,400.00</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right">74,200.00</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right">75,000.00</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">710,700.00</td>
+                                        </tr>
                                     </tbody >
                                 </table >
                             </div >
                         </div >
-{/* {!isViewMode && (
+                        {/* {!isViewMode && (
                             <div className="rounded-md border p-4">
                                 <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
                                 <div className="mb-2 flex items-center space-x-4">
@@ -1298,75 +1230,75 @@ export default function BuildingNConstructionFormPage() {
                         */ }
                     </div >
 
-    <div className="flex justify-end space-x-4 border-t pt-6">
-        <Checkbox
-            checked={acceptTerms}
-            onChange={setAcceptTerms}
-            label="ส่งตรวจสอบ"
-        />
-        <button
-            type="submit"
-            className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-        >
-            {isEditMode ? 'บันทึก' : 'บันทึก'}
-        </button>
+                    <div className="flex justify-end space-x-4 border-t pt-6">
+                        <Checkbox
+                            checked={acceptTerms}
+                            onChange={setAcceptTerms}
+                            label="ส่งตรวจสอบ"
+                        />
+                        <button
+                            type="submit"
+                            className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                        >
+                            {isEditMode ? 'บันทึก' : 'บันทึก'}
+                        </button>
 
-        <button
-            type="button"
-            onClick={handleCancel}
-            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-        >
-            ยกเลิก
-        </button>
-    </div>
+                        <button
+                            type="button"
+                            onClick={handleCancel}
+                            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                        >
+                            ยกเลิก
+                        </button>
+                    </div>
                 </form >
             </div >
 
-    {/* Modal สำหรับเพิ่มโครงการใหม่ - แยกออกมาไว้นอก form เพื่อป้องกันปัญหา nested form */ }
-    < ProjectModal
-isOpen = { isProjectModalOpen }
-onClose = {() => setIsProjectModalOpen(false)}
-onSave = { handleAddNewProject }
-    />
-
-    {/* Modal สำหรับเพิ่มรายการค่าใช้จ่าย */ }
-    < ExpenseItemModal
-isOpen = { isExpenseModalOpen }
-onClose = {() => setIsExpenseModalOpen(false)}
-onSave = {(item) => {
-    const newItem: ExpenseItem = {
-        ...item,
-        id: expenseItems.length + 1,
-        no: expenseItems.length + 1,
-    };
-    setExpenseItems([...expenseItems, newItem]);
-}}
+            {/* Modal สำหรับเพิ่มโครงการใหม่ - แยกออกมาไว้นอก form เพื่อป้องกันปัญหา nested form */}
+            < ProjectModal
+                isOpen={isProjectModalOpen}
+                onClose={() => setIsProjectModalOpen(false)}
+                onSave={handleAddNewProject}
             />
 
-{/* Calendar Popup - Using Portal to render at body level */ }
-{
-    calendarOpen && typeof document !== 'undefined' && createPortal(
-        <>
-            {/* Backdrop */}
-            <div
-                className="fixed inset-0 bg-black/20 z-[9998]"
-                onClick={() => setCalendarOpen(false)}
+            {/* Modal สำหรับเพิ่มรายการค่าใช้จ่าย */}
+            < ExpenseItemModal
+                isOpen={isExpenseModalOpen}
+                onClose={() => setIsExpenseModalOpen(false)}
+                onSave={(item) => {
+                    const newItem: ExpenseItem = {
+                        ...item,
+                        id: expenseItems.length + 1,
+                        no: expenseItems.length + 1,
+                    };
+                    setExpenseItems([...expenseItems, newItem]);
+                }}
             />
-            {/* Calendar */}
-            <div
-                ref={calendarRef}
-                className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                style={{ position: 'fixed', minWidth: '280px' }}
-            >
-                <DatePickerCalendar
-                    onSelect={handleDateSelect}
-                    minDate={activeCalendar === 'end' && startDateObj ? startDateObj : undefined}
-                />
-            </div>
-        </>,
-        document.body
-    )
-}
+
+            {/* Calendar Popup - Using Portal to render at body level */}
+            {
+                calendarOpen && typeof document !== 'undefined' && createPortal(
+                    <>
+                        {/* Backdrop */}
+                        <div
+                            className="fixed inset-0 bg-black/20 z-[9998]"
+                            onClick={() => setCalendarOpen(false)}
+                        />
+                        {/* Calendar */}
+                        <div
+                            ref={calendarRef}
+                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                            style={{ position: 'fixed', minWidth: '280px' }}
+                        >
+                            <DatePickerCalendar
+                                onSelect={handleDateSelect}
+                                minDate={activeCalendar === 'end' && startDateObj ? startDateObj : undefined}
+                            />
+                        </div>
+                    </>,
+                    document.body
+                )
+            }
         </div >
     );
 }
