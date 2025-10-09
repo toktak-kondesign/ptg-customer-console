@@ -82,13 +82,13 @@ const AppSidebar: React.FC = () => {
   const isActive = useCallback(
     (path: string) => {
       if (path === pathname) return true; // Exact match
-      
+
       // For parent routes with child pages, check if current path starts with menu path
       // Only match if path is a parent path (not just any prefix)
       if (path !== '/' && pathname.startsWith(path + '/')) {
         return true;
       }
-      
+
       return false;
     },
     [pathname]
@@ -186,6 +186,9 @@ const AppSidebar: React.FC = () => {
   const reportsItems = transformMenuItems(
     menuCategories.find((c) => c.id === "reports")?.items || []
   );
+  const reportsConstructionItems = transformMenuItems(
+    menuCategories.find((c) => c.id === "reportsConstruct")?.items || []
+  );
 
   if (sidebarLoading) {
     return <LoadingScreen />;
@@ -194,10 +197,9 @@ const AppSidebar: React.FC = () => {
   return (
     <aside
       className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-gray-200
-        ${
-          isExpanded || isMobileOpen
-            ? "w-[290px]"
-            : isHovered
+        ${isExpanded || isMobileOpen
+          ? "w-[290px]"
+          : isHovered
             ? "w-[290px]"
             : "w-[90px]"
         }
@@ -207,9 +209,8 @@ const AppSidebar: React.FC = () => {
       onMouseLeave={() => setIsHovered(false)}
     >
       <div
-        className={`py-8 flex ${
-          !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
-        }`}
+        className={`py-8 flex ${!isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
+          }`}
       >
         <Link href="/">
           {isExpanded || isHovered || isMobileOpen ? (
@@ -318,6 +319,32 @@ const AppSidebar: React.FC = () => {
                 <SidebarMenuItems
                   {...{
                     navItems: reportsItems,
+                    menuType: "reports",
+                    isExpanded,
+                    isMobileOpen,
+                    isHovered,
+                    openSubmenu,
+                    subMenuRefs,
+                    subMenuHeight,
+                    isActive,
+                    handleSubmenuToggle,
+                  }}
+                />
+              </div>
+            )}
+            {reportsConstructionItems.length > 0 && (
+              <div>
+                <h2 className="mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white">
+                  {isExpanded || isHovered || isMobileOpen ? (
+                    menuCategories.find((cat) => cat.id === "reportsConstructionItems")?.title ||
+                    "รายงานงานอาคารและก่อสร้าง"
+                  ) : (
+                    <HorizontaLDots />
+                  )}
+                </h2>
+                <SidebarMenuItems
+                  {...{
+                    navItems: reportsConstructionItems,
                     menuType: "reports",
                     isExpanded,
                     isMobileOpen,
