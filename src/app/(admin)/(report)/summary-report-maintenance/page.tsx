@@ -37,10 +37,14 @@ const SearchParamsHandler = ({
 
   useEffect(() => {
     const urlStatus = searchParams?.get('status');
-    if (urlStatus && urlStatus !== '') {
-      onFiltersChange({ statusFilter: urlStatus });
+    const urlserviceTypeFilter = searchParams?.get('serviceType');
+    if ((urlStatus && urlStatus !== '') || (urlserviceTypeFilter && urlserviceTypeFilter !== '')) {
+      onFiltersChange({
+        statusFilter: urlStatus || undefined,
+        serviceTypeFilter: urlserviceTypeFilter || undefined,
+      });
     } else {
-      onFiltersChange({ statusFilter: '' });
+      onFiltersChange({ statusFilter: '', serviceTypeFilter: '' });
     }
   }, [searchParams, onFiltersChange]);
 
