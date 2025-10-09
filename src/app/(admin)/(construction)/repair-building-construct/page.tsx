@@ -35,7 +35,7 @@ export default function RepairBuildingConstructPage() {
           xxxxxxx <FaPaperclip />
         </span>
       ),
-      status: 'รอผู้จัดการฝ่ายอนุมัติ',
+      status: 'รออนุมัติเปิดใบแจ้งซ่อม',
     },
   ];
   // Use original data with numeric IDs for display
@@ -79,9 +79,8 @@ export default function RepairBuildingConstructPage() {
               className="focus:outline-none"
             >
               <svg
-                className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
-                }`}
+                className={`h-8 w-8 transition-colors ${(hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
+                  }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >

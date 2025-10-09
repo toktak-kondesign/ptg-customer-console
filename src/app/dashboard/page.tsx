@@ -165,7 +165,7 @@ const DataTable = ({ title }: { title: string }) => {
 
 // Define color mappings for different service statuses
 const statusColorsForPie: Record<string, string> = {
-  รอผู้จัดการฝ่ายอนุมัติ: 'oklch(62.3% 0.214 259.815)',
+  รออนุมัติเปิดใบแจ้งซ่อม: 'oklch(62.3% 0.214 259.815)',
   รอมอบหมายงานช่าง: 'oklch(45.7% 0.24 277.023)',
   อยู่ระหว่างดำเนินการ: 'oklch(65.6% 0.241 354.308)',
   ดำเนินการเสร็จแล้ว: 'oklch(62.7% 0.194 149.214)',
@@ -381,7 +381,7 @@ export default function Dashboard() {
   }, [fetchDashboardData]);
 
   const statusColors: Record<string, string> = {
-    รอผู้จัดการฝ่ายอนุมัติ: 'bg-blue-500',
+    รออนุมัติเปิดใบแจ้งซ่อม: 'bg-blue-500',
     รอมอบหมายงานช่าง: 'bg-indigo-700',
     อยู่ระหว่างดำเนินการ: 'bg-pink-500',
     ดำเนินการเสร็จแล้ว: 'bg-green-600',
@@ -392,7 +392,7 @@ export default function Dashboard() {
     รออนุมัติปิดใบแจ้งซ่อม: 'bg-gray-400',
     ผู้จัดการฝ่ายไม่อนุมัติ: 'bg-gray-500',
     คืนงาน: 'bg-gray-500',
-    รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก: 'bg-gray-500',
+    รออนุมัติส่งซ่อมภายนอก: 'bg-gray-500',
     ผู้จัดการฝ่ายไม่อนุมัติส่งซ่อมภายนอก: 'bg-gray-500',
     รอส่งมอบ: 'bg-red-500',
   };
@@ -425,7 +425,7 @@ export default function Dashboard() {
   //     {
   //       title: 'รอ ผจก.ฝ่ายอนุมัติ',
   //       count: statusCounts.find((item) => item.running_no === 1)?.request_count ?? 0,
-  //       color: statusColors['รอผู้จัดการฝ่ายอนุมัติ'],
+  //       color: statusColors['รออนุมัติเปิดใบแจ้งซ่อม'],
   //     },
   //     {
   //       title: 'รอมอบหมายช่าง',

@@ -42,6 +42,12 @@ interface ReactSelectOption {
   label: string;
 }
 
+interface UnderTakerOption {
+  value: string;
+  label: string;
+  running_no: number;
+}
+
 export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
@@ -58,6 +64,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   );
   const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
   const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>('');
+  const [responsiblePersonFilter, setResponsiblePersonFilter] = useState<string | undefined>(undefined);
+  const [responsiblePersonOptions, setResponsiblePersonOptions] = useState<UnderTakerOption[]>([]);
 
   const [insertData, setInsertData] = useState<InsertItem>({
     company_id: '',
@@ -125,6 +133,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         statusFilter: status,
         startDate,
         endDate,
+        ...(responsiblePersonFilter && responsiblePersonFilter !== '' && responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
         ...insertData,
       });
     };
@@ -300,6 +309,26 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }
   };
 
+  const fetchUnderTakerList = async () => {
+    try {
+      const response = await callApi<any[]>(
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}&group_position=1`,
+        'GET',
+      );
+      const formattedOptions = response.map((user) => ({
+        value: user.user_id,
+        label: `${user.firstName_th} ${user.lastName_th}`,
+        running_no: user.running_no,
+      }));
+
+      // เพิ่มตัวเลือก "ทั้งหมด" เป็นตัวเลือกแรก
+      const allOption = { value: 'all', label: 'ทั้งหมด', running_no: 0 };
+      setResponsiblePersonOptions([allOption, ...formattedOptions]);
+    } catch (error) {
+      console.error('โหลดผู้รับผิดชอบล้มเหลว:', error);
+    }
+  };
+
   const fetchPartData = async (company_id: string) => {
     try {
       const responsePart = await callApi<Option>(
@@ -396,6 +425,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     setSearchTerm('');
     setStartDate('');
     setEndDate('');
+    setResponsiblePersonFilter('all');
     setInsertData({
       company_id: '',
       part_id: '',
@@ -425,6 +455,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       statusFilter,
       startDate,
       endDate,
+      ...(responsiblePersonFilter && responsiblePersonFilter !== '' && responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
       ...insertData,
     });
   }
@@ -436,6 +467,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       statusFilter,
       startDate,
       endDate,
+      ...(responsiblePersonFilter && responsiblePersonFilter !== '' && responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
       ...insertData,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -443,7 +475,10 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
   useEffect(() => {
     fetchRepairType();
-  }, []);
+    if (user?.company_id) {
+      fetchUnderTakerList();
+    }
+  }, [user?.company_id]);
 
   // Set default service type filter when repairTypeOptions are loaded
   useEffect(() => {
@@ -455,10 +490,21 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }
   }, [repairTypeOptions, serviceTypeFilter]);
 
+  // Set default responsible person filter when responsiblePersonOptions are loaded
+  useEffect(() => {
+    if (responsiblePersonOptions.length > 0 && (responsiblePersonFilter === undefined || responsiblePersonFilter === '')) {
+      const allOption = responsiblePersonOptions.find((opt) => opt.label === 'ทั้งหมด');
+      if (allOption) {
+        setResponsiblePersonFilter(allOption.value);
+      }
+    }
+  }, [responsiblePersonOptions]);
+
 
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
+        {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"> */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
             <Label>ค้นหา</Label>
@@ -500,11 +546,20 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 { value: '9', label: 'รออนุมัติคืนงาน' },
                 { value: '11', label: 'รออนุมัติปิดใบแจ้งซ่อม' },
                 { value: '12', label: 'คืนงาน' },
-                { value: '13', label: 'รอผู้จัดการฝ่ายอนุมัติส่งงานภายนอก' },
+                { value: '13', label: 'รออนุมัติส่งซ่อมภายนอก' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />
           </div>
+          {/* <div>
+            <Label>ผู้รับผิดชอบ</Label>
+            <Select
+              placeholder="ผู้รับผิดชอบ"
+              value={responsiblePersonFilter}
+              options={responsiblePersonOptions}
+              onChange={(value) => setResponsiblePersonFilter(value)}
+            />
+          </div> */}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>

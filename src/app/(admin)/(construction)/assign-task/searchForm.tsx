@@ -144,7 +144,7 @@ export default function SearchForm() {
               defaultValue={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
+                { value: '1', label: 'รออนุมัติเปิดใบแจ้งซ่อม' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />
