@@ -50,6 +50,7 @@ export default function EvaluationScorePage() {
                 ...(searchFilters.month && { create_date: searchFilters.month }),
                 ...(searchFilters.repair_type_id && { repair_type_id: searchFilters.repair_type_id }),
                 ...(searchFilters.equipType_id && { equipType_id: searchFilters.equipType_id }),
+                ...(searchFilters.search && { search: searchFilters.search }),
             });
             const response = await callApi<{
                 status: boolean;
