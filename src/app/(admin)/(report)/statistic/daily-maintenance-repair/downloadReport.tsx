@@ -294,7 +294,12 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                 equipment.service_assign_list &&
                 Array.isArray(equipment.service_assign_list) &&
                 equipment.service_assign_list.length > 0 &&
-                equipment.service_assign_list.some(staff => staff.total_hours > 0)
+                equipment.service_assign_list.some(staff =>
+                    (staff.total_hours > 0) ||
+                    (staff.total_hours_5 > 0) ||
+                    (staff.suspend_hours > 0) ||
+                    (staff.suspend_hours_5 > 0)
+                )
             );
 
             if (!hasValidServiceAssignments) {
@@ -307,8 +312,13 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                     return;
                 }
 
-                // ตรวจสอบว่ามี staff ที่มี total_hours > 0
-                const validStaffAssignments = equipment.service_assign_list.filter(staff => staff.total_hours > 0);
+                // ตรวจสอบว่ามี staff ที่มีข้อมูลใน total_hours, total_hours_5, suspend_hours, หรือ suspend_hours_5
+                const validStaffAssignments = equipment.service_assign_list.filter(staff =>
+                    (staff.total_hours > 0) ||
+                    (staff.total_hours_5 > 0) ||
+                    (staff.suspend_hours > 0) ||
+                    (staff.suspend_hours_5 > 0)
+                );
                 if (validStaffAssignments.length === 0) {
                     return;
                 }

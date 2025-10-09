@@ -19,6 +19,10 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
+<<<<<<< HEAD
+=======
+import Checkbox from '@/components/form/input/Checkbox';
+>>>>>>> kondesign_dev
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -74,6 +78,27 @@ interface User {
     company_name: string;
 }
 
+<<<<<<< HEAD
+=======
+interface ExpenseItem {
+    id: number;
+    no: number;
+    itemName: string;
+    description: string;
+    quantity: number;
+    unit: string;
+    materialUnitPrice: number;
+    materialTotal: number;
+    laborPtgUnitPrice: number;
+    laborPtgTotal: number;
+    laborOutsourceUnitPrice: number;
+    laborOutsourceTotal: number;
+    contractUnitPrice: number;
+    contractTotal: number;
+    grandTotal: number;
+}
+
+>>>>>>> kondesign_dev
 export default function BuildingNConstructionFormPage() {
     const router = useRouter();
     const params = useParams();
@@ -86,6 +111,12 @@ export default function BuildingNConstructionFormPage() {
     const [options, setOptions] = useState<UnderTakerOption[]>([]);
     const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
+<<<<<<< HEAD
+=======
+    const [acceptTerms, setAcceptTerms] = useState(false);
+    const [expenseItems, setExpenseItems] = useState<ExpenseItem[]>([]);
+    const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+>>>>>>> kondesign_dev
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
         name: 'John Doe',
         employeeId: '12345',
@@ -1023,7 +1054,11 @@ export default function BuildingNConstructionFormPage() {
                             <div className="py-4 mb-2 flex items-center space-x-4">
                                 <div className="mb-2 relative z-100 flex w-full">
                                     <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+<<<<<<< HEAD
                                         {checked === 0 ? 'กำหนดผู้ควบคุมงาน:' : 'เลือกบริษัทผู้รับเหมา:'}
+=======
+                                        {checked === 0 ? 'ช่างที่ปฏิบัติงาน:' : 'เลือกบริษัทผู้รับเหมา:'}
+>>>>>>> kondesign_dev
                                     </label>
 
                                     {checked === 0 ? (
@@ -1058,7 +1093,23 @@ export default function BuildingNConstructionFormPage() {
                         </div>
 
                         <div className="rounded-md border p-4">
+<<<<<<< HEAD
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 4 : รายการค่าใช้จ่าย</h2>
+=======
+                            <div className="flex items-center justify-between -m-4 p-2 bg-gray-200 mb-4">
+                                <h2 className="text-lg font-semibold">ส่วนที่ 4 : รายการค่าใช้จ่าย</h2>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsExpenseModalOpen(true)}
+                                    className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 transition"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                    </svg>
+                                    เพิ่มรายการ
+                                </button>
+                            </div>
+>>>>>>> kondesign_dev
 
                             <div className="mt-4 overflow-x-auto">
                                 <table className="min-w-full border-collapse border border-gray-300 text-xs">
@@ -1106,7 +1157,53 @@ export default function BuildingNConstructionFormPage() {
                                         </tr>
                                     </thead>
                                     <tbody>
+<<<<<<< HEAD
                                         {/* งานคอนกรีตผสมแล้ว */}
+=======
+                                        {/* Dynamic expense items */}
+                                        {expenseItems.map((item, index) => (
+                                            <tr key={item.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                                                <td className="border border-gray-300 px-2 py-2 text-center">{item.no}</td>
+                                                <td className="border border-gray-300 px-2 py-2">
+                                                    <div className="font-semibold">{item.itemName}</div>
+                                                    {item.description && (
+                                                        <div className="text-xs text-gray-600 mt-1 whitespace-pre-wrap">{item.description}</div>
+                                                    )}
+                                                </td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right">{item.quantity.toFixed(2)}</td>
+                                                <td className="border border-gray-300 px-2 py-2 text-center">{item.unit}</td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right">
+                                                    {item.materialUnitPrice > 0 ? item.materialUnitPrice.toFixed(2) : ''}
+                                                </td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right">
+                                                    {item.materialTotal > 0 ? item.materialTotal.toFixed(2) : ''}
+                                                </td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right">
+                                                    {item.laborPtgUnitPrice > 0 ? item.laborPtgUnitPrice.toFixed(2) : ''}
+                                                </td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right">
+                                                    {item.laborPtgTotal > 0 ? item.laborPtgTotal.toFixed(2) : ''}
+                                                </td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right">
+                                                    {item.laborOutsourceUnitPrice > 0 ? item.laborOutsourceUnitPrice.toFixed(2) : ''}
+                                                </td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right">
+                                                    {item.laborOutsourceTotal > 0 ? item.laborOutsourceTotal.toFixed(2) : ''}
+                                                </td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right">
+                                                    {item.contractUnitPrice > 0 ? item.contractUnitPrice.toFixed(2) : ''}
+                                                </td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right">
+                                                    {item.contractTotal > 0 ? item.contractTotal.toFixed(2) : ''}
+                                                </td>
+                                                <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
+                                                    {item.grandTotal.toFixed(2)}
+                                                </td>
+                                            </tr>
+                                        ))}
+
+                                        {/* Static example rows - งานคอนกรีตผสมแล้ว */}
+>>>>>>> kondesign_dev
                                         <tr className="bg-gray-50 font-semibold">
                                             <td className="border border-gray-300 px-2 py-2 text-center">1</td>
                                             <td className="border border-gray-300 px-2 py-2">งานคอนกรีตผสมแล้ว</td>
@@ -1228,11 +1325,16 @@ export default function BuildingNConstructionFormPage() {
                     </div>
 
                     <div className="flex justify-end space-x-4 border-t pt-6">
+                        <Checkbox
+                            checked={acceptTerms}
+                            onChange={setAcceptTerms}
+                            label="ส่งตรวจสอบ"
+                        />
                         <button
                             type="submit"
-                            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                            className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
                         >
-                            {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+                            {isEditMode ? 'บันทึก' : 'บันทึก'}
                         </button>
 
                         <button
@@ -1251,6 +1353,20 @@ export default function BuildingNConstructionFormPage() {
                 isOpen={isProjectModalOpen}
                 onClose={() => setIsProjectModalOpen(false)}
                 onSave={handleAddNewProject}
+            />
+
+            {/* Modal สำหรับเพิ่มรายการค่าใช้จ่าย */}
+            <ExpenseItemModal
+                isOpen={isExpenseModalOpen}
+                onClose={() => setIsExpenseModalOpen(false)}
+                onSave={(item) => {
+                    const newItem: ExpenseItem = {
+                        ...item,
+                        id: expenseItems.length + 1,
+                        no: expenseItems.length + 1,
+                    };
+                    setExpenseItems([...expenseItems, newItem]);
+                }}
             />
 
             {/* Calendar Popup - Using Portal to render at body level */}
@@ -1275,6 +1391,328 @@ export default function BuildingNConstructionFormPage() {
                 </>,
                 document.body
             )}
+        </div>
+    );
+}
+
+// Expense Item Modal Component
+interface ExpenseItemModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onSave: (item: Omit<ExpenseItem, 'id' | 'no'>) => void;
+}
+
+function ExpenseItemModal({ isOpen, onClose, onSave }: ExpenseItemModalProps) {
+    const [formData, setFormData] = useState({
+        itemName: '',
+        description: '',
+        quantity: 1,
+        unit: '',
+        materialUnitPrice: 0,
+        materialTotal: 0,
+        laborPtgUnitPrice: 0,
+        laborPtgTotal: 0,
+        laborOutsourceUnitPrice: 0,
+        laborOutsourceTotal: 0,
+        contractUnitPrice: 0,
+        contractTotal: 0,
+        grandTotal: 0,
+    });
+
+    // Product/Item name options
+    const itemNameOptions = [
+        { value: 'คอนกรีตผสมแล้ว', label: 'คอนกรีตผสมแล้ว' },
+        { value: 'งานเหล็ก', label: 'งานเหล็ก' },
+        { value: 'งานไม้', label: 'งานไม้' },
+        { value: 'งานก่อ', label: 'งานก่อ' },
+        { value: 'งานฉาบปูน', label: 'งานฉาบปูน' },
+        { value: 'งานสี', label: 'งานสี' },
+        { value: 'งานประตูหน้าต่าง', label: 'งานประตูหน้าต่าง' },
+        { value: 'งานไฟฟ้า', label: 'งานไฟฟ้า' },
+        { value: 'งานประปา', label: 'งานประปา' },
+        { value: 'อื่นๆ', label: 'อื่นๆ' },
+    ];
+
+    const unitOptions = [
+        { value: 'ตร.ม', label: 'ตร.ม' },
+        { value: 'ตร.ว', label: 'ตร.ว' },
+        { value: 'ลบ.ม', label: 'ลบ.ม' },
+        { value: 'ก.ม', label: 'ก.ม' },
+        { value: 'ชิ้น', label: 'ชิ้น' },
+        { value: 'ชุด', label: 'ชุด' },
+        { value: 'จุด', label: 'จุด' },
+        { value: 'งาน', label: 'งาน' },
+    ];
+
+    // Calculate totals when unit prices or quantity change
+    const calculateTotals = (data: typeof formData) => {
+        const materialTotal = data.materialUnitPrice * data.quantity;
+        const laborPtgTotal = data.laborPtgUnitPrice * data.quantity;
+        const laborOutsourceTotal = data.laborOutsourceUnitPrice * data.quantity;
+        const contractTotal = data.contractUnitPrice * data.quantity;
+        const grandTotal = materialTotal + laborPtgTotal + laborOutsourceTotal + contractTotal;
+
+        return {
+            materialTotal,
+            laborPtgTotal,
+            laborOutsourceTotal,
+            contractTotal,
+            grandTotal,
+        };
+    };
+
+    const handleInputChange = (field: string, value: any) => {
+        const newData = { ...formData, [field]: value };
+        const totals = calculateTotals(newData);
+        setFormData({ ...newData, ...totals });
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        onSave(formData);
+        // Reset form
+        setFormData({
+            itemName: '',
+            description: '',
+            quantity: 1,
+            unit: '',
+            materialUnitPrice: 0,
+            materialTotal: 0,
+            laborPtgUnitPrice: 0,
+            laborPtgTotal: 0,
+            laborOutsourceUnitPrice: 0,
+            laborOutsourceTotal: 0,
+            contractUnitPrice: 0,
+            contractTotal: 0,
+            grandTotal: 0,
+        });
+        onClose();
+    };
+
+    const handleTextAreaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        // Allow Shift+Enter to create new lines
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+        }
+    };
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-gray-800/50 backdrop-blur-[3px]">
+            <div className="w-full max-w-4xl rounded-lg bg-white p-6 shadow-lg dark:bg-gray-800 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">เพิ่มรายการค่าใช้จ่าย</h3>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center"
+                    >
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path
+                                fillRule="evenodd"
+                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                clipRule="evenodd"
+                            />
+                        </svg>
+                    </button>
+                </div>
+
+                <form onSubmit={handleSubmit}>
+                    {/* ชื่อสินค้า */}
+                    <div className="mb-4">
+                        <label className="block text-sm font-medium mb-2">
+                            ชื่อสินค้า <span className="text-red-500">*</span>
+                        </label>
+                        <Select2
+                            options={itemNameOptions}
+                            value={formData.itemName}
+                            onChange={(value) => handleInputChange('itemName', value)}
+                            placeholder="เลือกชื่อสินค้า"
+                        />
+                    </div>
+
+                    {/* รายละเอียด */}
+                    <div className="mb-4">
+                        <label className="block text-sm font-medium mb-2">
+                            รายละเอียด <span className="text-xs text-gray-500">(กด Shift+Enter เพื่อแบ่งบรรทัดใหม่)</span>
+                        </label>
+                        <textarea
+                            value={formData.description}
+                            onChange={(e) => handleInputChange('description', e.target.value)}
+                            onKeyDown={handleTextAreaKeyDown}
+                            rows={3}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            placeholder="ระบุรายละเอียด"
+                        />
+                    </div>
+
+                    {/* ปริมาณและหน่วย */}
+                    <div className="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label className="block text-sm font-medium mb-2">
+                                ปริมาณ <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={formData.quantity}
+                                onChange={(e) => handleInputChange('quantity', parseFloat(e.target.value) || 0)}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                required
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium mb-2">
+                                หน่วย <span className="text-red-500">*</span>
+                            </label>
+                            <Select2
+                                options={unitOptions}
+                                value={formData.unit}
+                                onChange={(value) => handleInputChange('unit', value)}
+                                placeholder="เลือกหน่วย"
+                            />
+                        </div>
+                    </div>
+
+                    {/* ค่าวัสดุ */}
+                    <div className="mb-4 p-4 bg-blue-50 rounded-lg">
+                        <h4 className="font-semibold mb-3 text-blue-900">ค่าวัสดุ</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-2">หน่วยละ (บาท)</label>
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={formData.materialUnitPrice}
+                                    onChange={(e) => handleInputChange('materialUnitPrice', parseFloat(e.target.value) || 0)}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-2">รวม (บาท)</label>
+                                <input
+                                    type="text"
+                                    value={formData.materialTotal.toFixed(2)}
+                                    disabled
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ค่าแรงผู้รับเหมาภายใน (PTG) */}
+                    <div className="mb-4 p-4 bg-green-50 rounded-lg">
+                        <h4 className="font-semibold mb-3 text-green-900">ค่าแรงผู้รับเหมาภายใน (PTG)</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-2">หน่วยละ (บาท)</label>
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={formData.laborPtgUnitPrice}
+                                    onChange={(e) => handleInputChange('laborPtgUnitPrice', parseFloat(e.target.value) || 0)}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-2">รวม (บาท)</label>
+                                <input
+                                    type="text"
+                                    value={formData.laborPtgTotal.toFixed(2)}
+                                    disabled
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ค่าแรงผู้รับเหมาภายนอก (Outsourcing) */}
+                    <div className="mb-4 p-4 bg-green-50 rounded-lg">
+                        <h4 className="font-semibold mb-3 text-green-900">ค่าแรงผู้รับเหมาภายนอก (Outsourcing)</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-2">หน่วยละ (บาท)</label>
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={formData.laborOutsourceUnitPrice}
+                                    onChange={(e) => handleInputChange('laborOutsourceUnitPrice', parseFloat(e.target.value) || 0)}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-2">รวม (บาท)</label>
+                                <input
+                                    type="text"
+                                    value={formData.laborOutsourceTotal.toFixed(2)}
+                                    disabled
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ค่าจ้างเหมา (วัสดุ+ค่าแรง) */}
+                    <div className="mb-4 p-4 bg-green-50 rounded-lg">
+                        <h4 className="font-semibold mb-3 text-green-900">ค่าจ้างเหมา (วัสดุ+ค่าแรง) (Outsourcing)</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-2">หน่วยละ (บาท)</label>
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={formData.contractUnitPrice}
+                                    onChange={(e) => handleInputChange('contractUnitPrice', parseFloat(e.target.value) || 0)}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-2">รวม (บาท)</label>
+                                <input
+                                    type="text"
+                                    value={formData.contractTotal.toFixed(2)}
+                                    disabled
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* รวมทั้งหมด */}
+                    <div className="mb-6 p-4 bg-yellow-50 rounded-lg">
+                        <div className="flex justify-between items-center">
+                            <h4 className="font-bold text-lg">รวมทั้งหมด</h4>
+                            <div className="text-2xl font-bold text-blue-600">
+                                {formData.grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Form Actions */}
+                    <div className="flex justify-end space-x-2 pt-4">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                        >
+                            ยกเลิก
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={!formData.itemName || !formData.unit || formData.quantity <= 0}
+                            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                        >
+                            เพิ่มรายการ
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     );
 }

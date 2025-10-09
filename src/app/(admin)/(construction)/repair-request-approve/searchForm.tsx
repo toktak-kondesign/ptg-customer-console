@@ -128,7 +128,7 @@ export default function SearchForm() {
               defaultValue={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'รอผู้จัดการฝ่ายอนุมัติ' },
+                { value: '1', label: 'รออนุมัติเปิดใบแจ้งซ่อม' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />
@@ -259,7 +259,7 @@ export default function SearchForm() {
               <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
           </div>
-          
+
         </div>
       </form>
     </div>
@@ -300,16 +300,14 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${
-                          isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }
+                        ${isToday
+              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+              : ''
+            }
+                        ${isSelected
+              ? 'bg-blue-500 text-white'
+              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);

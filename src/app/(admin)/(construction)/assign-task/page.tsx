@@ -166,7 +166,7 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: true,
               },
-                {
+              {
                 id: 'problem',
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'left',
@@ -229,18 +229,18 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) =>
-                  row.status === 'รอวิศวกรบันทึก' ? (
+                  row.status === 'รอตรวจสอบ BOQ' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/assign-task/form"
+                      viewHref="/assign-task/form/step4"
                       onPrint={(id) => handlePrint(id)}
                     />
                   ) : (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/assign-task/form"
+                      viewHref="/assign-task/form/step4"
                       onPrint={(id) => handlePrint(id)}
-                      acceptHref="/"
+                      acceptHref="/assign-task/form/step4"
                     />
                   ),
               },

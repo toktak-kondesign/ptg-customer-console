@@ -33,7 +33,7 @@ export default function RepairRequestApprovePage() {
       project_name: 'xxxxxxx',
       problem: 'xxxxxxx',
       approver: '',
-      status: 'รอผู้จัดการฝ่ายอนุมัติ',
+      status: 'รออนุมัติเปิดใบแจ้งซ่อม',
     },
     {
       id: 2,
@@ -66,7 +66,7 @@ export default function RepairRequestApprovePage() {
     setIsOpenCancel(true);
   };
 
-    const handleCloseCancelModal = () => {
+  const handleCloseCancelModal = () => {
     setIsOpenCancel(false);
     setComment("");
     setActiveRow(null);
@@ -76,49 +76,49 @@ export default function RepairRequestApprovePage() {
 
 
   return (
-    
+
     <div className="p-4">
       <Modal
-              isOpen={isOpenCancel}
-              onClose={handleCloseCancelModal}
-              className="max-w-[584px] p-5 lg:p-8"
-            >
-              <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
-                ยกเลิก
-              </h4>
-              <p>เลขที่แจ้งซ่อม : JR6810080001</p>
-              <p>วันที่แจ้ง : 08/10/2568 17:44</p>
-              <p>ผู้ขอรับบริการ : นายคุปติกร ดำเนิน</p>
-              <p>ตำแหน่ง : เจ้าหน้าที่</p>
-              <p>แผนก : แผนก IT Development</p>
-              <p>โทร : 0653911466</p>
-              <br />
-              {/* กล่องความเห็น */}
-              <TextArea
-                rows={4}
-                placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
-                value={comment}
-               onChange={(e) => setComment(e.target.value)}
-              />
-      
-              {/* ปุ่ม action */}
-              <div className="flex justify-end gap-2 mt-2">
-                <button
-                  type="submit"
-                  onClick={() => setIsOpenCancel(false)}
-                  className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-                >
-                  บันทึก
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCloseCancelModal}
-                  className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-                >
-                  ยกเลิก
-                </button>
-              </div>
-            </Modal>
+        isOpen={isOpenCancel}
+        onClose={handleCloseCancelModal}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ยกเลิก
+        </h4>
+        <p>เลขที่แจ้งซ่อม : JR6810080001</p>
+        <p>วันที่แจ้ง : 08/10/2568 17:44</p>
+        <p>ผู้ขอรับบริการ : นายคุปติกร ดำเนิน</p>
+        <p>ตำแหน่ง : เจ้าหน้าที่</p>
+        <p>แผนก : แผนก IT Development</p>
+        <p>โทร : 0653911466</p>
+        <br />
+        {/* กล่องความเห็น */}
+        <TextArea
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2 mt-2">
+          <button
+            type="submit"
+            onClick={() => setIsOpenCancel(false)}
+            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={handleCloseCancelModal}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่าย)"
         pageName={['งานซ่อมอาคารและก่อสร้าง', 'อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่าย)']}
@@ -171,7 +171,7 @@ export default function RepairRequestApprovePage() {
                 nowrap: true,
                 sortable: true,
               },
-                {
+              {
                 id: 'problem',
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'left',
@@ -212,7 +212,7 @@ export default function RepairRequestApprovePage() {
                         viewHref={`/repair-request-approve/view`}
                         onPrint={(id) => handlePrint(id)}
                         approveHref={`/repair-request-approve/form`}
-                         onCancel={(id) => handleCancel(id)}
+                        onCancel={(id) => handleCancel(id)}
                       />
                     )
                 ),
