@@ -1,22 +1,22 @@
-'use client';
-import * as React from 'react';
-import { usePathname } from 'next/navigation';
+"use client";
+import * as React from "react";
+import { usePathname } from "next/navigation";
 
 // Define column types
 export interface Column {
-  id: string;         // Unique ID for the column
-  label: string;      // Display label for the column
-  align?: 'left' | 'center' | 'right'; // Text alignment
-  nowrap?: boolean;   // Whether text should wrap
-  width?: string;     // Optional width (e.g., '100px')
-  sortable?: boolean; // Whether column is sortable
-  renderCell?: (value: string | number, row: RowData) => React.ReactNode; // Custom cell renderer
+  id: string;
+  label: string;
+  align?: "left" | "center" | "right";
+  nowrap?: boolean;
+  width?: string;
+  sortable?: boolean;
+  renderCell?: (value: string | number, row: RowData) => React.ReactNode;
 }
 
 // Define row data type
 export interface RowData {
-  id: string | number; // Support both string (encrypted) and number IDs
-  [key: string]: string | number | boolean | React.ReactNode; // Allow any properties on rows
+  id: string | number;
+  [key: string]: string | number | boolean | React.ReactNode;
 }
 
 // Define the props for the DataTable component
@@ -32,7 +32,13 @@ interface DataTableProps {
   initialPageSize?: number;
   pageSizeOptions?: number[];
   stateSave?: boolean;
-  stateDuration?: number; // -1 for persistent (localStorage), 0 for session only (sessionStorage), positive number for days
+  stateDuration?: number;
+
+  // ✅ New props for summary rows
+  showSummary?: boolean;
+  summaryFields?: string | string[]; // e.g. "request_count" หรือ ["request_count","other"]
+  summaryLabelPage?: string; // default: "รวมหน้านี้"
+  summaryLabelAll?: string; // default: "รวมทั้งหมด"
 }
 
 const DataTable: React.FC<DataTableProps> = ({
@@ -48,82 +54,88 @@ const DataTable: React.FC<DataTableProps> = ({
   pageSizeOptions = [10, 25, 50, 100],
   stateSave = false,
   stateDuration = 0,
+
+  // ✅ defaults
+  showSummary = false,
+  summaryFields = "request_count",
+  summaryLabelPage = "รวมหน้านี้",
+  summaryLabelAll = "รวมทั้งหมด",
 }) => {
-  // Generate unique column IDs for the colgroup
-  const colIds = columns.map((col) => ({ id: col.id, width: col.width || 'auto' }));
+  // Normalize summaryFields to array & set for quick lookup
+  const summaryFieldList = React.useMemo<string[]>(
+    () => (Array.isArray(summaryFields) ? summaryFields : [summaryFields]),
+    [summaryFields]
+  );
+  const summaryFieldSet = React.useMemo(
+    () => new Set(summaryFieldList),
+    [summaryFieldList]
+  );
 
-  // Get current path using Next.js hook for better SSR support
+  const colIds = columns.map((col) => ({
+    id: col.id,
+    width: col.width || "auto",
+  }));
   const pathname = usePathname();
-  
-  // State key for storage (include current path for route-specific state)
-  const stateKey = `datatable_${id}_${(pathname || '').replace(/\//g, '_')}_state`;
+  const stateKey = `datatable_${id}_${(pathname || "").replace(
+    /\//g,
+    "_"
+  )}_state`;
 
-  // Get storage based on stateDuration
   const getStorage = React.useCallback(() => {
     return stateDuration === 0 ? sessionStorage : localStorage;
   }, [stateDuration]);
 
-  // Load saved state from storage
   const loadSavedState = React.useCallback(() => {
     if (!stateSave) return null;
-    
     try {
       const storage = getStorage();
       const savedState = storage.getItem(stateKey);
       if (!savedState) return null;
-      
       const parsed = JSON.parse(savedState);
-      
-      // Check if state has expired (if stateDuration > 0)
       if (stateDuration > 0 && parsed.timestamp) {
         const now = Date.now();
-        const expiryTime = parsed.timestamp + (stateDuration * 24 * 60 * 60 * 1000); // Convert days to milliseconds
+        const expiryTime =
+          parsed.timestamp + stateDuration * 24 * 60 * 60 * 1000;
         if (now > expiryTime) {
           storage.removeItem(stateKey);
           return null;
         }
       }
-      
       return parsed;
     } catch (error) {
-      console.warn('Failed to load DataTable state:', error);
+      console.warn("Failed to load DataTable state:", error);
       return null;
     }
   }, [stateSave, stateKey, stateDuration, getStorage]);
 
-  // Save state to storage
-  const saveState = React.useCallback((state: {
-    currentPage: number;
-    pageSize: number;
-    sortColumn: string | null;
-    sortDirection: 'asc' | 'desc';
-  }) => {
-    if (!stateSave) return;
-    
-    try {
-      const storage = getStorage();
-      const stateToSave = {
-        ...state,
-        timestamp: Date.now()
-      };
-      storage.setItem(stateKey, JSON.stringify(stateToSave));
-    } catch (error) {
-      console.warn('Failed to save DataTable state:', error);
-    }
-  }, [stateSave, stateKey, getStorage]);
+  const saveState = React.useCallback(
+    (state: {
+      currentPage: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: "asc" | "desc";
+    }) => {
+      if (!stateSave) return;
+      try {
+        const storage = getStorage();
+        const stateToSave = { ...state, timestamp: Date.now() };
+        storage.setItem(stateKey, JSON.stringify(stateToSave));
+      } catch (error) {
+        console.warn("Failed to save DataTable state:", error);
+      }
+    },
+    [stateSave, stateKey, getStorage]
+  );
 
-  // Initialize state with saved values or defaults
   const savedState = loadSavedState();
-  
-  // State for sorting
+
   const [sortColumn, setSortColumn] = React.useState<string | null>(
     savedState?.sortColumn ?? null
   );
-  const [sortDirection, setSortDirection] = React.useState<'asc' | 'desc'>(
-    savedState?.sortDirection ?? 'asc'
+  const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
+    savedState?.sortDirection ?? "asc"
   );
 
-  // State for pagination
   const [currentPage, setCurrentPage] = React.useState<number>(
     savedState?.currentPage ?? 1
   );
@@ -131,61 +143,79 @@ const DataTable: React.FC<DataTableProps> = ({
     savedState?.pageSize ?? initialPageSize
   );
 
-  // Function to handle column header click for sorting
   const handleSort = (columnId: string) => {
     if (sortColumn === columnId) {
-      // Toggle direction if same column
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
     } else {
-      // Set new column and reset direction
       setSortColumn(columnId);
-      setSortDirection('asc');
+      setSortDirection("asc");
     }
   };
 
-  // Calculate total pages
   const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
 
-  // Save state whenever it changes
   React.useEffect(() => {
-    saveState({
-      currentPage,
-      pageSize,
-      sortColumn,
-      sortDirection
-    });
+    saveState({ currentPage, pageSize, sortColumn, sortDirection });
   }, [currentPage, pageSize, sortColumn, sortDirection, saveState]);
 
-  // Reset to first page if current page exceeds total pages
   React.useEffect(() => {
     if (currentPage > totalPages) {
       setCurrentPage(1);
     }
   }, [data, totalPages, currentPage]);
 
-  // Apply sorting to data
+  // Sorting
   const sortedData = React.useMemo(() => {
     if (!sortColumn) return data;
-
     return [...data].sort((a, b) => {
       const aValue = a[sortColumn];
       const bValue = b[sortColumn];
 
-      // Handle different data types
-      if (typeof aValue === 'number' && typeof bValue === 'number') {
-        return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+      if (typeof aValue === "number" && typeof bValue === "number") {
+        return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
       }
 
-      const aString = String(aValue).toLowerCase();
-      const bString = String(bValue).toLowerCase();
-
-      if (sortDirection === 'asc') {
-        return aString.localeCompare(bString);
-      } else {
-        return bString.localeCompare(aString);
-      }
+      const aString = String(aValue ?? "").toLowerCase();
+      const bString = String(bValue ?? "").toLowerCase();
+      return sortDirection === "asc"
+        ? aString.localeCompare(bString)
+        : bString.localeCompare(aString);
     });
   }, [data, sortColumn, sortDirection]);
+
+  // Current page data (for page summary)
+  const pageData = React.useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return sortedData.slice(start, start + pageSize);
+  }, [sortedData, currentPage, pageSize]);
+
+  // Helpers for numeric conversion & sum
+  const toNumeric = (v: unknown) => {
+    if (typeof v === "number") return v;
+    if (v == null) return 0;
+    // strip HTML & commas
+    const s = String(v)
+      .replace(/<[^>]*>/g, "")
+      .replace(/,/g, "")
+      .trim();
+    const n = Number(s);
+    return isNaN(n) ? 0 : n;
+  };
+
+  const sumByField = (rows: RowData[], field: string) =>
+    rows.reduce((acc, r) => acc + toNumeric(r[field]), 0);
+
+  // Non-summary columns count (used for label colSpan)
+  const nonSummaryCount = React.useMemo(
+    () => columns.filter((c) => !summaryFieldSet.has(c.id)).length,
+    [columns, summaryFieldSet]
+  );
+
+  // Summary columns in visual order
+  const summaryColumns = React.useMemo(
+    () => columns.filter((c) => summaryFieldSet.has(c.id)),
+    [columns, summaryFieldSet]
+  );
 
   return (
     <div className="overflow-x-auto">
@@ -193,11 +223,15 @@ const DataTable: React.FC<DataTableProps> = ({
         className={`table-hover dataTable table-striped w-full ${className}`}
         id={id}
         aria-describedby={`${id}_info`}
-        style={{ width: '100%' }}
+        style={{ width: "100%" }}
       >
         <colgroup>
           {colIds.map((col) => (
-            <col key={col.id} data-dt-column={col.id} style={{ width: col.width }} />
+            <col
+              key={col.id}
+              data-dt-column={col.id}
+              style={{ width: col.width }}
+            />
           ))}
         </colgroup>
 
@@ -206,23 +240,35 @@ const DataTable: React.FC<DataTableProps> = ({
             {columns.map((column) => (
               <th
                 key={column.id}
-                className={`text-${column.align || 'center'} ${column.sortable ? 'dt-orderable-asc dt-orderable-desc' : ''} ${sortColumn === column.id ? `dt-ordering-${sortDirection}` : ''
-                  }`}
+                className={`text-${column.align || "center"} ${
+                  column.sortable ? "dt-orderable-asc dt-orderable-desc" : ""
+                } ${
+                  sortColumn === column.id ? `dt-ordering-${sortDirection}` : ""
+                }`}
                 data-dt-column={column.id}
-                {...(column.nowrap ? { nowrap: '' } : {})}
-                {...(column.sortable ? {
-                  'aria-sort': sortColumn === column.id
-                    ? (sortDirection === 'asc' ? 'ascending' : 'descending')
-                    : undefined,
-                  'aria-label': `${column.label}: Activate to ${sortColumn === column.id && sortDirection === 'asc' ? 'invert sorting' : 'sort'}`,
-                  tabIndex: 0,
-                  onClick: () => column.sortable && handleSort(column.id)
-                } : {})}
+                {...(column.nowrap ? { nowrap: "" } : {})}
+                {...(column.sortable
+                  ? {
+                      "aria-sort":
+                        sortColumn === column.id
+                          ? sortDirection === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : undefined,
+                      "aria-label": `${column.label}: Activate to ${
+                        sortColumn === column.id && sortDirection === "asc"
+                          ? "invert sorting"
+                          : "sort"
+                      }`,
+                      tabIndex: 0,
+                      onClick: () => column.sortable && handleSort(column.id),
+                    }
+                  : {})}
               >
-                <span className="dt-column-title" role="button">{column.label}</span>
-                {column.sortable && (
-                  <span className="dt-column-order"></span>
-                )}
+                <span className="dt-column-title" role="button">
+                  {column.label}
+                </span>
+                {column.sortable && <span className="dt-column-order"></span>}
               </th>
             ))}
           </tr>
@@ -244,23 +290,33 @@ const DataTable: React.FC<DataTableProps> = ({
               </td>
             </tr>
           ) : (
-            // Apply pagination to sorted data
             sortedData
               .slice((currentPage - 1) * pageSize, currentPage * pageSize)
               .map((row, rowIndex) => (
                 <tr
                   key={String(row.uniqueId || row.id || rowIndex)}
-                  className={onRowClick ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700' : ''}
+                  className={
+                    onRowClick
+                      ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
+                      : ""
+                  }
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >
                   {columns.map((column, colIndex) => (
                     <td
-                      key={`${String(row.uniqueId || row.id || rowIndex)}-${column.id}-${colIndex}`}
-                      className={`text-${column.align || 'center'} ${column.id === 'id' ? 'dt-type-numeric sorting_1' : ''}`}
-                      {...(column.nowrap ? { nowrap: '' } : {})}
+                      key={`${String(row.uniqueId || row.id || rowIndex)}-${
+                        column.id
+                      }-${colIndex}`}
+                      className={`text-${column.align || "center"} ${
+                        column.id === "id" ? "dt-type-numeric sorting_1" : ""
+                      }`}
+                      {...(column.nowrap ? { nowrap: "" } : {})}
                     >
                       {column.renderCell
-                        ? column.renderCell(row[column.id] as string | number, row)
+                        ? column.renderCell(
+                            row[column.id] as string | number,
+                            row
+                          )
                         : row[column.id]}
                     </td>
                   ))}
@@ -269,13 +325,59 @@ const DataTable: React.FC<DataTableProps> = ({
           )}
         </tbody>
 
-        <tfoot></tfoot>
+        <tfoot>
+          {showSummary && (
+            <>
+              {/* แสดง "รวมหน้านี้" เฉพาะเมื่อเปิด pagination เท่านั้น */}
+              {hasPagination && (
+                <tr className="font-semibold bg-gray-100 dark:bg-gray-800">
+                  {nonSummaryCount > 0 && (
+                    <td
+                      className="text-center p-2"
+                      colSpan={nonSummaryCount}
+                    >
+                      {summaryLabelPage}
+                    </td>
+                  )}
+                  {summaryColumns.map((col) => (
+                    <td
+                      key={`page-${col.id}`}
+                      className="text-center p-2"
+                    >
+                      {sumByField(pageData, col.id)}
+                    </td>
+                  ))}
+                </tr>
+              )}
+
+              {/* รวมทั้งหมด */}
+              <tr className="font-semibold">
+                {nonSummaryCount > 0 && (
+                  <td
+                    className="text-center p-2"
+                    colSpan={nonSummaryCount}
+                  >
+                    {summaryLabelAll}
+                  </td>
+                )}
+                {summaryColumns.map((col) => (
+                  <td key={`all-${col.id}`} className="text-center p-2">
+                    {sumByField(sortedData, col.id)}
+                  </td>
+                ))}
+              </tr>
+            </>
+          )}
+        </tfoot>
       </table>
 
       {hasPagination && (
         <div className="flex flex-col md:flex-row justify-between items-center mt-4 gap-4">
           <div className="flex items-center space-x-2">
-            <label htmlFor={`${id}-page-size`} className="text-sm text-gray-600">
+            <label
+              htmlFor={`${id}-page-size`}
+              className="text-sm text-gray-600"
+            >
               แสดง
             </label>
             <select
@@ -285,7 +387,7 @@ const DataTable: React.FC<DataTableProps> = ({
               onChange={(e) => {
                 const newPageSize = Number(e.target.value);
                 setPageSize(newPageSize);
-                setCurrentPage(1); // Reset to first page when changing page size
+                setCurrentPage(1);
               }}
             >
               {pageSizeOptions.map((size) => (
@@ -298,9 +400,10 @@ const DataTable: React.FC<DataTableProps> = ({
           </div>
 
           <div className="text-sm text-gray-500">
-            Showing {sortedData.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} to {
-              Math.min(currentPage * pageSize, sortedData.length)
-            } of {sortedData.length} entries
+            Showing{" "}
+            {sortedData.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} to{" "}
+            {Math.min(currentPage * pageSize, sortedData.length)} of{" "}
+            {sortedData.length} entries
           </div>
 
           <div className="flex items-center space-x-1">
@@ -314,14 +417,13 @@ const DataTable: React.FC<DataTableProps> = ({
             <button
               className="px-3 py-1 rounded border border-gray-300 text-gray-500 disabled:opacity-50 hover:bg-gray-50"
               disabled={currentPage === 1}
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
             >
               ‹
             </button>
 
             <div className="flex space-x-1">
               {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                // Show pages around current page
                 let pageNum;
                 if (totalPages <= 5) {
                   pageNum = i + 1;
@@ -336,10 +438,11 @@ const DataTable: React.FC<DataTableProps> = ({
                 return (
                   <button
                     key={pageNum}
-                    className={`px-3 py-1 rounded border ${currentPage === pageNum
-                      ? 'bg-blue-500 text-white border-blue-500'
-                      : 'border-gray-300 text-gray-500 hover:bg-gray-50'
-                      }`}
+                    className={`px-3 py-1 rounded border ${
+                      currentPage === pageNum
+                        ? "bg-blue-500 text-white border-blue-500"
+                        : "border-gray-300 text-gray-500 hover:bg-gray-50"
+                    }`}
                     onClick={() => setCurrentPage(pageNum)}
                   >
                     {pageNum}
@@ -351,7 +454,9 @@ const DataTable: React.FC<DataTableProps> = ({
             <button
               className="px-3 py-1 rounded border border-gray-300 text-gray-500 disabled:opacity-50 hover:bg-gray-50"
               disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              }
             >
               ›
             </button>

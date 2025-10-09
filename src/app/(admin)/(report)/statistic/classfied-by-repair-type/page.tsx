@@ -4,7 +4,7 @@ import { faChartBar } from "@fortawesome/free-regular-svg-icons";
 import Highcharts from "highcharts";
 import HighchartsReact from "highcharts-react-official";
 import { useEffect, useState, useCallback, useRef } from "react";
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL } from "@/services/api";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import SearchForm from "./searchForm";
 import Button from "@/components/ui/button/Button";
@@ -237,11 +237,15 @@ export default function Dashboard() {
             },
           ]}
           data={data}
-          hasPagination={true}
+          hasPagination={false}
           initialPageSize={10}
           pageSizeOptions={[10, 25, 50, 100]}
           stateSave={true}
           stateDuration={0}
+          showSummary={true}
+          summaryFields="request_count"
+          summaryLabelPage="รวมหน้านี้"
+          summaryLabelAll="รวมทั้งหมด"
         />
       </div>
 
@@ -279,6 +283,19 @@ export default function Dashboard() {
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr className="font-semibold bg-gray-50">
+                  <td className="border p-2 text-center" colSpan={2}>
+                    รวมทั้งหมด
+                  </td>
+                  <td className="border p-2 text-center">
+                    {allData.reduce(
+                      (sum, row) => sum + Number(row.request_count || 0),
+                      0
+                    )}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </div>
