@@ -17,7 +17,7 @@ export default function RepairHistoryByEquipment() {
     const fetchData = useCallback(async ({
         page = 1,
         pageSize = 10,
-        sortColumn = 'date',
+        sortColumn = 'assign_create_date',
         sortDirection = 'desc',
         ...extraFilters
     }: {
@@ -294,7 +294,7 @@ export default function RepairHistoryByEquipment() {
                         totalCount={totalCount}
                         isLoading={loading}
                         pageSizeOptions={[10, 25, 50, 100]}
-                        defaultSortColumn="date"
+                        defaultSortColumn="assign_create_date"
                         defaultSortDirection="desc"
                         stateSave={true}
                         stateDuration={0}

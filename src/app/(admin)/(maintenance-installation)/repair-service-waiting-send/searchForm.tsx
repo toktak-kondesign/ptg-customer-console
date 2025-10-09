@@ -504,8 +504,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
-        {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"> */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"> */}
           <div>
             <Label>ค้นหา</Label>
             <Input
@@ -551,7 +551,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               onChange={(value) => setStatusFilter(value)}
             />
           </div>
-          {/* <div>
+          <div>
             <Label>ผู้รับผิดชอบ</Label>
             <Select
               placeholder="ผู้รับผิดชอบ"
@@ -559,7 +559,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               options={responsiblePersonOptions}
               onChange={(value) => setResponsiblePersonFilter(value)}
             />
-          </div> */}
+          </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
