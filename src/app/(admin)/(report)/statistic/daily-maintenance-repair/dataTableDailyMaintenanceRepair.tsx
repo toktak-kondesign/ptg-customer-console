@@ -210,7 +210,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     equipment.service_assign_list &&
                     Array.isArray(equipment.service_assign_list) &&
                     equipment.service_assign_list.length > 0 &&
-                    equipment.service_assign_list.some(staff => staff.total_hours > 0)
+                    equipment.service_assign_list.some(staff =>
+                        (staff.total_hours > 0) ||
+                        (staff.total_hours_5 > 0) ||
+                        (staff.suspend_hours > 0) ||
+                        (staff.suspend_hours_5 > 0)
+                    )
                 );
 
                 if (!hasValidServiceAssignments) {
@@ -223,8 +228,13 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         return;
                     }
 
-                    // ตรวจสอบว่ามี staff ที่มี total_hours > 0
-                    const validStaffAssignments = equipment.service_assign_list.filter(staff => staff.total_hours > 0);
+                    // ตรวจสอบว่ามี staff ที่มีข้อมูลใน total_hours, total_hours_5, suspend_hours, หรือ suspend_hours_5
+                    const validStaffAssignments = equipment.service_assign_list.filter(staff =>
+                        (staff.total_hours > 0) ||
+                        (staff.total_hours_5 > 0) ||
+                        (staff.suspend_hours > 0) ||
+                        (staff.suspend_hours_5 > 0)
+                    );
                     if (validStaffAssignments.length === 0) {
                         return;
                     }
@@ -539,12 +549,17 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     return false;
                 }
 
-                // ตรวจสอบว่ามี service_assign_list ใน equipments อย่างน้อย 1 ตัวที่มี total_hours > 0
+                // ตรวจสอบว่ามี service_assign_list ใน equipments อย่างน้อย 1 ตัวที่มีข้อมูลใน total_hours, total_hours_5, suspend_hours, หรือ suspend_hours_5
                 return equipType.equipments.some(equipment =>
                     equipment.service_assign_list &&
                     Array.isArray(equipment.service_assign_list) &&
                     equipment.service_assign_list.length > 0 &&
-                    equipment.service_assign_list.some(staff => staff.total_hours > 0)
+                    equipment.service_assign_list.some(staff =>
+                        (staff.total_hours > 0) ||
+                        (staff.total_hours_5 > 0) ||
+                        (staff.suspend_hours > 0) ||
+                        (staff.suspend_hours_5 > 0)
+                    )
                 );
             })
             .map((equipType, equipIndex) => {
@@ -557,8 +572,13 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         return []; // ไม่แสดง equipment ที่ไม่มี service_assign_list
                     }
 
-                    // ตรวจสอบว่ามี staff ที่มี total_hours > 0
-                    const validStaffAssignments = equipment.service_assign_list.filter(staff => staff.total_hours > 0);
+                    // ตรวจสอบว่ามี staff ที่มีข้อมูลใน total_hours, total_hours_5, suspend_hours, หรือ suspend_hours_5
+                    const validStaffAssignments = equipment.service_assign_list.filter(staff =>
+                        (staff.total_hours > 0) ||
+                        (staff.total_hours_5 > 0) ||
+                        (staff.suspend_hours > 0) ||
+                        (staff.suspend_hours_5 > 0)
+                    );
                     if (validStaffAssignments.length === 0) {
                         return []; // ไม่แสดง equipment ที่ไม่มีข้อมูล
                     }
