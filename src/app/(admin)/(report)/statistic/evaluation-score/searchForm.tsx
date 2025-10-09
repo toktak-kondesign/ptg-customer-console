@@ -77,6 +77,11 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         label: item.text,
         is_flagtype: item.is_flagtype,
       }));
+      options.unshift({
+        value: "",
+        label: "ทั้งหมด",
+        is_flagtype: "",
+      });
       callback(options);
     });
   };
@@ -105,7 +110,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
   const handleSubmit = () => {
     onSearch({
-
       month: monthAPI, // ส่งค่าในรูปแบบ API
       monthDisplay: month, // ส่งค่าแสดงผลแยกต่างหาก
       search: selectedOptionRepairType?.value || "", // ส่ง repair_type_id
