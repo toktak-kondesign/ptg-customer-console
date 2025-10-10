@@ -247,7 +247,7 @@ export default function LineLoginClient() {
                       ? `/lineExternalApprove/${serviceReqId}?no=${ticketNo}`
                       : `/lineExternalApprove/${serviceReqId}`;
                     console.log('url before send ::', url);
-                    //router.push(url);
+                    router.push(url);
                   }
                 }, 500);
               } else {
