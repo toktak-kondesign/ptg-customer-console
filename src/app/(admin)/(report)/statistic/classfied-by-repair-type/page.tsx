@@ -104,17 +104,22 @@ export default function Dashboard() {
         `${API_BASE_URL}/v1/report/classfied-by-repair-type?${buildQueryString()}`
       );
 
-      console.log("res", res);
       const mapped = res.map((item, idx) => ({
-        id: idx + 1,
+        // สำหรับโชว์ลำดับในตาราง
+        displayIndex: idx + 1,
+        // สำหรับอ้างอิงเวลาคลิก
+        repair_type_id: item.repair_type_id,
+        // ฟิลด์ที่ต้องใช้แสดงผล
         type_name: item.type_name,
-        request_count: item.request_count,
+        request_count: Number(item.request_count ?? 0),
       }));
 
       setData(mapped);
       setAllData(mapped);
       setDynamicCategoriesType(res.map((item) => item.type_name));
-      setDynamicCategoriesTypeData(res.map((item) => item.request_count));
+      setDynamicCategoriesTypeData(
+        res.map((item) => Number(item.request_count ?? 0))
+      );
     } catch (e) {
       console.error("โหลดข้อมูลล้มเหลว", e);
     }
@@ -217,7 +222,12 @@ export default function Dashboard() {
           className="w-full text-sm"
           id="user-groups-table"
           columns={[
-            { id: "id", label: "ลำดับ", align: "center", sortable: true },
+            {
+              id: "displayIndex",
+              label: "ลำดับ",
+              align: "center",
+              sortable: true,
+            },
             {
               id: "type_name",
               label: "ประเภทงานซ่อม",
@@ -231,9 +241,24 @@ export default function Dashboard() {
               align: "center",
               nowrap: true,
               sortable: true,
-              renderCell: (value) => (
-                <div dangerouslySetInnerHTML={{ __html: String(value) }} />
-              ),
+              renderCell: (value: unknown, row: any) => {
+                const url = `/summary-report-maintenance/?status=&serviceType=${encodeURIComponent(
+                  row?.repair_type_id ?? ""
+                )}`;
+                return (
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="underline decoration-dotted hover:decoration-solid cursor-pointer"
+                  >
+                    <span
+                      dangerouslySetInnerHTML={{ __html: String(value ?? "") }}
+                    />
+                  </a>
+                );
+              },
             },
           ]}
           data={data}
