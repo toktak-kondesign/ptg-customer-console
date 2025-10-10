@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import Select, { MultiValue } from 'react-select';
 import { AsyncPaginate, type LoadOptions } from 'react-select-async-paginate';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
@@ -21,7 +21,7 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -77,12 +77,45 @@ interface User {
     company_name: string;
 }
 
+// Interface สำหรับ Child Item (รายการย่อย)
+interface ChildItem {
+    id: string;
+    name: string;
+    quantity: number;
+    unit: string;
+    pricePerUnit: number;
+    total: number;
+    // ราคาตาม BOQ แต่ละหมวด
+    materialPricePerUnit: number;
+    materialTotal: number;
+    laborPricePerUnit: number;
+    laborTotal: number;
+    equipmentPricePerUnit: number;
+    equipmentTotal: number;
+    otherPricePerUnit: number;
+    otherTotal: number;
+}
+
+// Interface สำหรับ Parent Item (รายการหลัก)
+interface ParentItem {
+    id: string;
+    itemNo: number;
+    name: string;
+    quantity: number;
+    unit: string;
+    totalPrice: number;
+    children: ChildItem[];
+    isEditing?: boolean;
+}
+
 export default function BuildingNConstructionFormPage() {
     const router = useRouter();
     const params = useParams();
+    const searchParams = useSearchParams();
     const id = params.id as string;
+    const mode = searchParams?.get('mode');
     const isEditMode = id !== 'new';
-    const isViewMode = id === 'view';
+    const isViewMode = mode === 'view';
     const { user } = useAuth();
 
     const [checked, setChecked] = useState<number>(0);
@@ -107,6 +140,71 @@ export default function BuildingNConstructionFormPage() {
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('project4');
+
+    // State สำหรับจัดการ Parent-Child Items
+    const [projectItems, setProjectItems] = useState<ParentItem[]>([
+        {
+            id: 'parent-1',
+            itemNo: 1,
+            name: 'งานคอนกรีตผสมแล้ว',
+            quantity: 100.00,
+            unit: 'ตร.ว',
+            totalPrice: 325500.00,
+            children: [
+                {
+                    id: 'child-1-1',
+                    name: 'คอนกรีตผสมแล้ว St240Ksc.',
+                    quantity: 0,
+                    unit: 'ตร.ว',
+                    pricePerUnit: 1800.00,
+                    total: 0,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0,
+                    laborPricePerUnit: 0,
+                    laborTotal: 0,
+                    equipmentPricePerUnit: 0,
+                    equipmentTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
+                },
+                {
+                    id: 'child-1-2',
+                    name: 'รายแบบ3.0ขม.',
+                    quantity: 50.00,
+                    unit: 'ตร.ม',
+                    pricePerUnit: 2750.00,
+                    total: 0,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0,
+                    laborPricePerUnit: 0,
+                    laborTotal: 0,
+                    equipmentPricePerUnit: 0,
+                    equipmentTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
+                },
+                {
+                    id: 'child-1-3',
+                    name: 'ค่าแรงเทพื้นบดจากแฝ',
+                    quantity: 0,
+                    unit: 'ตร.ม',
+                    pricePerUnit: 80.00,
+                    total: 8000.00,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0,
+                    laborPricePerUnit: 0,
+                    laborTotal: 0,
+                    equipmentPricePerUnit: 0,
+                    equipmentTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
+                },
+            ],
+        },
+    ]);
+    // State สำหรับ inline editing (สำหรับอนาคต)
+    const [editingItemId, setEditingItemId] = useState<string | null>(null);
+    const [editingChildId, setEditingChildId] = useState<string | null>(null);
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
@@ -147,6 +245,353 @@ export default function BuildingNConstructionFormPage() {
         });
     };
 
+    // ==================== Functions สำหรับจัดการ Parent Items ====================
+
+    // เพิ่ม Parent Item ใหม่
+    const handleAddParentItem = async () => {
+        const { value: formValues } = await Swal.fire({
+            title: 'เพิ่มรายการหลัก',
+            html: `
+                <div style="text-align: left; padding: 0 10px;">
+                    <div class="form-group">
+                        <label class="form-label">ชื่อรายการ <span style="color: #ef4444;">*</span></label>
+                        <input id="parent-name" class="compact-input" placeholder="ระบุชื่อรายการ" />
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="form-group">
+                            <label class="form-label">ปริมาณ</label>
+                            <input id="parent-quantity" type="number" class="compact-input" placeholder="0" step="0.01" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">หน่วย</label>
+                            <input id="parent-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" />
+                        </div>
+                    </div>
+                </div>
+            `,
+            width: '500px',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'เพิ่มรายการ',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#3085d6',
+            customClass: {
+                popup: 'compact-modal',
+                title: 'compact-title'
+            },
+            preConfirm: () => {
+                const name = (document.getElementById('parent-name') as HTMLInputElement)?.value;
+                const quantity = parseFloat((document.getElementById('parent-quantity') as HTMLInputElement)?.value || '0');
+                const unit = (document.getElementById('parent-unit') as HTMLInputElement)?.value;
+
+                if (!name) {
+                    Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
+                    return false;
+                }
+
+                return { name, quantity, unit };
+            },
+        });
+
+        if (formValues) {
+            const newItemNo = projectItems.length + 1;
+            const newParentItem: ParentItem = {
+                id: `parent-${Date.now()}`,
+                itemNo: newItemNo,
+                name: formValues.name,
+                quantity: formValues.quantity,
+                unit: formValues.unit || '',
+                totalPrice: 0,
+                children: [],
+            };
+            setProjectItems([...projectItems, newParentItem]);
+
+            Swal.fire({
+                title: 'เพิ่มรายการสำเร็จ!',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false,
+            });
+        }
+    };
+
+    // แก้ไข Parent Item
+    const handleUpdateParentItem = (itemId: string, field: keyof ParentItem, value: any) => {
+        setProjectItems(prevItems =>
+            prevItems.map(item => {
+                if (item.id === itemId) {
+                    const updatedItem = { ...item, [field]: value };
+                    // คำนวณ totalPrice ใหม่ถ้าจำเป็น
+                    if (field === 'quantity' || field === 'unit') {
+                        updatedItem.totalPrice = calculateParentTotal(updatedItem);
+                    }
+                    return updatedItem;
+                }
+                return item;
+            })
+        );
+    };
+
+    // ลบ Parent Item (พร้อม Children)
+    const handleDeleteParentItem = (itemId: string) => {
+        const item = projectItems.find(p => p.id === itemId);
+        if (!item) return;
+
+        Swal.fire({
+            title: 'ยืนยันการลบ',
+            html: `
+                <p>คุณต้องการลบรายการ "<strong>${item.name}</strong>" หรือไม่?</p>
+                ${item.children.length > 0 ? `<p class="text-red-600 mt-2">รายการนี้มีรายการย่อย ${item.children.length} รายการ<br/>ซึ่งจะถูกลบไปด้วย</p>` : ''}
+            `,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'ใช่, ลบเลย',
+            cancelButtonText: 'ยกเลิก',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                setProjectItems(prevItems => prevItems.filter(p => p.id !== itemId));
+                Swal.fire(
+                    'ลบสำเร็จ!',
+                    'รายการถูกลบเรียบร้อยแล้ว',
+                    'success'
+                );
+            }
+        });
+    };
+
+    // คำนวณยอดรวมของ Parent Item จาก Children
+    const calculateParentTotal = (parentItem: ParentItem): number => {
+        return parentItem.children.reduce((sum, child) => sum + child.total, 0);
+    };
+
+    // ==================== Functions สำหรับจัดการ Child Items ====================
+
+    // เพิ่ม Child Item ใหม่
+    const handleAddChildItem = async (parentId: string) => {
+        const parent = projectItems.find(p => p.id === parentId);
+        if (!parent) return;
+
+        const { value: formValues } = await Swal.fire({
+            title: `เพิ่มรายการย่อย - ${parent.name}`,
+            html: `
+                <div class="scroll-container" style="text-align: left;">
+                    <div class="form-group">
+                        <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
+                        <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" />
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="form-group">
+                            <label class="form-label">ปริมาณ</label>
+                            <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="0" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">หน่วย</label>
+                            <input id="child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" />
+                        </div>
+                    </div>
+
+                    <div class="section-divider">
+                        <div class="section-title">ค่าวัสดุ</div>
+                        <div class="form-group">
+                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
+                            <input id="child-price" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
+                        </div>
+                    </div>
+
+                    <div class="section-divider">
+                        <div class="section-title">ค่าแรงผู้รับเหมาภายใน (PTG)</div>
+                        <div class="form-group">
+                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
+                            <input id="child-labor" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
+                        </div>
+                    </div>
+
+                    <div class="section-divider">
+                        <div class="section-title">ค่าแรงผู้รับเหมาภายนอก (Outsourcing)</div>
+                        <div class="form-group">
+                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
+                            <input id="child-equipment" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
+                        </div>
+                    </div>
+
+                    <div class="section-divider">
+                        <div class="section-title">ค่าจ้างเหมา (วัสดุ+ค่าแรง)</div>
+                        <div class="form-group">
+                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
+                            <input id="child-other" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
+                        </div>
+                    </div>
+                </div>
+            `,
+            width: '550px',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'เพิ่มรายการ',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#3085d6',
+            customClass: {
+                popup: 'compact-modal'
+            },
+            preConfirm: () => {
+                const name = (document.getElementById('child-name') as HTMLInputElement)?.value;
+                const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
+                const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
+                const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
+                const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
+                const equipmentPricePerUnit = parseFloat((document.getElementById('child-equipment') as HTMLInputElement)?.value || '0');
+                const otherPricePerUnit = parseFloat((document.getElementById('child-other') as HTMLInputElement)?.value || '0');
+
+                if (!name) {
+                    Swal.showValidationMessage('กรุณาระบุชื่อรายการย่อย');
+                    return false;
+                }
+
+                return {
+                    name,
+                    quantity,
+                    unit,
+                    pricePerUnit,
+                    laborPricePerUnit,
+                    equipmentPricePerUnit,
+                    otherPricePerUnit,
+                };
+            },
+        });
+
+        if (formValues) {
+            const newChildItem: ChildItem = {
+                id: `child-${Date.now()}`,
+                name: formValues.name,
+                quantity: formValues.quantity,
+                unit: formValues.unit || '',
+                pricePerUnit: formValues.pricePerUnit,
+                total: formValues.quantity * formValues.pricePerUnit,
+                materialPricePerUnit: formValues.pricePerUnit,
+                materialTotal: formValues.quantity * formValues.pricePerUnit,
+                laborPricePerUnit: formValues.laborPricePerUnit,
+                laborTotal: formValues.quantity * formValues.laborPricePerUnit,
+                equipmentPricePerUnit: formValues.equipmentPricePerUnit,
+                equipmentTotal: formValues.quantity * formValues.equipmentPricePerUnit,
+                otherPricePerUnit: formValues.otherPricePerUnit,
+                otherTotal: formValues.quantity * formValues.otherPricePerUnit,
+            };
+
+            setProjectItems(prevItems =>
+                prevItems.map(item => {
+                    if (item.id === parentId) {
+                        const updatedChildren = [...item.children, newChildItem];
+                        const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
+                        return {
+                            ...item,
+                            children: updatedChildren,
+                            totalPrice: newTotalPrice,
+                        };
+                    }
+                    return item;
+                })
+            );
+
+            Swal.fire({
+                title: 'เพิ่มรายการสำเร็จ!',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false,
+            });
+        }
+    };
+
+    // แก้ไข Child Item
+    const handleUpdateChildItem = (parentId: string, childId: string, field: keyof ChildItem, value: any) => {
+        setProjectItems(prevItems =>
+            prevItems.map(parent => {
+                if (parent.id === parentId) {
+                    const updatedChildren = parent.children.map(child => {
+                        if (child.id === childId) {
+                            const updatedChild = { ...child, [field]: value };
+                            // คำนวณยอดรวมอัตโนมัติ
+                            if (field === 'quantity' || field === 'pricePerUnit') {
+                                updatedChild.total = updatedChild.quantity * updatedChild.pricePerUnit;
+                            }
+                            if (field === 'quantity' || field === 'materialPricePerUnit') {
+                                updatedChild.materialTotal = updatedChild.quantity * updatedChild.materialPricePerUnit;
+                            }
+                            if (field === 'quantity' || field === 'laborPricePerUnit') {
+                                updatedChild.laborTotal = updatedChild.quantity * updatedChild.laborPricePerUnit;
+                            }
+                            if (field === 'quantity' || field === 'equipmentPricePerUnit') {
+                                updatedChild.equipmentTotal = updatedChild.quantity * updatedChild.equipmentPricePerUnit;
+                            }
+                            if (field === 'quantity' || field === 'otherPricePerUnit') {
+                                updatedChild.otherTotal = updatedChild.quantity * updatedChild.otherPricePerUnit;
+                            }
+                            return updatedChild;
+                        }
+                        return child;
+                    });
+
+                    // อัปเดต totalPrice ของ parent
+                    const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
+
+                    return {
+                        ...parent,
+                        children: updatedChildren,
+                        totalPrice: newTotalPrice,
+                    };
+                }
+                return parent;
+            })
+        );
+    };
+
+    // ลบ Child Item
+    const handleDeleteChildItem = (parentId: string, childId: string) => {
+        const parent = projectItems.find(p => p.id === parentId);
+        const child = parent?.children.find(c => c.id === childId);
+
+        if (!child) return;
+
+        Swal.fire({
+            title: 'ยืนยันการลบ',
+            html: `คุณต้องการลบรายการ "<strong>${child.name}</strong>" หรือไม่?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'ใช่, ลบเลย',
+            cancelButtonText: 'ยกเลิก',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                setProjectItems(prevItems =>
+                    prevItems.map(parent => {
+                        if (parent.id === parentId) {
+                            const updatedChildren = parent.children.filter(c => c.id !== childId);
+                            const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
+                            return {
+                                ...parent,
+                                children: updatedChildren,
+                                totalPrice: newTotalPrice,
+                            };
+                        }
+                        return parent;
+                    })
+                );
+                Swal.fire(
+                    'ลบสำเร็จ!',
+                    'รายการถูกลบเรียบร้อยแล้ว',
+                    'success'
+                );
+            }
+        });
+    };
+
+    // คำนวณยอดรวมทั้งหมด
+    const calculateGrandTotal = (): number => {
+        return projectItems.reduce((sum, parent) => sum + parent.totalPrice, 0);
+    };
+
     useEffect(() => {
         const now = new Date();
         setFormattedCurrentDate(formatDateThai(now));
@@ -170,6 +615,36 @@ export default function BuildingNConstructionFormPage() {
             fetchUnderTakerList();
         }
     }, [user]);
+
+    // Set mock data for View Mode
+    useEffect(() => {
+        if (isViewMode) {
+            // Mock data for selected workers (ช่าง PTG)
+            setChecked(0); // เลือกใช้คนงานของ PTG
+            setSelectedOptions([
+                { value: '1', label: 'นายสมชาย ใจดี - ช่างก่อสร้าง' },
+                { value: '2', label: 'นายวิชัย มานะดี - ช่างไฟฟ้า' },
+                { value: '3', label: 'นายสมศักดิ์ ขยันทำ - ช่างประปา' },
+                { value: '4', label: 'นายอนุชา สุขใจ - ช่างเชื่อม' },
+            ]);
+
+            // Mock data for documents (ส่วนที่ 2)
+            setConstructionDocs({
+                boq: { 
+                    checked: true, 
+                    file: new File([''], 'BOQ_โครงการปรับปรุงอาคาร_2024.xlsx', { type: 'application/vnd.ms-excel' }) 
+                },
+                workPlan: { 
+                    checked: true, 
+                    file: new File([''], 'แผนการดำเนินงาน_ปี2568.pdf', { type: 'application/pdf' }) 
+                },
+                safetyPlan: { checked: false, file: null },
+                certificate: { checked: false, file: null },
+                layout: { checked: false, file: null },
+                other: { checked: false, file: null },
+            });
+        }
+    }, [isViewMode]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<string>('PTG-M');
@@ -648,6 +1123,7 @@ export default function BuildingNConstructionFormPage() {
                                             options={buildingTypeOptions}
                                             value={buildingType}
                                             onChange={(value) => setBuildingType(value)}
+                                            disabled={isViewMode}
                                         />
                                     </div>
                                 </div>
@@ -685,10 +1161,11 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={startDateRef}
                                                     value={startDate}
-                                                    onClick={() => openCalendar('start')}
+                                                    onClick={() => !isViewMode && openCalendar('start')}
                                                     placeholder="วัน/เดือน/ปี"
                                                     readOnly
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm cursor-pointer"
+                                                    disabled={isViewMode}
+                                                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
                                                 />
                                                 <div
                                                     className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -713,10 +1190,11 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={endDateRef}
                                                     value={endDate}
-                                                    onClick={() => openCalendar('end')}
+                                                    onClick={() => !isViewMode && openCalendar('end')}
                                                     placeholder="วัน/เดือน/ปี"
                                                     readOnly
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm cursor-pointer"
+                                                    disabled={isViewMode}
+                                                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
                                                 />
                                                 <div
                                                     className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -740,8 +1218,9 @@ export default function BuildingNConstructionFormPage() {
                                                 type="number"
                                                 value={workDays}
                                                 readOnly
+                                                disabled={isViewMode}
                                                 onChange={(e) => setWorkDays(e.target.value)}
-                                                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
                                             />
                                         </div>
                                     </div>
@@ -826,6 +1305,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-boq"
                                             checked={constructionDocs.boq.checked}
                                             onChange={() => handleDocCheckChange('boq')}
+                                            disabled={isViewMode}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
@@ -834,12 +1314,14 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.boq.checked && (
                                         <div className="flex-1">
-                                            <input
-                                                type="file"
-                                                accept=".pdf,.doc,.docx,.xls,.xlsx"
-                                                onChange={(e) => handleSingleFileUpload('boq', e.target.files?.[0] || null)}
-                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            />
+                                            {!isViewMode && (
+                                                <input
+                                                    type="file"
+                                                    accept=".pdf,.doc,.docx,.xls,.xlsx"
+                                                    onChange={(e) => handleSingleFileUpload('boq', e.target.files?.[0] || null)}
+                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                                />
+                                            )}
                                             {constructionDocs.boq.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     ไฟล์: {constructionDocs.boq.file.name}
@@ -857,6 +1339,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-workplan"
                                             checked={constructionDocs.workPlan.checked}
                                             onChange={() => handleDocCheckChange('workPlan')}
+                                            disabled={isViewMode}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-workplan" className="ml-2 text-sm text-gray-700">
@@ -865,12 +1348,14 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.workPlan.checked && (
                                         <div className="flex-1">
-                                            <input
-                                                type="file"
-                                                accept=".pdf,.doc,.docx,.xls,.xlsx"
-                                                onChange={(e) => handleSingleFileUpload('workPlan', e.target.files?.[0] || null)}
-                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            />
+                                            {!isViewMode && (
+                                                <input
+                                                    type="file"
+                                                    accept=".pdf,.doc,.docx,.xls,.xlsx"
+                                                    onChange={(e) => handleSingleFileUpload('workPlan', e.target.files?.[0] || null)}
+                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                                />
+                                            )}
                                             {constructionDocs.workPlan.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     ไฟล์: {constructionDocs.workPlan.file.name}
@@ -888,6 +1373,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-safety"
                                             checked={constructionDocs.safetyPlan.checked}
                                             onChange={() => handleDocCheckChange('safetyPlan')}
+                                            disabled={isViewMode}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-safety" className="ml-2 text-sm text-gray-700">
@@ -919,6 +1405,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-certificate"
                                             checked={constructionDocs.certificate.checked}
                                             onChange={() => handleDocCheckChange('certificate')}
+                                            disabled={isViewMode}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-certificate" className="ml-2 text-sm text-gray-700">
@@ -950,6 +1437,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-other"
                                             checked={constructionDocs.other.checked}
                                             onChange={() => handleDocCheckChange('other')}
+                                            disabled={isViewMode}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-other" className="ml-2 text-sm text-gray-700">
@@ -963,6 +1451,7 @@ export default function BuildingNConstructionFormPage() {
                                                     ...prev,
                                                     other: { ...prev.other, description: e.target.value }
                                                 }))}
+                                                disabled={isViewMode}
                                                 placeholder="ระบุรายละเอียด..."
                                                 className="ml-2 flex-1 rounded border border-gray-300 px-2 py-1 text-sm"
                                             />
@@ -1011,7 +1500,8 @@ export default function BuildingNConstructionFormPage() {
                                     id="0"
                                     name="0"
                                     checked={checked === 0}
-                                    onChange={() => setChecked(0)}
+                                    onChange={() => !isViewMode && setChecked(0)}
+                                    disabled={isViewMode}
                                 />
                                 <Radio
                                     label="บริษัทผู้รับเหมา"
@@ -1019,7 +1509,8 @@ export default function BuildingNConstructionFormPage() {
                                     id="1"
                                     name="1"
                                     checked={checked === 1}
-                                    onChange={() => setChecked(1)}
+                                    onChange={() => !isViewMode && setChecked(1)}
+                                    disabled={isViewMode}
                                 />
 
                             </div>
@@ -1031,16 +1522,28 @@ export default function BuildingNConstructionFormPage() {
                                     </label>
 
                                     {checked === 0 ? (
-                                        <Select
-                                            isMulti
-                                            options={options}
-                                            value={selectedOptions}
-                                            onChange={handleMultiAssignChange}
-                                            classNamePrefix="select"
-                                            placeholder="เลือกผู้รับผิดชอบ..."
-                                            noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                                            className="basic-multi-select w-full"
-                                        />
+                                        isViewMode ? (
+                                            <div className="flex-1">
+                                                <div className="p-2 bg-gray-50 rounded border border-gray-300">
+                                                    {selectedOptions.map((option, idx) => (
+                                                        <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
+                                                            {option.label}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <Select
+                                                isMulti
+                                                options={options}
+                                                value={selectedOptions}
+                                                onChange={handleMultiAssignChange}
+                                                classNamePrefix="select"
+                                                placeholder="เลือกผู้รับผิดชอบ..."
+                                                noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                                                className="basic-multi-select w-full"
+                                            />
+                                        )
                                     ) : (
                                         <AsyncPaginate
                                             isMulti
@@ -1052,6 +1555,7 @@ export default function BuildingNConstructionFormPage() {
                                             noOptionsMessage={() => 'ไม่พบข้อมูลบริษัท/ร้านซ่อม'}
                                             className="basic-multi-select w-full"
                                             additional={{ page: 1 }}
+                                            isDisabled={isViewMode}
                                         />
                                     )}
 
@@ -1076,7 +1580,7 @@ export default function BuildingNConstructionFormPage() {
                                             <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-green-100">
                                                 A: ประมาณการมูลค่าโครงการขอเสนออนุมัติ
                                             </th>
-                                            <th rowSpan={4} className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100">รวม</th>
+                                            <th rowSpan={4} colSpan={2} className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100">รวม</th>
                                         </tr>
                                         <tr>
                                             <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-green-50">
@@ -1086,13 +1590,13 @@ export default function BuildingNConstructionFormPage() {
                                         <tr>
                                             <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-blue-50">ค่าวัสดุ</th>
 
-                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-green-50">
+                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
                                                 ค่าแรงผู้รับเหมาภายใน (PTG)
                                             </th>
-                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-green-50">
+                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
                                                 ค่าแรงผู้รับเหมาภายนอก (Outsourcing)
                                             </th>
-                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-green-50">
+                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
                                                 ค่าจ้างเหมา(วัสดุ+ค่าแรง) (Outsourcing)
                                             </th>
                                         </tr>
@@ -1106,103 +1610,139 @@ export default function BuildingNConstructionFormPage() {
                                             <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
                                             <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
                                             <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-                                            <th></th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {/* งานคอนกรีตผสมแล้ว */}
-                                        <tr className="bg-gray-50 font-semibold">
-                                            <td className="border border-gray-300 px-2 py-2 text-center">1</td>
-                                            <td className="border border-gray-300 px-2 py-2">งานคอนกรีตผสมแล้ว</td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right">100.00</td>
-                                            <td className="border border-gray-300 px-2 py-2 text-center">ตร.ว</td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">325,500.00</td>
-                                        </tr>
-                                        <tr>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1 pl-6">- คอนกรีตผสมแล้ว St240Ksc.</td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-1 text-center">ตร.ว</td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right">1,800.00</td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                        </tr>
-                                        <tr>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1 pl-6">- รายแบบ3.0ขม.</td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right">50.00</td>
-                                            <td className="border border-gray-300 px-2 py-1 text-center">ตร.ม</td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right">2,750.00</td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                        </tr>
-                                        <tr>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1 pl-6">- ค่าแรงเทพื้นบดจากแฝ</td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-1 text-center">ตร.ม</td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right">80.00</td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                            <td className="border border-gray-300 px-2 py-1 text-right">8,000.00</td>
-                                        </tr>
+                                        {/* Dynamic rendering of parent items and children */}
+                                        {projectItems.map((parent) => (
+                                            <React.Fragment key={parent.id}>
+                                                {/* Parent Row */}
+                                                <tr className="bg-gray-50 font-semibold">
+                                                    <td className="border border-gray-300 px-2 py-2 text-center">{parent.itemNo}</td>
+                                                    <td className="border border-gray-300 px-2 py-2">{parent.name}</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right">
+                                                        {parent.quantity > 0 ? parent.quantity.toFixed(2) : ''}
+                                                    </td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-center">{parent.unit}</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
+                                                        {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                    </td>
+                                                    {!isViewMode && (
+                                                        <td className="px-2 py-2 text-right">
+                                                            <div className="flex items-center gap-2 justify-center">
+                                                                <button
+                                                                    type="button"
+                                                                    className="text-blue-500 hover:text-blue-700 transition-colors"
+                                                                    onClick={() => handleAddChildItem(parent.id)}
+                                                                    title="เพิ่มรายการย่อย"
+                                                                >
+                                                                    <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    className="text-red-500 hover:text-red-700 transition-colors"
+                                                                    onClick={() => handleDeleteParentItem(parent.id)}
+                                                                    title="ลบรายการ"
+                                                                >
+                                                                    <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    )}
+                                                </tr>
 
-                                        {/* Add more rows as needed */}
+                                                {/* Child Rows */}
+                                                {parent.children.map((child) => (
+                                                    <tr key={child.id}>
+                                                        <td className="border border-gray-300 px-2 py-1"></td>
+                                                        <td className="border border-gray-300 px-2 py-1 pl-6">- {child.name}</td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                            {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                            {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                            {child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                            {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                            {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                            {child.equipmentPricePerUnit > 0 ? child.equipmentPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                            {child.equipmentTotal > 0 ? child.equipmentTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                            {child.otherPricePerUnit > 0 ? child.otherPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                            {child.otherTotal > 0 ? child.otherTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-1"></td>
+                                                        {!isViewMode && (
+                                                            <td className="px-2 py-1 text-right">
+                                                                <button
+                                                                    type="button"
+                                                                    className="text-red-500 hover:text-red-700 transition-colors"
+                                                                    onClick={() => handleDeleteChildItem(parent.id, child.id)}
+                                                                    title="ลบรายการย่อย"
+                                                                >
+                                                                    <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                </button>
+                                                            </td>
+                                                        )}
+                                                    </tr>
+                                                ))}
+                                            </React.Fragment>
+                                        ))}
+
+                                        {/* Grand Total Row */}
                                         <tr className="font-semibold bg-gray-100">
                                             <td colSpan={4} className="border border-gray-300 px-2 py-2">
                                                 <div className="flex justify-between items-center">
-                                                    <div className="flex items-center justify-between">
+                                                    <div className="flex items-center justify-between w-full">
                                                         <div className="flex-1">
-                                                            <button
-                                                                type="button"
-                                                                className="flex items-center gap-1 text-blue-500 hover:text-blue-700 transition-colors"
-                                                                onClick={() => {
-                                                                    // Add your logic here
-                                                                    console.log('Add new item');
-                                                                }}
-                                                            >
-                                                                <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                <span>เพิ่มรายการ</span>
-                                                            </button>
+                                                            {!isViewMode && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="flex items-center gap-1 text-blue-500 hover:text-blue-700 transition-colors"
+                                                                    onClick={handleAddParentItem}
+                                                                >
+                                                                    <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                                                    <span>เพิ่มรายการ</span>
+                                                                </button>
+                                                            )}
                                                         </div>
                                                         <span>รวม</span>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right">561,400.00</td>
                                             <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right">74,200.00</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
                                             <td className="border border-gray-300 px-2 py-2 text-center">-</td>
                                             <td className="border border-gray-300 px-2 py-2 text-center">-</td>
                                             <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right">75,000.00</td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">710,700.00</td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
+                                                {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </td>
+                                            <td className="px-2 py-2 text-right font-semibold"></td>
                                         </tr>
                                     </tbody>
                                 </table>
