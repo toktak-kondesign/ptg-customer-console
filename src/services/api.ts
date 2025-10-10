@@ -105,7 +105,7 @@ api.interceptors.response.use(
             refresh_token: string;
           }>(`${API_BASE_URL}/v1/auth/refresh`, {
             refresh_token: refreshToken,
-          });
+          }); 
 
           const newAccessToken = refreshResponse.data.access_token;
           const newRefreshToken = refreshResponse.data.refresh_token;
