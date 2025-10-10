@@ -1507,8 +1507,8 @@ export default function UserGroupFormPage() {
                         <thead>
                           <tr>
                             <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
-                            <th className="border bg-gray-200 p-2 text-center max-w-[100px] w-[120px]">เลขแจ้งซ่อม</th>
-                            <th className="border bg-gray-200 p-2 text-center max-w-[140px] w-[160px]">
+                            <th className="border bg-gray-200 p-2 text-center">เลขแจ้งซ่อม</th>
+                            <th className="border bg-gray-200 p-2 text-center max-w-[220px] w-[240px] whitespace-nowrap">
                               เลขทะเบียนรถ/เลขเครื่องยนต์
                             </th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">
@@ -1520,10 +1520,10 @@ export default function UserGroupFormPage() {
                             <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">
                               คำสั่งให้ดำเนินการซ่อม
                             </th>
-                            <th className="border bg-gray-200 p-2 text-center max-w-[120px] w-[120px]">
+                            <th className="border bg-gray-200 p-2 text-center">
                               วันที่เริ่ม
                             </th>
-                            <th className="border bg-gray-200 p-2 text-center max-w-[120px] w-[120px]">
+                            <th className="border bg-gray-200 p-2 text-center">
                               เสร็จสิ้นภายในวันที่
                             </th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[160px] w-[180px]">
@@ -1541,8 +1541,8 @@ export default function UserGroupFormPage() {
                           {assignList.length > 0 ? (
                             assignList.map((item, index) => (
                               <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
-                                <td className="border p-2 text-center">{index + 1}</td>
-                                <td className="border p-2 max-w-[100px] w-[120px]">
+                                <td className="border p-2 align-top text-center">{index + 1}</td>
+                                <td className="border p-2 align-top">
                                   <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
                                     <a
                                       href={`/repair-service-records/tracking/${item.ticket_no}`}
@@ -1573,7 +1573,7 @@ export default function UserGroupFormPage() {
                                     </span>
                                   </div>
                                 </td>
-                                <td className="border p-2 align-top max-w-[140px] w-[160px] break-all break-words whitespace-pre-line">
+                                <td className="border p-2 align-top max-w-[220px] w-[240px] break-all break-words whitespace-pre-line">
                                   {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
                                     <div key={idx}>
                                       <strong>ทะเบียน:</strong> {assign?.xVehicleID_c ?? '-'}
@@ -1609,19 +1609,19 @@ export default function UserGroupFormPage() {
                                     </div>
                                   ))}
                                 </td>
-                                <td className="border p-2 max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
+                                <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
                                   {item?.diagnosis}
                                 </td>
-                                <td className="border p-2 max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
+                                <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
                                   {item?.carry_out_repairs}
                                 </td>
-                                <td className="border p-2 max-w-[120px] w-[120px] break-all break-words whitespace-pre-line text-center">
+                                <td className="border p-2 align-top break-all break-words whitespace-pre-line text-center">
                                   {item?.assigned_date}
                                 </td>
-                                <td className="border p-2 max-w-[120px] w-[120px] break-all break-words whitespace-pre-line text-center">
+                                <td className="border p-2 align-top break-all break-words whitespace-pre-line text-center">
                                   {item?.supplier_list && item.supplier_list.length > 0 ? '' : item?.estimate_date}
                                 </td>
-                                <td className="border p-2 max-w-[160px] w-[180px] break-all break-words whitespace-pre-line">
+                                <td className="border p-2 align-top max-w-[160px] w-[180px] break-all break-words whitespace-pre-line">
                                   <div className="overflow-x-auto">
                                     {item?.staff_list
                                       ?.map(
@@ -1631,7 +1631,7 @@ export default function UserGroupFormPage() {
                                       .join(', ')}
                                   </div>
                                 </td>
-                                <td className="border p-2 max-w-[200px] w-[220px] break-all break-words whitespace-pre-line">
+                                <td className="border p-2 align-top max-w-[200px] w-[220px] break-all break-words whitespace-pre-line">
                                   <div className="overflow-x-auto">
                                     {item?.supplier_list
                                       ?.map((supplier: any) => supplier.supplier_name)
