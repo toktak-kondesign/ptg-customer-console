@@ -766,7 +766,7 @@ export default function ServiceTypePage() {
                     id={row.serviceReq_id} // Encrypt the ID for security in URLs
                     viewHref="/repair-service-waiting-assign/form"
                     assignHref="/repair-service-waiting-assign/form"
-                    repairOutsideHref="/repair-service-waiting-assign/repair-outside"
+                    // repairOutsideHref="/repair-service-waiting-assign/repair-outside"
                     onPrint={(id) => handlePrint(id)}
                     onReturn={(id) => handleReturn(id)}
                     onCancel={(id) => handleCancel(id)}

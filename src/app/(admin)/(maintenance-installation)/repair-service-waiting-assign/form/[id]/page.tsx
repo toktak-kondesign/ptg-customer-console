@@ -289,6 +289,8 @@ export default function UserGroupFormPage() {
   const [dataPrint, setDataPrint] = useState<RowData[]>([]);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
+  const [assignmentType, setAssignmentType] = useState<string>('1'); // 1 = มอบหมายงานช่าง, 2 = ส่งซ่อมภายนอก
+  const [supplierOptions, setSupplierOptions] = useState<UnderTakerOption[]>([]);
 
 
 
@@ -298,6 +300,7 @@ export default function UserGroupFormPage() {
       // console.log("auth user : ", user?.company_id)
       fetchUserDataInCompanyAndParent(user?.company_id);
       fetchUnderTakerList();
+      fetchSupplierData();
     }
   }, [user]);
   useEffect(() => {
@@ -523,6 +526,27 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchSupplierData = async () => {
+    try {
+      const response = await callApi<{ data: any[] }>(
+        `${API_BASE_URL}/v1/supplier/list?page=1&perPage=100&order=running_no&sort=asc&search&provinceCode`,
+        'GET',
+      );
+
+      const supplierList = response?.data ?? [];
+
+      const formattedOptions: UnderTakerOption[] = supplierList.map((item) => ({
+        value: item?.supplier_id ?? '',
+        label: `[${item?.supplier_code || '—'}] ${item?.supplier_name?.trim() || ''}`,
+        running_no: item?.running_no,
+      }));
+
+      setSupplierOptions(formattedOptions);
+    } catch (error) {
+      console.error('Error loading supplier data:', error);
+    }
+  };
+
   const fetchAssignList = async () => {
     try {
       const response = await callApi<any>(
@@ -541,15 +565,21 @@ export default function UserGroupFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validation สำหรับมอบหมายงานช่าง
+    const isTechnicianAssignment = assignmentType === '1';
+    const timeValidationRequired = isTechnicianAssignment && (
+      startHour.trim() === '' ||
+      startMinute.trim() === '' ||
+      (usedHour.trim() === '' && usedMinute.trim() === '') ||
+      (parseInt(usedHour) === 0 && parseInt(usedMinute) === 0)
+    );
+
     if (
       selectedProblems.length === 0 ||
       selectedOptions.length === 0 ||
       diagnosis.trim() === '' ||
       repairOrder.trim() === '' ||
-      startHour.trim() === '' ||
-      startMinute.trim() === '' ||
-      (usedHour.trim() === '' && usedMinute.trim() === '') ||
-      (parseInt(usedHour) === 0 && parseInt(usedMinute) === 0)
+      timeValidationRequired
     ) {
       Swal.fire({
         icon: 'warning',
@@ -560,30 +590,39 @@ export default function UserGroupFormPage() {
     }
 
     try {
-      const hour = parseInt(usedHour) || 0;
-      const minute = parseInt(usedMinute) || 0;
-      const due_time = parseFloat(`${hour}.${minute.toString().padStart(2, '0')}`);
-      // รวมวันที่และเวลาเริ่มงาน
-      // วันเวลาที่คาดการณ์จะเสร็จงาน : selectedDate + startHour/startMinute + usedHour/usedMinute
-      const due_date = dayjs(
-        `${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
-      )
-        .add(Number(usedHour) || 0, 'hour')
-        .add(Number(usedMinute) || 0, 'minute')
-        .format('YYYY-MM-DD HH:mm');
-      const assigned_date = dayjs(
-        `${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
-      ).format('YYYY-MM-DD HH:mm');
-      const payload = {
+      // สร้าง payload พื้นฐาน
+      const basePayload = {
         diagnosis,
-        due_time,
-        due_date,
         repairOrder,
         serviceReq_id: id,
         serviceReqList: selectedProblems,
-        staff_id: selectedOptions.map((opt) => opt.running_no).join(','),
-        assigned_date: assigned_date,
+        // ส่งพารามิเตอร์ที่แตกต่างกันตามประเภทการมอบหมาย
+        ...(assignmentType === '2'
+          ? { supplier_id: selectedOptions.map((opt) => opt.value).join(',') }
+          : { staff_id: selectedOptions.map((opt) => opt.running_no).join(',') }
+        ),
+        // assignment_type: assignmentType, // ลบออกเพื่อให้เหมือนกับหน้าเดิม
+      };
+
+      // เพิ่มข้อมูลเวลาสำหรับมอบหมายงานช่างเท่านั้น
+      const payload = isTechnicianAssignment ? {
+        ...basePayload,
+        due_time: parseFloat(`${parseInt(usedHour) || 0}.${(parseInt(usedMinute) || 0).toString().padStart(2, '0')}`),
+        due_date: dayjs(
+          `${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
+        )
+          .add(Number(usedHour) || 0, 'hour')
+          .add(Number(usedMinute) || 0, 'minute')
+          .format('YYYY-MM-DD HH:mm'),
+        assigned_date: dayjs(
+          `${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
+        ).format('YYYY-MM-DD HH:mm'),
         is_retroact: isBackdate ? 1 : 0,
+      } : {
+        ...basePayload,
+        // สำหรับส่งซ่อมภายนอก ให้ส่งข้อมูลเวลาแบบเดียวกับหน้าเดิม
+        due_time: 0, // ส่งค่าเริ่มต้น
+        due_date: dayjs().format('YYYY-MM-DD HH:mm'), // ส่งเวลาปัจจุบัน
       };
       const response = await callApi<any>(
         `${API_BASE_URL}/v1/repair-service-waiting-records/assign`,
@@ -604,12 +643,15 @@ export default function UserGroupFormPage() {
           setSelectedProblems([]);
           setDiagnosis('');
           setRepairOrder('');
-          setSelectedDate(defaultStartDate);
-          setStartHour(defaultStartHour);
-          setStartMinute(defaultStartMinute);
           setSelectedOptions([]);
-          setIsTimeManuallySet(false);
-          setIsBackdate(false);
+          // Reset ฟิลด์เวลาสำหรับมอบหมายงานช่างเท่านั้น
+          if (isTechnicianAssignment) {
+            setSelectedDate(defaultStartDate);
+            setStartHour(defaultStartHour);
+            setStartMinute(defaultStartMinute);
+            setIsTimeManuallySet(false);
+            setIsBackdate(false);
+          }
         });
       } else {
         throw new Error('บันทึกไม่สำเร็จ');
@@ -888,11 +930,16 @@ export default function UserGroupFormPage() {
     fetchDataForPrint();
   }, [fetchDataForPrint]);
 
+  // Clear selected options when assignment type changes
+  useEffect(() => {
+    setSelectedOptions([]);
+  }, [assignmentType]);
+
   return (
     <div className="p-6">
       <PageBreadCrumb
-        pageTitle="รอมอบหมายงานช่าง"
-        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'รอมอบหมายงานช่าง', 'บันทึกมอบหมายงานช่าง']}
+        pageTitle={assignmentType === '2' ? 'ส่งซ่อมภายนอก' : 'รอมอบหมายงานช่าง'}
+        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'รอมอบหมายงานช่าง', assignmentType === '2' ? 'ส่งซ่อมภายนอก' : 'บันทึกมอบหมายงานช่าง']}
         paths={['', '', '/repair-service-waiting-assign']}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
@@ -1143,7 +1190,9 @@ export default function UserGroupFormPage() {
             </div>
             {isViewMode ? (
               <div className="rounded-md border p-4">
-                <h2 className="mb-4 text-lg font-semibold">รายการที่มอบหมายงานช่าง</h2>
+                <h2 className="mb-4 text-lg font-semibold">
+                  {assignmentType === '2' ? 'รายการที่ส่งซ่อมภายนอก' : 'รายการที่มอบหมายงานช่าง'}
+                </h2>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                   <div className="mt-4">
                     <ListAssignWork
@@ -1161,10 +1210,46 @@ export default function UserGroupFormPage() {
             )}
             {!isViewMode ? (
               <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">ประเภทการมอบหมาย</h2>
+                <div className="mb-4">
+                  <div className="flex gap-6">
+                    <label className="flex items-center">
+                      <input
+                        type="radio"
+                        name="assignmentType"
+                        value="1"
+                        checked={assignmentType === '1'}
+                        onChange={(e) => setAssignmentType(e.target.value)}
+                        className="mr-2"
+                      />
+                      มอบหมายงานช่าง
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="radio"
+                        name="assignmentType"
+                        value="2"
+                        checked={assignmentType === '2'}
+                        onChange={(e) => setAssignmentType(e.target.value)}
+                        className="mr-2"
+                      />
+                      ส่งซ่อมภายนอก
+                    </label>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              ''
+            )}
+            {!isViewMode ? (
+              <div className="rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>
                 <div className="mt-4">
                   <div className="mb-2 relative z-100">
-                    <label className="mb-1 block text-sm font-medium">กำหนดผู้รับผิดชอบ:</label>
+                    <label className="mb-1 block text-sm font-medium">
+                      {assignmentType === '2' ? 'บริษัท/ร้านซ่อม' : 'กำหนดผู้รับผิดชอบ'}
+                      <span className="text-red-500">&nbsp;*</span>
+                    </label>
                     {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
                     <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
                   </select> */}
@@ -1172,12 +1257,12 @@ export default function UserGroupFormPage() {
                     {/* {options.length > 0 && ( */}
                     <Select
                       isMulti
-                      options={options}
+                      options={assignmentType === '2' ? supplierOptions : options}
                       value={selectedOptions}
                       onChange={handleMultiAssignChange}
                       classNamePrefix="select"
-                      placeholder="เลือกผู้รับผิดชอบ..."
-                      noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                      placeholder={assignmentType === '2' ? "เลือกบริษัท/ร้านซ่อม..." : "เลือกผู้รับผิดชอบ..."}
+                      noOptionsMessage={() => assignmentType === '2' ? 'ไม่พบข้อมูลบริษัท/ร้านซ่อม' : 'ไม่พบข้อมูลผู้รับผิดชอบ'}
                       className="basic-multi-select"
                     />
                     {/* )} */}
@@ -1211,178 +1296,182 @@ export default function UserGroupFormPage() {
                       required
                     />
                   </div>
-                  <div className="mb-2 md:col-span-2">
-                    <label
-                      className="inline-flex items-center font-medium"
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isBackdate}
-                        onChange={(e) => setIsBackdate(e.target.checked)}
-                        className="mr-2"
-                        style={{ cursor: 'pointer' }}
-                      />
-                      แจ้งซ่อมย้อนหลัง
-                    </label>
-                  </div>
-                  <div className="mb-2 md:col-span-2 flex gap-2 relative z-50">
-                    <div>
-                      <label className="mb-1 block text-sm font-medium">
-                        กำหนดวันเริ่มงาน <span className="text-red-500">*</span>
-                      </label>
-                      <DateThaiPicker
-                        key={selectedDate || 'empty-date'}
-                        selectedDate={selectedDate}
-                        onDateChange={setSelectedDate}
-                        clearable={false}
-                        isRequired
-                        minDate={isBackdate ? undefined : dayjs().format('YYYY-MM-DD')}
-                        maxDate={isBackdate ? undefined : MAX_ASSIGNABLE_DATE}
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-sm font-medium">
-                        เวลาเริ่มงาน <span className="text-red-500">*</span>
-                      </label>
-                      <div className="flex gap-2 items-center">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={2}
-                          value={startHour}
-                          onKeyDown={(e) => {
-                            if (
-                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
-                              (e.key.length === 1 && !/[0-9]/.test(e.key))
-                            ) {
-                              e.preventDefault();
-                            }
-                          }}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                            setStartHour(raw);
-                          }}
-                          onBlur={() => {
-                            const padded = startHour.padStart(2, '0');
-                            setStartHour(padded);
-                          }}
-                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
-                        />
-                        <span>:</span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={2}
-                          value={startMinute}
-                          onKeyDown={(e) => {
-                            if (
-                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
-                              (e.key.length === 1 && !/[0-9]/.test(e.key))
-                            ) {
-                              e.preventDefault();
-                            }
-                          }}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                            setStartMinute(raw);
-                          }}
-                          onBlur={() => {
-                            const padded = startMinute.padStart(2, '0');
-                            setStartMinute(padded);
-                          }}
-                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
-                        />
-                        <span>น.</span>
-                        <button
-                          type="button"
-                          className="ml-2 rounded bg-blue-500 hover:bg-blue-600 px-3 py-1 text-xs text-white"
-                          onClick={() => {
-                            const now = dayjs();
-                            setStartHour(now.format('HH'));
-                            setStartMinute(now.format('mm'));
-                            setSelectedDate(now.format('YYYY-MM-DD'));
-                          }}
-                          title="เลือกวันและเวลาปัจจุบัน"
+                  {assignmentType === '1' && (
+                    <>
+                      <div className="mb-2 md:col-span-2">
+                        <label
+                          className="inline-flex items-center font-medium"
+                          style={{ cursor: 'pointer' }}
                         >
-                          ปัจจุบัน
-                        </button>
+                          <input
+                            type="checkbox"
+                            checked={isBackdate}
+                            onChange={(e) => setIsBackdate(e.target.checked)}
+                            className="mr-2"
+                            style={{ cursor: 'pointer' }}
+                          />
+                          แจ้งซ่อมย้อนหลัง
+                        </label>
                       </div>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 relative ">
-                    <div className="mb-2 md:col-span-2 relative ">
-                      <label className="mb-1 block text-sm font-medium">
-                        เวลาที่ใช้ <span className="text-red-500">*</span>
-                      </label>
-                      <div className="flex gap-2 items-center">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={2}
-                          value={usedHour}
-                          onKeyDown={(e) => {
-                            if (
-                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
-                              (e.key.length === 1 && !/[0-9]/.test(e.key))
-                            ) {
-                              e.preventDefault();
-                            }
-                          }}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                            setUsedHour(raw);
-                          }}
-                          onBlur={() => {
-                            const padded = usedHour.padStart(2, '0');
-                            setUsedHour(padded);
-                          }}
-                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
-                        />
-                        <span>ชั่วโมง</span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={2}
-                          value={usedMinute}
-                          onKeyDown={(e) => {
-                            if (
-                              ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
-                              (e.key.length === 1 && !/[0-9]/.test(e.key))
-                            ) {
-                              e.preventDefault();
-                            }
-                          }}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                            setUsedMinute(raw);
-                          }}
-                          onBlur={() => {
-                            const padded = usedMinute.padStart(2, '0');
-                            setUsedMinute(padded);
-                          }}
-                          className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
-                        />
-                        <span>นาที</span>
+                      <div className="mb-2 md:col-span-2 flex gap-2 relative z-50">
+                        <div>
+                          <label className="mb-1 block text-sm font-medium">
+                            กำหนดวันเริ่มงาน <span className="text-red-500">*</span>
+                          </label>
+                          <DateThaiPicker
+                            key={selectedDate || 'empty-date'}
+                            selectedDate={selectedDate}
+                            onDateChange={setSelectedDate}
+                            clearable={false}
+                            isRequired
+                            minDate={isBackdate ? undefined : dayjs().format('YYYY-MM-DD')}
+                            maxDate={isBackdate ? undefined : MAX_ASSIGNABLE_DATE}
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-sm font-medium">
+                            เวลาเริ่มงาน <span className="text-red-500">*</span>
+                          </label>
+                          <div className="flex gap-2 items-center">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={2}
+                              value={startHour}
+                              onKeyDown={(e) => {
+                                if (
+                                  ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                  (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                ) {
+                                  e.preventDefault();
+                                }
+                              }}
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                setStartHour(raw);
+                              }}
+                              onBlur={() => {
+                                const padded = startHour.padStart(2, '0');
+                                setStartHour(padded);
+                              }}
+                              className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                            />
+                            <span>:</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={2}
+                              value={startMinute}
+                              onKeyDown={(e) => {
+                                if (
+                                  ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                  (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                ) {
+                                  e.preventDefault();
+                                }
+                              }}
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                setStartMinute(raw);
+                              }}
+                              onBlur={() => {
+                                const padded = startMinute.padStart(2, '0');
+                                setStartMinute(padded);
+                              }}
+                              className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                            />
+                            <span>น.</span>
+                            <button
+                              type="button"
+                              className="ml-2 rounded bg-blue-500 hover:bg-blue-600 px-3 py-1 text-xs text-white"
+                              onClick={() => {
+                                const now = dayjs();
+                                setStartHour(now.format('HH'));
+                                setStartMinute(now.format('mm'));
+                                setSelectedDate(now.format('YYYY-MM-DD'));
+                              }}
+                              title="เลือกวันและเวลาปัจจุบัน"
+                            >
+                              ปัจจุบัน
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                  <div>
-                    {selectedProblems.length > 0 && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 relative ">
+                        <div className="mb-2 md:col-span-2 relative ">
+                          <label className="mb-1 block text-sm font-medium">
+                            เวลาที่ใช้ <span className="text-red-500">*</span>
+                          </label>
+                          <div className="flex gap-2 items-center">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={2}
+                              value={usedHour}
+                              onKeyDown={(e) => {
+                                if (
+                                  ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                  (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                ) {
+                                  e.preventDefault();
+                                }
+                              }}
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                setUsedHour(raw);
+                              }}
+                              onBlur={() => {
+                                const padded = usedHour.padStart(2, '0');
+                                setUsedHour(padded);
+                              }}
+                              className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                            />
+                            <span>ชั่วโมง</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={2}
+                              value={usedMinute}
+                              onKeyDown={(e) => {
+                                if (
+                                  ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                  (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                ) {
+                                  e.preventDefault();
+                                }
+                              }}
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                setUsedMinute(raw);
+                              }}
+                              onBlur={() => {
+                                const padded = usedMinute.padStart(2, '0');
+                                setUsedMinute(padded);
+                              }}
+                              className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                            />
+                            <span>นาที</span>
+                          </div>
+                        </div>
+                      </div>
                       <div>
-                        วันเวลาที่คาดการณ์จะเสร็จงาน :{' '}
-                        {dayjs(
-                          `${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(
-                            2,
-                            '0',
-                          )}`,
-                        )
-                          .add(Number(usedHour) || 0, 'hour')
-                          .add(Number(usedMinute) || 0, 'minute')
-                          .format('DD/MM/YYYY HH:mm')}
+                        {selectedProblems.length > 0 && (
+                          <div>
+                            วันเวลาที่คาดการณ์จะเสร็จงาน :{' '}
+                            {dayjs(
+                              `${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(
+                                2,
+                                '0',
+                              )}`,
+                            )
+                              .add(Number(usedHour) || 0, 'hour')
+                              .add(Number(usedMinute) || 0, 'minute')
+                              .format('DD/MM/YYYY HH:mm')}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
+                    </>
+                  )}
                   {/* <button type="button" className="mt-2 rounded-md bg-blue-500 px-4 py-2 text-white"> */}
                   <button
                     type="submit"
@@ -1390,9 +1479,8 @@ export default function UserGroupFormPage() {
                       selectedOptions.length > 0 &&
                       diagnosis &&
                       repairOrder &&
-                      selectedTime &&
-                      ((usedHour && parseInt(usedHour) > 0) ||
-                        (usedMinute && parseInt(usedMinute) > 0))
+                      (assignmentType === '2' || // ส่งซ่อมภายนอกไม่ต้องตรวจสอบเวลา
+                        (selectedTime && ((usedHour && parseInt(usedHour) > 0) || (usedMinute && parseInt(usedMinute) > 0))))
                       ? 'bg-blue-500 hover:bg-blue-600'
                       : 'bg-gray-400 cursor-not-allowed'
                       }`}
@@ -1401,9 +1489,11 @@ export default function UserGroupFormPage() {
                       selectedOptions.length === 0 ||
                       !diagnosis ||
                       !repairOrder ||
-                      !selectedTime ||
-                      (usedHour.trim() === '' && usedMinute.trim() === '') ||
-                      (parseInt(usedHour) === 0 && parseInt(usedMinute) === 0)
+                      (assignmentType === '1' && (
+                        !selectedTime ||
+                        (usedHour.trim() === '' && usedMinute.trim() === '') ||
+                        (parseInt(usedHour) === 0 && parseInt(usedMinute) === 0)
+                      ))
                     }
                   >
                     [+] บันทึก
@@ -1417,8 +1507,8 @@ export default function UserGroupFormPage() {
                         <thead>
                           <tr>
                             <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
-                            <th className="border bg-gray-200 p-2 text-center">เลขแจ้งซ่อม</th>
-                            <th className="border bg-gray-200 p-2 text-center max-w-[120px] w-[140px]">
+                            <th className="border bg-gray-200 p-2 text-center max-w-[100px] w-[120px]">เลขแจ้งซ่อม</th>
+                            <th className="border bg-gray-200 p-2 text-center max-w-[140px] w-[160px]">
                               เลขทะเบียนรถ/เลขเครื่องยนต์
                             </th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">
@@ -1430,18 +1520,21 @@ export default function UserGroupFormPage() {
                             <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">
                               คำสั่งให้ดำเนินการซ่อม
                             </th>
-                            <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">
+                            <th className="border bg-gray-200 p-2 text-center max-w-[120px] w-[120px]">
                               วันที่เริ่ม
                             </th>
-                            <th className="border bg-gray-200 p-2 text-center max-w-[260px] w-[300px]">
+                            <th className="border bg-gray-200 p-2 text-center max-w-[120px] w-[120px]">
                               เสร็จสิ้นภายในวันที่
                             </th>
                             <th className="border bg-gray-200 p-2 text-center max-w-[160px] w-[180px]">
                               ผู้รับผิดชอบ
                             </th>
+                            <th className="border bg-gray-200 p-2 text-center max-w-[200px] w-[220px]">
+                              บริษัท/ร้านซ่อม
+                            </th>
                             <th className="border bg-gray-200 p-2 text-center w-12 sticky right-0 bg-white z-10">
                               ลบ
-                            </th>{' '}
+                            </th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1449,7 +1542,7 @@ export default function UserGroupFormPage() {
                             assignList.map((item, index) => (
                               <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
                                 <td className="border p-2 text-center">{index + 1}</td>
-                                <td className="border p-2">
+                                <td className="border p-2 max-w-[100px] w-[120px]">
                                   <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
                                     <a
                                       href={`/repair-service-records/tracking/${item.ticket_no}`}
@@ -1480,14 +1573,14 @@ export default function UserGroupFormPage() {
                                     </span>
                                   </div>
                                 </td>
-                                <td className="border p-2">
+                                <td className="border p-2 align-top max-w-[140px] w-[160px] break-all break-words whitespace-pre-line">
                                   {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
                                     <div key={idx}>
-                                      {assign?.xVehicleID_c}
+                                      <strong>ทะเบียน:</strong> {assign?.xVehicleID_c ?? '-'}
                                       <br />
-                                      {assign?.EquipDescription}
+                                      <strong>อุปกรณ์:</strong> {assign?.EquipDescription ?? '-'}
                                       <br />
-                                      {assign?.EquipEmpCode}
+                                      <strong>ผู้รับผิดชอบ:</strong> {assign?.EquipEmpCode ?? '-'}
                                       {idx < item.serviceReq_assignList.length - 1 && (
                                         <hr className="my-2 border-t border-gray-200" />
                                       )}
@@ -1522,19 +1615,26 @@ export default function UserGroupFormPage() {
                                 <td className="border p-2 max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
                                   {item?.carry_out_repairs}
                                 </td>
-                                <td className="border p-2 max-w-[260px] w-[80px] break-all break-words whitespace-pre-line text-center">
+                                <td className="border p-2 max-w-[120px] w-[120px] break-all break-words whitespace-pre-line text-center">
                                   {item?.assigned_date}
                                 </td>
-                                <td className="border p-2 max-w-[260px] w-[80px] break-all break-words whitespace-pre-line text-center">
-                                  {item?.estimate_date}
+                                <td className="border p-2 max-w-[120px] w-[120px] break-all break-words whitespace-pre-line text-center">
+                                  {item?.supplier_list && item.supplier_list.length > 0 ? '' : item?.estimate_date}
                                 </td>
-                                <td className="border p-2 max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
+                                <td className="border p-2 max-w-[160px] w-[180px] break-all break-words whitespace-pre-line">
                                   <div className="overflow-x-auto">
                                     {item?.staff_list
                                       ?.map(
                                         (staff: any) =>
                                           `${staff.firstName_th} ${staff.lastName_th}`,
                                       )
+                                      .join(', ')}
+                                  </div>
+                                </td>
+                                <td className="border p-2 max-w-[200px] w-[220px] break-all break-words whitespace-pre-line">
+                                  <div className="overflow-x-auto">
+                                    {item?.supplier_list
+                                      ?.map((supplier: any) => supplier.supplier_name)
                                       .join(', ')}
                                   </div>
                                 </td>
@@ -1549,7 +1649,7 @@ export default function UserGroupFormPage() {
                           ) : (
                             <tr key="no-data">
                               <td
-                                colSpan={7}
+                                colSpan={11}
                                 className="border p-4 text-center relative z-[-10] opacity-100"
                               >
                                 ไม่พบข้อมูล
