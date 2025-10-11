@@ -1,13 +1,13 @@
-"use client";
-import React, { useState, useEffect, useCallback, ChangeEvent } from "react";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+'use client';
+import React, { useState, useEffect, useCallback, ChangeEvent } from 'react';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import callApi, { API_BASE_URL } from '@/services/api';
-import DatepickerSearch from "@/components/form/DatepickerSearch";
-import dayjs from "dayjs";
-import Input from "@/components/form/input/InputField";
-import { usePermissions } from "@/context/PermissionContext";
-import Button from "@/components/ui/button/Button";
+import DatepickerSearch from '@/components/form/DatepickerSearch';
+import dayjs from 'dayjs';
+import Input from '@/components/form/input/InputField';
+import { usePermissions } from '@/context/PermissionContext';
+import Button from '@/components/ui/button/Button';
 export interface ResponseAccessLog {
   data: AccessLog[];
   total: number;
@@ -69,13 +69,13 @@ export default function UserAccessLogPage() {
   const [moduleData, setModuleData] = useState<module[]>();
   const [pagination, setPagination] = useState({ page: 1, pageSize: 10 });
   const [search, setSearch] = useState<Search>({
-    keywords: "",
-    system_id: "",
-    module_id: "",
-    company_id: "",
-    user_name: "",
-    start_date: dayjs().format("YYYY-MM-DD"),
-    end_date: dayjs().format("YYYY-MM-DD"),
+    keywords: '',
+    system_id: '',
+    module_id: '',
+    company_id: '',
+    user_name: '',
+    start_date: dayjs().format('YYYY-MM-DD'),
+    end_date: dayjs().format('YYYY-MM-DD'),
   });
 
   // Load data if in edit mode
@@ -84,11 +84,11 @@ export default function UserAccessLogPage() {
       try {
         const responseSystemData = await callApi<Option[]>(
           `${API_BASE_URL}/v1/select/system`,
-          "POST"
+          'POST',
         );
         setSystemData(responseSystemData);
       } catch (error) {
-        console.error("Error loading user data:", error);
+        console.error('Error loading user data:', error);
       }
     };
 
@@ -96,13 +96,9 @@ export default function UserAccessLogPage() {
   }, []);
 
   const fetchPartData = async (id: string) => {
-    const responsePart = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/system_module`,
-      "POST",
-      {
-        system_id: id,
-      }
-    );
+    const responsePart = await callApi<Option>(`${API_BASE_URL}/v1/select/system_module`, 'POST', {
+      system_id: id,
+    });
 
     if (Array.isArray(responsePart)) {
       setModuleData(responsePart); // ✅ if already Option[]
@@ -119,13 +115,13 @@ export default function UserAccessLogPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || "create_date",
+        order: sortColumn || 'create_date',
         sort: sortDirection,
         search: search.keywords,
         system_id: search.system_id,
@@ -137,7 +133,7 @@ export default function UserAccessLogPage() {
       });
 
       const response = await callApi<ResponseAccessLog>(
-        `${API_BASE_URL}/v1/accesslog/list?${query.toString()}`
+        `${API_BASE_URL}/v1/accesslog/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((company, index) => ({
         ...company,
@@ -147,27 +143,20 @@ export default function UserAccessLogPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger]
+    [refetchTrigger],
   );
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setSearch((prevData) => ({
       ...prevData,
-      [name]:
-        type === "radio"
-          ? parseInt(value)
-          : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+      [name]: type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
     }));
   };
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    if (name === "system_id") {
+    if (name === 'system_id') {
       fetchPartData(value);
     }
 
@@ -178,18 +167,18 @@ export default function UserAccessLogPage() {
   };
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
-    return date.format("YYYY-MM-DD");
+    return date.format('YYYY-MM-DD');
   };
 
   const handleResetForm = () => {
-    const today = dayjs().format("YYYY-MM-DD");
+    const today = dayjs().format('YYYY-MM-DD');
 
     setSearch({
-      keywords: "",
-      system_id: "",
-      module_id: "",
-      company_id: "",
-      user_name: "",
+      keywords: '',
+      system_id: '',
+      module_id: '',
+      company_id: '',
+      user_name: '',
       start_date: today,
       end_date: today,
     });
@@ -201,8 +190,8 @@ export default function UserAccessLogPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ประวัติการเข้าใช้งาน"
-        pageName={["จัดการผู้ใช้งาน", "ประวัติการเข้าใช้งาน"]}
-        paths={["", "/access-log"]}
+        pageName={['จัดการผู้ใช้งาน', 'ประวัติการเข้าใช้งาน']}
+        paths={['', '/access-log']}
       />
 
       <div className="mt-3 bg-white p-8 rounded-md shadow-md text-sm dark:bg-gray-800 dark:text-white/90">
@@ -229,6 +218,7 @@ export default function UserAccessLogPage() {
                   onChange={handleSelectInputChange}
                 >
                   <option value="">ทั้งหมด</option>
+                  <option value="login">Login</option>
                   <option value="insert">เพิ่ม</option>
                   <option value="update">แก้ไข</option>
                   <option value="delete">ลบ</option>
@@ -278,19 +268,14 @@ export default function UserAccessLogPage() {
                         {module.is_dropdown === 1 ? (
                           <optgroup label={module.text}>
                             {module.parant &&
-                              module.parant.map(
-                                (parant: Parant, parantIndex: number) => (
-                                  <option key={parantIndex} value={parant.id}>
-                                    - {parant.text}
-                                  </option>
-                                )
-                              )}
+                              module.parant.map((parant: Parant, parantIndex: number) => (
+                                <option key={parantIndex} value={parant.id}>
+                                  - {parant.text}
+                                </option>
+                              ))}
                           </optgroup>
                         ) : (
-                          <option
-                            value={module.id}
-                            style={{ fontWeight: "bold" }}
-                          >
+                          <option value={module.id} style={{ fontWeight: 'bold' }}>
                             {module.text}
                           </option>
                         )}
@@ -394,11 +379,11 @@ export default function UserAccessLogPage() {
             className="text-sm"
             id="access-log-table"
             columns={[
-              { id: "id", label: "ลำดับ", align: "center", sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: "create_date",
-                label: "วันที่เข้าใช้งาน",
-                align: "center",
+                id: 'create_date',
+                label: 'วันที่เข้าใช้งาน',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_: unknown, row: RowData) => (
@@ -406,57 +391,65 @@ export default function UserAccessLogPage() {
                 ),
               },
               {
-                id: "action_name",
-                label: "ชื่อผู้เข้าใช้งานระบบ",
-                align: "left",
+                id: 'action_name',
+                label: 'ชื่อผู้เข้าใช้งานระบบ',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
-                sortField: "user_id",
+                sortField: 'user_id',
               },
               {
-                id: "actions",
-                label: "หัวข้อ",
-                align: "center",
+                id: 'actions',
+                label: 'หัวข้อ',
+                align: 'center',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => {
                   switch (row.actions) {
-                    case "insert":
-                      return "เพิ่ม";
-                    case "update":
-                      return "แก้ไข";
-                    case "delete":
-                      return "ลบ";
+                    case 'login':
+                      return 'Login';
+                    case 'insert':
+                      return 'เพิ่ม';
+                    case 'update':
+                      return 'แก้ไข';
+                    case 'delete':
+                      return 'ลบ';
                     default:
-                      return "-"; // Or some default rendering
+                      return '-'; // Or some default rendering
                   }
                 },
               },
               {
-                id: "system_name",
-                label: "ระบบงาน",
-                align: "left",
+                id: 'system_name',
+                label: 'ระบบงาน',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => (
-                  <div>
-                    <span>ระบบ : {row.system_name}</span>
-                    <br />
-                    <span>เมนู : {row.module_name}</span>
-                  </div>
+                  <>
+                    {row.actions !== 'login' ? (
+                      <div>
+                        <span>ระบบ : {row.system_name}</span>
+                        <br />
+                        <span>เมนู : {row.module_name}</span>
+                      </div>
+                    ) : (
+                      <span>Login</span>
+                    )}
+                  </>
                 ),
               },
               {
-                id: "ip_address",
-                label: "IP Address",
-                align: "left",
+                id: 'ip_address',
+                label: 'IP Address',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "tools",
-                label: "รายละเอียด",
-                align: "center",
+                id: 'tools',
+                label: 'รายละเอียด',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (

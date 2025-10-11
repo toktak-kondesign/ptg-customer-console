@@ -1,10 +1,10 @@
-"use client";
-import React, { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Link from "next/link";
+'use client';
+import React, { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Link from 'next/link';
 import callApi, { API_BASE_URL } from '@/services/api';
-import { usePermissions } from "@/context/PermissionContext";
+import { usePermissions } from '@/context/PermissionContext';
 
 export interface Log {
   log_id: number;
@@ -65,11 +65,11 @@ export default function UserAccessLogDetailPage() {
       try {
         const responseLogData = await callApi<Log>(
           `${API_BASE_URL}/v1/accesslog/view/${id}`,
-          "GET"
+          'GET',
         );
         setLogData(responseLogData);
       } catch (error) {
-        console.error("Error loading user data:", error);
+        console.error('Error loading user data:', error);
       }
     };
 
@@ -78,14 +78,16 @@ export default function UserAccessLogDetailPage() {
 
   const castActionToThaiText = (actions: string | undefined) => {
     switch (actions) {
-      case "insert":
-        return "เพิ่ม";
-      case "update":
-        return "แก้ไข";
-      case "delete":
-        return "ลบ";
+      case 'login':
+        return 'Login';
+      case 'insert':
+        return 'เพิ่ม';
+      case 'update':
+        return 'แก้ไข';
+      case 'delete':
+        return 'ลบ';
       default:
-        return "-"; // Or some default rendering
+        return '-'; // Or some default rendering
     }
   };
 
@@ -93,8 +95,8 @@ export default function UserAccessLogDetailPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ประวัติการเข้าใช้งาน"
-        pageName={["จัดการผู้ใช้งาน", "ประวัติการเข้าใช้งาน"]}
-        paths={["", "/access-log"]}
+        pageName={['จัดการผู้ใช้งาน', 'ประวัติการเข้าใช้งาน']}
+        paths={['', '/access-log']}
       />
 
       <div className="mt-3 bg-white p-8 rounded-md shadow-md text-sm dark:bg-gray-800 dark:text-white/90">
@@ -141,24 +143,22 @@ export default function UserAccessLogDetailPage() {
                     <td className="py-2">{logData?.user_name}</td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">
-                      หัวข้อ:
-                    </td>
+                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">หัวข้อ:</td>
+                    <td className="py-2">{castActionToThaiText(logData?.actions)}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">ระบบงาน:</td>
                     <td className="py-2">
-                      {castActionToThaiText(logData?.actions)}
+                      {logData?.actions === 'login' && '-'}
+                      {logData?.actions !== 'login' && logData?.system_name}
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">
-                      ระบบงาน:
+                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">เมนู:</td>
+                    <td className="py-2">
+                      {logData?.actions === 'login' && '-'}
+                      {logData?.actions !== 'login' && logData?.module_name}
                     </td>
-                    <td className="py-2">{logData?.system_name}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 font-medium text-gray-600 dark:text-gray-300">
-                      เมนู:
-                    </td>
-                    <td className="py-2">{logData?.module_name}</td>
                   </tr>
                   <tr>
                     <td className="py-2 font-medium text-gray-600 dark:text-gray-300">
