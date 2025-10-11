@@ -1,18 +1,18 @@
-"use client";
+'use client';
 
-import React, { useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import Swal, { SweetAlertResult } from "sweetalert2";
+import React, { useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import Swal, { SweetAlertResult } from 'sweetalert2';
 
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Button from "@/components/ui/button/Button";
-import TableActions from "@/components/ui/table/TableActions";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import StatusBadge from "@/components/ui/badges/StatusBadge";
-import { Tooltip } from "@/components/ui/tooltip/Tooltip";
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Button from '@/components/ui/button/Button';
+import TableActions from '@/components/ui/table/TableActions';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import StatusBadge from '@/components/ui/badges/StatusBadge';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi, { API_BASE_URL } from '@/services/api';
-import Input from "@/components/form/input/InputField";
-import { usePermissions } from "@/context/PermissionContext";
+import Input from '@/components/form/input/InputField';
+import { usePermissions } from '@/context/PermissionContext';
 export interface ResponseDeviceType {
   data: DeviceType[];
   total: number;
@@ -23,6 +23,7 @@ export interface ResponseDeviceType {
 export interface DeviceType {
   id: number;
   running_no: number;
+  count_equipments: number;
   equipType_id: string;
   equipType_code: string;
   equipType_name: string;
@@ -44,7 +45,7 @@ export default function DeviceTypePage() {
   const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
   const [deviceTypeData, setDeviceTypeData] = useState<DeviceType[]>([]);
-  const [search, setSearch] = useState<string>("");
+  const [search, setSearch] = useState<string>('');
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,19 +64,19 @@ export default function DeviceTypePage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || "running_no",
+        order: sortColumn || 'running_no',
         sort: sortDirection,
         search: search,
       });
 
       const response = await callApi<ResponseDeviceType>(
-        `${API_BASE_URL}/v1/devicetype/list?${query.toString()}`
+        `${API_BASE_URL}/v1/devicetype/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((devicetype, index) => ({
         ...devicetype,
@@ -85,35 +86,31 @@ export default function DeviceTypePage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger]
+    [refetchTrigger],
   );
 
   const handleDelete = (id: string | number) => {
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
-      title: "คุณแน่ใจหรือไม่?",
-      text: "คุณต้องการลบประเภทอุปกรณ์นี้ใช่หรือไม่?",
-      icon: "warning",
+      title: 'คุณแน่ใจหรือไม่?',
+      text: 'คุณต้องการลบประเภทอุปกรณ์นี้ใช่หรือไม่?',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "ใช่, ลบเลย!",
-      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ใช่, ลบเลย!',
+      cancelButtonText: 'ยกเลิก',
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
         setLoading(true);
         const responseDeleteData = await callApi(
           `${API_BASE_URL}/v1/devicetype/delete/${id}`,
-          "DELETE"
+          'DELETE',
         );
         if (responseDeleteData) {
           setLoading(false);
-          Swal.fire(
-            "ลบแล้ว!",
-            "ข้อมูลประเภทอุปกรณ์ถูกลบเรียบร้อยแล้ว",
-            "success"
-          );
+          Swal.fire('ลบแล้ว!', 'ข้อมูลประเภทอุปกรณ์ถูกลบเรียบร้อยแล้ว', 'success');
           setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
         }
       }
@@ -124,8 +121,8 @@ export default function DeviceTypePage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ประเภทอุปกรณ์"
-        pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ข้อมูลอุปกรณ์", "ประเภทอุปกรณ์"]}
-        paths={["", ""]}
+        pageName={['ตั้งค่าข้อมูลพื้นฐาน', 'ข้อมูลอุปกรณ์', 'ประเภทอุปกรณ์']}
+        paths={['', '']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
@@ -177,7 +174,7 @@ export default function DeviceTypePage() {
               size="sm"
               variant="secondary"
               className="mt-6"
-              onClick={() => router.push("/device-type/form/new")}
+              onClick={() => router.push('/device-type/form/new')}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -187,11 +184,7 @@ export default function DeviceTypePage() {
                 stroke="currentColor"
                 className="size-6"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4.5v15m7.5-7.5h-15"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
               เพิ่มข้อมูล
             </Button>
@@ -205,52 +198,57 @@ export default function DeviceTypePage() {
             id="user-groups-table"
             columns={[
               {
-                id: "id",
-                label: "ลำดับ",
-                align: "center",
+                id: 'id',
+                label: 'ลำดับ',
+                align: 'center',
                 sortable: true,
-                sortField: "running_no",
+                sortField: 'running_no',
               },
               {
-                id: "equipType_code",
-                label: "รหัสประเภทอุปกรณ์",
-                align: "left",
+                id: 'equipType_code',
+                label: 'รหัสประเภทอุปกรณ์',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "equipType_name",
-                label: "ชื่อประเภทอุปกรณ์",
-                align: "left",
+                id: 'equipType_name',
+                label: 'ชื่อประเภทอุปกรณ์',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "type_name",
-                label: "ประเภทงานซ่อม",
-                align: "left",
+                id: 'type_name',
+                label: 'ประเภทงานซ่อม',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "status",
-                label: "สถานะ",
-                align: "center",
+                id: 'count_equipments',
+                label: 'จำนวนอุปกรณ์',
+                align: 'right',
+                nowrap: true,
                 sortable: true,
-                renderCell: (value: string | number) => (
-                  <StatusBadge status={value.toString()} />
-                ),
               },
               {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center",
+                id: 'status',
+                label: 'สถานะ',
+                align: 'center',
+                sortable: true,
+                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
+              },
+              {
+                id: 'actions',
+                label: 'ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
                     id={row.equipType_id} // Encrypt the ID for security in URLs
-                    editHref={update_p ? "/device-type/form" : undefined}
+                    editHref={update_p ? '/device-type/form' : undefined}
                     onDelete={delete_p ? (id) => handleDelete(id) : undefined}
                   />
                 ),

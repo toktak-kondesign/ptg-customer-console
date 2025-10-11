@@ -42,7 +42,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false); // New loading state
   const [workNotes, setWorkNotes] = useState<any[]>([]);
   const [suspensionList, setSuspensionList] = useState<any[]>([]);
-
   useEffect(() => {
     console.log('section1 changed:', section1);
     fetchData();
@@ -1054,7 +1053,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             boxShadow: 'none',
           }}
         >
-          {/* โลโก้ซ้ายบน */}
+          {/* โลโก้ซ้ายบน และ ส่งซ่อมภายนอก */}
           <div
             style={{
               position: 'relative',
@@ -1077,6 +1076,38 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 boxShadow: 'none',
               }}
             />
+            {/* ส่งซ่อมภายนอก - แสดงเมื่อผู้ดำเนินการมาจาก supplier_list */}
+            {Array.isArray(assignList?.supplier_list) && assignList.supplier_list.length > 0 && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 0,
+                  border: '2px solid #dc2626',
+                  borderRadius: '4px',
+                  padding: '8px 12px',
+                  backgroundColor: '#fff',
+                  color: '#dc2626',
+                  fontWeight: 'bold',
+                  fontSize: '16px',
+                  textAlign: 'center',
+                  minWidth: '120px',
+                  display: 'block',
+                  alignItems: 'stretch',
+                  justifyContent: 'stretch',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'block',
+                    transform: isPdfMode ? 'translateY(-8px)' : 'none',
+                    lineHeight: isPdfMode ? '1.2' : 'normal',
+                  }}
+                >
+                  ส่งซ่อมภายนอก
+                </span>
+              </div>
+            )}
           </div>
 
           {/* ───────────────────────────────── ส่วนที่ 1 ───────────────────────────────── */}
@@ -1698,6 +1729,38 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
                 boxShadow: 'none',
               }}
             />
+            {/* ส่งซ่อมภายนอก - แสดงเมื่อผู้ดำเนินการมาจาก supplier_list */}
+            {Array.isArray(assignList?.supplier_list) && assignList.supplier_list.length > 0 && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 0,
+                  border: '2px solid #dc2626',
+                  borderRadius: '4px',
+                  padding: '8px 12px',
+                  backgroundColor: '#fff',
+                  color: '#dc2626',
+                  fontWeight: 'bold',
+                  fontSize: '16px',
+                  textAlign: 'center',
+                  minWidth: '120px',
+                  display: 'block',
+                  alignItems: 'stretch',
+                  justifyContent: 'stretch',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'block',
+                    transform: isPdfMode ? 'translateY(-8px)' : 'none',
+                    lineHeight: isPdfMode ? '1.2' : 'normal',
+                  }}
+                >
+                  ส่งซ่อมภายนอก
+                </span>
+              </div>
+            )}
           </div>
 
           <PartListCard rows={9} pdf={isPdfMode} rowsData={section2Data} />

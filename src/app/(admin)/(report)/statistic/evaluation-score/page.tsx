@@ -7,6 +7,7 @@ import callApi from "@/services/api";
 import FitToWidth from "./FitToWidth";
 import HorizontalScroller from "./HorizontalScroller";
 import DataTableEvaluationScore from "./dataTableEvaluationScore";
+import DataTableEvaluationScoreYearly from "./dataTableEvaluationScoreYearly";
 import { downloadEvaluationScoreReport } from "./downloadReport";
 
 
@@ -20,6 +21,19 @@ export default function EvaluationScorePage() {
     const [equipmentDetailValue, setEquipmentDetailValue] = useState<any>(null);
     const [mode, setMode] = useState<"scroll" | "fit">("fit");
     const [hasSearched, setHasSearched] = useState(false);
+    const [activeTab, setActiveTab] = useState<"monthly" | "yearly">("monthly");
+
+    // ฟังก์ชันเคลียร์ข้อมูลเมื่อเปลี่ยน tab
+    const handleTabChange = (newTab: "monthly" | "yearly") => {
+        setActiveTab(newTab);
+        // เคลียร์ข้อมูลทั้งหมด
+        setData([]);
+        setApiData([]);
+        setTotalCount(0);
+        setHasSearched(false);
+        setFilters({});
+        setEquipmentDetailValue(null);
+    };
 
     // ตรวจสอบว่ามีข้อมูลหรือไม่ (ใช้ logic เดียวกับ dataTableEvaluationScore)
     const hasNoData = () => {
@@ -50,6 +64,7 @@ export default function EvaluationScorePage() {
                 ...(searchFilters.month && { create_date: searchFilters.month }),
                 ...(searchFilters.repair_type_id && { repair_type_id: searchFilters.repair_type_id }),
                 ...(searchFilters.equipType_id && { equipType_id: searchFilters.equipType_id }),
+                ...(searchFilters.search && { search: searchFilters.search }),
             });
             const response = await callApi<{
                 status: boolean;
@@ -223,7 +238,31 @@ export default function EvaluationScorePage() {
                 paths={['', '']}
             />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                <SearchForm onSearch={handleSearch} />
+                {/* Tab Navigation */}
+                <div className="mb-6">
+                    <div className="flex bg-blue-50 dark:bg-blue-900/20 rounded-lg p-1">
+                        <button
+                            className={`px-6 py-3 text-sm font-medium rounded-md transition-all duration-200 ${activeTab === "monthly"
+                                ? "bg-blue-600 text-white shadow-md"
+                                : "text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-800/30"
+                                }`}
+                            onClick={() => handleTabChange("monthly")}
+                        >
+                            รายเดือน
+                        </button>
+                        <button
+                            className={`px-6 py-3 text-sm font-medium rounded-md transition-all duration-200 ${activeTab === "yearly"
+                                ? "bg-blue-600 text-white shadow-md"
+                                : "text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-800/30"
+                                }`}
+                            onClick={() => handleTabChange("yearly")}
+                        >
+                            รายปี
+                        </button>
+                    </div>
+                </div>
+
+                <SearchForm onSearch={handleSearch} activeTab={activeTab} />
                 <div className="overflow-x-auto mt-4">
                     <div className="flex justify-between mt-2 mb-4">
                         <div className="flex items-center gap-2">
@@ -256,11 +295,19 @@ export default function EvaluationScorePage() {
 
                     {mode === "fit" ? (
                         <FitToWidth forceContain minScale={0.3} maxScale={1} className="rounded border">
-                            <DataTableEvaluationScore data={data} apiData={apiData} monthYear={filters.month} loading={loading} />
+                            {activeTab === "monthly" ? (
+                                <DataTableEvaluationScore data={data} apiData={apiData} monthYear={filters.month} loading={loading} />
+                            ) : (
+                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} />
+                            )}
                         </FitToWidth>
                     ) : (
                         <HorizontalScroller className="rounded border" maxHeight="70vh" wheelMode="shift" grabToPan={true}>
-                            <DataTableEvaluationScore data={data} apiData={apiData} monthYear={filters.month} loading={loading} />
+                            {activeTab === "monthly" ? (
+                                <DataTableEvaluationScore data={data} apiData={apiData} monthYear={filters.month} loading={loading} />
+                            ) : (
+                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} />
+                            )}
                         </HorizontalScroller>
                     )}
 

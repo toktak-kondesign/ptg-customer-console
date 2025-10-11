@@ -7,6 +7,8 @@ import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import Select2 from '@/components/ui/select/Select2Api';
+import AsyncSelect from 'react-select/async';
+import { SingleValue } from 'react-select';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import axios, { AxiosError } from 'axios';
@@ -37,12 +39,13 @@ interface InsertItem {
   department_id: string;
 }
 
-interface ReactSelectOption {
+interface UnderTakerOption {
   value: string;
   label: string;
+  running_no: number;
 }
 
-interface UnderTakerOption {
+interface ReactSelectOption {
   value: string;
   label: string;
   running_no: number;
@@ -66,6 +69,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>('');
   const [responsiblePersonFilter, setResponsiblePersonFilter] = useState<string | undefined>(undefined);
   const [responsiblePersonOptions, setResponsiblePersonOptions] = useState<UnderTakerOption[]>([]);
+  const [selectedResponsiblePerson, setSelectedResponsiblePerson] = useState<SingleValue<ReactSelectOption>>(null);
 
   const [insertData, setInsertData] = useState<InsertItem>({
     company_id: '',
@@ -293,11 +297,12 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           (item: { id: string; text: string }) => ({
             value: item.id,
             label: item.text,
+            running_no: 0, // repair type ไม่มี running_no จริงๆ
           })
         );
 
         const allValue = formattedOptions.map((opt) => opt.value).join(',');
-        const allOption = { value: allValue, label: 'ทั้งหมด' };
+        const allOption = { value: allValue, label: 'ทั้งหมด', running_no: 0 };
 
         setAllRepairTypeValue(allValue);
         setRepairTypeOptions([allOption, ...formattedOptions]);
@@ -316,7 +321,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
         'GET',
       );
       const formattedOptions = response.map((user) => ({
-        value: user.user_id,
+        value: user.running_no,
         label: `${user.firstName_th} ${user.lastName_th}`,
         running_no: user.running_no,
       }));
@@ -327,6 +332,25 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     } catch (error) {
       console.error('โหลดผู้รับผิดชอบล้มเหลว:', error);
     }
+  };
+
+  const loadResponsiblePersonOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    // กรองข้อมูลจาก responsiblePersonOptions ตาม inputValue
+    const filtered = responsiblePersonOptions.filter(option =>
+      option.label.toLowerCase().includes(inputValue.toLowerCase())
+    );
+
+    // แปลงเป็น ReactSelectOption format
+    const options = filtered.map(option => ({
+      value: option.value,
+      label: option.label,
+      running_no: option.running_no,
+    }));
+
+    callback(options);
   };
 
   const fetchPartData = async (company_id: string) => {
@@ -426,6 +450,17 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     setStartDate('');
     setEndDate('');
     setResponsiblePersonFilter('all');
+    // ตั้งค่า selectedResponsiblePerson เป็น "ทั้งหมด" เมื่อล้างค่า
+    const allResponsibleOption = responsiblePersonOptions.find((opt) => opt.label === 'ทั้งหมด');
+    if (allResponsibleOption) {
+      setSelectedResponsiblePerson({
+        value: allResponsibleOption.value,
+        label: allResponsibleOption.label,
+        running_no: allResponsibleOption.running_no,
+      });
+    } else {
+      setSelectedResponsiblePerson(null);
+    }
     setInsertData({
       company_id: '',
       part_id: '',
@@ -496,6 +531,11 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       const allOption = responsiblePersonOptions.find((opt) => opt.label === 'ทั้งหมด');
       if (allOption) {
         setResponsiblePersonFilter(allOption.value);
+        setSelectedResponsiblePerson({
+          value: allOption.value,
+          label: allOption.label,
+          running_no: allOption.running_no,
+        });
       }
     }
   }, [responsiblePersonOptions]);
@@ -551,13 +591,46 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               onChange={(value) => setStatusFilter(value)}
             />
           </div>
-          <div>
+          <div style={{ display: 'grid' }}>
             <Label>ผู้รับผิดชอบ</Label>
-            <Select
-              placeholder="ผู้รับผิดชอบ"
-              value={responsiblePersonFilter}
-              options={responsiblePersonOptions}
-              onChange={(value) => setResponsiblePersonFilter(value)}
+            <AsyncSelect<ReactSelectOption, false>
+              instanceId="responsible-person-select"
+              cacheOptions
+              defaultOptions={responsiblePersonOptions.map(option => ({
+                value: option.value,
+                label: option.label,
+                running_no: option.running_no,
+              }))}
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  minHeight: '40px',
+                  height: '40px'
+                }),
+                valueContainer: (base) => ({
+                  ...base,
+                  height: '38px',
+                  padding: '0 8px'
+                }),
+                input: (base) => ({
+                  ...base,
+                  margin: '0px',
+                  padding: '0px'
+                }),
+                indicatorsContainer: (base) => ({
+                  ...base,
+                  height: '38px'
+                }),
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
+              loadOptions={loadResponsiblePersonOptions}
+              onChange={(option) => {
+                setSelectedResponsiblePerson(option);
+                setResponsiblePersonFilter(option?.value || '');
+              }}
+              value={selectedResponsiblePerson}
+              placeholder="กรุณาพิมพ์คำค้น"
             />
           </div>
         </div>

@@ -106,8 +106,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
     const tableRef = useRef<HTMLDivElement>(null);
     // ฟังก์ชันแปลงข้อมูลจาก API เป็นรูปแบบที่ตารางต้องการ
 
-    const DAY_START_MIN = 7 * 60;   // 07:00
-    const DAY_END_MIN = 16 * 60;  // 16:00
+    const DAY_START_MIN = 7 * 60;   // 07:00 (เริ่มต้นวัน)
+    const DAY_END_MIN = 24 * 60;  // 24:00 (สิ้นสุดวัน)
 
     function parseClockToMinutes(clock: string | number) {
         const s = String(clock);
@@ -135,8 +135,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
             return [];
         }
 
-        const DAY_START_MIN = 7 * 60;   // 07:00
-        const DAY_END_MIN = 16 * 60;  // 16:00
+        const DAY_START_MIN = 7 * 60;   // 07:00 (เริ่มต้นวัน)
+        const DAY_END_MIN = 24 * 60;  // 24:00 (สิ้นสุดวัน)
 
         function parseTimeSlotToMinutes(timeSlot: string) {
             if (!timeSlot || typeof timeSlot !== 'string') return 0;
@@ -210,7 +210,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     equipment.service_assign_list &&
                     Array.isArray(equipment.service_assign_list) &&
                     equipment.service_assign_list.length > 0 &&
-                    equipment.service_assign_list.some(staff => staff.total_hours > 0)
+                    equipment.service_assign_list.some(staff =>
+                        (staff.total_hours > 0) ||
+                        (staff.total_hours_5 > 0) ||
+                        (staff.suspend_hours > 0) ||
+                        (staff.suspend_hours_5 > 0)
+                    )
                 );
 
                 if (!hasValidServiceAssignments) {
@@ -223,8 +228,13 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         return;
                     }
 
-                    // ตรวจสอบว่ามี staff ที่มี total_hours > 0
-                    const validStaffAssignments = equipment.service_assign_list.filter(staff => staff.total_hours > 0);
+                    // ตรวจสอบว่ามี staff ที่มีข้อมูลใน total_hours, total_hours_5, suspend_hours, หรือ suspend_hours_5
+                    const validStaffAssignments = equipment.service_assign_list.filter(staff =>
+                        (staff.total_hours > 0) ||
+                        (staff.total_hours_5 > 0) ||
+                        (staff.suspend_hours > 0) ||
+                        (staff.suspend_hours_5 > 0)
+                    );
                     if (validStaffAssignments.length === 0) {
                         return;
                     }
@@ -232,9 +242,9 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     validStaffAssignments.forEach(staff => {
 
                         // สร้าง timeSlots array สำหรับแต่ละแถว (G, Y, G)
-                        const timeSlotsG = new Array(18).fill(0);      // G (เขียว) - total_hours
-                        const timeSlotsY = new Array(18).fill(0);       // Y (เหลือง) - suspend_hours + suspend_hours_5
-                        const timeSlotsG2 = new Array(18).fill(0);     // G (เทา) - total_hours_5
+                        const timeSlotsG = new Array(48).fill(0);      // G (เขียว) - total_hours (24 ชม. x 2)
+                        const timeSlotsY = new Array(48).fill(0);       // Y (เหลือง) - suspend_hours + suspend_hours_5
+                        const timeSlotsG2 = new Array(48).fill(0);     // G (เทา) - total_hours_5
 
                         // ใช้ข้อมูลจาก staff โดยตรง แทนที่จะใช้จาก service_assign_list
                         const staffTotalHours = staff.total_hours || 0;
@@ -269,12 +279,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
 
                                         // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาสิ้นสุด
-                                        const startIndex = Math.max(0, Math.min(startSlotIndex, 17));
-                                        const endIndex = Math.max(startIndex, Math.min(endSlotIndex, 17));
+                                        const startIndex = Math.max(0, Math.min(startSlotIndex, 47));
+                                        const endIndex = Math.max(startIndex, Math.min(endSlotIndex, 47));
 
-                                        // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง (slot > 17) ให้แสดงในช่องสุดท้าย
-                                        if (startSlotIndex > 17) {
-                                            timeSlotsG[17] = staffTotalHours;
+                                        // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
+                                        if (startSlotIndex > 47) {
+                                            timeSlotsG[47] = staffTotalHours;
                                         } else {
                                             for (let i = startIndex; i <= endIndex; i++) {
                                                 timeSlotsG[i] = staffTotalHours;
@@ -290,8 +300,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
                                         // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                        const startIndex = Math.max(0, Math.min(slotIndex, 17));
-                                        for (let i = startIndex; i < 18; i++) {
+                                        const startIndex = Math.max(0, Math.min(slotIndex, 47));
+                                        for (let i = startIndex; i < 48; i++) {
                                             timeSlotsG[i] = staffTotalHours;
                                         }
                                     }
@@ -304,7 +314,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
                                         // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                        for (let i = 0; i <= Math.min(slotIndex, 17); i++) {
+                                        for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
                                             timeSlotsG[i] = staffTotalHours;
                                         }
                                     }
@@ -316,12 +326,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                         const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
-                                        if (slotIndex > 17) {
+                                        if (slotIndex > 47) {
                                             // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
-                                            timeSlotsG[17] = staffTotalHours;
+                                            timeSlotsG[47] = staffTotalHours;
                                         } else {
                                             // แสดงเต็มวัน
-                                            for (let i = 0; i < 18; i++) {
+                                            for (let i = 0; i < 48; i++) {
                                                 timeSlotsG[i] = staffTotalHours;
                                             }
                                         }
@@ -333,10 +343,10 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                         const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
-                                        if (slotIndex >= 0 && slotIndex < 18 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
+                                        if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
                                             timeSlotsG[slotIndex] = staffTotalHours;
                                         } else {
-                                            timeSlotsG[17] = staffTotalHours;
+                                            timeSlotsG[47] = staffTotalHours;
                                         }
                                     }
                                 }
@@ -348,7 +358,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                         if (staffSuspendHours > 0) {
                             // กระจาย suspend_hours ใน timeSlotsY (ใช้เวลาเดียวกันกับ G)
-                            for (let i = 0; i < 18; i++) {
+                            for (let i = 0; i < 48; i++) {
                                 if (timeSlotsG[i] > 0) {
                                     timeSlotsY[i] = staffSuspendHours;
                                 }
@@ -356,49 +366,105 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         }
 
                         if (staffTotalHours5 > 0) {
-                            // กระจาย total_hours_5 ใน timeSlotsG2 (ใช้เวลาเดียวกันกับ G)
-                            for (let i = 0; i < 18; i++) {
-                                if (timeSlotsG[i] > 0) {
-                                    timeSlotsG2[i] = staffTotalHours5;
+                            // กระจาย total_hours_5 ใน timeSlotsG2
+                            // ถ้า timeSlotsG มีข้อมูลให้ใช้เวลาเดียวกันกับ G
+                            // ถ้า timeSlotsG ไม่มีข้อมูล ให้กระจายตาม time_slot
+                            const hasTimeSlotsG = timeSlotsG.some(slot => slot > 0);
+
+                            if (hasTimeSlotsG) {
+                                // ใช้เวลาเดียวกันกับ G
+                                for (let i = 0; i < 48; i++) {
+                                    if (timeSlotsG[i] > 0) {
+                                        timeSlotsG2[i] = staffTotalHours5;
+                                    }
+                                }
+                            } else {
+                                // ถ้า G ไม่มีข้อมูล ให้กระจายตาม time_slot
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
+                                        timeSlotsG2[slotIndex] = staffTotalHours5;
+                                    } else {
+                                        timeSlotsG2[47] = staffTotalHours5;
+                                    }
                                 }
                             }
                         }
 
+
+                        // Get solution_detail from the first assignment if available
+                        const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
+                            ? staff.service_assign_list[0]
+                            : null;
 
                         // สร้าง segments สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
                         const segsG = buildSegments(timeSlotsG, 30, true); // G (เขียว) - total_hours
                         const segsY = buildSegments(timeSlotsY, 30, true); // Y (เหลือง) - suspend_hours + suspend_hours_5
                         const segsG2 = buildSegments(timeSlotsG2, 30, true); // G (เทา) - total_hours_5
 
-                        // แก้ไข segments สำหรับ Y และ G2 ให้ใช้ข้อมูลจาก staff โดยตรง
+                        // คำนวณเวลาตามวันที่จริง
+                        const assignedDate = firstAssignment?.assigned_date ? new Date(firstAssignment.assigned_date) : null;
+                        const finishDate = firstAssignment?.finish_date ? new Date(firstAssignment.finish_date) : null;
+                        const filterDateObj = filterDate ? new Date(filterDate) : null;
+
+                        let dayMinutes = 0;
+                        if (assignedDate && finishDate && filterDateObj) {
+                            const assignedDateOnly = assignedDate.toISOString().split('T')[0];
+                            const finishDateOnly = finishDate.toISOString().split('T')[0];
+                            const filterDateOnly = filterDateObj.toISOString().split('T')[0];
+
+                            if (filterDateOnly === assignedDateOnly && filterDateOnly === finishDateOnly) {
+                                // วันเดียวกัน - คำนวณเวลาจริงจาก assigned_date ถึง finish_date
+                                const startMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
+                                const endMinutes = finishDate.getHours() * 60 + finishDate.getMinutes();
+                                dayMinutes = endMinutes - startMinutes;
+                            } else if (filterDateOnly === assignedDateOnly) {
+                                // วันเริ่มต้น - คำนวณเวลาที่เหลือในวันนั้น
+                                const startHour = assignedDate.getHours();
+                                const startMin = assignedDate.getMinutes();
+                                const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
+                                dayMinutes = Math.min(staffTotalHours, remainingMinutes);
+                            } else if (filterDateOnly === finishDateOnly) {
+                                // วันสิ้นสุด - คำนวณเวลาจาก 00:00 ถึง finish_date
+                                const endHour = finishDate.getHours();
+                                const endMin = finishDate.getMinutes();
+                                dayMinutes = endHour * 60 + endMin;
+                            } else if (filterDateOnly > assignedDateOnly && filterDateOnly < finishDateOnly) {
+                                // วันกลาง - แสดงเต็มวัน (24 ชั่วโมง)
+                                dayMinutes = 24 * 60; // 1440 นาที
+                            }
+                        } else {
+                            dayMinutes = staffTotalHours;
+                        }
+
+                        // แก้ไข segments สำหรับ Y และ G2 ให้ใช้เวลาตามวันที่จริง
                         if (staffSuspendHours > 0 && segsY.length > 0) {
                             segsY.forEach(seg => {
-                                seg.sum = staffSuspendHours;
+                                seg.sum = dayMinutes; // ใช้เวลาตามวันที่จริง
                             });
                         }
 
                         if (staffTotalHours5 > 0 && segsG2.length > 0) {
                             segsG2.forEach(seg => {
-                                seg.sum = staffTotalHours5;
+                                seg.sum = dayMinutes; // ใช้เวลาตามวันที่จริง
                             });
                         }
 
-                        // แก้ไข segments สำหรับ G (เขียว) ให้ใช้ข้อมูลจาก staff โดยตรง
+                        // แก้ไข segments สำหรับ G (เขียว) ให้ใช้เวลาตามวันที่จริง
                         if (staffTotalHours > 0 && segsG.length > 0) {
                             segsG.forEach(seg => {
-                                seg.sum = staffTotalHours;
+                                seg.sum = dayMinutes;
                             });
                         }
 
-                        // คำนวณ total สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
-                        const totalG = staffTotalHours; // G (เขียว) - total_hours
-                        const totalY = staffSuspendHours; // Y (เหลือง) - suspend_hours + suspend_hours_5
-                        const totalG2 = staffTotalHours5; // G (เทา) - total_hours_5
+                        // คำนวณ total สำหรับแต่ละแถว (ใช้เวลาตามวันที่จริง)
+                        const totalG = dayMinutes; // G (เขียว) - ใช้เวลาตามวันที่จริง
+                        const totalY = staffSuspendHours > 0 ? dayMinutes : 0; // Y (เหลือง) - ถ้ามี suspend_hours ให้ใช้เวลาตามวันที่จริง
+                        const totalG2 = staffTotalHours5 > 0 ? dayMinutes : 0; // G (เทา) - ถ้ามี total_hours_5 ให้ใช้เวลาตามวันที่จริง
 
-                        // Get solution_detail from the first assignment if available
-                        const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
-                            ? staff.service_assign_list[0]
-                            : null;
                         const solutionDetail = firstAssignment?.solution_detail || '';
 
                         vehicles.push({
@@ -539,12 +605,17 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     return false;
                 }
 
-                // ตรวจสอบว่ามี service_assign_list ใน equipments อย่างน้อย 1 ตัวที่มี total_hours > 0
+                // ตรวจสอบว่ามี service_assign_list ใน equipments อย่างน้อย 1 ตัวที่มีข้อมูลใน total_hours, total_hours_5, suspend_hours, หรือ suspend_hours_5
                 return equipType.equipments.some(equipment =>
                     equipment.service_assign_list &&
                     Array.isArray(equipment.service_assign_list) &&
                     equipment.service_assign_list.length > 0 &&
-                    equipment.service_assign_list.some(staff => staff.total_hours > 0)
+                    equipment.service_assign_list.some(staff =>
+                        (staff.total_hours > 0) ||
+                        (staff.total_hours_5 > 0) ||
+                        (staff.suspend_hours > 0) ||
+                        (staff.suspend_hours_5 > 0)
+                    )
                 );
             })
             .map((equipType, equipIndex) => {
@@ -557,8 +628,13 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         return []; // ไม่แสดง equipment ที่ไม่มี service_assign_list
                     }
 
-                    // ตรวจสอบว่ามี staff ที่มี total_hours > 0
-                    const validStaffAssignments = equipment.service_assign_list.filter(staff => staff.total_hours > 0);
+                    // ตรวจสอบว่ามี staff ที่มีข้อมูลใน total_hours, total_hours_5, suspend_hours, หรือ suspend_hours_5
+                    const validStaffAssignments = equipment.service_assign_list.filter(staff =>
+                        (staff.total_hours > 0) ||
+                        (staff.total_hours_5 > 0) ||
+                        (staff.suspend_hours > 0) ||
+                        (staff.suspend_hours_5 > 0)
+                    );
                     if (validStaffAssignments.length === 0) {
                         return []; // ไม่แสดง equipment ที่ไม่มีข้อมูล
                     }
@@ -577,7 +653,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             department: firstAssignment?.part_name || '', // แผนก/ฝ่าย มาจาก part_name
                             repairType: firstAssignment?.solution_detail || '', // แสดงลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติจาก solution_detail
                             solution_detail: firstAssignment?.solution_detail || null,
-                            timeSlots: new Array(18).fill(0),
+                            timeSlots: new Array(48).fill(0),
                             segments: [],
                             total: 0,
                             remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง`, // แสดงจำนวนครั้งและชั่วโมงใน remarks
@@ -602,25 +678,30 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
     // คำนวณจำนวนช่องเวลาและขนาดช่องตามโหมด
     const getTimeSlotConfig = () => {
-        const hourCount = 9; // 07:00–16:00 (ไม่เอา 16:00–17:00)
+        const hourCount = 24; // 07:00–07:00 (24 ชั่วโมง: 07.00-08.00, 08.00-09.00, ..., 23.00-00.00, 00.00-01.00, ..., 06.00-07.00)
 
         if (timeSlotMode === '30-slots') {
             return {
                 slotsPerHour: 30,            // 30 ช่อง/ชั่วโมง
                 minutesPerSlot: 2,           // 2 นาที/ช่อง
-                totalSlots: hourCount * 30,  // 9 ชม. x 30 = 270 ช่อง
+                totalSlots: hourCount * 30,  // 24 ชม. x 30 = 720 ช่อง
                 slotWidth: 28,
                 timeLabels: Array.from({ length: hourCount }, (_, h) =>
                     Array.from({ length: 30 }, (_, s) => {
-                        const totalMinutes = h * 60 + s * 2;
-                        const startHour = Math.floor(totalMinutes / 60) + 7;
+                        const totalMinutes = (h + 7) * 60 + s * 2; // เริ่มจาก 07:00
+                        const startHour = Math.floor(totalMinutes / 60);
                         const startMin = totalMinutes % 60;
                         const endMin = startMin + 2;
                         const endHour = endMin >= 60 ? startHour + 1 : startHour;
                         const finalEndMin = endMin >= 60 ? endMin - 60 : endMin;
-                        return `${startHour.toString().padStart(2, '0')}.${startMin
+
+                        // จัดการกรณี 24:00 ให้แสดงเป็น 00:00
+                        const displayStartHour = startHour >= 24 ? startHour - 24 : startHour;
+                        const displayEndHour = endHour >= 24 ? endHour - 24 : endHour;
+
+                        return `${displayStartHour.toString().padStart(2, '0')}.${startMin
                             .toString()
-                            .padStart(2, '0')}-${endHour.toString().padStart(2, '0')}.${finalEndMin
+                            .padStart(2, '0')}-${displayEndHour.toString().padStart(2, '0')}.${finalEndMin
                                 .toString()
                                 .padStart(2, '0')}`;
                     })
@@ -630,20 +711,20 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
             return {
                 slotsPerHour: 2,              // 2 ช่อง/ชั่วโมง (30 นาที/ช่อง)
                 minutesPerSlot: 30,           // 30 นาที/ช่อง
-                totalSlots: hourCount * 2,    // 9 ชม. x 2 = 18 ช่อง
+                totalSlots: hourCount * 2,    // 24 ชม. x 2 = 48 ช่อง
                 slotWidth: 84,
                 timeLabels: Array.from({ length: hourCount }, (_, h) => [
-                    `${(h + 7).toString().padStart(2, '0')}.00-${(h + 7)
+                    `${((h + 7) % 24).toString().padStart(2, '0')}.00-${((h + 7) % 24)
                         .toString()
                         .padStart(2, '0')}.30`,
-                    `${(h + 7).toString().padStart(2, '0')}.30-${(h + 8)
+                    `${((h + 7) % 24).toString().padStart(2, '0')}.30-${((h + 8) % 24)
                         .toString()
                         .padStart(2, '0')}.00`
                 ]).flat(),
                 hourLabels: Array.from({ length: hourCount }, (_, h) => {
-                    const a = (h + 7).toString().padStart(1, '0');
-                    const b = (h + 8).toString().padStart(1, '0');
-                    return `${a}.00-${b}.00`; // 7.00-8.00 ... 15.00-16.00
+                    const startHour = (h + 7) % 24;
+                    const endHour = (h + 8) % 24;
+                    return `${startHour.toString().padStart(2, '0')}.00-${endHour.toString().padStart(2, '0')}.00`; // 07.00-08.00 ... 06.00-07.00
                 })
             };
         }
@@ -660,6 +741,110 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
         if (v == null) return 0;
         const n = typeof v === 'string' ? Number(v) : (v as number);
         return Number.isFinite(n) ? n : 0;
+    }
+
+    // ฟังก์ชันแปลงนาทีเป็นรูปแบบ "X ชม. Y น."
+    function formatMinutesToHours(minutes: number): string {
+        if (minutes <= 0) return '';
+        if (minutes < 60) return `${minutes} น.`;
+
+        const hours = Math.floor(minutes / 60);
+        const remainingMinutes = minutes % 60;
+
+        if (remainingMinutes === 0) {
+            return `${hours} ชม.`;
+        } else {
+            return `${hours} ชม. ${remainingMinutes} น.`;
+        }
+    }
+
+    // ฟังก์ชันคำนวณการข้ามวันและแบ่งตามวันที่
+    function calculateCrossDayTimeSlots(
+        startTime: string, // "16:00"
+        endTime: string,   // "08:00" (ของวันถัดไป)
+        totalMinutes: number,
+        filterDate: string
+    ): { date: string; startTime: string; endTime: string; minutes: number }[] {
+        const result: { date: string; startTime: string; endTime: string; minutes: number }[] = [];
+
+        const startDate = new Date(filterDate);
+        const startHour = parseInt(startTime.split(':')[0]);
+        const startMin = parseInt(startTime.split(':')[1]);
+        const endHour = parseInt(endTime.split(':')[0]);
+        const endMin = parseInt(endTime.split(':')[1]);
+
+        // คำนวณเวลาที่เหลือในวันที่ 1
+        const remainingMinutesInDay1 = (24 * 60) - (startHour * 60 + startMin);
+        const day1Minutes = Math.min(totalMinutes, remainingMinutesInDay1);
+
+        if (day1Minutes > 0) {
+            result.push({
+                date: filterDate,
+                startTime: startTime,
+                endTime: "24:00",
+                minutes: day1Minutes
+            });
+        }
+
+        // คำนวณวันเต็ม (24 ชม.)
+        let remainingMinutes = totalMinutes - day1Minutes;
+        let currentDate = new Date(startDate);
+        currentDate.setDate(currentDate.getDate() + 1);
+
+        while (remainingMinutes >= 24 * 60) {
+            result.push({
+                date: currentDate.toISOString().split('T')[0],
+                startTime: "00:00",
+                endTime: "24:00",
+                minutes: 24 * 60
+            });
+            remainingMinutes -= 24 * 60;
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+
+        // วันสุดท้าย (ถ้ามีเวลาที่เหลือ)
+        if (remainingMinutes > 0) {
+            const endHour = Math.floor(remainingMinutes / 60);
+            const endMin = remainingMinutes % 60;
+            const endTimeStr = `${endHour.toString().padStart(2, '0')}:${endMin.toString().padStart(2, '0')}`;
+
+            result.push({
+                date: currentDate.toISOString().split('T')[0],
+                startTime: "00:00",
+                endTime: endTimeStr,
+                minutes: remainingMinutes
+            });
+        }
+
+        return result;
+    }
+
+    // ฟังก์ชันแสดงผลการข้ามวันในรูปแบบที่ต้องการ
+    function formatCrossDayDisplay(
+        startTime: string,
+        totalMinutes: number,
+        filterDate: string
+    ): string {
+        const crossDaySlots = calculateCrossDayTimeSlots(startTime, "00:00", totalMinutes, filterDate);
+
+        if (crossDaySlots.length === 0) return '';
+
+        const result: string[] = [];
+
+        crossDaySlots.forEach((slot, index) => {
+            const dayNumber = index + 1;
+
+            if (slot.startTime === "00:00" && slot.endTime === "24:00") {
+                // วันเต็ม
+                result.push(`วันที่ ${dayNumber}: 24 ชม.`);
+            } else {
+                // วันไม่เต็ม
+                const timeDisplay = formatMinutesToHours(slot.minutes);
+                result.push(`วันที่ ${dayNumber}: ${slot.startTime}-${slot.endTime} (${timeDisplay})`);
+            }
+        });
+
+        return result.join(' ');
     }
 
     function buildSegments(
@@ -690,25 +875,25 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
     // ฟังก์ชันแปลงข้อมูล timeSlots ให้รองรับจำนวนช่องเวลาที่เปลี่ยนแปลง
     const convertTimeSlots = (originalTimeSlots: number[]) => {
         if (timeSlotMode === '30-slots') {
-            const out = new Array(270).fill(0); // 9 ชม. x 30
-            const src = originalTimeSlots.length === 18
+            const out = new Array(720).fill(0); // 24 ชม. x 30
+            const src = originalTimeSlots.length === 48
                 ? originalTimeSlots
-                : Array.from({ length: 18 }, (_, i) => originalTimeSlots[i] || 0);
+                : Array.from({ length: 48 }, (_, i) => originalTimeSlots[i] || 0);
 
             // 1 ช่อง (30 นาที) -> 15 ช่องย่อย (2 นาที)
             src.forEach((min, i) => {
                 if (min > 0) {
                     const start = i * 15;
                     const fill = Math.ceil(min / 2);
-                    for (let k = 0; k < fill && start + k < 270; k++) out[start + k] = 2;
+                    for (let k = 0; k < fill && start + k < 720; k++) out[start + k] = 2;
                 }
             });
             return out;
         } else {
-            const out = new Array(18).fill(0); // 9 ชม. x 2
-            const src = originalTimeSlots.length === 18
+            const out = new Array(48).fill(0); // 24 ชม. x 2
+            const src = originalTimeSlots.length === 48
                 ? originalTimeSlots
-                : Array.from({ length: 18 }, (_, i) => originalTimeSlots[i] || 0);
+                : Array.from({ length: 48 }, (_, i) => originalTimeSlots[i] || 0);
             src.forEach((min, i) => { if (min > 0) out[i] = 30; });
             return out;
         }
@@ -978,6 +1163,39 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     const colStart = 8 + seg.start;
                                                     const colEnd = 8 + safeEnd + 1;
 
+                                                    // ตรวจสอบว่าข้ามวันหรือไม่ (มากกว่า 24 ชั่วโมง)
+                                                    let displayText = '';
+                                                    if (seg.sum >= 24 * 60) {
+                                                        // คำนวณการข้ามวันและแสดงผลแยกวัน
+                                                        const crossDaySlots = calculateCrossDayTimeSlots(
+                                                            "07:00",
+                                                            "00:00",
+                                                            seg.sum,
+                                                            date || new Date().toISOString().split('T')[0]
+                                                        );
+
+                                                        if (crossDaySlots.length > 0) {
+                                                            // คำนวณวันที่ตาม slot position
+                                                            const slotPosition = seg.start;
+                                                            const hourInDay = Math.floor(slotPosition / 2); // ชั่วโมงในวัน (0-23)
+
+                                                            // ตรวจสอบว่าเป็นวันแรกหรือไม่
+                                                            if (hourInDay >= 7) {
+                                                                // วันแรก: แสดงเวลาตาม slot position
+                                                                const remainingHours = 24 - (7 + hourInDay);
+                                                                const minutes = Math.min(seg.sum, remainingHours * 60);
+                                                                displayText = formatMinutesToHours(minutes);
+                                                            } else {
+                                                                // วันที่ 2 ขึ้นไป: แสดง 24 ชม.
+                                                                displayText = "24 ชม.";
+                                                            }
+                                                        } else {
+                                                            displayText = formatMinutesToHours(seg.sum);
+                                                        }
+                                                    } else {
+                                                        displayText = formatMinutesToHours(seg.sum);
+                                                    }
+
                                                     return (
                                                         <div
                                                             key={`seg-g-${idx}`}
@@ -991,7 +1209,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                             font-bold text-white bg-green-600 rounded-[2px]
                                                             shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]"
                                                         >
-                                                            {seg.sum}
+                                                            {displayText}
                                                         </div>
                                                     );
                                                 })}
@@ -1037,6 +1255,39 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     const colStart = 8 + seg.start;
                                                     const colEnd = 8 + safeEnd + 1;
 
+                                                    // ตรวจสอบว่าข้ามวันหรือไม่ (มากกว่า 24 ชั่วโมง)
+                                                    let displayText = '';
+                                                    if (seg.sum >= 24 * 60) {
+                                                        // คำนวณการข้ามวันและแสดงผลแยกวัน
+                                                        const crossDaySlots = calculateCrossDayTimeSlots(
+                                                            "07:00",
+                                                            "00:00",
+                                                            seg.sum,
+                                                            date || new Date().toISOString().split('T')[0]
+                                                        );
+
+                                                        if (crossDaySlots.length > 0) {
+                                                            // คำนวณวันที่ตาม slot position
+                                                            const slotPosition = seg.start;
+                                                            const hourInDay = Math.floor(slotPosition / 2); // ชั่วโมงในวัน (0-23)
+
+                                                            // ตรวจสอบว่าเป็นวันแรกหรือไม่
+                                                            if (hourInDay >= 7) {
+                                                                // วันแรก: แสดงเวลาตาม slot position
+                                                                const remainingHours = 24 - (7 + hourInDay);
+                                                                const minutes = Math.min(seg.sum, remainingHours * 60);
+                                                                displayText = formatMinutesToHours(minutes);
+                                                            } else {
+                                                                // วันที่ 2 ขึ้นไป: แสดง 24 ชม.
+                                                                displayText = "24 ชม.";
+                                                            }
+                                                        } else {
+                                                            displayText = formatMinutesToHours(seg.sum);
+                                                        }
+                                                    } else {
+                                                        displayText = formatMinutesToHours(seg.sum);
+                                                    }
+
                                                     return (
                                                         <div
                                                             key={`seg-y-${idx}`}
@@ -1050,7 +1301,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                             font-bold text-black bg-[#fdff00] rounded-[2px]
                                                             shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]"
                                                         >
-                                                            {seg.sum}
+                                                            {displayText}
                                                         </div>
                                                     );
                                                 })}
@@ -1096,6 +1347,39 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     const colStart = 8 + seg.start;
                                                     const colEnd = 8 + safeEnd + 1;
 
+                                                    // ตรวจสอบว่าข้ามวันหรือไม่ (มากกว่า 24 ชั่วโมง)
+                                                    let displayText = '';
+                                                    if (seg.sum >= 24 * 60) {
+                                                        // คำนวณการข้ามวันและแสดงผลแยกวัน
+                                                        const crossDaySlots = calculateCrossDayTimeSlots(
+                                                            "07:00",
+                                                            "00:00",
+                                                            seg.sum,
+                                                            date || new Date().toISOString().split('T')[0]
+                                                        );
+
+                                                        if (crossDaySlots.length > 0) {
+                                                            // คำนวณวันที่ตาม slot position
+                                                            const slotPosition = seg.start;
+                                                            const hourInDay = Math.floor(slotPosition / 2); // ชั่วโมงในวัน (0-23)
+
+                                                            // ตรวจสอบว่าเป็นวันแรกหรือไม่
+                                                            if (hourInDay >= 7) {
+                                                                // วันแรก: แสดงเวลาตาม slot position
+                                                                const remainingHours = 24 - (7 + hourInDay);
+                                                                const minutes = Math.min(seg.sum, remainingHours * 60);
+                                                                displayText = formatMinutesToHours(minutes);
+                                                            } else {
+                                                                // วันที่ 2 ขึ้นไป: แสดง 24 ชม.
+                                                                displayText = "24 ชม.";
+                                                            }
+                                                        } else {
+                                                            displayText = formatMinutesToHours(seg.sum);
+                                                        }
+                                                    } else {
+                                                        displayText = formatMinutesToHours(seg.sum);
+                                                    }
+
                                                     return (
                                                         <div
                                                             key={`seg-g2-${idx}`}
@@ -1109,7 +1393,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                             font-bold text-white bg-[#808080] rounded-[2px]
                                                             shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]"
                                                         >
-                                                            {seg.sum}
+                                                            {displayText}
                                                         </div>
                                                     );
                                                 })}

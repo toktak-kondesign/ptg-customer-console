@@ -239,15 +239,15 @@ export default function LineLoginClient() {
                     refreshToken: localStorage.getItem('refreshToken'),
                     serviceReqId
                   });
-                  // Redirect to the approval page with serviceReqId
+                  // Redirect to the approval page with serviceReqId (full page refresh)
                   if (repairMode === 'normal') {
-                    router.push(`/lineApprove/${serviceReqId}`);
+                    window.location.href = `/lineApprove/${serviceReqId}`;
                   } else if (repairMode === 'external') {
                     const url = ticketNo
                       ? `/lineExternalApprove/${serviceReqId}?no=${ticketNo}`
                       : `/lineExternalApprove/${serviceReqId}`;
-                    // console.log('url before send ::', url);
-                    router.push(url);
+                    console.log('url before send ::', url);
+                    window.location.href = url;
                   }
                 }, 500);
               } else {
