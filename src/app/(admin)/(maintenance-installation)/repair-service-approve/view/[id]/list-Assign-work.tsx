@@ -91,7 +91,8 @@ const ListAssignWork: React.FC<ListAssignWorkProps> = ({
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const handlePrint = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
+    // ใช้ ticket_no_assign แทน serviceReqAssign_id เพราะมี serviceReqAssign_id ซ้ำกัน
+    const found = data.find((item) => item.ticket_no_assign === id);
     setSelectedRecord(found || null);
     setIsOpenPrint(true);
     console.log('HANDLE PRINT CLICKED :::', id);
@@ -112,10 +113,12 @@ const ListAssignWork: React.FC<ListAssignWorkProps> = ({
   return (
     <div className="mb-4">
       <PrintModal
+        key={selectedRecord?.ticket_no_assign || 'no-ticket'}
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{
           section1: {
+            type: 2, // ใช้ type 2 สำหรับ assignment
             id: selectedRecord?.serviceReq_id,
             create_date: selectedRecord?.create_date
               ? selectedRecord.create_date.split(' ')[0]
@@ -129,7 +132,8 @@ const ListAssignWork: React.FC<ListAssignWorkProps> = ({
             part_name: selectedRecord?.part_name || '-',
             department: selectedRecord?.department_name || '-',
             phone: selectedRecord?.user_phone || '-',
-            ticket_no: selectedRecord?.ticket_no || '-',
+            // ใช้ ticket_no_assign เป็นหลัก
+            ticket_no: selectedRecord?.ticket_no_assign || '-',
             ticket_no_assign: selectedRecord?.ticket_no_assign || '-',
             assigned_date: selectedRecord?.assigned_date || '-',
             estimate_date: selectedRecord?.estimate_date || '-',
@@ -140,8 +144,8 @@ const ListAssignWork: React.FC<ListAssignWorkProps> = ({
             serviceReq_date: selectedRecord?.serviceReq_date || '-',
             staff_list: Array.isArray(selectedRecord?.staff_list)
               ? selectedRecord.staff_list.map(
-                  (staff: any) => `${staff?.firstName_th} ${staff?.lastName_th}`,
-                )
+                (staff: any) => `${staff?.firstName_th} ${staff?.lastName_th}`,
+              )
               : [],
           },
           section2: data,
@@ -400,7 +404,7 @@ const ListAssignWork: React.FC<ListAssignWorkProps> = ({
 
               return (
                 <TableActions
-                  id={row.serviceReq_id}
+                  id={row.ticket_no_assign}
                   viewHref="/external-repair-list/form"
                   viewType={{
                     type:

@@ -85,7 +85,7 @@ export default function Page() {
 
   const formatDateThai = (dateString?: string) => {
     if (!dateString) return "-";
-    return dayjs(dateString).format("DD/MM/BBBB HH:mm") + " น.";
+    return dayjs(dateString).format("DD/MM/YYYY HH:mm") + " น.";
   };
 
   const [search, setSearch] = useState<Search>({

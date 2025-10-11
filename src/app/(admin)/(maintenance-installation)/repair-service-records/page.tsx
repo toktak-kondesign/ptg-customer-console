@@ -107,7 +107,7 @@ export default function Page() {
 
   const formatDateThai = (dateString?: string) => {
     if (!dateString) return "-";
-    return dayjs(dateString).format("DD/MM/BBBB HH:mm") + " น.";
+    return dayjs(dateString).format("DD/MM/YYYY HH:mm") + " น.";
   };
 
   const fetchData = useCallback(
@@ -172,7 +172,6 @@ export default function Page() {
       // ทำงานเดิม ใช้ ticket_no
       setChosenAssign(null);
       setSelectedRecord(found || null);
-      // setIsOpenPrint(true);
       setIsPrintModalOpen(true);
     }
   };
@@ -196,8 +195,6 @@ export default function Page() {
 
     setChosenAssign(a);
     setSelectedRecord(merged as any);
-    // setIsPickAssignOpen(false);
-    // setIsOpenPrint(true);
     setSelectedAssign(assign);
     setIsPrintModalOpen(true);
   };

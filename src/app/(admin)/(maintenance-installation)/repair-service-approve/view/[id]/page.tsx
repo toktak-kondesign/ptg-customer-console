@@ -9,6 +9,7 @@ import Star from '@/components/ui/badges/StarDisplay';
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import ListAssignWork from './list-Assign-work';
 import { RowData } from '@/components/ui/table/DataTable';
+import { Modal } from '@/components/ui/modal';
 import dayjs from 'dayjs';
 import PrintModal from '@/components/pdf/PrintModal';
 
@@ -291,6 +292,13 @@ export default function UserGroupFormPage() {
   const [dataPrint, setDataPrint] = useState<RowData[]>([]);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
+  // เพิ่ม state สำหรับจัดการ assignment selection
+  const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
+  const [pendingRecord, setPendingRecord] = useState<any>(null);
+  const [chosenAssign, setChosenAssign] = useState<any>(null);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [selectedAssign, setSelectedAssign] = useState(null);
+
   const isValid = (val: any) => val !== null && val !== '' && val !== undefined;
   useEffect(() => {
     const fetchEditData = async () => {
@@ -528,13 +536,107 @@ export default function UserGroupFormPage() {
   }, [fetchDataForPrint]);
 
   const handlePrint = (ticketNo: string | number) => {
-    setSelectedRecord(printData);
-    setIsOpenPrint(true);
+    // ตรวจสอบว่ามี assignment data หรือไม่
+    const hasAssign = listAssignWorkData && listAssignWorkData.length > 0;
+
+    if (hasAssign) {
+      // เปิด modal ให้เลือกรายการ ticket_no_assign ก่อน
+      setPendingRecord(printData);
+      setIsPickAssignOpen(true);
+    } else {
+      // ทำงานเดิม ใช้ ticket_no
+      setChosenAssign(null);
+      setSelectedRecord(printData);
+      setIsPrintModalOpen(true);
+    }
     console.log('HANDLE PRINT CLICKED :::', ticketNo);
+  };
+
+  const proceedPrintWithAssign = (assign: any) => {
+    if (!pendingRecord) return;
+    const a = JSON.parse(JSON.stringify(assign));
+
+    const merged = {
+      ...pendingRecord,
+      ticket_no_assign: a?.ticket_no_assign,
+      ticket_no: (pendingRecord as any)?.ticket_no,
+      assigned_date: a?.assigned_date || (pendingRecord as any)?.assigned_date,
+      estimate_date: a?.estimate_date || (pendingRecord as any)?.estimate_date,
+      serviceReq_assignList: a?.serviceReq_assignList || [],
+      diagnosis: a?.diagnosis ?? (pendingRecord as any)?.diagnosis,
+      carry_out_repairs:
+        a?.carry_out_repairs ?? (pendingRecord as any)?.carry_out_repairs,
+      serviceReqAssign_id: a?.serviceReqAssign_id,
+    };
+
+    setChosenAssign(a);
+    setSelectedRecord(merged as any);
+    setSelectedAssign(assign);
+    setIsPrintModalOpen(true);
+  };
+
+  const formatDateThai = (dateString?: string) => {
+    if (!dateString) return "-";
+    return dayjs(dateString).format("DD/MM/YYYY HH:mm") + " น.";
   };
 
   return (
     <div className="p-2 md:p-6">
+      <Modal
+        isOpen={isPickAssignOpen}
+        onClose={() => {
+          setIsPickAssignOpen(false);
+          setPendingRecord(null);
+        }}
+        className="max-w-[480px] p-5 lg:p-8"
+      >
+        <h4 className="mb-4 text-lg font-medium text-gray-800 dark:text-white/90">
+          เลขที่แจ้งซ่อม {pendingRecord?.ticket_no}
+        </h4>
+
+        <div className="space-y-2">
+          {Array.isArray(listAssignWorkData) &&
+            listAssignWorkData.map((assign: any) => (
+              <button
+                key={assign?.serviceReqAssign_id}
+                type="button"
+                title={assign?.ticket_no_assign}
+                onClick={() => proceedPrintWithAssign(assign)}
+                className="w-full rounded-md border px-4 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
+                <div className="font-medium">
+                  {assign?.ticket_no_assign || "-"}
+                </div>
+                <div className="text-xs text-gray-500">
+                  วันที่มอบหมาย: {formatDateThai(assign?.assigned_date) ?? "-"}
+                </div>
+                <div className="text-xs text-gray-500">
+                  ประเมินเสร็จ: {formatDateThai(assign?.estimate_date) ?? "-"}
+                </div>
+                {assign?.finish_date && (
+                  <div className="text-xs text-gray-500">
+                    เสร็จสิ้นภายในวันที่{" "}
+                    {formatDateThai(assign?.finish_date) ?? "-"}
+                  </div>
+                )}
+              </button>
+            ))}
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              setIsPickAssignOpen(false);
+              setPendingRecord(null);
+            }}
+            className="rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ปิด
+          </button>
+        </div>
+      </Modal>
+
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)"
         pageName={[
@@ -861,8 +963,8 @@ export default function UserGroupFormPage() {
           || (selectedRecord as any)?.ticket_no
           || 'no-ticket'
         }
-        isOpen={isOpenPrint}
-        onClose={() => setIsOpenPrint(false)}
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
         data={{
           section1: {
             type: (selectedRecord as any)?.ticket_no_assign ? 2 : 1,
