@@ -37,12 +37,12 @@ export interface Option {
 
 
 
-export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
+export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters: any) => void; activeTab: "monthly" | "yearly" }) {
   const [resetKey, setResetKey] = useState(0);
   const [repairOptions, setRepairOptions] = useState<Option[]>([]);
   const [isFlagtype, setIsFlagType] = useState("");
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [activeCal, setActiveCal] = useState<"month" | null>(null);
+  const [activeCal, setActiveCal] = useState<"month" | "year" | null>(null);
   const [selectedOptionRepairType, setSelectedOptionRepairType] =
     useState<SingleValue<ReactSelectOption>>(null);
   const [equipmentDetail, setEquipmentDetail] =
@@ -52,13 +52,25 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const popupRef = useRef<HTMLDivElement>(null);
   const [month, setMonth] = useState<string>('');
   const [monthAPI, setMonthAPI] = useState<string>('');
+  const [year, setYear] = useState<string>('');
+  const [yearAPI, setYearAPI] = useState<string>('');
 
   const formatBE = (d: dayjs.Dayjs) => d.format("MMMM BBBB");
   const formatAPI = (d: dayjs.Dayjs) => d.format("YYYY-MM");
+  const formatYearBE = (d: dayjs.Dayjs) => d.format("BBBB");
+  const formatYearAPI = (d: dayjs.Dayjs) => d.format("YYYY");
+
   const pickMonth = (d: dayjs.Dayjs) => {
     setMonth(formatBE(d));
     // เก็บค่าในรูปแบบ API แยกต่างหาก
     setMonthAPI(formatAPI(d));
+    setCalendarOpen(false);
+  };
+
+  const pickYear = (d: dayjs.Dayjs) => {
+    setYear(formatYearBE(d));
+    // เก็บค่าในรูปแบบ API แยกต่างหาก
+    setYearAPI(formatYearAPI(d));
     setCalendarOpen(false);
   };
   const loadRepairTypeOptions = (
@@ -86,7 +98,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     });
   };
 
-  const openCalendar = (type: "month") => {
+  const openCalendar = (type: "month" | "year") => {
     setActiveCal(type);
     setCalendarOpen(true);
   };
@@ -97,9 +109,13 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     const currentDate = dayjs();
     const currentMonth = formatBE(currentDate);
     const currentMonthAPI = formatAPI(currentDate);
+    const currentYear = formatYearBE(currentDate);
+    const currentYearAPI = formatYearAPI(currentDate);
 
     setMonth(currentMonth);
     setMonthAPI(currentMonthAPI);
+    setYear(currentYear);
+    setYearAPI(currentYearAPI);
     setSelectedOptionRepairType(null);
     setEquipmentDetail(null);
     setRepairOptions([]);
@@ -109,14 +125,23 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   }, [onSearch]);
 
   const handleSubmit = () => {
-    onSearch({
-      month: monthAPI, // ส่งค่าในรูปแบบ API
-      monthDisplay: month, // ส่งค่าแสดงผลแยกต่างหาก
-      search: selectedOptionRepairType?.value || "", // ส่ง repair_type_id
-      // equipType_id: equipmentDetail?.id || "",
-      equipmentDetail: equipmentDetail?.id || "",
-      equipmentDetailValue: equipmentDetail
-    });
+    if (activeTab === "monthly") {
+      onSearch({
+        month: monthAPI, // ส่งค่าในรูปแบบ API
+        monthDisplay: month, // ส่งค่าแสดงผลแยกต่างหาก
+        search: selectedOptionRepairType?.value || "", // ส่ง repair_type_id
+        equipmentDetail: equipmentDetail?.id || "",
+        equipmentDetailValue: equipmentDetail
+      });
+    } else {
+      onSearch({
+        year: yearAPI, // ส่งค่าในรูปแบบ API
+        yearDisplay: year, // ส่งค่าแสดงผลแยกต่างหาก
+        search: selectedOptionRepairType?.value || "", // ส่ง repair_type_id
+        equipmentDetail: equipmentDetail?.id || "",
+        equipmentDetailValue: equipmentDetail
+      });
+    }
   };
 
   // ตั้งค่าเริ่มต้นเป็นเดือน/ปี ปัจจุบัน
@@ -124,20 +149,43 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     const currentDate = dayjs();
     const currentMonth = formatBE(currentDate);
     const currentMonthAPI = formatAPI(currentDate);
+    const currentYear = formatYearBE(currentDate);
+    const currentYearAPI = formatYearAPI(currentDate);
 
     setMonth(currentMonth);
     setMonthAPI(currentMonthAPI);
+    setYear(currentYear);
+    setYearAPI(currentYearAPI);
   }, []);
+
+  // เคลียร์ค่าเมื่อเปลี่ยน tab
+  useEffect(() => {
+    const currentDate = dayjs();
+    const currentMonth = formatBE(currentDate);
+    const currentMonthAPI = formatAPI(currentDate);
+    const currentYear = formatYearBE(currentDate);
+    const currentYearAPI = formatYearAPI(currentDate);
+
+    setMonth(currentMonth);
+    setMonthAPI(currentMonthAPI);
+    setYear(currentYear);
+    setYearAPI(currentYearAPI);
+    setSelectedOptionRepairType(null);
+    setEquipmentDetail(null);
+    setRepairOptions([]);
+    setIsFlagType("");
+    setResetKey(k => k + 1);
+  }, [activeTab]);
 
   useEffect(() => {
     if (!calendarOpen || !activeCal) return;
-    const input = activeCal === "month" ? monthRef.current : null;
+    const input = monthRef.current; // ใช้ monthRef สำหรับทั้ง month และ year
     const popup = popupRef.current;
     if (input && popup) {
       const rect = input.getBoundingClientRect();
-      popup.style.top = `${rect.bottom + window.scrollY}px`;
+      popup.style.top = `${rect.bottom + window.scrollY + 4}px`; // เพิ่ม 4px gap
       popup.style.left = `${rect.left + window.scrollX}px`;
-      popup.style.width = `${Math.max(260, rect.width)}px`;
+      popup.style.width = `${Math.max(320, rect.width)}px`;
     }
   }, [calendarOpen, activeCal]);
 
@@ -182,15 +230,15 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
 
           <div>
-            <Label>เดือน/ปี <span className="text-red-500">*</span></Label>
+            <Label>{activeTab === "monthly" ? "เดือน/ปี" : "ปี"} <span className="text-red-500">*</span></Label>
             <div className="relative">
               <input
                 ref={monthRef}
-                value={month}
-                placeholder="เดือน/ปี"
-                onClick={() => openCalendar("month")}
+                value={activeTab === "monthly" ? month : year}
+                placeholder={activeTab === "monthly" ? "เดือน/ปี" : "ปี"}
+                onClick={() => openCalendar(activeTab === "monthly" ? "month" : "year")}
                 className="w-full p-2 border rounded-md cursor-pointer bg-white dark:bg-gray-900"
-                onChange={(e) => setMonth(e.target.value)}
+                onChange={(e) => activeTab === "monthly" ? setMonth(e.target.value) : setYear(e.target.value)}
               />
             </div>
           </div>
@@ -204,7 +252,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               type="button"
               id="search"
               onClick={handleSubmit}
-              disabled={!monthAPI || !selectedOptionRepairType}
+              disabled={!selectedOptionRepairType || (activeTab === "monthly" ? !monthAPI : !yearAPI)}
               className="primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               ค้นหา
@@ -224,12 +272,16 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             className="absolute z-50 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg"
             style={{
               position: "fixed",
-              width: "300px",
-              minWidth: "300px",
-              maxWidth: "300px", // Ensures the card doesn't expand
+              width: "320px",
+              minWidth: "320px",
+              maxWidth: "320px", // Ensures the card doesn't expand
             }}
           >
-            <MonthPicker onSelect={pickMonth} selectedMonth={monthAPI} />
+            {activeCal === "month" ? (
+              <MonthPicker onSelect={pickMonth} selectedMonth={monthAPI} />
+            ) : (
+              <YearPicker onSelect={pickYear} selectedYear={yearAPI} />
+            )}
           </div>
         )}
 
@@ -322,6 +374,130 @@ function MonthPicker({ onSelect, selectedMonth }: { onSelect: (d: dayjs.Dayjs) =
               }}
             >
               {label}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function YearPicker({ onSelect, selectedYear }: { onSelect: (d: dayjs.Dayjs) => void; selectedYear?: string }) {
+  const [cur, setCur] = useState(() => {
+    // เริ่มต้นด้วยปีปัจจุบันเสมอ
+    return dayjs();
+  });
+
+  // อัปเดต cur เมื่อ selectedYear เปลี่ยน (แต่ไม่เลื่อน grid)
+  useEffect(() => {
+    if (selectedYear) {
+      // ไม่ต้องอัปเดต cur เพื่อไม่ให้ grid เลื่อน
+      // setCur(dayjs(selectedYear));
+    }
+  }, [selectedYear]);
+
+  // สร้างรายการปี 10 ปี (แสดงทศวรรษ)
+  const generateYears = () => {
+    const years = [];
+    const currentDate = dayjs();
+    const currentYearBE = currentDate.year() + 543;
+    // ใช้ cur.year() เป็นฐานเพื่อให้เลื่อนได้ แต่ไม่เปลี่ยนเมื่อเลือกปี
+    const baseYear = cur.year();
+
+    // คำนวณทศวรรษให้เริ่มด้วยปีที่ลงท้ายด้วย 1 (เช่น 2568 -> 2561, 2551 -> 2551)
+    // ใช้ baseYear เป็นปี พ.ศ. แล้วแปลงกลับเป็น ค.ศ.
+    const baseYearBE = baseYear + 543;
+    const decadeStartBE = Math.floor(baseYearBE / 10) * 10 + 1;
+    const decadeStart = decadeStartBE - 543;
+
+    for (let i = 0; i < 10; i++) {
+      const year = dayjs().year(decadeStart + i);
+      const yearBE = year.year() + 543;
+      years.push({
+        year: year,
+        yearBE: yearBE,
+        isDisabled: yearBE > currentYearBE // disable ปีในอนาคต
+      });
+    }
+    return years;
+  };
+
+  const years = generateYears();
+
+  // ตรวจสอบว่ามีปีที่ disable อยู่หน้าถัดไปหรือไม่
+  const hasDisabledYears = years.some(yearData => yearData.isDisabled);
+  const allYearsDisabled = years.every(yearData => yearData.isDisabled);
+
+  return (
+    <div className="select-none w-[286px] p-2" style={{ position: 'relative' }}>
+      {/* ปี  */}
+      <div className="flex justify-between items-center mb-2 px-1">
+        <button
+          type="button"
+          data-calendar-nav="prev"
+          onClick={() => setCur(cur.subtract(10, "year"))}
+          className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+        >
+          <ChevronLeft />
+        </button>
+        <span className="font-medium">
+          เลือกปี
+        </span>
+        <button
+          type="button"
+          data-calendar-nav="next"
+          onClick={() => setCur(cur.add(10, "year"))}
+          disabled={hasDisabledYears}
+          className={`p-2 rounded ${hasDisabledYears
+            ? 'cursor-not-allowed text-gray-400'
+            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+            }`}
+        >
+          <ChevronRight />
+        </button>
+      </div>
+
+      {/* ตารางปี */}
+      <div className="grid grid-cols-3 gap-2 px-1">
+        {years.map((yearData, i) => {
+          const { year, yearBE, isDisabled } = yearData;
+          const isSelected = selectedYear && dayjs(selectedYear).year() === year.year();
+
+          // แถวสุดท้าย (index 9) แสดง 1 ปี เว้นว่าง 2 ปี
+          if (i === 9) {
+            return (
+              <React.Fragment key={i}>
+                <div
+                  onClick={() => !isDisabled && onSelect(year)}
+                  className={`rounded px-2 py-1 text-center text-sm ${isDisabled
+                    ? 'cursor-not-allowed bg-gray-100 text-gray-400'
+                    : 'cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-900'
+                    } ${isSelected ? 'text-white' : ''}`}
+                  style={{
+                    backgroundColor: isSelected ? '#125dfd' : isDisabled ? '#f3f4f6' : ''
+                  }}
+                >
+                  {yearBE}
+                </div>
+                <div></div> {/* เว้นว่าง */}
+                <div></div> {/* เว้นว่าง */}
+              </React.Fragment>
+            );
+          }
+
+          return (
+            <div
+              key={i}
+              onClick={() => !isDisabled && onSelect(year)}
+              className={`rounded px-2 py-1 text-center text-sm ${isDisabled
+                ? 'cursor-not-allowed bg-gray-100 text-gray-400'
+                : 'cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-900'
+                } ${isSelected ? 'text-white' : ''}`}
+              style={{
+                backgroundColor: isSelected ? '#125dfd' : isDisabled ? '#f3f4f6' : ''
+              }}
+            >
+              {yearBE}
             </div>
           );
         })}

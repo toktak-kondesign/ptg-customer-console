@@ -25,6 +25,7 @@ export interface ResponseServiceType {
 export interface ServiceType {
   id: number;
   running_no: number;
+  count_equipments: number;
   repair_type_id: string;
   type_name: string;
   image_name: string | File | undefined | null;
@@ -269,6 +270,14 @@ export default function ServiceTypePage() {
                 id: 'type_name',
                 label: 'ประเภทงานซ่อม',
                 align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: value }} />,
+              },
+              {
+                id: 'count_equipments',
+                label: 'จำนวนอุปกรณ์',
+                align: 'right',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: value }} />,
