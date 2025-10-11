@@ -90,10 +90,10 @@ interface ChildItem {
     materialTotal: number;
     laborPricePerUnit: number;
     laborTotal: number;
-    equipmentPricePerUnit: number;
-    equipmentTotal: number;
-    otherPricePerUnit: number;
-    otherTotal: number;
+    laborExternalPricePerUnit: number;
+    laborExternalTotal: number;
+    //otherPricePerUnit: number;
+    //otherTotal: number;
 }
 
 // Interface สำหรับ Parent Item (รายการหลัก)
@@ -103,7 +103,15 @@ interface ParentItem {
     name: string;
     quantity: number;
     unit: string;
+    pricePerUnit: number;
+    total: number;
     totalPrice: number;
+    materialPricePerUnit: number;
+    materialTotal: number;
+    laborPricePerUnit: number;
+    laborTotal: number;
+    laborExternalPricePerUnit: number;
+    laborExternalTotal: number;
     children: ChildItem[];
     isEditing?: boolean;
 }
@@ -146,26 +154,32 @@ export default function BuildingNConstructionFormPage() {
         {
             id: 'parent-1',
             itemNo: 1,
-            name: 'งานคอนกรีตผสมแล้ว',
+            name: 'งานคอนกรีตผสมเสร็จ',
             quantity: 100.00,
-            unit: 'ตร.ว',
+            unit: 'คิว',
+            pricePerUnit: 3175.00,
+            total: 317500.00,
+            materialPricePerUnit: 0,
+            materialTotal: 0,
+            laborPricePerUnit: 0,
+            laborTotal: 0,
+            laborExternalPricePerUnit: 0,
+            laborExternalTotal: 0,
             totalPrice: 325500.00,
             children: [
                 {
                     id: 'child-1-1',
-                    name: 'คอนกรีตผสมแล้ว St240Ksc.',
-                    quantity: 0,
-                    unit: 'ตร.ว',
+                    name: 'คอนกรีตผสมเสร็จ St240Ksc.',
+                    quantity: 100,
+                    unit: 'คิว',
                     pricePerUnit: 1800.00,
-                    total: 0,
-                    materialPricePerUnit: 0,
-                    materialTotal: 0,
-                    laborPricePerUnit: 0,
-                    laborTotal: 0,
-                    equipmentPricePerUnit: 0,
-                    equipmentTotal: 0,
-                    otherPricePerUnit: 0,
-                    otherTotal: 0,
+                    total: 180000.00,
+                    laborPricePerUnit: 10,
+                    laborTotal: 10,
+                    laborExternalPricePerUnit: 30,
+                    laborExternalTotal: 30,
+                    materialPricePerUnit: 40,
+                    materialTotal: 40
                 },
                 {
                     id: 'child-1-2',
@@ -174,14 +188,12 @@ export default function BuildingNConstructionFormPage() {
                     unit: 'ตร.ม',
                     pricePerUnit: 2750.00,
                     total: 0,
-                    materialPricePerUnit: 0,
-                    materialTotal: 0,
                     laborPricePerUnit: 0,
                     laborTotal: 0,
-                    equipmentPricePerUnit: 0,
-                    equipmentTotal: 0,
-                    otherPricePerUnit: 0,
-                    otherTotal: 0,
+                    laborExternalPricePerUnit: 0,
+                    laborExternalTotal: 0,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0
                 },
                 {
                     id: 'child-1-3',
@@ -190,14 +202,13 @@ export default function BuildingNConstructionFormPage() {
                     unit: 'ตร.ม',
                     pricePerUnit: 80.00,
                     total: 8000.00,
-                    materialPricePerUnit: 0,
-                    materialTotal: 0,
                     laborPricePerUnit: 0,
                     laborTotal: 0,
-                    equipmentPricePerUnit: 0,
-                    equipmentTotal: 0,
-                    otherPricePerUnit: 0,
-                    otherTotal: 0,
+                    laborExternalPricePerUnit: 0,
+                    laborExternalTotal: 0,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0
+
                 },
             ],
         },
@@ -1624,8 +1635,8 @@ export default function BuildingNConstructionFormPage() {
                                                         {parent.quantity > 0 ? parent.quantity.toFixed(2) : ''}
                                                     </td>
                                                     <td className="border border-gray-300 px-2 py-2 text-center">{parent.unit}</td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right">{parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right"></td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right"></td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right"></td>
@@ -1681,16 +1692,16 @@ export default function BuildingNConstructionFormPage() {
                                                             {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-1 text-right">
-                                                            {child.equipmentPricePerUnit > 0 ? child.equipmentPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                            {child.laborExternalPricePerUnit > 0 ? child.laborExternalPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-1 text-right">
-                                                            {child.equipmentTotal > 0 ? child.equipmentTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                            {child.laborExternalTotal > 0 ? child.laborExternalTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-1 text-right">
-                                                            {child.otherPricePerUnit > 0 ? child.otherPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                            {child.materialPricePerUnit > 0 ? child.materialPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-1 text-right">
-                                                            {child.otherTotal > 0 ? child.otherTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                            {child.materialTotal > 0 ? child.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-1"></td>
                                                         {!isViewMode && (
