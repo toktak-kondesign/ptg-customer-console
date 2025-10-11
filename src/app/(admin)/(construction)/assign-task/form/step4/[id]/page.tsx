@@ -630,13 +630,13 @@ export default function BuildingNConstructionFormPage() {
 
             // Mock data for documents (ส่วนที่ 2)
             setConstructionDocs({
-                boq: { 
-                    checked: true, 
-                    file: new File([''], 'BOQ_โครงการปรับปรุงอาคาร_2024.xlsx', { type: 'application/vnd.ms-excel' }) 
+                boq: {
+                    checked: true,
+                    file: new File([''], 'BOQ_โครงการปรับปรุงอาคาร_2024.xlsx', { type: 'application/vnd.ms-excel' })
                 },
-                workPlan: { 
-                    checked: true, 
-                    file: new File([''], 'แผนการดำเนินงาน_ปี2568.pdf', { type: 'application/pdf' }) 
+                workPlan: {
+                    checked: true,
+                    file: new File([''], 'แผนการดำเนินงาน_ปี2568.pdf', { type: 'application/pdf' })
                 },
                 safetyPlan: { checked: false, file: null },
                 certificate: { checked: false, file: null },
@@ -1596,7 +1596,7 @@ export default function BuildingNConstructionFormPage() {
                                             <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
                                                 ค่าแรงผู้รับเหมาภายนอก (Outsourcing)
                                             </th>
-                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
+                                            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center noBG_noShadow">
                                                 ค่าจ้างเหมา(วัสดุ+ค่าแรง) (Outsourcing)
                                             </th>
                                         </tr>
@@ -1609,7 +1609,7 @@ export default function BuildingNConstructionFormPage() {
                                             <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
                                             <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
                                             <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-                                            <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
+                                            <th className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">รวม</th>
                                         </tr>
                                     </thead>
                                     <tbody>

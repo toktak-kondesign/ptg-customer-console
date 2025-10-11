@@ -1030,3 +1030,4 @@ body.modal-open {
 .hscroll::-webkit-scrollbar { height: 10px; }
 .hscroll::-webkit-scrollbar-thumb { background: #c7c7c7; border-radius: 8px; }
 .hscroll::-webkit-scrollbar-track { background: #eee; }
+.noBG_noShadow {background-color: transparent !important; box-shadow: none !important; }
