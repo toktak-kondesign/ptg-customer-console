@@ -45,7 +45,13 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [selectedOptionRepairType, setSelectedOptionRepairType] =
     useState<SingleValue<ReactSelectOption>>(null);
   const [equipmentDetail, setEquipmentDetail] =
-    useState<SingleValue<Equipment>>(null);
+    useState<SingleValue<Equipment>>({
+      id: "all",
+      text: "ทั้งหมด",
+      option: {} as EquipmentOption,
+      value: "all",
+      label: "ทั้งหมด"
+    } as any);
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
     return date.format("YYYY-MM-DD");
@@ -82,11 +88,23 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       "POST",
       { search: inputValue, length: "-1" }
     );
-    return data.map((item: Equipment) => ({
+
+    // เพิ่มตัวเลือก 'ทั้งหมด' ไปบนสุด
+    const allOption = {
+      id: "all",
+      text: "ทั้งหมด",
+      option: {} as EquipmentOption,
+      value: "all",
+      label: "ทั้งหมด"
+    };
+
+    const mappedData = data.map((item: Equipment) => ({
       ...item,
       value: item.id,
-      label: `${item.option.xVehicleID_c} | ${item.text}`, // assuming name is a string
+      label: `${item.option.xVehicleID_c} | ${item.text}`,
     }));
+
+    return [allOption, ...mappedData];
   };
   const loadRepairItemOptions = async (repairTypeId: string) => {
     if (!repairTypeId) return [];
@@ -101,7 +119,13 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     setStartDate('');
     setEndDate('');
     setSelectedOptionRepairType(null);
-    setEquipmentDetail(null);
+    setEquipmentDetail({
+      id: "all",
+      text: "ทั้งหมด",
+      option: {} as EquipmentOption,
+      value: "all",
+      label: "ทั้งหมด"
+    } as any);
     setRepairOptions([]);
     setIsFlagType("");
     setResetKey(k => k + 1);
@@ -112,8 +136,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     onSearch({
       startDate,
       endDate,
-      equipmentDetail: equipmentDetail?.value || "",
-      equipmentDetailValue: equipmentDetail
+      equipmentDetail: equipmentDetail?.value === "all" ? "" : (equipmentDetail?.value || ""),
+      equipmentDetailValue: equipmentDetail?.value === "all" ? null : equipmentDetail
     });
   };
 
@@ -155,7 +179,14 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               loadOptions={loadRepairTypeOptions}
               onChange={(option) => {
                 setSelectedOptionRepairType(option);
-                setEquipmentDetail(null);
+                const allOption = {
+                  id: "all",
+                  text: "ทั้งหมด",
+                  option: {} as EquipmentOption,
+                  value: "all",
+                  label: "ทั้งหมด"
+                };
+                setEquipmentDetail(allOption as any);
                 loadRepairItemOptions(option?.value || "");
                 setIsFlagType(option?.is_flagtype || "");
               }}
@@ -165,7 +196,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           </div>
 
           <div style={{ display: 'grid' }}>
-            <label style={{ marginBottom: 6 }}>เลขที่/ชื่ออุปกรณ์ <span className="text-red-500">*</span></label>
+            <label style={{ marginBottom: 6 }}>เลขที่/ชื่ออุปกรณ์</label>
             <AsyncSelect
               instanceId="repair-item-select"
               key={selectedOptionRepairType?.value || "no-type"}
