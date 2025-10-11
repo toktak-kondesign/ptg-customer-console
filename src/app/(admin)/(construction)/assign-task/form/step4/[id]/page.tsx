@@ -92,8 +92,8 @@ interface ChildItem {
     laborTotal: number;
     laborExternalPricePerUnit: number;
     laborExternalTotal: number;
-    //otherPricePerUnit: number;
-    //otherTotal: number;
+    otherPricePerUnit: number;
+    otherTotal: number;
 }
 
 // Interface สำหรับ Parent Item (รายการหลัก)
@@ -159,12 +159,12 @@ export default function BuildingNConstructionFormPage() {
             unit: 'คิว',
             pricePerUnit: 3175.00,
             total: 317500.00,
-            materialPricePerUnit: 0,
-            materialTotal: 0,
-            laborPricePerUnit: 0,
-            laborTotal: 0,
+            laborPricePerUnit: 80,
+            laborTotal: 8000,
             laborExternalPricePerUnit: 0,
             laborExternalTotal: 0,
+            materialPricePerUnit: 0,
+            materialTotal: 0,
             totalPrice: 325500.00,
             children: [
                 {
@@ -173,41 +173,47 @@ export default function BuildingNConstructionFormPage() {
                     quantity: 100,
                     unit: 'คิว',
                     pricePerUnit: 1800.00,
-                    total: 180000.00,
-                    laborPricePerUnit: 10,
-                    laborTotal: 10,
-                    laborExternalPricePerUnit: 30,
-                    laborExternalTotal: 30,
-                    materialPricePerUnit: 40,
-                    materialTotal: 40
+                    laborPricePerUnit: 0,
+                    laborTotal: 0,
+                    laborExternalPricePerUnit: 0,
+                    laborExternalTotal: 0,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
+                    total: 180000.00
                 },
                 {
                     id: 'child-1-2',
-                    name: 'รายแบบ3.0ขม.',
+                    name: 'วายเมท3.8มม.',
                     quantity: 50.00,
                     unit: 'ตร.ม',
                     pricePerUnit: 2750.00,
-                    total: 0,
                     laborPricePerUnit: 0,
                     laborTotal: 0,
                     laborExternalPricePerUnit: 0,
                     laborExternalTotal: 0,
                     materialPricePerUnit: 0,
-                    materialTotal: 0
+                    materialTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
+                    total: 137500.00
                 },
                 {
                     id: 'child-1-3',
-                    name: 'ค่าแรงเทพื้นบดจากแฝ',
-                    quantity: 0,
+                    name: 'ค่าแรงเทคอนกรีต',
+                    quantity: 100,
                     unit: 'ตร.ม',
-                    pricePerUnit: 80.00,
-                    total: 8000.00,
-                    laborPricePerUnit: 0,
-                    laborTotal: 0,
+                    pricePerUnit: 0,
+                    laborPricePerUnit: 80,
+                    laborTotal: 8000,
                     laborExternalPricePerUnit: 0,
                     laborExternalTotal: 0,
                     materialPricePerUnit: 0,
-                    materialTotal: 0
+                    materialTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
+                    total: 8000
 
                 },
             ],
@@ -484,8 +490,8 @@ export default function BuildingNConstructionFormPage() {
                 materialTotal: formValues.quantity * formValues.pricePerUnit,
                 laborPricePerUnit: formValues.laborPricePerUnit,
                 laborTotal: formValues.quantity * formValues.laborPricePerUnit,
-                equipmentPricePerUnit: formValues.equipmentPricePerUnit,
-                equipmentTotal: formValues.quantity * formValues.equipmentPricePerUnit,
+                laborExternalPricePerUnit: formValues.equipmentPricePerUnit,
+                laborExternalTotal: formValues.quantity * formValues.equipmentPricePerUnit,
                 otherPricePerUnit: formValues.otherPricePerUnit,
                 otherTotal: formValues.quantity * formValues.otherPricePerUnit,
             };
@@ -532,8 +538,8 @@ export default function BuildingNConstructionFormPage() {
                             if (field === 'quantity' || field === 'laborPricePerUnit') {
                                 updatedChild.laborTotal = updatedChild.quantity * updatedChild.laborPricePerUnit;
                             }
-                            if (field === 'quantity' || field === 'equipmentPricePerUnit') {
-                                updatedChild.equipmentTotal = updatedChild.quantity * updatedChild.equipmentPricePerUnit;
+                            if (field === 'quantity' || field === 'laborExternalPricePerUnit') {
+                                updatedChild.laborExternalTotal = updatedChild.quantity * updatedChild.laborExternalPricePerUnit;
                             }
                             if (field === 'quantity' || field === 'otherPricePerUnit') {
                                 updatedChild.otherTotal = updatedChild.quantity * updatedChild.otherPricePerUnit;
@@ -1173,7 +1179,7 @@ export default function BuildingNConstructionFormPage() {
                                                     ref={startDateRef}
                                                     value={startDate}
                                                     onClick={() => !isViewMode && openCalendar('start')}
-                                                    placeholder="วัน/เดือน/ปี"
+                                                    placeholder={isViewMode ? '01/10/2568' : 'วัน/เดือน/ปี'}
                                                     readOnly
                                                     disabled={isViewMode}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
@@ -1202,7 +1208,7 @@ export default function BuildingNConstructionFormPage() {
                                                     ref={endDateRef}
                                                     value={endDate}
                                                     onClick={() => !isViewMode && openCalendar('end')}
-                                                    placeholder="วัน/เดือน/ปี"
+                                                    placeholder={isViewMode ? '30/10/2568' : 'วัน/เดือน/ปี'}
                                                     readOnly
                                                     disabled={isViewMode}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
@@ -1227,7 +1233,7 @@ export default function BuildingNConstructionFormPage() {
                                             <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
                                             <input
                                                 type="number"
-                                                value={workDays}
+                                                value={isViewMode ? '30' : workDays}
                                                 readOnly
                                                 disabled={isViewMode}
                                                 onChange={(e) => setWorkDays(e.target.value)}
@@ -1320,7 +1326,7 @@ export default function BuildingNConstructionFormPage() {
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                            แผนแสดงรายการประกอบแนบละราคาก่อสร้าง (BOQ)
+                                            แผนแสดงรายการประมาณงานและราคาก่อสร้าง (BOQ)
                                         </label>
                                     </div>
                                     {constructionDocs.boq.checked && (
@@ -1335,7 +1341,9 @@ export default function BuildingNConstructionFormPage() {
                                             )}
                                             {constructionDocs.boq.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
-                                                    ไฟล์: {constructionDocs.boq.file.name}
+                                                    <a href="#" target="_blank" rel="noopener noreferrer">
+                                                        ไฟล์: {constructionDocs.boq.file.name}
+                                                    </a>
                                                 </p>
                                             )}
                                         </div>
@@ -1369,7 +1377,9 @@ export default function BuildingNConstructionFormPage() {
                                             )}
                                             {constructionDocs.workPlan.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
-                                                    ไฟล์: {constructionDocs.workPlan.file.name}
+                                                    <a href="#" target="_blank" rel="noopener noreferrer">
+                                                        ไฟล์: {constructionDocs.workPlan.file.name}
+                                                    </a>
                                                 </p>
                                             )}
                                         </div>
@@ -1388,7 +1398,7 @@ export default function BuildingNConstructionFormPage() {
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-safety" className="ml-2 text-sm text-gray-700">
-                                            แผนปลอดภัยก่อสร้าง
+                                            แบบแปลนก่อสร้าง
                                         </label>
                                     </div>
                                     {constructionDocs.safetyPlan.checked && (
@@ -1401,7 +1411,9 @@ export default function BuildingNConstructionFormPage() {
                                             />
                                             {constructionDocs.safetyPlan.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
-                                                    ไฟล์: {constructionDocs.safetyPlan.file.name}
+                                                    <a href="#" target="_blank" rel="noopener noreferrer">
+                                                        ไฟล์: {constructionDocs.safetyPlan.file.name}
+                                                    </a>
                                                 </p>
                                             )}
                                         </div>
@@ -1420,7 +1432,7 @@ export default function BuildingNConstructionFormPage() {
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-certificate" className="ml-2 text-sm text-gray-700">
-                                            สำเนาคุณวุฒิช่าง
+                                            สำเนาสัญญาจ้าง
                                         </label>
                                     </div>
                                     {constructionDocs.certificate.checked && (
@@ -1433,7 +1445,9 @@ export default function BuildingNConstructionFormPage() {
                                             />
                                             {constructionDocs.certificate.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
-                                                    ไฟล์: {constructionDocs.certificate.file.name}
+                                                    <a href="#" target="_blank" rel="noopener noreferrer">
+                                                        ไฟล์: {constructionDocs.certificate.file.name}
+                                                    </a>
                                                 </p>
                                             )}
                                         </div>
@@ -1628,7 +1642,7 @@ export default function BuildingNConstructionFormPage() {
                                         {projectItems.map((parent) => (
                                             <React.Fragment key={parent.id}>
                                                 {/* Parent Row */}
-                                                <tr className="bg-gray-50 font-semibold">
+                                                <tr className="bg-gray-50 font-bold">
                                                     <td className="border border-gray-300 px-2 py-2 text-center">{parent.itemNo}</td>
                                                     <td className="border border-gray-300 px-2 py-2">{parent.name}</td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right">
@@ -1637,12 +1651,12 @@ export default function BuildingNConstructionFormPage() {
                                                     <td className="border border-gray-300 px-2 py-2 text-center">{parent.unit}</td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right">{parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborExternalPricePerUnit > 0 ? parent.laborExternalPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborExternalTotal > 0 ? parent.laborExternalTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right">{parent.materialPricePerUnit > 0 ? parent.materialPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-right">{parent.materialTotal > 0 ? parent.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                                                         {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                     </td>
@@ -1672,7 +1686,7 @@ export default function BuildingNConstructionFormPage() {
 
                                                 {/* Child Rows */}
                                                 {parent.children.map((child) => (
-                                                    <tr key={child.id}>
+                                                    <tr key={child.id} className="text-[#777]">
                                                         <td className="border border-gray-300 px-2 py-1"></td>
                                                         <td className="border border-gray-300 px-2 py-1 pl-6">- {child.name}</td>
                                                         <td className="border border-gray-300 px-2 py-1 text-right">
@@ -1683,7 +1697,7 @@ export default function BuildingNConstructionFormPage() {
                                                             {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-1 text-right">
-                                                            {child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                            {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-1 text-right">
                                                             {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
@@ -1703,7 +1717,7 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-1 text-right">
                                                             {child.materialTotal > 0 ? child.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                         </td>
-                                                        <td className="border border-gray-300 px-2 py-1"></td>
+                                                        <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                                         {!isViewMode && (
                                                             <td className="px-2 py-1 text-right">
                                                                 <button
@@ -1800,28 +1814,30 @@ export default function BuildingNConstructionFormPage() {
                         )} 
                         */ }
                     </div>
+                    {!isViewMode && (
 
-                    <div className="flex justify-end space-x-4 border-t pt-6">
-                        <Checkbox
-                            checked={acceptTerms}
-                            onChange={setAcceptTerms}
-                            label="ส่งตรวจสอบ"
-                        />
-                        <button
-                            type="submit"
-                            className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-                        >
-                            {isEditMode ? 'บันทึก' : 'บันทึก'}
-                        </button>
+                        <div className="flex justify-end space-x-4 border-t pt-6">
+                            <Checkbox
+                                checked={acceptTerms}
+                                onChange={setAcceptTerms}
+                                label="ส่งตรวจสอบ"
+                            />
+                            <button
+                                type="submit"
+                                className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                            >
+                                {isEditMode ? 'บันทึก' : 'บันทึก'}
+                            </button>
 
-                        <button
-                            type="button"
-                            onClick={handleCancel}
-                            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-                        >
-                            ยกเลิก
-                        </button>
-                    </div>
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                            >
+                                ยกเลิก
+                            </button>
+                        </div>
+                    )}
                 </form>
             </div>
 
