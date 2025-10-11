@@ -1,16 +1,19 @@
-'use client';
-import * as React from 'react';
-import { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Swal from 'sweetalert2';
-import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
-import TableActions from '@/components/ui/table/TableActions';
-import { Tooltip } from '@/components/ui/tooltip/Tooltip';
-import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
-import Select2 from '@/components/ui/select/Select2';
-import ProjectModal from '@/components/ui/modal/ProjectModal';
-
+"use client";
+import * as React from "react";
+import { useState, useEffect } from "react";
+import { useRouter, useParams } from "next/navigation";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Swal from "sweetalert2";
+import { formatDateThai } from "@/utils/dateUtils"; // นำเข้าฟังก์ชัน
+import TableActions from "@/components/ui/table/TableActions";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
+import DynamicStepper, {
+  StepData,
+} from "@/components/ui/stepper/DynamicStepper";
+import Select2 from "@/components/ui/select/Select2";
+import ProjectModal from "@/components/ui/modal/ProjectModal";
+import Radio from "@/components/form/input/Radio";
+import { Checkbox } from "antd";
 interface EmployeeInfo {
   name: string;
   employeeId: string;
@@ -42,34 +45,47 @@ interface Problem {
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
   const params = useParams();
-  const id = params.id as string;
-  const isEditMode = id !== 'new';
+  const id = (params?.id ?? "") as string;
+  const isEditMode = id !== "new";
+  const [checked, setChecked] = useState({
+    structure: false,
+    electrical: false,
+    plumbing: false,
+  });
 
+  const handleCheck = (key: string) => {
+    setChecked((prev) => ({ ...prev, [key]: !prev[key as keyof typeof prev] }));
+  };
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
-    name: 'John Doe',
-    employeeId: '12345',
-    position: 'Manager',
-    department: 'IT Development',
-    section: '',
-    division: 'กิจการ',
-    company: 'บริษัท ผาทองทุ่งสง จำกัด',
-    departmentGroup: '',
+    name: "John Doe",
+    employeeId: "12345",
+    position: "Manager",
+    department: "IT Development",
+    section: "",
+    division: "กิจการ",
+    company: "บริษัท ผาทองทุ่งสง จำกัด",
+    departmentGroup: "",
   });
 
   const [repairItems, setRepairItems] = useState<string[]>([]);
-  const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
-  const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
+  const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>("");
+  const [formattedRequestDate, setFormattedRequestDate] = useState<string>("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
-  const [selectedProject, setSelectedProject] = useState<string>('');
+  const [selectedProject, setSelectedProject] = useState<string>("");
 
   // ข้อมูล options สำหรับ โครงการ
-  const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
-    { value: 'project1', label: 'project1, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
-    { value: 'project2', label: 'project2, โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
-    { value: 'project3', label: 'project3, โครงการซ่อมแซมอาคารคลังสินค้า' },
-    { value: 'project4', label: 'project4, โครงการติดตั้งระบบความปลอดภัย' },
-    { value: 'project5', label: 'project5, โครงการปรับปรุงภูมิทัศน์' },
+  const [projectOptions, setProjectOptions] = useState<
+    Array<{ value: string; label: string }>
+  >([
+    { value: "project1", label: "project1, โครงการปรับปรุงอาคารสำนักงานใหญ่" },
+    {
+      value: "project2",
+      label: "project2, โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่",
+    },
+    { value: "project3", label: "project3, โครงการซ่อมแซมอาคารคลังสินค้า" },
+    { value: "project4", label: "project4, โครงการติดตั้งระบบความปลอดภัย" },
+    { value: "project5", label: "project5, โครงการปรับปรุงภูมิทัศน์" },
   ]);
 
   // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
@@ -89,10 +105,10 @@ export default function BuildingNConstructionFormPage() {
 
     // แสดงข้อความแจ้งเตือนการเพิ่มโครงการสำเร็จ
     Swal.fire({
-      title: 'เพิ่มโครงการสำเร็จ',
+      title: "เพิ่มโครงการสำเร็จ",
       text: `เพิ่มโครงการ ${projectData.name} เรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
+      icon: "success",
+      confirmButtonText: "ตกลง",
     });
   };
 
@@ -102,63 +118,53 @@ export default function BuildingNConstructionFormPage() {
     setFormattedRequestDate(formatDateThai(now));
 
     setEmployeeInfo({
-      name: 'John Doe',
-      employeeId: '12345',
-      position: 'Manager',
-      department: 'IT',
-      section: 'Development',
-      division: 'Software',
-      departmentGroup: '',
-      company: 'บริษัท ผาทองทุ่งสง จำกัด',
+      name: "John Doe",
+      employeeId: "12345",
+      position: "Manager",
+      department: "IT",
+      section: "Development",
+      division: "Software",
+      departmentGroup: "",
+      company: "บริษัท ผาทองทุ่งสง จำกัด",
     });
   }, []);
 
-  const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
-  const [selectedEquipment, setSelectedEquipment] = useState<string>('');
-  const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
+  const [equipmentType, setEquipmentType] = useState<string>(
+    "building-n-contruction"
+  );
+  const [selectedEquipment, setSelectedEquipment] = useState<string>("");
+  const [equipmentDetails, setEquipmentDetails] =
+    useState<EquipmentData | null>(null);
   const [problemDetails, setProblemDetails] = useState<Problem[]>([]);
   const [newProblem, setNewProblem] = useState<Problem>({
     id: 0,
     equipment: null,
-    description: '',
-    additionalDetails: '',
+    description: "",
+    additionalDetails: "",
   });
 
-  // ข้อมูลอุปกรณ์สมมติ (แทนที่ด้วยข้อมูลจริงจาก API หรือฐานข้อมูล)
-  const equipmentOptions = [
-    { id: 'REG001', text: 'REG001 (รถเก๋ง)' },
-    { id: 'ENG002', text: 'ENG002 (รถเก๋ง)' },
-    // ... รายการอุปกรณ์อื่น ๆ
-  ];
-
-  const repairOptions: string[] = [
-    'เปลี่ยนถ่ายน้ำมันเครื่อง',
-    'เปลี่ยนถ่ายน้ำมันเกียร์',
-    'เปลี่ยนถ่ายน้ำมันเบรค',
-    'น้ำยาหม้อน้ำ',
-    'อื่นๆ',
-  ];
+  
 
   const equipmentData: { [key: string]: EquipmentData } = {
     REG001: {
-      registrationNumber: 'กก-81 สุรินทร์',
-      engineNumber: 'ENG-8888',
-      equipmentType: 'รถเก๋ง',
-      phoneNumber: '081-123-4567',
-      brand: 'Toyota',
-      model: 'Camry',
-      employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-      name: 'ประกาศิต ศรีมุกดา',
+      registrationNumber: "กก-81 สุรินทร์",
+      engineNumber: "ENG-8888",
+      equipmentType: "รถเก๋ง",
+      phoneNumber: "081-123-4567",
+      brand: "Toyota",
+      model: "Camry",
+      employeeId: "EMP123", // ข้อมูลผู้ใช้สมมติ
+      name: "ประกาศิต ศรีมุกดา",
     },
     ENG002: {
-      registrationNumber: 'กก-99 กรุงเทพมหานคร',
-      engineNumber: 'ENG-5678',
-      equipmentType: 'รถเก๋ง',
-      phoneNumber: '081-123-4567',
-      brand: 'Toyota',
-      model: 'Yaris',
-      employeeId: 'EMP123', // ข้อมูลผู้ใช้สมมติ
-      name: 'ประกาศิต ศรีมุกดา',
+      registrationNumber: "กก-99 กรุงเทพมหานคร",
+      engineNumber: "ENG-5678",
+      equipmentType: "รถเก๋ง",
+      phoneNumber: "081-123-4567",
+      brand: "Toyota",
+      model: "Yaris",
+      employeeId: "EMP123", // ข้อมูลผู้ใช้สมมติ
+      name: "ประกาศิต ศรีมุกดา",
     },
     // ... ข้อมูลอุปกรณ์อื่น ๆ
   };
@@ -181,34 +187,21 @@ export default function BuildingNConstructionFormPage() {
     e.preventDefault();
     // Show success message
     Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
+      title: "บันทึกสำเร็จ!",
+      text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+      icon: "success",
+      confirmButtonText: "ตกลง",
     }).then(() => {
       // Navigate back to the list page
-      router.push('/repair-building-construct');
+      router.push("/repair-building-construct");
     });
   };
 
   // Handle cancel
   const handleCancel = () => {
-    router.push('/repair-building-construct');
+    router.push("/repair-building-construct");
   };
 
-  const handleAddProblem = () => {
-    if (equipmentDetails) {
-      setProblemDetails([
-        ...problemDetails,
-        { ...newProblem, id: problemDetails.length + 1, equipment: equipmentDetails },
-      ]);
-      setNewProblem({ id: 0, equipment: null, description: '', additionalDetails: '' });
-    }
-  };
-
-  const handleDeleteProblem = (id: number | string) => {
-    setProblemDetails(problemDetails.filter((item) => item.id !== id));
-  };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
@@ -223,35 +216,35 @@ export default function BuildingNConstructionFormPage() {
   const serviceRequestSteps: StepData[] = [
     {
       stepNumber: 1,
-      title: 'แจ้งซ่อม',
-      name: 'หทัยชนก สังข์แก้ว',
-      position: '(พนักงานบริหารงานข้อมูล)',
-      dateTime: '14 มี.ค. 2568 14:08 น.',
+      title: "แจ้งซ่อม",
+      name: "หทัยชนก สังข์แก้ว",
+      position: "(พนักงานบริหารงานข้อมูล)",
+      dateTime: "14 มี.ค. 2568 14:08 น.",
       isActive: true,
     },
     {
       stepNumber: 2,
-      title: 'ผู้จัดการฝ่าย',
+      title: "ผู้จัดการฝ่าย",
       isActive: false,
     },
     {
       stepNumber: 3,
-      title: 'ผู้จัดการฝ่ายอำนวยการ',
+      title: "ผู้จัดการฝ่ายอำนวยการ",
       isActive: false,
     },
     {
       stepNumber: 4,
-      title: 'วิศวกรที่ได้รับมอบหมาย',
+      title: "วิศวกรที่ได้รับมอบหมาย",
       isActive: false,
     },
     {
       stepNumber: 5,
-      title: 'ผู้จัดการฝ่ายอนุมัติ BOQ',
+      title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
       isActive: false,
     },
     {
       stepNumber: 6,
-      title: 'MD อนุมัติ BOQ',
+      title: "MD อนุมัติ BOQ",
       isActive: false,
     },
   ];
@@ -260,8 +253,12 @@ export default function BuildingNConstructionFormPage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="แจ้งซ่อมอาคารและก่อสร้าง"
-        pageName={['งานซ่อมอาคารและก่อสร้าง', 'แจ้งซ่อมอาคารและก่อสร้าง', 'เพิ่มรายการแจ้งซ่อม']}
-        paths={['', '/repair-building-construct', '']}
+        pageName={[
+          "งานซ่อมอาคารและก่อสร้าง",
+          "แจ้งซ่อมอาคารและก่อสร้าง",
+          "เพิ่มรายการแจ้งซ่อม",
+        ]}
+        paths={["", "/repair-building-construct", ""]}
       />
 
       <div className="mb-3 space-y-4 bg-white dark:bg-white/[0.03] rounded-lg shadow-md p-4">
@@ -276,7 +273,9 @@ export default function BuildingNConstructionFormPage() {
               <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ชื่อผู้แจ้งซ่อม:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    ชื่อผู้แจ้งซ่อม:
+                  </label>
                   <input
                     type="text"
                     value={employeeInfo.name}
@@ -286,7 +285,9 @@ export default function BuildingNConstructionFormPage() {
                 </div>
                 <div className="mb-2 flex gap-4 grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                    <label className="mb-1 block text-sm font-medium">
+                      รหัสพนักงาน:
+                    </label>
                     <input
                       type="text"
                       value={employeeInfo.employeeId}
@@ -295,7 +296,9 @@ export default function BuildingNConstructionFormPage() {
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
+                    <label className="mb-1 block text-sm font-medium">
+                      ตำแหน่ง :
+                    </label>
                     <input
                       type="text"
                       value={employeeInfo.position}
@@ -305,7 +308,9 @@ export default function BuildingNConstructionFormPage() {
                   </div>
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">บริษัท:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    บริษัท:
+                  </label>
                   <input
                     type="text"
                     value={employeeInfo.company}
@@ -314,7 +319,9 @@ export default function BuildingNConstructionFormPage() {
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    ฝ่าย:
+                  </label>
                   <input
                     type="text"
                     value={employeeInfo.division}
@@ -323,7 +330,9 @@ export default function BuildingNConstructionFormPage() {
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">แผนก:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    แผนก:
+                  </label>
                   <input
                     type="text"
                     value={employeeInfo.section}
@@ -332,7 +341,9 @@ export default function BuildingNConstructionFormPage() {
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    หน่วยงาน:
+                  </label>
                   <input
                     type="text"
                     value={employeeInfo.departmentGroup}
@@ -344,11 +355,15 @@ export default function BuildingNConstructionFormPage() {
             </div>
 
             <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">รายละเอียดการแจ้งซ่อม</h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <h2 className="mb-4 text-lg font-semibold">
+                รายละเอียดการแจ้งซ่อม
+              </h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="mb-2">
                   <div className="mb-2">
-                    <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
+                    <label className="mb-1 block text-sm font-medium">
+                      วันที่แจ้งซ่อม:
+                    </label>
                     <input
                       type="text"
                       value={formattedCurrentDate}
@@ -367,7 +382,21 @@ export default function BuildingNConstructionFormPage() {
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   >
                     <option value="">เลือกประเภท</option>
-                    <option value="building-n-contruction">อาคาร & ก่อสร้าง</option>
+                    <option value="building-n-contruction">
+                      อาคาร & ก่อสร้าง
+                    </option>
+                  </select>
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    อาคาร & ก่อสร้าง: <span className="text-red-500"> *</span>
+                  </label>
+                  <select
+                    value={equipmentType}
+                    onChange={(e) => setEquipmentType(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  >
+                    <option value="">เลือกประเภท</option>
                   </select>
                 </div>
               </div>
@@ -411,14 +440,53 @@ export default function BuildingNConstructionFormPage() {
               </div>
               <div className="mt-4">
                 <h2 className="mb-1 text-sm font-medium">
-                  รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500">*</span>
+                  รายละเอียดของปัญหาที่แจ้งซ่อม{" "}
+                  <span className="text-red-500">*</span>
                 </h2>
+                {/* <input
+                  type="checkbox"
+                  id="doc-other"
+                  checked={constructionDocs.other.checked}
+                  onChange={() => handleDocCheckChange("other")}
+                  className="h-4 w-4 rounded border-gray-300"
+                /> */}
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center gap-2">
+                    <Checkbox
+                      id="structure"
+                      checked={checked.structure}
+                      onChange={() => handleCheck("structure")}
+                    />
+                    <span>งานโครงสร้าง</span>
+                  </label>
+
+                  <label className="flex items-center gap-2">
+                    <Checkbox
+                      id="electrical"
+                      checked={checked.electrical}
+                      onChange={() => handleCheck("electrical")}
+                    />
+                    <span>งานระบบไฟฟ้า</span>
+                  </label>
+
+                  <label className="flex items-center gap-2">
+                    <Checkbox
+                      id="plumbing"
+                      checked={checked.plumbing}
+                      onChange={() => handleCheck("plumbing")}
+                    />
+                    <span>งานระบบประปา</span>
+                  </label>
+                </div>
                 <textarea
                   placeholder="รายละเอียดที่ต้องการแจ้งซ่อม"
                   value={newProblem.additionalDetails}
                   rows={8}
                   onChange={(e) =>
-                    setNewProblem({ ...newProblem, additionalDetails: e.target.value })
+                    setNewProblem({
+                      ...newProblem,
+                      additionalDetails: e.target.value,
+                    })
                   }
                   className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
                 ></textarea>
@@ -438,12 +506,16 @@ export default function BuildingNConstructionFormPage() {
                   />
                 </div>
                 <p className="mt-1 text-xs text-red-500">
-                  ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG ขนาดไม่เกิน 25MB
+                  ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG
+                  ขนาดไม่เกิน 25MB
                 </p>
                 <ul className="mt-5">
                   <ul className="mt-2 space-y-2">
                     {attachedFiles.map((file, index) => (
-                      <li key={index} className="justify-left flex items-center rounded-lg p-1">
+                      <li
+                        key={index}
+                        className="justify-left flex items-center rounded-lg p-1"
+                      >
                         <span className="truncate py-1 text-sm font-medium text-gray-700">
                           {++index}. {file.name} &nbsp;&nbsp;
                         </span>
@@ -484,7 +556,7 @@ export default function BuildingNConstructionFormPage() {
               type="submit"
               className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
             >
-              {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+              {isEditMode ? "บันทึกการเปลี่ยนแปลง" : "บันทึก"}
             </button>
 
             <button

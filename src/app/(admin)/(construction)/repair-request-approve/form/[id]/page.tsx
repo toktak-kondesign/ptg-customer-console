@@ -13,6 +13,7 @@ import DynamicStepper, {
 import Select2 from "@/components/ui/select/Select2";
 import ProjectModal from "@/components/ui/modal/ProjectModal";
 import Radio from "@/components/form/input/Radio";
+import { Checkbox } from "antd";
 
 interface EmployeeInfo {
   name: string;
@@ -48,6 +49,15 @@ export default function BuildingNConstructionFormPage() {
   const id = (params?.id ?? "") as string; // 👈 ป้องกัน null
   const isEditMode = id !== "new";
   const isViewMode = id === "view";
+  const [checkeds, setCheckeds] = useState({
+    structure: false,
+    electrical: true,
+    plumbing: false,
+  });
+
+  const handleCheck = (key: string) => {
+    setCheckeds((prev) => ({ ...prev, [key]: !prev[key as keyof typeof prev] }));
+  };
 
   const [checked, setChecked] = useState<number>(0);
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
@@ -394,7 +404,7 @@ export default function BuildingNConstructionFormPage() {
               <h2 className="mb-4 text-lg font-semibold">
                 รายละเอียดการแจ้งซ่อม
               </h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="mb-2">
                   <div className="mb-2">
                     <label className="mb-1 block text-sm font-medium">
@@ -422,6 +432,19 @@ export default function BuildingNConstructionFormPage() {
                     <option value="building-n-contruction">
                       อาคาร & ก่อสร้าง
                     </option>
+                  </select>
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    อาคาร & ก่อสร้าง: <span className="text-red-500"> *</span>
+                  </label>
+                  <select
+                    value={equipmentType}
+                    disabled
+                    onChange={(e) => setEquipmentType(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  >
+                    <option value="">เลือกประเภท</option>
                   </select>
                 </div>
               </div>
@@ -485,6 +508,37 @@ export default function BuildingNConstructionFormPage() {
                   รายละเอียดของปัญหาที่แจ้งซ่อม{" "}
                   <span className="text-red-500">*</span>
                 </h2>
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center gap-2">
+                    <Checkbox
+                      id="structure"
+                      checked={checkeds.structure}
+                      onChange={() => handleCheck("structure")}
+                      disabled
+                    />
+                    <span>งานโครงสร้าง</span>
+                  </label>
+
+                  <label className="flex items-center gap-2">
+                    <Checkbox
+                      id="electrical"
+                      checked={checkeds.electrical}
+                      onChange={() => handleCheck("electrical")}
+                      disabled
+                    />
+                    <span>งานระบบไฟฟ้า</span>
+                  </label>
+
+                  <label className="flex items-center gap-2">
+                    <Checkbox
+                      id="plumbing"
+                      checked={checkeds.plumbing}
+                      onChange={() => handleCheck("plumbing")}
+                      disabled
+                    />
+                    <span>งานระบบประปา</span>
+                  </label>
+                </div>
                 <textarea
                   placeholder="รายละเอียดที่ต้องการแจ้งซ่อม"
                   value={newProblem.additionalDetails}
