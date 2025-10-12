@@ -14,6 +14,7 @@ import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper
 import Select2 from '@/components/ui/select/Select2';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
 import Radio from '@/components/form/input/Radio';
+import Star from '@/components/ui/badges/StarDisplay';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
@@ -1134,9 +1135,17 @@ export default function BuildingNConstructionFormPage() {
                             {/* Project Information Display */}
                             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <div className="py-1">
-                                    <span className="text-sm font-bold text-gray-700">วันที่แจ้งซ่อม:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{formattedCurrentDate}</span>
+                                    <div>
+                                        <span className="text-sm font-bold text-gray-700">วันที่แจ้งซ่อม:</span>
+                                        <span className="ml-2 text-sm text-gray-900">{formattedCurrentDate}</span>
+                                    </div>
+
+                                    <div className="mt-1">
+                                        <span className="text-sm font-bold text-green-600">เลขที่แจ้งซ่อม:</span>
+                                        <span className="ml-2 text-sm text-gray-900">JR6810080001</span>
+                                    </div>
                                 </div>
+
                                 <div className="py-1">
                                     <span className="text-sm font-bold text-gray-700">ประเภท:</span>
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
@@ -1824,6 +1833,102 @@ export default function BuildingNConstructionFormPage() {
                             </div>
                         )} 
                         */ }
+
+                        {/*  ติดตามสถานะงานซ่อม */}
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div className="rounded-md border p-4">
+                                <div className="mt-4">
+                                    <h3 className="text-md mb-2 font-semibold">
+                                        ติดตามสถานะแจ้งซ่อม
+                                    </h3>
+                                    {/* Mock data for demonstration */}
+                                    <ul
+                                        aria-label="Activity feed"
+                                        className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
+                                    >
+                                        <li className="relative pl-8">
+                                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                                                <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    strokeWidth="1.5"
+                                                    stroke="currentColor"
+                                                    className="w-5 h-5"
+                                                    role="presentation"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                                                    />
+                                                </svg>
+                                            </span>
+                                            <div className="flex flex-col flex-1 gap-0">
+                                                <h4 className="text-base font-medium text-blue-500">
+                                                    สร้างรายการแจ้งซ่อม
+                                                    <span className="text-base text-green-500 ms-2">
+                                                        12/10/2567 14:30
+                                                    </span>
+                                                </h4>
+                                                <p className="text-sm text-slate-500">
+                                                    โดย: นายสมชาย ใจดี
+                                                </p>
+                                                <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
+                                                    สร้างรายการแจ้งซ่อมเรียบร้อยแล้ว
+                                                </p>
+                                            </div>
+                                        </li>
+                                        <li className="relative pl-8">
+                                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                                                <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    strokeWidth="1.5"
+                                                    stroke="currentColor"
+                                                    className="w-5 h-5"
+                                                    role="presentation"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                                                    />
+                                                </svg>
+                                            </span>
+                                            <div className="flex flex-col flex-1 gap-0">
+                                                <h4 className="text-base font-medium text-blue-500">
+                                                    อนุมัติรายการ
+                                                    <span className="text-base text-green-500 ms-2">
+                                                        12/10/2567 15:00
+                                                    </span>
+                                                </h4>
+                                                <p className="text-sm text-slate-500">
+                                                    โดย: นายวิชัย ผู้จัดการ
+                                                </p>
+                                                <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
+                                                    อนุมัติรายการแจ้งซ่อมแล้ว
+                                                </p>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div className="rounded-md border p-4">
+                                <div className="mt-4">
+                                    <h3 className="text-md mb-2 font-semibold">
+                                        การประเมินความพึงพอใจ
+                                    </h3>
+                                    <Star rating={4} />
+                                    <p className="mt-2">
+                                        ความเห็นของผู้รับบริการ : บริการดีมาก งานรวดเร็ว
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        {/*  ติดตามสถานะงานซ่อม */}
                     </div>
                     {!isViewMode && (
 
