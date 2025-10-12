@@ -14,6 +14,7 @@ import {
   setRefreshToken,
   clearAllTokens,
 } from "@/services/authStorage";
+import Cookies from "js-cookie";
 
 //export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -111,6 +112,19 @@ api.interceptors.response.use(
           const newRefreshToken = refreshResponse.data.refresh_token;
           setAccessToken(newAccessToken);
           setRefreshToken(newRefreshToken);
+
+          // Update cookies as well for middleware validation
+          if (typeof window !== 'undefined') {
+            const domain = window.location.hostname;
+            Cookies.set('accessToken', newAccessToken, {
+              expires: 7,
+              domain: domain === 'localhost' ? undefined : domain
+            });
+            Cookies.set('refreshToken', newRefreshToken, {
+              expires: 7,
+              domain: domain === 'localhost' ? undefined : domain
+            });
+          }
 
           if (originalRequest.headers) {
             // ตรวจสอบว่า headers มีอยู่ก่อนที่จะกำหนดค่า

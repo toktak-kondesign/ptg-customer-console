@@ -1,6 +1,33 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+// Function to check if JWT token is expired
+function isTokenExpired(token: string): boolean {
+  try {
+    const base64Url = token.split('.')[1];
+    if (!base64Url) return true;
+    
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    
+    const payload = JSON.parse(jsonPayload);
+    const exp = payload.exp;
+    
+    if (!exp) return true;
+    
+    // Add 1 minute buffer
+    const currentTime = Math.floor(Date.now() / 1000) + 60;
+    return currentTime > exp;
+  } catch {
+    return true; // If can't parse, consider it expired
+  }
+}
+
 // รายการเส้นทางที่ไม่ต้องล็อกอิน
 const publicPaths = [
   '/login',
@@ -32,10 +59,23 @@ export function middleware(request: NextRequest) {
 
   // ตรวจสอบการล็อกอิน
   const userCookie = request.cookies.get('user');
+  const accessTokenCookie = request.cookies.get('accessToken');
 
   // ถ้าไม่มี cookie หรือ cookie ไม่ถูกต้อง
   if (!userCookie?.value) {
     return redirectToLogin(request);
+  }
+
+  // ตรวจสอบ access token
+  if (accessTokenCookie?.value) {
+    if (isTokenExpired(accessTokenCookie.value)) {
+      // Token หมดอายุแล้ว - ให้ clear cookies และ redirect
+      const response = redirectToLogin(request);
+      response.cookies.delete('user');
+      response.cookies.delete('accessToken');
+      response.cookies.delete('refreshToken');
+      return response;
+    }
   }
 
   try {

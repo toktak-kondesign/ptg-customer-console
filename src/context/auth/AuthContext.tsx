@@ -140,6 +140,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         expires: 7,
         domain: domain === 'localhost' ? undefined : domain
       });
+      // Set access token in cookie for middleware validation
+      Cookies.set('accessToken', data.access_token, {
+        expires: 7,
+        domain: domain === 'localhost' ? undefined : domain
+      });
+      Cookies.set('refreshToken', data.refresh_token, {
+        expires: 7,
+        domain: domain === 'localhost' ? undefined : domain
+      });
       setUser(userData);
       return true;
     } catch (error) {
@@ -204,6 +213,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         expires: 7,
         domain: domain === 'localhost' ? undefined : domain
       });
+      // Set access token in cookie for middleware validation
+      Cookies.set('accessToken', data.access_token, {
+        expires: 7,
+        domain: domain === 'localhost' ? undefined : domain
+      });
+      Cookies.set('refreshToken', data.refresh_token, {
+        expires: 7,
+        domain: domain === 'localhost' ? undefined : domain
+      });
       setUser(userData);
       return true;
     } catch (error) {
@@ -213,12 +231,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = () => {
-    // Clear all authentication data
     clearAllTokens();
     setUser(null);
+    localStorage.removeItem('user');
     Cookies.remove('user');
-
-    // Clear any additional localStorage items that might contain session data
+    Cookies.remove('accessToken');
+    Cookies.remove('refreshToken');
     if (typeof window !== 'undefined') {
       // Clear all localStorage (be careful - this clears everything)
       // Alternatively, you can clear specific keys if you know them
