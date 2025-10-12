@@ -137,7 +137,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       startDate,
       endDate,
       equipmentDetail: equipmentDetail?.value === "all" ? "" : (equipmentDetail?.value || ""),
-      equipmentDetailValue: equipmentDetail?.value === "all" ? null : equipmentDetail
+      equipmentDetailValue: equipmentDetail?.value === "all" ? null : equipmentDetail,
+      repairType: selectedOptionRepairType?.value || ""
     });
   };
 

@@ -38,6 +38,7 @@ export default function RepairHistoryByEquipment() {
                 ...(merged.equipmentDetail && { equip_id: merged.equipmentDetail }),
                 ...(merged.startDate && { start_date: merged.startDate }),
                 ...(merged.endDate && { end_date: merged.endDate }),
+                ...(merged.repairType && { repair_type_id: merged.repairType }),
             });
 
             const response = await callApi<
