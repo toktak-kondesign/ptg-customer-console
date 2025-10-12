@@ -1,19 +1,19 @@
-"use client";
-import * as React from "react";
-import { useState, useEffect, useCallback } from "react";
-import { useRouter, useParams } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import TextArea from "@/components/form/input/TextArea";
-import Radio from "@/components/form/input/Radio";
-import { formatDateTime, formatDate } from "@/utils/dateUtils"; // นำเข้าฟังก์ชัน
-import callApi, { API_BASE_URL } from "@/services/api";
-import { useAuth } from "@/context/auth/AuthContext";
-import { useSearchParams } from "next/navigation";
-import Swal from "sweetalert2";
-import { showApiErrorAlert } from "@/utils/errorHandler";
-import PrintModal from "@/components/pdf/PrintModal";
-import { RowData } from "@/components/ui/table/DataTable";
-import dayjs from "dayjs";
+'use client';
+import * as React from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import TextArea from '@/components/form/input/TextArea';
+import Radio from '@/components/form/input/Radio';
+import { formatDateTime, formatDate } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
+import callApi, { API_BASE_URL } from '@/services/api';
+import { useAuth } from '@/context/auth/AuthContext';
+import { useSearchParams } from 'next/navigation';
+import Swal from 'sweetalert2';
+import { showApiErrorAlert } from '@/utils/errorHandler';
+import PrintModal from '@/components/pdf/PrintModal';
+import { RowData } from '@/components/ui/table/DataTable';
+import dayjs from 'dayjs';
 interface ServiceReqData {
   running_no: number;
   serviceReq_id: string;
@@ -271,13 +271,13 @@ interface SubDepartment {
 
 export default function repairServiceApproveForm() {
   const searchParams = useSearchParams();
-  const mode = searchParams?.get("mode"); // 'view'
+  const mode = searchParams?.get('mode'); // 'view'
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
-  const isViewMode = mode === "view";
+  const isViewMode = mode === 'view';
   const [checked, setChecked] = useState<number>(1);
-  const [reason, setReason] = useState<string>(""); // textarea value
+  const [reason, setReason] = useState<string>(''); // textarea value
   const [createdDate, setCreatedDate] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
   const [requestDate, setRequestDate] = useState<Date>(new Date());
@@ -286,26 +286,24 @@ export default function repairServiceApproveForm() {
   const [departmentData, setDepartmentData] = useState<Department>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
   const [mainData, setMainData] = useState<ServiceReqData>();
-  const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>(
-    []
-  );
+  const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>([]);
   const [printData, setPrintData] = useState<ServiceReqData>();
 
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [dataPrint, setDataPrint] = useState<RowData[]>([]);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
-  const isValid = (val: any) => val !== null && val !== "" && val !== undefined;
+  const isValid = (val: any) => val !== null && val !== '' && val !== undefined;
 
   useEffect(() => {
     const fetchEditData = async () => {
       try {
         const responseEditData = await callApi<ServiceReqData>(
           `${API_BASE_URL}/v1/repair-service-approve/view/${id}`,
-          "GET"
+          'GET',
         );
 
-        console.log("RESPONSE EDIT DATA", responseEditData);
+        console.log('RESPONSE EDIT DATA', responseEditData);
 
         setMainData(responseEditData);
         setCreatedDate(responseEditData.create_date);
@@ -325,7 +323,7 @@ export default function repairServiceApproveForm() {
           fetchSubDepartmentData(responseEditData.subdepartment_id);
         }
       } catch (error) {
-        console.error("Error loading user data:", error);
+        console.error('Error loading user data:', error);
       }
     };
     fetchEditData();
@@ -335,23 +333,20 @@ export default function repairServiceApproveForm() {
     try {
       const responseEditData = await callApi<Company>(
         `${API_BASE_URL}/v1/companys/view/${id}`,
-        "GET"
+        'GET',
       );
       setCompanyData(responseEditData);
     } catch (error) {
-      console.error("Error loading data:", error);
+      console.error('Error loading data:', error);
     }
   };
 
   const fetchPartData = async (id: string) => {
     try {
-      const responseEditData = await callApi<Part>(
-        `${API_BASE_URL}/v1/parts/view/${id}`,
-        "GET"
-      );
+      const responseEditData = await callApi<Part>(`${API_BASE_URL}/v1/parts/view/${id}`, 'GET');
       setPartData(responseEditData);
     } catch (error) {
-      console.error("Error loading data:", error);
+      console.error('Error loading data:', error);
     }
   };
 
@@ -359,11 +354,11 @@ export default function repairServiceApproveForm() {
     try {
       const responseDepartmentData = await callApi<Department>(
         `${API_BASE_URL}/v1/departments/view/${id}`,
-        "GET"
+        'GET',
       );
       setDepartmentData(responseDepartmentData);
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
     }
   };
 
@@ -371,11 +366,11 @@ export default function repairServiceApproveForm() {
     try {
       const responseDepartmentData = await callApi<SubDepartment>(
         `${API_BASE_URL}/v1/subdepartment/view/${id}`,
-        "GET"
+        'GET',
       );
       setSubDepartmentData(responseDepartmentData);
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
     }
   };
 
@@ -388,38 +383,38 @@ export default function repairServiceApproveForm() {
 
   // Handle cancel
   const handleCancel = () => {
-    router.push("/repair-service-approve");
+    router.push('/repair-service-approve');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (checked === 1) {
       Swal.fire({
-        icon: "warning",
-        title: "ระบุสถานะ",
-        text: "กรุณาระบุสถานะ อนุมัติ หรือ ไม่อนุมัติ",
+        icon: 'warning',
+        title: 'ระบุสถานะ',
+        text: 'กรุณาระบุสถานะ อนุมัติ หรือ ไม่อนุมัติ',
       });
       return;
     }
 
     const formData = new FormData();
-    formData.append("serviceStatus_id", checked.toString());
-    formData.append("approve_remark", reason.trim());
+    formData.append('serviceStatus_id', checked.toString());
+    formData.append('approve_remark', reason.trim());
 
-    const method = "POST";
+    const method = 'POST';
     const url = `${API_BASE_URL}/v1/repair-service-approve/update/${id}`;
 
     try {
       const response = await callApi<any>(url, method, formData);
       if (response) {
         Swal.fire({
-          title: "สำเร็จ!",
+          title: 'สำเร็จ!',
           text: `บันทึกสถานะอนุมัติใบแจ้งซ่อมเรียบร้อยแล้ว`,
-          icon: "success",
+          icon: 'success',
           showConfirmButton: false,
           timer: 1500,
           timerProgressBar: true,
-        }).then(() => router.push("/repair-service-approve"));
+        }).then(() => router.push('/repair-service-approve'));
       }
     } catch (error: any) {
       showApiErrorAlert(error);
@@ -446,7 +441,7 @@ export default function repairServiceApproveForm() {
   const fetchDataForPrint = useCallback(async () => {
     try {
       const response = await callApi<{ data: any[]; total: number }>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/list?is_supplier=1&page=1&perPage=1000`
+        `${API_BASE_URL}/v1/repair-service-assign-records/list?is_supplier=1&page=1&perPage=1000`,
       );
 
       const enrichedData = response.data.map((item, idx) => {
@@ -475,7 +470,7 @@ export default function repairServiceApproveForm() {
           detail: item.detail || '',
           solution_detail: (() => {
             const resultText = item.solution_detail ?? '';
-            const cost = item.expenses ?? "";
+            const cost = item.expenses ?? '';
             if (cost && !isNaN(Number(cost))) {
               const formattedCost = Number(cost).toLocaleString();
               return `${resultText}<br/><span style="color:red">ค่าใช้จ่าย : ${formattedCost} บาท</span>`;
@@ -508,30 +503,48 @@ export default function repairServiceApproveForm() {
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)"
         pageName={[
-          "แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์",
-          "อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)",
-          "อนุมัติใบแจ้งซ่อม",
+          'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
+          'อนุมัติใบแจ้งซ่อม (ผจก.ฝ่าย)',
+          'อนุมัติใบแจ้งซ่อม',
         ]}
-        paths={["", "/repair-service-approve", ""]}
+        paths={['', '/repair-service-approve', '']}
       />
       <div className="rounded-lg bg-white p-0 md:p-8 shadow dark:bg-gray-800">
         <div className="space-y-6">
           <div className="rounded-md border p-4">
-            <label className="mb-1 block text-sm font-medium" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <label
+              className="mb-1 block text-sm font-medium"
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+            >
               <div>
-                <span style={{ fontWeight: "bold" }}>ใบแจ้งซ่อมเลขที่:</span>{" "}
-                {mainData?.ticket_no_assign
-                  ? mainData?.ticket_no_assign
-                  : mainData?.ticket_no}{" "}
-                {mainData?.is_retroact === 1 ? "[แจ้งซ่อมย้อนหลัง]" : ""}
+                <span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span>{' '}
+                {mainData?.ticket_no_assign ? mainData?.ticket_no_assign : mainData?.ticket_no}{' '}
+                {mainData?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}
               </div>
               <button
                 type="button"
-                onClick={() => handlePrint(printData?.ticket_no_assign ? printData?.ticket_no_assign : printData?.ticket_no)}
+                onClick={() =>
+                  handlePrint(
+                    printData?.ticket_no_assign
+                      ? printData?.ticket_no_assign
+                      : printData?.ticket_no,
+                  )
+                }
                 className="flex items-center rounded-lg border border-gray-300 bg-green-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-green-700"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="h-5 w-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"
+                  />
                 </svg>
               </button>
             </label>
@@ -539,9 +552,7 @@ export default function repairServiceApproveForm() {
           <div className="rounded-md border p-2 md:p-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="mb-2">
-                <label className="mb-1 block text-sm font-medium">
-                  วันที่แจ้งซ่อม:
-                </label>
+                <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
                 <input
                   type="text"
                   value={formatDateTime(currentTime)}
@@ -568,47 +579,39 @@ export default function repairServiceApproveForm() {
             <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="mb-2">
-                <label className="mb-1 block text-sm font-medium">
-                  ชื่อผู้แจ้งซ่อม:
-                </label>
+                <label className="mb-1 block text-sm font-medium">ชื่อผู้แจ้งซ่อม:</label>
                 <input
                   type="text"
-                  value={mainData?.create_by_name ?? ""}
+                  value={mainData?.create_by_name ?? ''}
                   disabled
                   className="w-full rounded-md border border-gray-300 px-3 py-2"
                 />
               </div>
               <div className="mb-2 flex gap-4 grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium">
-                    รหัสพนักงาน:
-                  </label>
+                  <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
                   <input
                     type="text"
-                    value={mainData?.empCode ?? ""}
+                    value={mainData?.empCode ?? ''}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="flex-1">
-                  <label className="mb-1 block text-sm font-medium">
-                    ตำแหน่ง :
-                  </label>
+                  <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
                   <input
                     type="text"
-                    value={mainData?.positions ?? ""}
+                    value={mainData?.positions ?? ''}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
               </div>
               <div className="mb-2">
-                <label className="mb-1 block text-sm font-medium">
-                  บริษัท:
-                </label>
+                <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                 <input
                   type="text"
-                  value={companyData?.company_name ?? ""}
+                  value={companyData?.company_name ?? ''}
                   disabled
                   className="w-full rounded-md border border-gray-300 px-3 py-2"
                 />
@@ -617,7 +620,7 @@ export default function repairServiceApproveForm() {
                 <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                 <input
                   type="text"
-                  value={partData?.part_name ?? ""}
+                  value={partData?.part_name ?? ''}
                   disabled
                   className="w-full rounded-md border border-gray-300 px-3 py-2"
                 />
@@ -626,18 +629,16 @@ export default function repairServiceApproveForm() {
                 <label className="mb-1 block text-sm font-medium">แผนก:</label>
                 <input
                   type="text"
-                  value={departmentData?.department_name ?? ""}
+                  value={departmentData?.department_name ?? ''}
                   disabled
                   className="w-full rounded-md border border-gray-300 px-3 py-2"
                 />
               </div>
               <div className="mb-2">
-                <label className="mb-1 block text-sm font-medium">
-                  หน่วยงาน:
-                </label>
+                <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                 <input
                   type="text"
-                  value={subDepartmentData?.subdepartment_name ?? ""}
+                  value={subDepartmentData?.subdepartment_name ?? ''}
                   disabled
                   className="w-full rounded-md border border-gray-300 px-3 py-2"
                 />
@@ -651,18 +652,14 @@ export default function repairServiceApproveForm() {
               <table className="w-full text-sm border-collapse table-fixed">
                 <thead>
                   <tr>
-                    <th className="border bg-gray-200 p-2 text-center w-8">
-                      ลำดับ
-                    </th>
+                    <th className="border bg-gray-200 p-2 text-center w-8">ลำดับ</th>
                     <th className="border bg-gray-200 p-2 text-center min-w-[180px] w-1/4">
                       เลขทะเบียนรถ / รายละเอียดอุปกรณ์
                     </th>
                     <th className="border bg-gray-200 p-2 text-center max-w-[500px] w-1/2">
                       รายละเอียดของปัญหาที่แจ้งซ่อม
                     </th>
-                    <th className="border bg-gray-200 p-2 text-center w-32">
-                      เอกสารแนบ
-                    </th>
+                    <th className="border bg-gray-200 p-2 text-center w-32">เอกสารแนบ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -671,64 +668,52 @@ export default function repairServiceApproveForm() {
                       const item = problem.repair_list; // เพราะเป็น array
                       return (
                         <tr key={problem.running_no}>
-                          <td className="border p-2 text-center w-8">
-                            {index + 1}
-                          </td>
+                          <td className="border p-2 text-center w-8">{index + 1}</td>
                           <td className="border p-2 align-top min-w-[180px] w-1/4">
-                            <strong>ทะเบียน:</strong>{" "}
-                            {problem?.xVehicleID_c ?? "-"}
+                            <strong>ทะเบียน:</strong> {problem?.xVehicleID_c ?? '-'}
                             <br />
-                            <strong>อุปกรณ์:</strong>{" "}
-                            {problem?.EquipDescription ?? "-"}
+                            <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
                             <br />
-                            {typeof problem?.latest_mileage === "number" &&
+                            {typeof problem?.latest_mileage === 'number' &&
                               problem.latest_mileage !== 0 && (
                                 <>
-                                  <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
-                                  {problem.latest_mileage}
+                                  <strong>เลขไมล์ก่อนหน้า:</strong> {problem.latest_mileage}
                                   <br />
                                 </>
                               )}
-                            {typeof problem?.latest_mileage === "number" &&
+                            {typeof problem?.latest_mileage === 'number' &&
                               problem.actual_mileage !== 0 && (
                                 <>
-                                  <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
-                                  {problem.actual_mileage}
+                                  <strong>เลขไมล์ปัจจุบัน:</strong> {problem.actual_mileage}
                                   <br />
                                 </>
                               )}
-                            {typeof problem?.latest_mileage === "number" &&
+                            {typeof problem?.latest_mileage === 'number' &&
                               problem.working_hours !== 0 && (
                                 <>
-                                  <strong>ชั่วโมงการทำงาน:</strong>{" "}
-                                  {problem.working_hours}
+                                  <strong>ชั่วโมงการทำงาน:</strong> {problem.working_hours}
                                   <br />
                                 </>
                               )}
-                            <strong>ผู้รับผิดชอบ:</strong>{" "}
-                            {problem?.empName || "-"}
+                            <strong>ผู้รับผิดชอบ:</strong> {problem?.empName || '-'}
                           </td>
                           <td className="border p-2 align-top max-w-[500px] w-1/2 break-words whitespace-pre-line">
                             {item?.length > 0 ? (
                               <ul className="list-disc pl-4">
                                 {item.map((repair) => (
-                                  <li key={repair.repair_list_id}>
-                                    {repair.repair_list_name}
-                                  </li>
+                                  <li key={repair.repair_list_id}>{repair.repair_list_name}</li>
                                 ))}
                               </ul>
                             ) : (
                               <span>-</span>
                             )}
                             <div>
-                              <strong>รายละเอียดเพิ่มเติม:</strong>{" "}
-                              {problem?.problem_detail || "-"}
+                              <strong>รายละเอียดเพิ่มเติม:</strong> {problem?.problem_detail || '-'}
                             </div>
                           </td>
                           <td className="border border-gray-300 p-2 w-32 break-words whitespace-pre-line">
                             {problem.FileData?.length > 0
-                              ? problem.FileData.map(
-                                (att: any, idx: number) => (
+                              ? problem.FileData.map((att: any, idx: number) => (
                                   <a
                                     key={idx}
                                     href={att?.linkFile}
@@ -738,19 +723,15 @@ export default function repairServiceApproveForm() {
                                   >
                                     {att.file_name}
                                   </a>
-                                )
-                              )
-                              : ""}
+                                ))
+                              : ''}
                           </td>
                         </tr>
                       );
                     })
                   ) : (
                     <tr>
-                      <td
-                        colSpan={4}
-                        className="border p-4 text-center text-gray-500"
-                      >
+                      <td colSpan={4} className="border p-4 text-center text-gray-500">
                         ไม่พบรายการ
                       </td>
                     </tr>
@@ -761,7 +742,7 @@ export default function repairServiceApproveForm() {
           </div>
         </div>
         <form onSubmit={handleSubmit}>
-          {!isViewMode && (
+          {!isViewMode && mainData?.serviceStatus_id === 1 && (
             <div className="rounded-md mt-5 border p-4">
               <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
               <div className="mb-2 flex items-center space-x-4">
@@ -841,9 +822,9 @@ export default function repairServiceApproveForm() {
 
       <PrintModal
         key={
-          (selectedRecord as any)?.ticket_no_assign
-          || (selectedRecord as any)?.ticket_no
-          || 'no-ticket'
+          (selectedRecord as any)?.ticket_no_assign ||
+          (selectedRecord as any)?.ticket_no ||
+          'no-ticket'
         }
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
@@ -879,8 +860,10 @@ export default function repairServiceApproveForm() {
             ticket_no_assign_alt: (selectedRecord as any)?.ticket_no_assign || undefined,
 
             // วันเวลาจาก assignment ถ้ามี (จะถูก set ตอน proceedPrintWithAssign)
-            assigned_date: (selectedRecord as any)?.assigned_date || selectedRecord?.assigned_date || '-',
-            estimate_date: (selectedRecord as any)?.estimate_date || selectedRecord?.estimate_date || '-',
+            assigned_date:
+              (selectedRecord as any)?.assigned_date || selectedRecord?.assigned_date || '-',
+            estimate_date:
+              (selectedRecord as any)?.estimate_date || selectedRecord?.estimate_date || '-',
 
             status: selectedRecord?.status || '-',
 
@@ -890,11 +873,16 @@ export default function repairServiceApproveForm() {
               : [],
 
             diagnosis: (selectedRecord as any)?.diagnosis ?? selectedRecord?.diagnosis ?? '-',
-            carry_out_repairs: (selectedRecord as any)?.carry_out_repairs ?? selectedRecord?.carry_out_repairs ?? '-',
+            carry_out_repairs:
+              (selectedRecord as any)?.carry_out_repairs ??
+              selectedRecord?.carry_out_repairs ??
+              '-',
 
             serviceReq_date: selectedRecord?.serviceReq_date || '-',
             staff_list: Array.isArray((selectedRecord as any)?.staff_list)
-              ? (selectedRecord as any).staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
+              ? (selectedRecord as any).staff_list.map(
+                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`,
+                )
               : [],
           },
           section2: dataPrint,
