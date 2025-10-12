@@ -20,6 +20,7 @@ interface TableActionProps {
   onApproveBOQ?: (id: string | number) => void;
   onAccept?: (id: string | number) => void;
   onSave?: (id: string | number) => void;
+    onSaveed?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
   onRate?: (id: string | number) => void;
   onReturn?: (id: string | number) => void;
@@ -45,6 +46,7 @@ interface TableActionProps {
   approveBOQHref?: string;
   acceptHref?: string;
   saveHref?: string;
+   saveedHref?: string;
   cancelHref?: string;
   returnHref?: string;
   returnWorkHref?: string;
@@ -77,6 +79,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onApproveBOQ,
   onAccept,
   onSave,
+  onSaveed,
   onReturn,
   onReturnWork,
   onBreakWork,
@@ -98,6 +101,7 @@ const TableActions: React.FC<TableActionProps> = ({
   approveHref,
   approveBOQHref,
   saveHref,
+  saveedHref,
   acceptHref,
   cancelHref,
   returnHref,
@@ -189,6 +193,12 @@ const TableActions: React.FC<TableActionProps> = ({
     }
   };
   const handleSaveClick = (e: React.MouseEvent) => {
+    if (!saveHref && onSave) {
+      e.preventDefault();
+      onSave(id);
+    }
+  };
+    const handleSaveedClick = (e: React.MouseEvent) => {
     if (!saveHref && onSave) {
       e.preventDefault();
       onSave(id);
@@ -533,6 +543,31 @@ const TableActions: React.FC<TableActionProps> = ({
         ))}
 
       {/* Approve Button */}
+      {(onSaveed || saveedHref) &&
+        (saveedHref ? (
+          <Tooltip content="บันทึก">
+            <Link
+              href={`${saveedHref}/${id}`}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+              onClick={handleSaveClick}
+            >
+              <FontAwesomeIcon
+                className="h-7 w-7"
+                style={{ fontSize: "16px" }}
+                icon={faFloppyDisk}
+              />
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content="บันทึก">
+            <button
+              onClick={handleSaveClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            >
+              <FontAwesomeIcon className="h-7 w-7" style={{ fontSize: "16px" }}  icon={faFloppyDisk} />
+            </button>
+          </Tooltip>
+        ))}
       {(onApprove || approveHref) &&
         (approveHref ? (
           <Tooltip content="อนุมัติ">
