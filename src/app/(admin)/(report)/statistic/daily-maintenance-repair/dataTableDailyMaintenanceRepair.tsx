@@ -366,7 +366,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         }
 
                         if (staffTotalHours5 > 0) {
-                            // กระจาย total_hours_5 ใน timeSlotsG2 ตามช่วงเวลาจริงของงาน
+                            // ใช้ logic เดียวกันกับ G (เขียว) - กระจาย total_hours_5 ใน timeSlotsG2
                             if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
                                 const firstAssignment = staff.service_assign_list[0];
                                 const assignedDate = firstAssignment.assigned_date;
@@ -377,9 +377,10 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                 const assignedDateOnly = assignedDate ? new Date(assignedDate).toISOString().split('T')[0] : null;
                                 const finishDateOnly = finishDate ? new Date(finishDate).toISOString().split('T')[0] : null;
 
-                                // เงื่อนไขการแสดงผลตามการข้ามวัน
+                                // เงื่อนไขการแสดงผลตามการข้ามวัน (ใช้ logic เดียวกันกับ G)
                                 if (assignedDateOnly === filterDateStr && finishDateOnly === filterDateStr) {
-                                    // กรณีที่ 1: วันเดียวกัน - เริ่มจาก time_slot แล้วลากไปจนถึงเวลาของ finish_date
+                                    // กรณีที่ 1: วันเริ่ม = วันที่ฟิวเตอร์ และ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                    // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาของ finish_date
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
@@ -404,7 +405,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         }
                                     }
                                 } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
-                                    // กรณีที่ 2: วันเริ่มต้น - เริ่มจาก time_slot แล้วลากไปจนสุด
+                                    // กรณีที่ 2: วันเริ่ม = วันที่ฟิวเตอร์ แต่ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                    // เริ่มจาก time_slot แล้วลากไปจนสุด
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
@@ -417,7 +419,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         }
                                     }
                                 } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
-                                    // กรณีที่ 3: วันสิ้นสุด - แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                    // กรณีที่ 3: วันเริ่ม ≠ วันที่ฟิวเตอร์ แต่ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                    // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
@@ -429,7 +432,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         }
                                     }
                                 } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
-                                    // กรณีที่ 4: วันกลาง - แสดงเต็มวัน แต่ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                    // กรณีที่ 4: วันเริ่ม ≠ วันที่ฟิวเตอร์ และ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                    // แสดงเต็มวัน แต่ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
@@ -531,10 +535,10 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             });
                         }
 
-                        // คำนวณ total สำหรับแต่ละแถว (ใช้เวลาตามวันที่จริง)
-                        const totalG = staffTotalHours > 0 ? dayMinutes : 0; // G (เขียว) - ถ้ามี total_hours ให้ใช้เวลาตามวันที่จริง
-                        const totalY = staffSuspendHours > 0 ? dayMinutes : 0; // Y (เหลือง) - ถ้ามี suspend_hours ให้ใช้เวลาตามวันที่จริง
-                        const totalG2 = staffTotalHours5 > 0 ? dayMinutes : 0; // G (เทา) - ถ้ามี total_hours_5 ให้ใช้เวลาตามวันที่จริง
+                        // คำนวณ total สำหรับแต่ละแถว (ใช้ค่าจริงจากข้อมูล)
+                        const totalG = staffTotalHours; // G (เขียว) - ใช้ total_hours จริง
+                        const totalY = staffSuspendHours; // Y (เหลือง) - ใช้ suspend_hours จริง
+                        const totalG2 = staffTotalHours5; // G (เทา) - ใช้ total_hours_5 จริง
 
                         const solutionDetail = firstAssignment?.solution_detail || '';
 
