@@ -134,6 +134,8 @@ export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters
         equipmentDetailValue: equipmentDetail
       });
     } else {
+      console.log("yearAPI", yearAPI);
+      console.log("year", year);
       onSearch({
         year: yearAPI, // ส่งค่าในรูปแบบ API
         yearDisplay: year, // ส่งค่าแสดงผลแยกต่างหาก
