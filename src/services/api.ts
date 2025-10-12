@@ -61,12 +61,16 @@ export { API_BASE_URL };
   
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 30000, // 30 seconds timeout
 });
 
 interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   // ใช้ InternalAxiosRequestConfig
   _retry?: boolean;
 }
+
+// Prevent concurrent refresh attempts
+let isRefreshing = false;
 
 // Request Interceptor
 api.interceptors.request.use(
@@ -92,13 +96,26 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as CustomAxiosRequestConfig;
 
+    // Handle timeout errors
+    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+      console.error('Request timeout:', error.config?.url);
+      return Promise.reject(new Error('การเชื่อมต่อหมดเวลา กรุณาลองใหม่อีกครั้ง'));
+    }
+
     if (error.response?.status === 401 && !originalRequest?._retry) {
       originalRequest._retry = true;
 
+      // Prevent concurrent refresh attempts
+      if (isRefreshing) {
+        console.log('Already refreshing, queuing request...');
+        return Promise.reject(error);
+      }
+
+      isRefreshing = true;
       const refreshToken = getRefreshToken();
 
-       console.log('check refreshToken ->', refreshToken);
-      //return false;
+      console.log('Access token invalid, attempting refresh...');
+      
       if (refreshToken) {
         try {
           const refreshResponse = await axios.post<{
@@ -106,10 +123,17 @@ api.interceptors.response.use(
             refresh_token: string;
           }>(`${API_BASE_URL}/v1/auth/refresh`, {
             refresh_token: refreshToken,
+          }, {
+            timeout: 10000 // 10 second timeout for refresh
           }); 
 
           const newAccessToken = refreshResponse.data.access_token;
           const newRefreshToken = refreshResponse.data.refresh_token;
+          
+          if (!newAccessToken || !newRefreshToken) {
+            throw new Error('Invalid refresh response');
+          }
+
           setAccessToken(newAccessToken);
           setRefreshToken(newRefreshToken);
 
@@ -127,12 +151,15 @@ api.interceptors.response.use(
           }
 
           if (originalRequest.headers) {
-            // ตรวจสอบว่า headers มีอยู่ก่อนที่จะกำหนดค่า
             originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           }
+          
+          console.log('Token refreshed successfully via interceptor');
+          isRefreshing = false;
           return api(originalRequest);
         } catch (refreshError: any) {
-          console.log('refreshError ->', refreshError);
+          console.error('Refresh failed in interceptor:', refreshError);
+          isRefreshing = false;
           clearAllTokens();
           if (typeof window !== "undefined") {
             window.location.href = "/login?session_expired=true";
@@ -140,6 +167,7 @@ api.interceptors.response.use(
           return Promise.reject(refreshError);
         }
       } else {
+        isRefreshing = false;
         clearAllTokens();
         if (typeof window !== "undefined") {
           window.location.href = "/login";

@@ -20,9 +20,9 @@ function isTokenExpired(token: string): boolean {
     
     if (!exp) return true;
     
-    // Add 1 minute buffer
-    const currentTime = Math.floor(Date.now() / 1000) + 60;
-    return currentTime > exp;
+    // Check if token is expired (no buffer)
+    const currentTime = Math.floor(Date.now() / 1000);
+    return currentTime >= exp;
   } catch {
     return true; // If can't parse, consider it expired
   }
@@ -45,14 +45,18 @@ export function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
   const { pathname } = url;
   
+  console.log('[Middleware] Processing request:', pathname);
+  
   // ตรวจสอบเส้นทาง login
   if (pathname.startsWith('/login')) {
+    console.log('[Middleware] Login path, allowing...');
     return NextResponse.next();
   }
   
   // ตรวจสอบเส้นทางสาธารณะอื่นๆ
   for (const publicPath of publicPaths) {
     if (publicPath !== '/login' && pathname.startsWith(publicPath)) {
+      console.log('[Middleware] Public path, allowing...');
       return NextResponse.next();
     }
   }
@@ -60,6 +64,11 @@ export function middleware(request: NextRequest) {
   // ตรวจสอบการล็อกอิน
   const userCookie = request.cookies.get('user');
   const accessTokenCookie = request.cookies.get('accessToken');
+  
+  console.log('[Middleware] Auth check:', { 
+    hasUser: !!userCookie?.value, 
+    hasToken: !!accessTokenCookie?.value 
+  });
 
   // ถ้าไม่มี user cookie หรือ cookie ไม่ถูกต้อง
   if (!userCookie?.value) {
@@ -78,7 +87,15 @@ export function middleware(request: NextRequest) {
 
   // ตรวจสอบว่า access token หมดอายุหรือไม่
   if (isTokenExpired(accessTokenCookie.value)) {
-    // Token หมดอายุแล้ว - ให้ clear cookies และ redirect
+    const refreshTokenCookie = request.cookies.get('refreshToken');
+    
+    // ถ้ายังมี refresh token ให้ส่งต่อไป (ปล่อยให้ AuthContext จัดการ refresh)
+    if (refreshTokenCookie?.value && refreshTokenCookie.value !== 'undefined') {
+      console.log('Access token expired but refresh token exists, allowing client to refresh...');
+      return NextResponse.next();
+    }
+    
+    // ไม่มี refresh token - ให้ clear cookies และ redirect
     const response = redirectToLogin(request);
     response.cookies.delete('user');
     response.cookies.delete('accessToken');

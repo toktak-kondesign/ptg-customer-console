@@ -693,7 +693,8 @@ export default function BuildingNConstructionFormPage() {
         if (user?.company_id) {
             fetchUnderTakerList();
         }
-    }, [user]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.company_id]);
 
     // Set mock data for View Mode
     useEffect(() => {

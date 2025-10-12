@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { setAccessToken, setRefreshToken, clearAllTokens, getAccessToken } from '@/services/authStorage';
+import { setAccessToken, setRefreshToken, clearAllTokens, getAccessToken, getRefreshToken } from '@/services/authStorage';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Cookies from 'js-cookie';
 
@@ -72,6 +72,198 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const isRefreshingRef = React.useRef<boolean>(false);
+
+  // Function to check if token is expired
+  const isTokenExpired = useCallback((token: string): boolean => {
+    try {
+      const base64Url = token.split('.')[1];
+      if (!base64Url) return true;
+      
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split('')
+          .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+          .join('')
+      );
+      
+      const payload = JSON.parse(jsonPayload);
+      const exp = payload.exp;
+      
+      if (!exp) return true;
+      
+      // Check if token is expired (no buffer to prevent infinite refresh)
+      const currentTime = Math.floor(Date.now() / 1000);
+      return currentTime >= exp;
+    } catch {
+      return true;
+    }
+  }, []);
+
+  // Function to handle token expiration (try to refresh first)
+  const handleTokenExpired = useCallback(async () => {
+    // Prevent concurrent refresh attempts
+    if (isRefreshingRef.current) {
+      console.log('Already refreshing token, skipping...');
+      return;
+    }
+
+    isRefreshingRef.current = true;
+    console.warn('Token expired, attempting to refresh...');
+    
+    const refreshToken = getRefreshToken();
+    
+    if (!refreshToken) {
+      // No refresh token, logout immediately
+      console.warn('No refresh token available, logging out...');
+      isRefreshingRef.current = false;
+      clearAllTokens();
+      setUser(null);
+      localStorage.removeItem('user');
+      Cookies.remove('user');
+      Cookies.remove('accessToken');
+      Cookies.remove('refreshToken');
+      
+      if (typeof window !== 'undefined') {
+        window.location.href = '/login?session_expired=true';
+      }
+      return;
+    }
+
+    try {
+      // Try to refresh the token with timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
+      const response = await fetch(`${API_BASE_URL}/v1/auth/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          refresh_token: refreshToken,
+        }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        throw new Error(`Refresh token failed with status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const newAccessToken = data.access_token;
+      const newRefreshToken = data.refresh_token;
+
+      if (!newAccessToken || !newRefreshToken) {
+        throw new Error('Invalid refresh response: missing tokens');
+      }
+
+      // Update tokens
+      setAccessToken(newAccessToken);
+      setRefreshToken(newRefreshToken);
+
+      // Update cookies
+      if (typeof window !== 'undefined') {
+        const domain = window.location.hostname;
+        Cookies.set('accessToken', newAccessToken, {
+          expires: 7,
+          domain: domain === 'localhost' ? undefined : domain
+        });
+        Cookies.set('refreshToken', newRefreshToken, {
+          expires: 7,
+          domain: domain === 'localhost' ? undefined : domain
+        });
+      }
+
+      console.log('Token refreshed successfully');
+      isRefreshingRef.current = false;
+    } catch (error) {
+      // Refresh failed, logout
+      console.error('Failed to refresh token:', error);
+      isRefreshingRef.current = false;
+      clearAllTokens();
+      setUser(null);
+      localStorage.removeItem('user');
+      Cookies.remove('user');
+      Cookies.remove('accessToken');
+      Cookies.remove('refreshToken');
+      
+      if (typeof window !== 'undefined') {
+        window.location.href = '/login?session_expired=true';
+      }
+    }
+  }, []);
+
+  // Check token expiration periodically and on visibility change
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
+    // Skip token check on public pages
+    const publicPaths = ['/login', '/auth-bridge', '/line-login', '/lineApprove', '/lineExternalApprove'];
+    const currentPath = window.location.pathname;
+    const isPublicPath = publicPaths.some(path => currentPath.startsWith(path));
+    
+    if (isPublicPath) {
+      console.log('[AuthContext] Public path, skipping token check');
+      return;
+    }
+    
+    const checkTokenExpiration = async () => {
+      const accessToken = getAccessToken();
+      const refreshToken = getRefreshToken();
+      
+      console.log('[AuthContext] Checking token expiration...', { 
+        hasAccessToken: !!accessToken,
+        hasRefreshToken: !!refreshToken,
+        path: currentPath
+      });
+      
+      // If no token at all, redirect to login
+      if (!accessToken && !refreshToken) {
+        console.warn('[AuthContext] No tokens found, redirecting to login...');
+        clearAllTokens();
+        setUser(null);
+        localStorage.removeItem('user');
+        Cookies.remove('user');
+        window.location.href = '/login';
+        return;
+      }
+      
+      if (accessToken && isTokenExpired(accessToken)) {
+        console.log('[AuthContext] Token expired, handling...');
+        await handleTokenExpired();
+      } else {
+        console.log('[AuthContext] Token is valid');
+      }
+    };
+
+    // Check immediately
+    console.log('[AuthContext] Starting token expiration monitoring');
+    checkTokenExpiration();
+
+    // Check every minute
+    const interval = setInterval(() => {
+      checkTokenExpiration();
+    }, 60000);
+
+    // Check when user returns to the tab
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        console.log('[AuthContext] Tab visible, checking token...');
+        checkTokenExpiration();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isTokenExpired, handleTokenExpired]);
 
   useEffect(() => {
     // Ensure this runs only on the client side
