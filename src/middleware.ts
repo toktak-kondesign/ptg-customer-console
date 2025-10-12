@@ -61,21 +61,29 @@ export function middleware(request: NextRequest) {
   const userCookie = request.cookies.get('user');
   const accessTokenCookie = request.cookies.get('accessToken');
 
-  // ถ้าไม่มี cookie หรือ cookie ไม่ถูกต้อง
+  // ถ้าไม่มี user cookie หรือ cookie ไม่ถูกต้อง
   if (!userCookie?.value) {
     return redirectToLogin(request);
   }
 
-  // ตรวจสอบ access token
-  if (accessTokenCookie?.value) {
-    if (isTokenExpired(accessTokenCookie.value)) {
-      // Token หมดอายุแล้ว - ให้ clear cookies และ redirect
-      const response = redirectToLogin(request);
-      response.cookies.delete('user');
-      response.cookies.delete('accessToken');
-      response.cookies.delete('refreshToken');
-      return response;
-    }
+  // ตรวจสอบว่าต้องมี access token
+  if (!accessTokenCookie?.value || accessTokenCookie.value === 'undefined') {
+    // ไม่มี token หรือเป็น undefined - ให้ clear cookies และ redirect
+    const response = redirectToLogin(request);
+    response.cookies.delete('user');
+    response.cookies.delete('accessToken');
+    response.cookies.delete('refreshToken');
+    return response;
+  }
+
+  // ตรวจสอบว่า access token หมดอายุหรือไม่
+  if (isTokenExpired(accessTokenCookie.value)) {
+    // Token หมดอายุแล้ว - ให้ clear cookies และ redirect
+    const response = redirectToLogin(request);
+    response.cookies.delete('user');
+    response.cookies.delete('accessToken');
+    response.cookies.delete('refreshToken');
+    return response;
   }
 
   try {
