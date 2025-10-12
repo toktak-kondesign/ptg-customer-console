@@ -44,12 +44,21 @@ interface DeviceTypeApiResponseItem {
   code: string;
   text: string;
 }
+interface CountList {
+  all_count: number;
+  active: number;
+  inActive: number;
+  status_normal: number;
+  status_repair: number;
+  status_cancel: number;
+}
 
 export default function DeviceListPage() {
   const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
   const [deviceListData, setDeviceListData] = useState<DeviceList[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
+  const [countList, setCountList] = useState<CountList[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState<Search>({
     search: '',
@@ -111,6 +120,7 @@ export default function DeviceListPage() {
         const response = await callApi<{
           data: DeviceList[];
           total: number;
+          Count: CountList[];
         }>(`${API_BASE_URL}/v1/devicelist/list?${query.toString()}`);
 
         const enrichedData = response.data.map((deviceList: DeviceList, index: number) => ({
@@ -120,6 +130,7 @@ export default function DeviceListPage() {
 
         setDeviceListData(enrichedData);
         setTotalCount(response.total);
+        setCountList(response.Count);
       } catch (error) {
         Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถโหลดข้อมูล Supplier ได้', 'error');
       } finally {
@@ -249,7 +260,60 @@ export default function DeviceListPage() {
         </form>
         {/* Search and Filter */}
 
-        <div className="flex justify-end">
+        <div className="flex justify-between items-end mt-4 mb-2">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-lg">
+              <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">จำนวนทั้งหมด:</span>
+              <span className="text-lg font-semibold text-blue-700 dark:text-blue-300">
+                {countList?.all_count || 0}
+              </span>
+              <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
+            </div>
+
+            <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
+
+            <div className="flex items-center bg-green-50 dark:bg-green-900/20 px-3 py-2 rounded-lg">
+              <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">สถานะปกติ:</span>
+              <span className="text-lg font-semibold text-green-700 dark:text-green-300">
+                {countList?.status_normal || 0}
+              </span>
+              <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
+            </div>
+
+            <div className="flex items-center bg-yellow-50 dark:bg-yellow-900/20 px-3 py-2 rounded-lg">
+              <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">ซ่อมแซม:</span>
+              <span className="text-lg font-semibold text-yellow-700 dark:text-yellow-300">
+                {countList?.status_repair || 0}
+              </span>
+              <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
+            </div>
+
+            <div className="flex items-center bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">
+              <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">ยกเลิกใช้งาน:</span>
+              <span className="text-lg font-semibold text-red-700 dark:text-red-300">
+                {countList?.status_cancel || 0}
+              </span>
+              <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
+            </div>
+
+            <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
+
+            <div className="flex items-center bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2 rounded-lg">
+              <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">Active:</span>
+              <span className="text-lg font-semibold text-emerald-700 dark:text-emerald-300">
+                {countList?.active || 0}
+              </span>
+              <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
+            </div>
+
+            <div className="flex items-center bg-gray-50 dark:bg-gray-900/20 px-3 py-2 rounded-lg">
+              <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">Inactive:</span>
+              <span className="text-lg font-semibold text-gray-700 dark:text-gray-300">
+                {countList?.inActive || 0}
+              </span>
+              <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
+            </div>
+          </div>
           <div style={{ marginRight: 5 }}>
             {add_p === 1 && (
               <Button
