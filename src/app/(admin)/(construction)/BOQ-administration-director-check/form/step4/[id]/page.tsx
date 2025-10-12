@@ -127,7 +127,7 @@ export default function BuildingNConstructionFormPage() {
     const isEditMode = id !== 'new';
     const isViewMode = mode === 'view';
     const { user } = useAuth();
-    
+
     // Fix hydration error - only render select components on client
     const [isMounted, setIsMounted] = useState(false);
 
@@ -150,6 +150,21 @@ export default function BuildingNConstructionFormPage() {
     const [repairItems, setRepairItems] = useState<string[]>([]);
     const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
     const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
+
+    // Daily work state
+    const [selectedWorkDate, setSelectedWorkDate] = useState<string>('');
+    const [dailyWorkData, setDailyWorkData] = useState<Array<{
+        id: number;
+        name: string;
+        wageRate: number;
+        activities: number;
+        normalStart: string;
+        normalEnd: string;
+        otStart: string;
+        otEnd: string;
+        totalWage: number;
+        wagePerActivity: number;
+    }>>([]);
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
@@ -622,6 +637,25 @@ export default function BuildingNConstructionFormPage() {
         setFormattedCurrentDate(formatDateThai(now));
         setFormattedRequestDate(formatDateThai(now));
 
+        // Set default date for daily work to today
+        const today = now.toISOString().split('T')[0];
+        setSelectedWorkDate(today);
+
+        // Load initial daily work data
+        const mockData = [
+            { id: 1, name: 'นายวิรุ่งกรึ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
+            { id: 2, name: 'นายชีวัชญ์ พลสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+            { id: 3, name: 'นายสำเริง ถางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+            { id: 4, name: 'นายดูสุโล มาเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
+            { id: 5, name: 'นายชมรภัทร์ แก้วคอม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
+            { id: 6, name: 'นายบรรจง รอดศิเษก', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 },
+            { id: 7, name: 'นางวิชิต ถางวัง', wageRate: 340, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+            { id: 8, name: 'นายตะวัน ชนะถาบุญ', wageRate: 490, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+            { id: 9, name: 'นายเกรนล์ แก้วเจริญ', wageRate: 470, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+            { id: 10, name: 'นายสุธรรม พลสุข', wageRate: 420, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+        ];
+        setDailyWorkData(mockData);
+
         setEmployeeInfo({
             name: 'John Doe',
             employeeId: '12345',
@@ -632,7 +666,7 @@ export default function BuildingNConstructionFormPage() {
             departmentGroup: '',
             company: 'บริษัท ผาทองทุ่งสง จำกัด',
         });
-        
+
         // Mark component as mounted to prevent hydration errors
         setIsMounted(true);
     }, []);
@@ -641,7 +675,7 @@ export default function BuildingNConstructionFormPage() {
     useEffect(() => {
         const typeParam = searchParams?.get('type');
         const noParam = searchParams?.get('no');
-        
+
         if (typeParam === 'undefined' || typeParam === 'null' || noParam === '' || noParam === null) {
             const newUrl = new URL(window.location.href);
             if (typeParam === 'undefined' || typeParam === 'null') {
@@ -1856,8 +1890,8 @@ export default function BuildingNConstructionFormPage() {
                                     type="button"
                                     onClick={() => setActiveExpenseTab('estimated')}
                                     className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeExpenseTab === 'estimated'
-                                            ? 'text-blue-600 border-b-2 border-blue-600'
-                                            : 'text-gray-600 hover:text-gray-800'
+                                        ? 'text-blue-600 border-b-2 border-blue-600'
+                                        : 'text-gray-600 hover:text-gray-800'
                                         }`}
                                 >
                                     ประมาณการมูลค่าโครงการขอเสนออนุมัติ
@@ -1866,8 +1900,8 @@ export default function BuildingNConstructionFormPage() {
                                     type="button"
                                     onClick={() => setActiveExpenseTab('actual')}
                                     className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeExpenseTab === 'actual'
-                                            ? 'text-blue-600 border-b-2 border-blue-600'
-                                            : 'text-gray-600 hover:text-gray-800'
+                                        ? 'text-blue-600 border-b-2 border-blue-600'
+                                        : 'text-gray-600 hover:text-gray-800'
                                         }`}
                                 >
                                     บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
@@ -2234,6 +2268,161 @@ export default function BuildingNConstructionFormPage() {
                                                     {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                 </td>
                                                 <td className="px-2 py-2 text-right font-semibold"></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="rounded-md border p-4">
+                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
+                                <span>ส่วนที่ 5 : การปฏิบัติงานประจำวัน</span>
+                            </h2>
+
+                            <div className="mt-4 mb-4">
+                                <div className="flex items-center gap-4">
+                                    <label className="text-sm font-medium">เลือกวันที่:</label>
+                                    <input
+                                        type="date"
+                                        value={selectedWorkDate}
+                                        onChange={(e) => setSelectedWorkDate(e.target.value)}
+                                        className="border border-gray-300 rounded px-3 py-2 text-sm"
+                                        disabled={isViewMode}
+                                    />
+                                    {!isViewMode && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                // TODO: Fetch data for selected date
+                                                const mockData = [
+                                                    { id: 1, name: 'นายวิรุ่งกรึ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
+                                                    { id: 2, name: 'นายชีวัชญ์ พลสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+                                                    { id: 3, name: 'นายสำเริง ถางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+                                                    { id: 4, name: 'นายดูสุโล มาเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
+                                                    { id: 5, name: 'นายชมรภัทร์ แก้วคอม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
+                                                    { id: 6, name: 'นายบรรจง รอดศิเษก', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 },
+                                                    { id: 7, name: 'นางวิชิต ถางวัง', wageRate: 340, activities: 0, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+                                                    { id: 8, name: 'นายตะวัน ชนะถาบุญ', wageRate: 490, activities: 0, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+                                                    { id: 9, name: 'นายเกรนล์ แก้วเจริญ', wageRate: 470, activities: 0, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+                                                    { id: 10, name: 'นายสุธรรม พลสุข', wageRate: 420, activities: 0, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+                                                ];
+                                                setDailyWorkData(mockData);
+                                            }}
+                                            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                                        >
+                                            ดึงข้อมูล
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Daily Work Table */}
+                            {dailyWorkData.length > 0 && (
+                                <div className="overflow-x-auto mt-4">
+                                    <table className="w-full border-collapse border border-gray-400 text-xs">
+                                        <thead className="bg-gray-100">
+                                            <tr>
+                                                <th rowSpan={2} className="border border-gray-400 px-2 py-2">no.</th>
+                                                <th rowSpan={2} className="border border-gray-400 px-2 py-2">รายชื่อ</th>
+                                                <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง</th>
+                                                <th colSpan={2} className="border border-gray-400 px-2 py-2">เวลาทำงานปกติ</th>
+                                                <th colSpan={2} className="border border-gray-400 px-2 py-2">ต่อ OT</th>
+                                                <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวนแรง</th>
+                                                <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง / กิจกรรม</th>
+                                            </tr>
+                                            <tr>
+                                                <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
+                                                <th className="border border-gray-400 px-2 py-1">เวลาเลิก</th>
+                                                <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
+                                                <th className="border border-gray-400 px-2 py-1">เวลาเลิก</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {dailyWorkData.map((row, index) => (
+                                                <tr key={row.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                                                    <td className="border border-gray-400 px-2 py-2 text-center">{row.id}</td>
+                                                    <td className="border border-gray-400 px-2 py-2">{row.name}</td>
+                                                    <td className="border border-gray-400 px-2 py-2 text-center">{row.wageRate}</td>
+                                                    <td className="border border-gray-400 px-2 py-2 text-center">
+                                                        {!isViewMode ? (
+                                                            <input
+                                                                type="text"
+                                                                value={row.normalStart}
+                                                                onChange={(e) => {
+                                                                    const newData = [...dailyWorkData];
+                                                                    newData[index].normalStart = e.target.value;
+                                                                    setDailyWorkData(newData);
+                                                                }}
+                                                                className="w-full text-center border border-gray-300 rounded px-1 py-1"
+                                                                placeholder="8.00"
+                                                            />
+                                                        ) : (
+                                                            row.normalStart
+                                                        )}
+                                                    </td>
+                                                    <td className="border border-gray-400 px-2 py-2 text-center">
+                                                        {!isViewMode ? (
+                                                            <input
+                                                                type="text"
+                                                                value={row.normalEnd}
+                                                                onChange={(e) => {
+                                                                    const newData = [...dailyWorkData];
+                                                                    newData[index].normalEnd = e.target.value;
+                                                                    setDailyWorkData(newData);
+                                                                }}
+                                                                className="w-full text-center border border-gray-300 rounded px-1 py-1"
+                                                                placeholder="17.00"
+                                                            />
+                                                        ) : (
+                                                            row.normalEnd
+                                                        )}
+                                                    </td>
+                                                    <td className="border border-gray-400 px-2 py-2 text-center">
+                                                        {!isViewMode ? (
+                                                            <input
+                                                                type="text"
+                                                                value={row.otStart}
+                                                                onChange={(e) => {
+                                                                    const newData = [...dailyWorkData];
+                                                                    newData[index].otStart = e.target.value;
+                                                                    setDailyWorkData(newData);
+                                                                }}
+                                                                className="w-full text-center border border-gray-300 rounded px-1 py-1"
+                                                            />
+                                                        ) : (
+                                                            row.otStart
+                                                        )}
+                                                    </td>
+                                                    <td className="border border-gray-400 px-2 py-2 text-center">
+                                                        {!isViewMode ? (
+                                                            <input
+                                                                type="text"
+                                                                value={row.otEnd}
+                                                                onChange={(e) => {
+                                                                    const newData = [...dailyWorkData];
+                                                                    newData[index].otEnd = e.target.value;
+                                                                    setDailyWorkData(newData);
+                                                                }}
+                                                                className="w-full text-center border border-gray-300 rounded px-1 py-1"
+                                                            />
+                                                        ) : (
+                                                            row.otEnd
+                                                        )}
+                                                    </td>
+                                                    <td className="border border-gray-400 px-2 py-2 text-center">
+                                                        {row.totalWage.toFixed(2)}
+                                                    </td>
+                                                    <td className="border border-gray-400 px-2 py-2 text-right">
+                                                        {row.wagePerActivity.toLocaleString('th-TH')}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                            <tr className="bg-gray-200 font-semibold">
+                                                <td colSpan={8} className="border border-gray-400 px-2 py-2 text-center">รวม</td>
+                                                <td className="border border-gray-400 px-2 py-2 text-right">
+                                                    {dailyWorkData.reduce((sum, row) => sum + row.wagePerActivity, 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                </td>
                                             </tr>
                                         </tbody>
                                     </table>
