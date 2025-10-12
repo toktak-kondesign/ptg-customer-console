@@ -11,7 +11,7 @@ import Radio from '@/components/form/input/Radio';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { showApiErrorAlert } from '@/utils/errorHandler';
-import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
+import { calculateScoreFromAssignList, calculateScoreNotisFinished } from '@/utils/scoreUtils';
 import dayjs from 'dayjs';
 import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
@@ -342,7 +342,10 @@ export default function UserGroupFormPage() {
   // Calculate score using utility function
   const calculateScore = () => {
     const isFinished = Boolean(assignList?.finish_date) || checked === 4;
-    const scoreString = calculateScoreFromAssignList({ ...assignList, finish_date: isFinished ? assignList?.finish_date : null });
+    // console.table()
+    // console.log("calculateScore isFinished", isFinished, assignList.estimate_work_time);
+    // const scoreString = calculateScoreFromAssignList({ ...assignList, finish_date: isFinished ? assignList?.finish_date : null });
+    const scoreString = calculateScoreNotisFinished(assignList?.estimate_work_time);
     return scoreString ? parseInt(scoreString) : 0;
   };
 

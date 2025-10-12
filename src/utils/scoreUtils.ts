@@ -35,7 +35,11 @@ export function calculateScore(estimate_work_time: number, isFinished: boolean):
     const selIdx0 = Math.max(0, colIdx1based - 1);
     return isFinished && colIdx1based > 0 ? POINT_LABELS[selIdx0] : '';
 }
-
+export function calculateScoreNotisFinished(estimate_work_time: number): string {
+    const colIdx1based = getEstimateHourColumnIndex(estimate_work_time);
+    const selIdx0 = Math.max(0, colIdx1based - 1);
+    return  colIdx1based > 0 ? POINT_LABELS[selIdx0] : '';
+}
 /**
  * คำนวณคะแนนที่ได้จากข้อมูล assignList
  * @param assignList ข้อมูลการมอบหมายงาน
