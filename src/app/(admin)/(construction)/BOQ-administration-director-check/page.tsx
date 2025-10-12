@@ -202,7 +202,7 @@ export default function AssignTaskPage() {
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
                     viewHref="/BOQ-administration-director-check/form/step4/"
-                    onCheck={(id) => console.log(id)}
+                    onCheck={(id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`)}
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),

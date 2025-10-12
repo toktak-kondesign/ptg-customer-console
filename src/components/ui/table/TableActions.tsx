@@ -20,7 +20,7 @@ interface TableActionProps {
   onApproveBOQ?: (id: string | number) => void;
   onAccept?: (id: string | number) => void;
   onSave?: (id: string | number) => void;
-    onSaveed?: (id: string | number) => void;
+  onSaveed?: (id: string | number) => void;
   onPrint?: (id: string | number) => void;
   onRate?: (id: string | number) => void;
   onReturn?: (id: string | number) => void;
@@ -46,7 +46,7 @@ interface TableActionProps {
   approveBOQHref?: string;
   acceptHref?: string;
   saveHref?: string;
-   saveedHref?: string;
+  saveedHref?: string;
   cancelHref?: string;
   returnHref?: string;
   returnWorkHref?: string;
@@ -198,7 +198,7 @@ const TableActions: React.FC<TableActionProps> = ({
       onSave(id);
     }
   };
-    const handleSaveedClick = (e: React.MouseEvent) => {
+  const handleSaveedClick = (e: React.MouseEvent) => {
     if (!saveHref && onSave) {
       e.preventDefault();
       onSave(id);
@@ -564,7 +564,7 @@ const TableActions: React.FC<TableActionProps> = ({
               onClick={handleSaveClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
-              <FontAwesomeIcon className="h-7 w-7" style={{ fontSize: "16px" }}  icon={faFloppyDisk} />
+              <FontAwesomeIcon className="h-7 w-7" style={{ fontSize: "16px" }} icon={faFloppyDisk} />
             </button>
           </Tooltip>
         ))}
@@ -621,7 +621,7 @@ const TableActions: React.FC<TableActionProps> = ({
         (approveBOQHref ? (
           <Tooltip content="อนุมัติ BOQ">
             <Link
-              href={`${approveBOQHref}/${id}`}
+              href={`${approveBOQHref}/${id}?type=approve&mode=view`}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleApproveClick}
             >
