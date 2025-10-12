@@ -127,6 +127,9 @@ export default function BuildingNConstructionFormPage() {
     const isEditMode = id !== 'new';
     const isViewMode = mode === 'view';
     const { user } = useAuth();
+    
+    // Fix hydration error - only render select components on client
+    const [isMounted, setIsMounted] = useState(false);
 
     const [checked, setChecked] = useState<number>(0);
     const [options, setOptions] = useState<UnderTakerOption[]>([]);
@@ -629,6 +632,9 @@ export default function BuildingNConstructionFormPage() {
             departmentGroup: '',
             company: 'บริษัท ผาทองทุ่งสง จำกัด',
         });
+        
+        // Mark component as mounted to prevent hydration errors
+        setIsMounted(true);
     }, []);
 
     // Clean up invalid query parameters
@@ -1791,7 +1797,11 @@ export default function BuildingNConstructionFormPage() {
                                         {checked === 0 ? 'ช่างที่ปฏิบัติงาน:' : 'เลือกบริษัทผู้รับเหมา:'}
                                     </label>
 
-                                    {checked === 0 ? (
+                                    {!isMounted ? (
+                                        <div className="flex-1 p-2 bg-gray-50 rounded border border-gray-300 text-sm text-gray-500">
+                                            กำลังโหลด...
+                                        </div>
+                                    ) : checked === 0 ? (
                                         isViewMode ? (
                                             <div className="flex-1">
                                                 <div className="p-2 bg-gray-50 rounded border border-gray-300">
@@ -1804,6 +1814,7 @@ export default function BuildingNConstructionFormPage() {
                                             </div>
                                         ) : (
                                             <Select
+                                                instanceId="undertaker-select"
                                                 isMulti
                                                 options={options}
                                                 value={selectedOptions}
@@ -1816,6 +1827,7 @@ export default function BuildingNConstructionFormPage() {
                                         )
                                     ) : (
                                         <AsyncPaginate
+                                            instanceId="supplier-select"
                                             isMulti
                                             value={selectedSuppliers}
                                             loadOptions={loadSupplierOptions}
