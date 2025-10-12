@@ -147,7 +147,7 @@ export default function BuildingNConstructionFormPage() {
     const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
-    const [selectedProject, setSelectedProject] = useState<string>('project4');
+    const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
 
     // State สำหรับจัดการ Parent-Child Items
     const [projectItems, setProjectItems] = useState<ParentItem[]>([
@@ -231,12 +231,13 @@ export default function BuildingNConstructionFormPage() {
 
     // ข้อมูล options สำหรับ โครงการ
     const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
-        { value: 'project1', label: 'project1, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
-        { value: 'project2', label: 'project2, โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
-        { value: 'project3', label: 'project3, โครงการซ่อมแซมอาคารคลังสินค้า' },
-        { value: 'project4', label: 'project4, โครงการติดตั้งระบบความปลอดภัย' },
-        { value: 'project5', label: 'project5, โครงการปรับปรุงภูมิทัศน์' },
+        { value: 'PTG6612-00003', label: 'PTG6612-00003, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
+        { value: 'PTG6612-00002', label: 'PTG6612-00002, โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
+        { value: 'PTG6612-00004', label: 'PTG6612-00004, โครงการซ่อมแซมอาคารคลังสินค้า' },
+        { value: 'PTG6612-00001', label: 'PTG6612-00001, โครงการติดตั้งระบบความปลอดภัย' },
+        { value: 'PTG6612-00005', label: 'PTG6612-00005, โครงการปรับปรุงภูมิทัศน์' },
     ]);
+
 
     // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
     const handleAddNewProject = (projectData: { name: string; code: string }) => {
@@ -1119,7 +1120,10 @@ export default function BuildingNConstructionFormPage() {
                         </div>
 
                         <div className="rounded-md border p-4">
-                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 1 : ข้อมูลโครงการ</h2>
+                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
+                                <span>ส่วนที่ 1 : ข้อมูลโครงการ</span>
+                                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : รอตรวจสอบ BOQ</span>
+                            </h2>
 
                             {/* Hidden inputs to store project data */}
                             <input type="hidden" name="formattedCurrentDate" value={formattedCurrentDate} />
@@ -1161,6 +1165,13 @@ export default function BuildingNConstructionFormPage() {
                                                     projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
                                                     : '-'}
                                             </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="py-1">
+                                        <div className="px-2 py-2 bg-green-50 border border-green-200">
+                                            <span className="text-sm font-bold text-gray-700">บริษัท:</span>
+                                            <span className="ml-2 text-sm text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1245,7 +1256,7 @@ export default function BuildingNConstructionFormPage() {
                             </div>
 
                             <div className="mt-4">
-                                <h3 className="text-sm font-medium text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
+                                <h3 className="text-sm font-bold text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
                                 <div className="mt-1 p-3 bg-gray-50 rounded-md border border-gray-200 min-h-[100px]">
                                     <p className="text-sm text-gray-900 whitespace-pre-wrap">
                                         {newProblem.additionalDetails ||
@@ -1591,7 +1602,7 @@ export default function BuildingNConstructionFormPage() {
                         </div>
 
                         <div className="rounded-md border p-4">
-                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 4 : รายการค่าใช้จ่าย เพิ่มแถวรายการ</h2>
+                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 4 : รายการค่าใช้จ่าย</h2>
 
                             <div className="mt-4 overflow-x-auto">
                                 <table className="min-w-full border-collapse border border-gray-300 text-xs">

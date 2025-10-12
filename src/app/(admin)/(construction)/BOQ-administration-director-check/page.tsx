@@ -170,7 +170,7 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: true,
               },
-                {
+              {
                 id: 'engineer',
                 label: 'วิศวกร',
                 align: 'center',
@@ -201,7 +201,7 @@ export default function AssignTaskPage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    viewHref="/BOQ-administration-director-check/form"
+                    viewHref="/BOQ-administration-director-check/form/step4/"
                     onCheck={(id) => console.log(id)}
                     onPrint={(id) => handlePrint(id)}
                   />
