@@ -631,6 +631,23 @@ export default function BuildingNConstructionFormPage() {
         });
     }, []);
 
+    // Clean up invalid query parameters
+    useEffect(() => {
+        const typeParam = searchParams?.get('type');
+        const noParam = searchParams?.get('no');
+        
+        if (typeParam === 'undefined' || typeParam === 'null' || noParam === '' || noParam === null) {
+            const newUrl = new URL(window.location.href);
+            if (typeParam === 'undefined' || typeParam === 'null') {
+                newUrl.searchParams.delete('type');
+            }
+            if (noParam === '' || noParam === null) {
+                newUrl.searchParams.delete('no');
+            }
+            window.history.replaceState({}, '', newUrl.toString());
+        }
+    }, [searchParams]);
+
     // Fetch undertaker list when user is available
     useEffect(() => {
         if (user?.company_id) {
