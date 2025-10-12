@@ -60,12 +60,15 @@ export default function EvaluationScorePage() {
     const fetchData = useCallback(async (searchFilters: any = {}) => {
         setLoading(true);
         try {
+            console.log("searchFilters", searchFilters);
+            let month = searchFilters?.month ? searchFilters.month : searchFilters?.year ? searchFilters.year : '';
             const params = new URLSearchParams({
-                ...(searchFilters.month && { create_date: searchFilters.month }),
+                ...(month && { create_date:month }),
                 ...(searchFilters.repair_type_id && { repair_type_id: searchFilters.repair_type_id }),
                 ...(searchFilters.equipType_id && { equipType_id: searchFilters.equipType_id }),
                 ...(searchFilters.search && { search: searchFilters.search }),
             });
+            console.log("searchFilters params", params.toString());
             const response = await callApi<{
                 status: boolean;
                 message: string;
@@ -210,7 +213,7 @@ export default function EvaluationScorePage() {
 
     const handleSearch = (newFilters: any) => {
         setFilters(newFilters);
-
+        console.log("newFilters 1", newFilters);
         if (newFilters.equipmentDetailValue) {
             try {
                 setEquipmentDetailValue({
@@ -228,6 +231,7 @@ export default function EvaluationScorePage() {
         }
         setHasSearched(true);
         setRefetchTrigger((prev) => prev + 1);
+        console.log("newFilters 2", newFilters);
         fetchData(newFilters);
     };
     return (
