@@ -9,6 +9,7 @@ import HorizontalScroller from "./HorizontalScroller";
 import DataTableEvaluationScore from "./dataTableEvaluationScore";
 import DataTableEvaluationScoreYearly from "./dataTableEvaluationScoreYearly";
 import { downloadEvaluationScoreReport } from "./downloadReport";
+import { downloadEvaluationScoreReportYearly } from "./downloadReportYearly";
 
 
 export default function EvaluationScorePage() {
@@ -63,7 +64,7 @@ export default function EvaluationScorePage() {
             console.log("searchFilters", searchFilters);
             let month = searchFilters?.month ? searchFilters.month : searchFilters?.year ? searchFilters.year : '';
             const params = new URLSearchParams({
-                ...(month && { create_date:month }),
+                ...(month && { create_date: month }),
                 ...(searchFilters.repair_type_id && { repair_type_id: searchFilters.repair_type_id }),
                 ...(searchFilters.equipType_id && { equipType_id: searchFilters.equipType_id }),
                 ...(searchFilters.search && { search: searchFilters.search }),
@@ -112,6 +113,7 @@ export default function EvaluationScorePage() {
 
         // แปลงข้อมูล API เป็นรูปแบบที่ downloadReport ต้องการ
         const dayCount = (() => {
+            if (activeTab === "yearly") return 12; // 12 เดือนสำหรับรายปี
             if (!filters.month) return 30;
             try {
                 const [year, month] = filters.month.split('-').map(Number);
@@ -131,58 +133,108 @@ export default function EvaluationScorePage() {
 
                 userGroup.users.forEach((user: any, index: number) => {
                     if (user.dailyScores && user.dailyScores.length > 0) {
-                        const dailyScores = Array(dayCount).fill(0);
+                        if (activeTab === "monthly") {
+                            // รายเดือน: ใช้ dailyScores
+                            const dailyScores = Array(dayCount).fill(0);
 
-                        // แปลงข้อมูลจาก dailyScores เป็น dailyScores array
-                        console.log(`=== Processing user: ${user.fullName} ===`);
-                        console.log(`dailyScores:`, user.dailyScores);
-                        console.log(`dayCount: ${dayCount}`);
-                        console.log(`monthYear: ${filters.month}`);
+                            // แปลงข้อมูลจาก dailyScores เป็น dailyScores array
+                            console.log(`=== Processing user: ${user.fullName} ===`);
+                            console.log(`dailyScores:`, user.dailyScores);
+                            console.log(`dayCount: ${dayCount}`);
+                            console.log(`monthYear: ${filters.month}`);
 
-                        user.dailyScores.forEach((dailyScore: any) => {
-                            try {
-                                const date = new Date(dailyScore.assigned_date);
-                                const dayIndex = date.getDate() - 1; // getDate() returns 1-31, so subtract 1 for 0-based index
+                            user.dailyScores.forEach((dailyScore: any) => {
+                                try {
+                                    const date = new Date(dailyScore.assigned_date);
+                                    const dayIndex = date.getDate() - 1; // getDate() returns 1-31, so subtract 1 for 0-based index
 
-                                console.log(`Date string: "${dailyScore.assigned_date}"`);
-                                console.log(`Parsed date: ${date}`);
-                                console.log(`getDate(): ${date.getDate()}`);
-                                console.log(`DayIndex: ${dayIndex}`);
-                                console.log(`Score: ${dailyScore.total_score}`);
-                                console.log(`Range check: ${dayIndex >= 0 && dayIndex < dayCount ? 'PASS' : 'FAIL'}`);
+                                    console.log(`Date string: "${dailyScore.assigned_date}"`);
+                                    console.log(`Parsed date: ${date}`);
+                                    console.log(`getDate(): ${date.getDate()}`);
+                                    console.log(`DayIndex: ${dayIndex}`);
+                                    console.log(`Score: ${dailyScore.total_score}`);
+                                    console.log(`Range check: ${dayIndex >= 0 && dayIndex < dayCount ? 'PASS' : 'FAIL'}`);
 
-                                if (dayIndex >= 0 && dayIndex < dayCount) {
-                                    dailyScores[dayIndex] = dailyScore.total_score || 0;
-                                    console.log(`✅ Set dailyScores[${dayIndex}] = ${dailyScore.total_score}`);
-                                } else {
-                                    console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount - 1})`);
+                                    if (dayIndex >= 0 && dayIndex < dayCount) {
+                                        dailyScores[dayIndex] = dailyScore.total_score || 0;
+                                        console.log(`✅ Set dailyScores[${dayIndex}] = ${dailyScore.total_score}`);
+                                    } else {
+                                        console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount - 1})`);
+                                    }
+                                } catch (error) {
+                                    console.warn('❌ Error parsing date:', dailyScore.assigned_date, error);
                                 }
-                            } catch (error) {
-                                console.warn('❌ Error parsing date:', dailyScore.assigned_date, error);
-                            }
-                        });
+                            });
 
-                        console.log(`Final dailyScores for ${user.fullName}:`, dailyScores);
-                        console.log(`Non-zero scores:`, dailyScores.filter((score, index) => score > 0).map((score, index) => `Day ${index + 1}: ${score}`));
+                            console.log(`Final dailyScores for ${user.fullName}:`, dailyScores);
+                            console.log(`Non-zero scores:`, dailyScores.filter((score, index) => score > 0).map((score, index) => `Day ${index + 1}: ${score}`));
 
-                        // คำนวณ total score จากผลรวมของ dailyScores
-                        const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+                            // คำนวณ total score จากผลรวมของ dailyScores
+                            const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
 
-                        // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
-                        const workingDays = dailyScores.filter(score => score > 0).length;
-                        const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
+                            // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
+                            const workingDays = dailyScores.filter(score => score > 0).length;
+                            const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
 
-                        vehicles.push({
-                            id: parseInt(user.user_id) + index * 1000,
-                            registration: user.empCode,
-                            number: user.user_id,
-                            name: user.fullName,
-                            operationSet: userGroup.orgUnitLowName,
-                            totalScore: totalScore,
-                            averageScore: averageScore,
-                            totalCount: user.totalTasks || 0,
-                            dailyScores: dailyScores
-                        });
+                            vehicles.push({
+                                id: parseInt(user.user_id) + index * 1000,
+                                registration: user.empCode,
+                                number: user.user_id,
+                                name: user.fullName,
+                                operationSet: userGroup.orgUnitLowName,
+                                totalScore: totalScore,
+                                averageScore: averageScore,
+                                totalCount: user.totalTasks || 0,
+                                dailyScores: dailyScores
+                            });
+                        } else {
+                            // รายปี: ใช้ monthlyScores
+                            const monthlyScores = Array(12).fill(0);
+
+                            // แปลงข้อมูลจาก dailyScores เป็น monthlyScores
+                            console.log(`=== Processing user (Yearly): ${user.fullName} ===`);
+                            console.log(`dailyScores:`, user.dailyScores);
+
+                            user.dailyScores.forEach((dailyScore: any) => {
+                                try {
+                                    const date = new Date(dailyScore.assigned_date);
+                                    const monthIndex = date.getMonth(); // 0-11
+
+                                    console.log(`Date string: "${dailyScore.assigned_date}"`);
+                                    console.log(`Parsed date: ${date}`);
+                                    console.log(`getMonth(): ${monthIndex}`);
+                                    console.log(`Score: ${dailyScore.total_score}`);
+
+                                    if (monthIndex >= 0 && monthIndex < 12) {
+                                        monthlyScores[monthIndex] += dailyScore.total_score || 0;
+                                        console.log(`✅ Add to monthlyScores[${monthIndex}] = ${dailyScore.total_score}`);
+                                    }
+                                } catch (error) {
+                                    console.warn('❌ Error parsing date:', dailyScore.assigned_date, error);
+                                }
+                            });
+
+                            console.log(`Final monthlyScores for ${user.fullName}:`, monthlyScores);
+
+                            // คำนวณ total score จากผลรวมของ monthlyScores
+                            const totalScore = monthlyScores.reduce((sum, score) => sum + score, 0);
+
+                            // คำนวณค่าเฉลี่ยจากผลรวมของ monthlyScores หารด้วยจำนวนเดือนที่มีงาน (score > 0)
+                            const workingMonths = monthlyScores.filter(score => score > 0).length;
+                            const averageScore = workingMonths > 0 ? totalScore / workingMonths : 0;
+
+                            vehicles.push({
+                                id: parseInt(user.user_id) + index * 1000,
+                                registration: user.empCode,
+                                number: user.user_id,
+                                name: user.fullName,
+                                operationSet: userGroup.orgUnitLowName,
+                                totalScore: totalScore,
+                                averageScore: averageScore,
+                                totalCount: user.totalTasks || 0,
+                                monthlyScores: monthlyScores
+                            });
+                        }
                     }
                 });
 
@@ -207,7 +259,11 @@ export default function EvaluationScorePage() {
             }
         }
 
-        await downloadEvaluationScoreReport(sections, { monthYear: filters.month }, { name: userName });
+        if (activeTab === "monthly") {
+            await downloadEvaluationScoreReport(sections, { monthYear: filters.month }, { name: userName });
+        } else {
+            await downloadEvaluationScoreReportYearly(sections, { year: filters.year }, { name: userName });
+        }
     };
 
 
