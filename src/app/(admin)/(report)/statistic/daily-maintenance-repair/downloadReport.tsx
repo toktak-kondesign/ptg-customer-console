@@ -367,28 +367,39 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                             // เงื่อนไขการแสดงผลตามการข้ามวัน
                             if (assignedDateOnly === filterDateStr && finishDateOnly === filterDateStr) {
                                 // กรณีที่ 1: วันเริ่ม = วันที่ฟิวเตอร์ และ วันสิ้นสุด = วันที่ฟิวเตอร์
-                                // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาของ finish_date
+                                // คำนวณช่วงเวลารวมของทุก assignment
+                                let minStartSlot = 47;
+                                let maxEndSlot = 0;
+
                                 for (const assignment of staff.service_assign_list) {
-                                    const timeSlot = assignment.time_slot;
-                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const startSlotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    // ตรวจสอบ serviceType_id = 2 (งานซ่อม) และ work_time_repair > 0
+                                    if (assignment.serviceType_id === 2 && assignment.work_time_repair > 0) {
+                                        // ใช้ assigned_date จริงแทน time_slot
+                                        const assignedDate = new Date(assignment.assigned_date);
+                                        const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
+                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
 
-                                    // คำนวณเวลาสิ้นสุดจาก finish_date
-                                    const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
-                                    const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                    const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                        // คำนวณเวลาสิ้นสุดจาก finish_date จริง
+                                        const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
+                                        const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
+                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
 
-                                    // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาสิ้นสุด
-                                    const startIndex = Math.max(0, Math.min(startSlotIndex, 47));
-                                    const endIndex = Math.max(startIndex, Math.min(endSlotIndex, 47));
+                                        // หาช่วงเวลารวม
+                                        minStartSlot = Math.min(minStartSlot, startSlotIndex);
+                                        maxEndSlot = Math.max(maxEndSlot, endSlotIndex);
+                                    }
+                                }
 
-                                    // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
-                                    if (startSlotIndex > 47) {
-                                        timeSlotsG[47] = staffTotalHours;
-                                    } else {
-                                        for (let i = startIndex; i <= endIndex; i++) {
-                                            timeSlotsG[i] = staffTotalHours;
-                                        }
+                                // แสดงช่วงเวลารวม
+                                const startIndex = Math.max(0, Math.min(minStartSlot, 47));
+                                const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 47));
+
+                                // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
+                                if (minStartSlot > 47) {
+                                    timeSlotsG[47] = staffTotalHours;
+                                } else {
+                                    for (let i = startIndex; i <= endIndex; i++) {
+                                        timeSlotsG[i] = staffTotalHours;
                                     }
                                 }
                             } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
@@ -413,9 +424,15 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                     const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
+                                    // คำนวณเวลาจาก 00:00 ถึง finish_date
+                                    const endHour = new Date(finishDate!).getHours();
+                                    const endMin = new Date(finishDate!).getMinutes();
+                                    const calculatedMinutes = endHour * 60 + endMin;
+                                    const actualMinutes = Math.min(staffTotalHours, calculatedMinutes);
+
                                     // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
                                     for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
-                                        timeSlotsG[i] = staffTotalHours;
+                                        timeSlotsG[i] = actualMinutes;
                                     }
                                 }
                             } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
@@ -457,16 +474,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                     }
 
                     if (staffSuspendHours > 0) {
-                        // กระจาย suspend_hours ใน timeSlotsY (ใช้เวลาเดียวกันกับ G)
-                        for (let i = 0; i < 48; i++) {
-                            if (timeSlotsG[i] > 0) {
-                                timeSlotsY[i] = staffSuspendHours;
-                            }
-                        }
-                    }
-
-                    if (staffTotalHours5 > 0) {
-                        // ใช้ logic เดียวกันกับ G (เขียว) - กระจาย total_hours_5 ใน timeSlotsG2
+                        // ตรวจสอบการข้ามวัน
                         if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
                             const firstAssignment = staff.service_assign_list[0];
                             const assignedDate = firstAssignment.assigned_date;
@@ -477,31 +485,58 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                             const assignedDateOnly = assignedDate ? new Date(assignedDate).toISOString().split('T')[0] : null;
                             const finishDateOnly = finishDate ? new Date(finishDate).toISOString().split('T')[0] : null;
 
-                            // เงื่อนไขการแสดงผลตามการข้ามวัน (ใช้ logic เดียวกันกับ G)
+                            // เงื่อนไขการแสดงผลตามการข้ามวัน
                             if (assignedDateOnly === filterDateStr && finishDateOnly === filterDateStr) {
                                 // กรณีที่ 1: วันเริ่ม = วันที่ฟิวเตอร์ และ วันสิ้นสุด = วันที่ฟิวเตอร์
-                                // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาของ finish_date
+                                // คำนวณช่วงเวลารวมของทุก assignment
+                                let minStartSlot = 47;
+                                let maxEndSlot = 0;
+
                                 for (const assignment of staff.service_assign_list) {
-                                    const timeSlot = assignment.time_slot;
-                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const startSlotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    // ตรวจสอบ serviceType_id = 2 (งานซ่อม) และ work_time_suspend > 0
+                                    if (assignment.serviceType_id === 2 && assignment.work_time_suspend > 0) {
+                                        // ใช้ assigned_date จริงแทน time_slot
+                                        const assignedDate = new Date(assignment.assigned_date);
+                                        const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
+                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
 
-                                    // คำนวณเวลาสิ้นสุดจาก finish_date
-                                    const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
-                                    const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                    const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                        // คำนวณเวลาสิ้นสุดจาก finish_date จริง
+                                        const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
+                                        const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
+                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
 
-                                    // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาสิ้นสุด
-                                    const startIndex = Math.max(0, Math.min(startSlotIndex, 47));
-                                    const endIndex = Math.max(startIndex, Math.min(endSlotIndex, 47));
+                                        // หาช่วงเวลารวม
+                                        minStartSlot = Math.min(minStartSlot, startSlotIndex);
+                                        maxEndSlot = Math.max(maxEndSlot, endSlotIndex);
+                                    }
+                                    // ตรวจสอบ serviceType_id = 5 (งาน PM) และ work_time_suspend > 0
+                                    if (assignment.serviceType_id === 5 && assignment.work_time_suspend > 0) {
+                                        // ใช้ assigned_date จริงแทน time_slot
+                                        const assignedDate = new Date(assignment.assigned_date);
+                                        const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
+                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
 
-                                    // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
-                                    if (startSlotIndex > 47) {
-                                        timeSlotsG2[47] = staffTotalHours5;
-                                    } else {
-                                        for (let i = startIndex; i <= endIndex; i++) {
-                                            timeSlotsG2[i] = staffTotalHours5;
-                                        }
+                                        // คำนวณเวลาสิ้นสุดจาก finish_date จริง
+                                        const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
+                                        const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
+                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+
+                                        // หาช่วงเวลารวม
+                                        minStartSlot = Math.min(minStartSlot, startSlotIndex);
+                                        maxEndSlot = Math.max(maxEndSlot, endSlotIndex);
+                                    }
+                                }
+
+                                // แสดงช่วงเวลารวม
+                                const startIndex = Math.max(0, Math.min(minStartSlot, 47));
+                                const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 47));
+
+                                // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
+                                if (minStartSlot > 47) {
+                                    timeSlotsY[47] = Math.min(staffSuspendHours, 1440);
+                                } else {
+                                    for (let i = startIndex; i <= endIndex; i++) {
+                                        timeSlotsY[i] = Math.min(staffSuspendHours, 1440);
                                     }
                                 }
                             } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
@@ -512,10 +547,16 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                     const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
+                                    // คำนวณเวลาที่เหลือในวันนั้น
+                                    const startHour = new Date(assignedDate!).getHours();
+                                    const startMin = new Date(assignedDate!).getMinutes();
+                                    const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
+                                    const actualMinutes = Math.min(staffSuspendHours, remainingMinutes);
+
                                     // เริ่มจาก time_slot แล้วลากไปจนสุด
                                     const startIndex = Math.max(0, Math.min(slotIndex, 47));
                                     for (let i = startIndex; i < 48; i++) {
-                                        timeSlotsG2[i] = staffTotalHours5;
+                                        timeSlotsY[i] = actualMinutes;
                                     }
                                 }
                             } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
@@ -526,14 +567,20 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                     const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
+                                    // คำนวณเวลาจาก 00:00 ถึง finish_date
+                                    const endHour = new Date(finishDate!).getHours();
+                                    const endMin = new Date(finishDate!).getMinutes();
+                                    const calculatedMinutes = endHour * 60 + endMin;
+                                    const actualMinutes = Math.min(staffSuspendHours, calculatedMinutes);
+
                                     // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
                                     for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
-                                        timeSlotsG2[i] = staffTotalHours5;
+                                        timeSlotsY[i] = actualMinutes;
                                     }
                                 }
                             } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
                                 // กรณีที่ 4: วันเริ่ม ≠ วันที่ฟิวเตอร์ และ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
-                                // แสดงเต็มวัน แต่ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                // เริ่มจาก time_slot แล้วลากไปจนสุด
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
@@ -541,11 +588,12 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
 
                                     if (slotIndex > 47) {
                                         // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
-                                        timeSlotsG2[47] = staffTotalHours5;
+                                        timeSlotsY[47] = Math.min(staffSuspendHours, 1440);
                                     } else {
-                                        // แสดงเต็มวัน
-                                        for (let i = 0; i < 48; i++) {
-                                            timeSlotsG2[i] = staffTotalHours5;
+                                        // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                        const startIndex = Math.max(0, Math.min(slotIndex, 47));
+                                        for (let i = startIndex; i < 48; i++) {
+                                            timeSlotsY[i] = Math.min(staffSuspendHours, 1440);
                                         }
                                     }
                                 }
@@ -557,15 +605,151 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                     const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
                                     if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
-                                        timeSlotsG2[slotIndex] = staffTotalHours5;
+                                        timeSlotsY[slotIndex] = Math.min(staffSuspendHours, 1440);
                                     } else {
-                                        timeSlotsG2[47] = staffTotalHours5;
+                                        timeSlotsY[47] = Math.min(staffSuspendHours, 1440);
                                     }
                                 }
                             }
                         } else {
                             // ถ้าไม่มี service_assign_list ให้กระจายในช่องแรก
-                            timeSlotsG2[0] = staffTotalHours5;
+                            timeSlotsY[0] = Math.min(staffSuspendHours, 1440);
+                        }
+                    }
+
+                    if (staffTotalHours5 > 0) {
+                        // ตรวจสอบการข้ามวัน
+                        if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
+                            const firstAssignment = staff.service_assign_list[0];
+                            const assignedDate = firstAssignment.assigned_date;
+                            const finishDate = firstAssignment.finish_date;
+
+                            // แปลงวันที่ฟิวเตอร์เป็นรูปแบบที่เปรียบเทียบได้
+                            const filterDateStr = filterDate ? new Date(filterDate).toISOString().split('T')[0] : null;
+                            const assignedDateOnly = assignedDate ? new Date(assignedDate).toISOString().split('T')[0] : null;
+                            const finishDateOnly = finishDate ? new Date(finishDate).toISOString().split('T')[0] : null;
+
+                            // เงื่อนไขการแสดงผลตามการข้ามวัน
+                            if (assignedDateOnly === filterDateStr && finishDateOnly === filterDateStr) {
+                                // กรณีที่ 1: วันเริ่ม = วันที่ฟิวเตอร์ และ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                // คำนวณช่วงเวลารวมของทุก assignment
+                                let minStartSlot = 47;
+                                let maxEndSlot = 0;
+
+                                for (const assignment of staff.service_assign_list) {
+                                    // ตรวจสอบ serviceType_id = 5 (งาน PM) และ work_time_repair > 0
+                                    if (assignment.serviceType_id === 5 && assignment.work_time_repair > 0) {
+                                        // ใช้ assigned_date จริงแทน time_slot
+                                        const assignedDate = new Date(assignment.assigned_date);
+                                        const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
+                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
+
+                                        // คำนวณเวลาสิ้นสุดจาก finish_date จริง
+                                        const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
+                                        const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
+                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+
+                                        // คำนวณเวลาที่เหลือในวันนั้น (ไม่เกิน 1440 นาที)
+                                        const remainingMinutes = (24 * 60) - assignedTimeMinutes;
+                                        const actualMinutes = Math.min(assignment.work_time_repair, remainingMinutes);
+
+                                        // หาช่วงเวลารวม
+                                        minStartSlot = Math.min(minStartSlot, startSlotIndex);
+                                        maxEndSlot = Math.max(maxEndSlot, endSlotIndex);
+                                    }
+                                }
+
+                                // แสดงช่วงเวลารวม
+                                const startIndex = Math.max(0, Math.min(minStartSlot, 47));
+                                const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 47));
+
+                                // คำนวณเวลาที่เหลือในวันนั้น (ไม่เกิน 1440 นาที)
+                                const remainingMinutes = (24 * 60) - (minStartSlot * 30);
+                                const actualMinutes = Math.min(staffTotalHours5, remainingMinutes);
+
+                                // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
+                                if (minStartSlot > 47) {
+                                    timeSlotsG2[47] = Math.min(actualMinutes, 1440);
+                                } else {
+                                    for (let i = startIndex; i <= endIndex; i++) {
+                                        timeSlotsG2[i] = Math.min(actualMinutes, 1440);
+                                    }
+                                }
+                            } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
+                                // กรณีที่ 2: วันเริ่ม = วันที่ฟิวเตอร์ แต่ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    // คำนวณเวลาที่เหลือในวันนั้น
+                                    const startHour = new Date(assignedDate!).getHours();
+                                    const startMin = new Date(assignedDate!).getMinutes();
+                                    const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
+                                    const actualMinutes = Math.min(staffTotalHours5, remainingMinutes);
+
+                                    // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                    const startIndex = Math.max(0, Math.min(slotIndex, 47));
+                                    for (let i = startIndex; i < 48; i++) {
+                                        timeSlotsG2[i] = actualMinutes;
+                                    }
+                                }
+                            } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
+                                // กรณีที่ 3: วันเริ่ม ≠ วันที่ฟิวเตอร์ แต่ วันสิ้นสุด = วันที่ฟิวเตอร์
+                                // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    // คำนวณเวลาจาก 00:00 ถึง finish_date
+                                    const endHour = new Date(finishDate!).getHours();
+                                    const endMin = new Date(finishDate!).getMinutes();
+                                    const calculatedMinutes = endHour * 60 + endMin;
+                                    const actualMinutes = Math.min(staffTotalHours5, calculatedMinutes);
+
+                                    // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                    for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
+                                        timeSlotsG2[i] = actualMinutes;
+                                    }
+                                }
+                            } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
+                                // กรณีที่ 4: วันเริ่ม ≠ วันที่ฟิวเตอร์ และ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
+                                // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    if (slotIndex > 47) {
+                                        // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                        timeSlotsG2[47] = Math.min(staffTotalHours5, 1440);
+                                    } else {
+                                        // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                        const startIndex = Math.max(0, Math.min(slotIndex, 47));
+                                        for (let i = startIndex; i < 48; i++) {
+                                            timeSlotsG2[i] = Math.min(staffTotalHours5, 1440);
+                                        }
+                                    }
+                                }
+                            } else {
+                                // กรณีอื่นๆ ใช้ logic เดิม
+                                for (const assignment of staff.service_assign_list) {
+                                    const timeSlot = assignment.time_slot;
+                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+
+                                    if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
+                                        timeSlotsG2[slotIndex] = Math.min(staffTotalHours5, 1440);
+                                    } else {
+                                        timeSlotsG2[47] = Math.min(staffTotalHours5, 1440);
+                                    }
+                                }
+                            }
+                        } else {
+                            // ถ้าไม่มี service_assign_list ให้กระจายในช่องแรก
+                            timeSlotsG2[0] = Math.min(staffTotalHours5, 1440);
                         }
                     }
 
@@ -611,19 +795,22 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                             dayMinutes = 24 * 60; // 1440 นาที
                         }
                     } else {
-                        dayMinutes = staffTotalHours;
+                        // ใช้ค่าที่เหมาะสมตามประเภทงาน
+                        dayMinutes = Math.max(staffTotalHours, staffTotalHours5, staffSuspendHours);
                     }
 
-                    // แก้ไข segments สำหรับ Y และ G2 ให้ใช้เวลาตามวันที่จริง
+                    // แก้ไข segments สำหรับ Y ให้ใช้เวลาตามวันที่จริงของตัวเอง
                     if (staffSuspendHours > 0 && segsY.length > 0) {
+                        // ใช้ staffSuspendHours โดยตรง (ไม่ต้องคำนวณจาก assigned_date/finish_date)
                         segsY.forEach(seg => {
-                            seg.sum = dayMinutes; // ใช้เวลาตามวันที่จริง
+                            seg.sum = staffSuspendHours; // ใช้ staffSuspendHours โดยตรง
                         });
                     }
 
                     if (staffTotalHours5 > 0 && segsG2.length > 0) {
+                        // ใช้ staffTotalHours5 โดยตรง (ไม่ต้องคำนวณจาก assigned_date/finish_date)
                         segsG2.forEach(seg => {
-                            seg.sum = dayMinutes; // ใช้เวลาตามวันที่จริง
+                            seg.sum = staffTotalHours5; // ใช้ staffTotalHours5 โดยตรง
                         });
                     }
 
@@ -634,10 +821,46 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                         });
                     }
 
-                    // คำนวณ total สำหรับแต่ละแถว (ใช้ค่าจริงจากข้อมูล)
-                    const totalG = staffTotalHours; // G (เขียว) - ใช้ total_hours จริง
-                    const totalY = staffSuspendHours; // Y (เหลือง) - ใช้ suspend_hours จริง
-                    const totalG2 = staffTotalHours5; // G (เทา) - ใช้ total_hours_5 จริง
+                    // คำนวณ total สำหรับแต่ละแถว (ใช้เวลาที่แสดงในวันนั้นจริงๆ)
+                    const totalG = Math.min(staffTotalHours, dayMinutes); // G (เขียว) - จำกัดไม่เกินเวลาที่แสดงในวันนั้น
+
+                    // คำนวณ totalY แยกต่างหาก
+                    let totalY = 0;
+                    if (staffSuspendHours > 0) {
+                        let dayMinutesY = 0;
+                        if (assignedDate && finishDate && filterDateObj) {
+                            const assignedDateOnly = assignedDate.toISOString().split('T')[0];
+                            const finishDateOnly = finishDate.toISOString().split('T')[0];
+                            const filterDateOnly = filterDateObj.toISOString().split('T')[0];
+
+                            if (filterDateOnly === assignedDateOnly && filterDateOnly === finishDateOnly) {
+                                const startMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
+                                const endMinutes = finishDate.getHours() * 60 + finishDate.getMinutes();
+                                dayMinutesY = endMinutes - startMinutes;
+                            } else if (filterDateOnly === assignedDateOnly) {
+                                const startHour = assignedDate.getHours();
+                                const startMin = assignedDate.getMinutes();
+                                const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
+                                dayMinutesY = Math.min(staffSuspendHours, remainingMinutes);
+                            } else if (filterDateOnly === finishDateOnly) {
+                                const endHour = finishDate.getHours();
+                                const endMin = finishDate.getMinutes();
+                                dayMinutesY = endHour * 60 + endMin;
+                            } else if (filterDateOnly > assignedDateOnly && filterDateOnly < finishDateOnly) {
+                                dayMinutesY = 24 * 60;
+                            }
+                        } else {
+                            dayMinutesY = staffSuspendHours;
+                        }
+                        totalY = Math.min(staffSuspendHours, dayMinutesY);
+                    }
+
+                    // คำนวณ totalG2 แยกต่างหาก
+                    let totalG2 = 0;
+                    if (staffTotalHours5 > 0) {
+                        // ใช้ staffTotalHours5 โดยตรง (ไม่ต้องคำนวณจาก assigned_date/finish_date)
+                        totalG2 = staffTotalHours5;
+                    }
 
                     const solutionDetail = firstAssignment?.solution_detail || '';
 

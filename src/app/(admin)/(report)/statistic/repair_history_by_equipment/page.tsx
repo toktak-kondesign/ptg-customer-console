@@ -186,6 +186,24 @@ export default function RepairHistoryByEquipment() {
                                 )
                             },
                             {
+                                id: "equipment_info",
+                                label: "เลขที่/ชื่ออุปกรณ์",
+                                align: "center",
+                                nowrap: true,
+                                sortable: true,
+                                width: "200px",
+                                renderCell: (value, record) => (
+                                    <div style={{ minWidth: 150, maxWidth: 200, width: 200, textAlign: 'left' }}
+                                        className="whitespace-normal"
+                                    >
+                                        {record.xVehicleID_c && record.EquipDescription
+                                            ? `${record.xVehicleID_c} | ${record.EquipDescription}`
+                                            : record.xVehicleID_c || record.EquipDescription || '-'
+                                        }
+                                    </div>
+                                )
+                            },
+                            {
                                 id: "list_problem_detail", label: "สาเหตุ", align: "center", width: "200px", renderCell: (value, record) => {
                                     return (
                                         <>

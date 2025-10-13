@@ -1834,6 +1834,30 @@ export default function BuildingNConstructionFormPage() {
                         )} 
                         */ }
 
+                        {!isViewMode && (
+
+                            <div className="flex justify-end space-x-4 border-t pt-6">
+                                <Checkbox
+                                    checked={acceptTerms}
+                                    onChange={setAcceptTerms}
+                                    label="ส่งตรวจสอบ"
+                                />
+                                <button
+                                    type="submit"
+                                    className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                                >
+                                    {isEditMode ? 'บันทึก' : 'บันทึก'}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleCancel}
+                                    className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                                >
+                                    ยกเลิก
+                                </button>
+                            </div>
+                        )}
                         {/*  ติดตามสถานะงานซ่อม */}
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div className="rounded-md border p-4">
@@ -1930,30 +1954,7 @@ export default function BuildingNConstructionFormPage() {
                         </div>
                         {/*  ติดตามสถานะงานซ่อม */}
                     </div>
-                    {!isViewMode && (
 
-                        <div className="flex justify-end space-x-4 border-t pt-6">
-                            <Checkbox
-                                checked={acceptTerms}
-                                onChange={setAcceptTerms}
-                                label="ส่งตรวจสอบ"
-                            />
-                            <button
-                                type="submit"
-                                className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-                            >
-                                {isEditMode ? 'บันทึก' : 'บันทึก'}
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={handleCancel}
-                                className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-                            >
-                                ยกเลิก
-                            </button>
-                        </div>
-                    )}
                 </form>
             </div>
 

@@ -32,7 +32,7 @@ export default function AdminLayout({
         {/* Header */}
         <AppHeader />
         {/* Page Content */}
-        <div className="p-2 md:p-4 md:w-[calc(100vw-290px)] lg:w-[calc(100vw-290px)]">{children}</div>
+        <div className="p-2 md:p-4 mx-auto md:max-w-[calc(100vw-290px)]">{children}</div>
       </div>
     </div>
   );

@@ -1,6 +1,33 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+// Function to check if JWT token is expired
+function isTokenExpired(token: string): boolean {
+  try {
+    const base64Url = token.split('.')[1];
+    if (!base64Url) return true;
+    
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    
+    const payload = JSON.parse(jsonPayload);
+    const exp = payload.exp;
+    
+    if (!exp) return true;
+    
+    // Check if token is expired (no buffer)
+    const currentTime = Math.floor(Date.now() / 1000);
+    return currentTime >= exp;
+  } catch {
+    return true; // If can't parse, consider it expired
+  }
+}
+
 // รายการเส้นทางที่ไม่ต้องล็อกอิน
 const publicPaths = [
   '/login',
@@ -18,24 +45,62 @@ export function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
   const { pathname } = url;
   
+  console.log('[Middleware] Processing request:', pathname);
+  
   // ตรวจสอบเส้นทาง login
   if (pathname.startsWith('/login')) {
+    console.log('[Middleware] Login path, allowing...');
     return NextResponse.next();
   }
   
   // ตรวจสอบเส้นทางสาธารณะอื่นๆ
   for (const publicPath of publicPaths) {
     if (publicPath !== '/login' && pathname.startsWith(publicPath)) {
+      console.log('[Middleware] Public path, allowing...');
       return NextResponse.next();
     }
   }
 
   // ตรวจสอบการล็อกอิน
   const userCookie = request.cookies.get('user');
+  const accessTokenCookie = request.cookies.get('accessToken');
+  
+  console.log('[Middleware] Auth check:', { 
+    hasUser: !!userCookie?.value, 
+    hasToken: !!accessTokenCookie?.value 
+  });
 
-  // ถ้าไม่มี cookie หรือ cookie ไม่ถูกต้อง
+  // ถ้าไม่มี user cookie หรือ cookie ไม่ถูกต้อง
   if (!userCookie?.value) {
     return redirectToLogin(request);
+  }
+
+  // ตรวจสอบว่าต้องมี access token
+  if (!accessTokenCookie?.value || accessTokenCookie.value === 'undefined') {
+    // ไม่มี token หรือเป็น undefined - ให้ clear cookies และ redirect
+    const response = redirectToLogin(request);
+    response.cookies.delete('user');
+    response.cookies.delete('accessToken');
+    response.cookies.delete('refreshToken');
+    return response;
+  }
+
+  // ตรวจสอบว่า access token หมดอายุหรือไม่
+  if (isTokenExpired(accessTokenCookie.value)) {
+    const refreshTokenCookie = request.cookies.get('refreshToken');
+    
+    // ถ้ายังมี refresh token ให้ส่งต่อไป (ปล่อยให้ AuthContext จัดการ refresh)
+    if (refreshTokenCookie?.value && refreshTokenCookie.value !== 'undefined') {
+      console.log('Access token expired but refresh token exists, allowing client to refresh...');
+      return NextResponse.next();
+    }
+    
+    // ไม่มี refresh token - ให้ clear cookies และ redirect
+    const response = redirectToLogin(request);
+    response.cookies.delete('user');
+    response.cookies.delete('accessToken');
+    response.cookies.delete('refreshToken');
+    return response;
   }
 
   try {

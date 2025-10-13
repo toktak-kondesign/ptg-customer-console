@@ -122,15 +122,20 @@ const DataTable: React.FC<DataTableProps> = ({
 
   // Get storage based on stateDuration
   const getStorage = React.useCallback(() => {
+    // Check if running in browser
+    if (typeof window === 'undefined') return null;
     return stateDuration === 0 ? sessionStorage : localStorage;
   }, [stateDuration]);
 
   // Load saved state from storage
   const loadSavedState = React.useCallback(() => {
     if (!stateSave) return null;
+    // Check if running in browser
+    if (typeof window === 'undefined') return null;
     
     try {
       const storage = getStorage();
+      if (!storage) return null;
       const savedState = storage.getItem(stateKey);
       if (!savedState) return null;
       
@@ -161,9 +166,11 @@ const DataTable: React.FC<DataTableProps> = ({
     sortDirection: "asc" | "desc";
   }) => {
     if (!stateSave) return;
+    if (typeof window === 'undefined') return;
     
     try {
       const storage = getStorage();
+      if (!storage) return;
       const stateToSave = {
         ...state,
         timestamp: Date.now()

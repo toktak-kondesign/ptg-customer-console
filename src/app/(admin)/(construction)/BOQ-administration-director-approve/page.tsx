@@ -42,23 +42,14 @@ export default function AssignTaskPage() {
     console.log('HANDLE PRINT CLICKED :::', id);
   };
 
-  const onView = (id: string | number) => {
-    console.log(id);
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    router.push('/assign-task/form/view');
-  };
-  const onApprove = (id: string | number) => {
-    console.log(id);
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    router.push('/');
-  };
+
 
   return (
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="อนุมัติ BOQ (ผู้จัดการฝ่ายอำนวยการ)"
         pageName={['งานซ่อมอาคารและก่อสร้าง', 'อนุมัติ BOQ (ผู้จัดการฝ่ายอำนวยการ)']}
-        paths={['', '']}
+        paths={['', '/BOQ-administration-director-approve']}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
@@ -140,16 +131,16 @@ export default function AssignTaskPage() {
                   row.status === 'รออนุมัติ BOQ' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/assign-task/form"
+                      viewHref="/BOQ-administration-director-approve/form/step4"
                       onPrint={(id) => handlePrint(id)}
-                      approveBOQHref="/"
+                      approveBOQHref={`/BOQ-administration-director-approve/form/step4`}
                     />
                   ) : (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/assign-task/form"
+                      viewHref="/BOQ-administration-director-approve/form/step4"
                       onPrint={(id) => handlePrint(id)}
-                      approveBOQHref="/"
+                      approveBOQHref={`/BOQ-administration-director-approve/form/step4`}
                     />
                   ),
               },
