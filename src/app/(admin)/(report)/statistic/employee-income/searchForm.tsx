@@ -97,7 +97,7 @@ export default function SearchForm() {
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
           
           <div>
             <Label>โครงการ</Label>
@@ -122,18 +122,7 @@ export default function SearchForm() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div>
-            <Label>หมวดงาน</Label>
-            <Select
-              placeholder="หมวดงาน"
-              defaultValue={statusFilter || undefined}
-              options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'งานคอนกรีตผสมเสร็จ' },
-              ]}
-              onChange={(value) => setStatusFilter(value)}
-            />
-          </div>
+         
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4 ">
