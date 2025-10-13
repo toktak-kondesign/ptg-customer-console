@@ -299,10 +299,16 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                         const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
+                                        // คำนวณเวลาที่เหลือในวันนั้น
+                                        const startHour = new Date(assignedDate!).getHours();
+                                        const startMin = new Date(assignedDate!).getMinutes();
+                                        const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
+                                        const actualMinutes = Math.min(staffTotalHours, remainingMinutes);
+
                                         // เริ่มจาก time_slot แล้วลากไปจนสุด
                                         const startIndex = Math.max(0, Math.min(slotIndex, 47));
                                         for (let i = startIndex; i < 48; i++) {
-                                            timeSlotsG[i] = staffTotalHours;
+                                            timeSlotsG[i] = actualMinutes;
                                         }
                                     }
                                 } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
@@ -403,10 +409,16 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                         const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
+                                        // คำนวณเวลาที่เหลือในวันนั้น
+                                        const startHour = new Date(assignedDate!).getHours();
+                                        const startMin = new Date(assignedDate!).getMinutes();
+                                        const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
+                                        const actualMinutes = Math.min(staffSuspendHours, remainingMinutes);
+
                                         // เริ่มจาก time_slot แล้วลากไปจนสุด
                                         const startIndex = Math.max(0, Math.min(slotIndex, 47));
                                         for (let i = startIndex; i < 48; i++) {
-                                            timeSlotsY[i] = Math.min(staffSuspendHours, 1440);
+                                            timeSlotsY[i] = actualMinutes;
                                         }
                                     }
                                 } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
@@ -417,9 +429,15 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                         const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
+                                        // คำนวณเวลาจาก 00:00 ถึง finish_date
+                                        const endHour = new Date(finishDate!).getHours();
+                                        const endMin = new Date(finishDate!).getMinutes();
+                                        const calculatedMinutes = endHour * 60 + endMin;
+                                        const actualMinutes = Math.min(staffSuspendHours, calculatedMinutes);
+
                                         // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
                                         for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
-                                            timeSlotsY[i] = Math.min(staffSuspendHours, 1440);
+                                            timeSlotsY[i] = actualMinutes;
                                         }
                                     }
                                 } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
@@ -508,10 +526,16 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                         const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
+                                        // คำนวณเวลาที่เหลือในวันนั้น
+                                        const startHour = new Date(assignedDate!).getHours();
+                                        const startMin = new Date(assignedDate!).getMinutes();
+                                        const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
+                                        const actualMinutes = Math.min(staffTotalHours5, remainingMinutes);
+
                                         // เริ่มจาก time_slot แล้วลากไปจนสุด
                                         const startIndex = Math.max(0, Math.min(slotIndex, 47));
                                         for (let i = startIndex; i < 48; i++) {
-                                            timeSlotsG2[i] = Math.min(staffTotalHours5, 1440);
+                                            timeSlotsG2[i] = actualMinutes;
                                         }
                                     }
                                 } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
@@ -522,9 +546,15 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
                                         const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
 
+                                        // คำนวณเวลาจาก 00:00 ถึง finish_date
+                                        const endHour = new Date(finishDate!).getHours();
+                                        const endMin = new Date(finishDate!).getMinutes();
+                                        const calculatedMinutes = endHour * 60 + endMin;
+                                        const actualMinutes = Math.min(staffTotalHours5, calculatedMinutes);
+
                                         // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
                                         for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
-                                            timeSlotsG2[i] = Math.min(staffTotalHours5, 1440);
+                                            timeSlotsG2[i] = actualMinutes;
                                         }
                                     }
                                 } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
