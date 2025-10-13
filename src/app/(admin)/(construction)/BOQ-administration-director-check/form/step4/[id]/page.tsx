@@ -646,11 +646,7 @@ export default function BuildingNConstructionFormPage() {
             { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
             { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
             { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 },
-            { id: 7, name: 'นางวิจิตร ฉางวัง', wageRate: 340, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
-            { id: 8, name: 'นายสุทิน ชนะกาญน์', wageRate: 490, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
-            { id: 9, name: 'นายคารมณ์ แก้วรุ่งเรือง', wageRate: 470, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
-            { id: 10, name: 'นายสุธรรม ทองสุข', wageRate: 420, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
         ];
         setDailyWorkData(mockData);
 
@@ -816,10 +812,29 @@ export default function BuildingNConstructionFormPage() {
     }, [isEditMode, id]);
 
     // Format date as Buddhist Era (BE)
+    // Format date as Buddhist Era (BE)
+    // State for date options dropdown
+    const [dateOptions, setDateOptions] = useState<Array<{ value: string; label: string; dateObj: dayjs.Dayjs }>>([]);
     const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
         if (!date) return '';
         return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
     };
+
+    // Generate date options after formatToBuddhistDate is available
+    useEffect(() => {
+        const options = [];
+        for (let i = 0; i < 5; i++) {
+            const date = dayjs().subtract(i, 'day');
+            options.push({
+                value: date.format('YYYY-MM-DD'),
+                label: formatToBuddhistDate(date),
+                dateObj: date
+            });
+        }
+        setDateOptions(options);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
 
     // Handle date selection
     const handleDateSelect = (date: dayjs.Dayjs) => {
@@ -2339,14 +2354,23 @@ export default function BuildingNConstructionFormPage() {
                                 <div className="mt-4 mb-4">
                                     <div className="flex items-center gap-4">
                                         <label className="text-sm font-medium">เลือกวันที่:</label>
-                                        <input
-                                            type="text"
-                                            value={selectedWorkDateObj ? formatToBuddhistDate(selectedWorkDateObj) : ''}
-                                            onClick={() => openCalendar('work')}
-                                            placeholder="คลิกเพื่อเลือกวันที่"
-                                            readOnly
-                                            className="border border-gray-300 rounded px-3 py-2 text-sm cursor-pointer hover:border-blue-500 bg-white"
-                                        />
+                                        <select
+                                            value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
+                                            onChange={(e) => {
+                                                const selected = dateOptions.find(opt => opt.value === e.target.value);
+                                                if (selected) {
+                                                    setSelectedWorkDateObj(selected.dateObj);
+                                                }
+                                            }}
+                                            className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
+                                        >
+                                            <option value="">-- เลือกวันที่ --</option>
+                                            {dateOptions.map((option) => (
+                                                <option key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </option>
+                                            ))}
+                                        </select>
                                         <button
                                             type="button"
                                             onClick={() => {
@@ -2357,11 +2381,7 @@ export default function BuildingNConstructionFormPage() {
                                                     { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
                                                     { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
                                                     { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-                                                    { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 },
-                                                    { id: 7, name: 'นางวิจิตร ฉางวัง', wageRate: 340, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
-                                                    { id: 8, name: 'นายสุทิน ชนะกาญน์', wageRate: 490, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
-                                                    { id: 9, name: 'นายคารมณ์ แก้วรุ่งเรือง', wageRate: 470, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
-                                                    { id: 10, name: 'นายสุธรรม ทองสุข', wageRate: 420, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalWage: 0, wagePerActivity: 0 },
+                                                    { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
                                                 ];
                                                 setDailyWorkData(mockData);
                                             }}
