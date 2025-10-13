@@ -94,6 +94,17 @@ export default function SearchForm() {
       window.removeEventListener('resize', positionCalendar);
     };
   }, [calendarOpen, activeCalendar]);
+
+  // Handle reset form - clear all values
+  const handleResetForm = () => {
+    setStartDate('');
+    setEndDate('');
+    setServiceTypeFilter(null);
+    setStatusFilter(null);
+    setSearchTerm(null);
+    setCalendarOpen(false);
+    setActiveCalendar(null);
+  };
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
@@ -103,7 +114,7 @@ export default function SearchForm() {
             <Input
               placeholder="ระบุเลขที่แจ้งซ่อม"
               type="text"
-              defaultValue={searchTerm || undefined}
+              value={searchTerm || ''}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
@@ -111,7 +122,7 @@ export default function SearchForm() {
             <Label>โครงการ</Label>
             <Select
               placeholder="เลือกโครงการ"
-              defaultValue={serviceTypeFilter || undefined}
+              value={serviceTypeFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
                 { value: '1', label: 'PTG6612-00001 XXXXXXXXXXXXXX' },
@@ -125,7 +136,7 @@ export default function SearchForm() {
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              defaultValue={statusFilter || undefined}
+              value={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
                 { value: '1', label: 'รอตรวจสอบ BOQ' },
@@ -224,7 +235,7 @@ export default function SearchForm() {
             <button
               type="button"
               id="search"
-              className="flex w-4/12 primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex w-4/12 primary-root text-white px-6 py-2 me-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -241,6 +252,27 @@ export default function SearchForm() {
                 />
               </svg>
               ค้นหา
+            </button>
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 w-4/12 bg-orange-500 text-white px-1 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="size-6 me-2"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              ล้างค่า
             </button>
           </div>
         </div>
@@ -283,16 +315,14 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${
-                          isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }
+                        ${isToday
+              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+              : ''
+            }
+                        ${isSelected
+              ? 'bg-blue-500 text-white'
+              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);

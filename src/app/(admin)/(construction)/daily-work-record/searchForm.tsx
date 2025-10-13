@@ -48,6 +48,15 @@ export default function SearchForm() {
     setCalendarOpen(true);
   };
 
+  const handleResetForm = () => {
+    setStartDate('');
+    setEndDate('');
+    setServiceTypeFilter(null);
+    setStatusFilter(null);
+    setSearchTerm(null);
+    setCalendarOpen(false);
+    setActiveCalendar(null);
+  };
   // Close calendar when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -107,7 +116,7 @@ export default function SearchForm() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-           <div>
+          <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
               htmlFor="startDate"
@@ -175,11 +184,11 @@ export default function SearchForm() {
               </div>
             </div>
           </div>
-          
+
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-         <div>
+          <div>
             <Label>โครงการ</Label>
             <Select
               placeholder="เลือกโครงการ"
@@ -221,7 +230,7 @@ export default function SearchForm() {
             <button
               type="button"
               id="search"
-              className="flex primary-root text-white px-6 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex primary-root text-white px-6 py-2 me-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -238,6 +247,27 @@ export default function SearchForm() {
                 />
               </svg>
               ค้นหา
+            </button>
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="flex items-center justify-center gap-2 w-4/12 bg-orange-500 text-white px-1 py-2 rounded-md hover:bg-orange-600 transition"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="size-6 me-2"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              ล้างค่า
             </button>
           </div>
         </div>
