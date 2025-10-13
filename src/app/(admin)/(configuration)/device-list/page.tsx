@@ -261,8 +261,8 @@ export default function DeviceListPage() {
         {/* Search and Filter */}
 
         <div className="flex justify-between items-end mt-4 mb-2">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-lg">
+          <div className="grid grid-cols-3 justify-start items-center gap-2">
+            <div className="flex items-center bg-blue-50 border-blue-200 border dark:bg-blue-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">จำนวนทั้งหมด:</span>
               <span className="text-lg font-semibold text-blue-700 dark:text-blue-300">
                 {countList?.all_count || 0}
@@ -270,9 +270,8 @@ export default function DeviceListPage() {
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
 
-            <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
 
-            <div className="flex items-center bg-green-50 dark:bg-green-900/20 px-3 py-2 rounded-lg">
+            <div className="flex items-center bg-green-50 border-green-200 border dark:bg-green-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">สถานะปกติ:</span>
               <span className="text-lg font-semibold text-green-700 dark:text-green-300">
                 {countList?.status_normal || 0}
@@ -280,7 +279,7 @@ export default function DeviceListPage() {
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
 
-            <div className="flex items-center bg-yellow-50 dark:bg-yellow-900/20 px-3 py-2 rounded-lg">
+            <div className="flex items-center bg-yellow-50 border-yellow-200 border dark:bg-yellow-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">ซ่อมแซม:</span>
               <span className="text-lg font-semibold text-yellow-700 dark:text-yellow-300">
                 {countList?.status_repair || 0}
@@ -288,7 +287,7 @@ export default function DeviceListPage() {
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
 
-            <div className="flex items-center bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">
+            <div className="flex items-center bg-red-50 border-red-200 border dark:bg-red-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">ยกเลิกใช้งาน:</span>
               <span className="text-lg font-semibold text-red-700 dark:text-red-300">
                 {countList?.status_cancel || 0}
@@ -296,9 +295,8 @@ export default function DeviceListPage() {
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
 
-            <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
 
-            <div className="flex items-center bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2 rounded-lg">
+            <div className="flex items-center bg-emerald-50 border-emerald-200 border dark:bg-emerald-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">Active:</span>
               <span className="text-lg font-semibold text-emerald-700 dark:text-emerald-300">
                 {countList?.active || 0}
@@ -306,7 +304,7 @@ export default function DeviceListPage() {
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
 
-            <div className="flex items-center bg-gray-50 dark:bg-gray-900/20 px-3 py-2 rounded-lg">
+            <div className="flex items-center bg-gray-50 border-gray-200 border dark:bg-gray-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">Inactive:</span>
               <span className="text-lg font-semibold text-gray-700 dark:text-gray-300">
                 {countList?.inActive || 0}
@@ -314,7 +312,7 @@ export default function DeviceListPage() {
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
           </div>
-          <div style={{ marginRight: 5 }}>
+          <div className="flex flex-1 justify-end" style={{ marginRight: 5, whiteSpace: 'nowrap' }}>
             {add_p === 1 && (
               <Button
                 size="sm"
