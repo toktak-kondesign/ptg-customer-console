@@ -6,6 +6,7 @@ import dayjs from 'dayjs';
 export type RowItem = {
     assign_create_date?: string | Date;
     assign_ticket_no_assign?: string;
+    equipment_info?: string;
     list_problem_detail?: string;
     assign_solution_detail?: string;
     time_r?: number | string;
@@ -91,20 +92,21 @@ export async function downloadExcel(
         views: [{ state: 'frozen', ySplit: 6 }],
     });
 
-    // ความกว้างคอลัมน์ A..H
+    // ความกว้างคอลัมน์ A..I
     ws.columns = [
         { key: 'A', width: 16 }, // วันที่
         { key: 'B', width: 22 }, // เลขที่ใบแจ้งซ่อม
-        { key: 'C', width: 28 }, // สาเหตุ
-        { key: 'D', width: 28 }, // การแก้ไข
-        { key: 'E', width: 12 }, // R
-        { key: 'F', width: 12 }, // P
-        { key: 'G', width: 12 }, // W
-        { key: 'H', width: 22 }, // ผู้ดำเนินการ
+        { key: 'C', width: 28 }, // เลขที่/ชื่ออุปกรณ์
+        { key: 'D', width: 28 }, // สาเหตุ
+        { key: 'E', width: 28 }, // การแก้ไข
+        { key: 'F', width: 12 }, // R
+        { key: 'G', width: 12 }, // P
+        { key: 'H', width: 12 }, // W
+        { key: 'I', width: 22 }, // ผู้ดำเนินการ
     ];
 
     // ===== หัวรายงาน =====
-    ws.mergeCells('A1:H1');
+    ws.mergeCells('A1:I1');
     const title = ws.getCell('A1');
     title.value = 'รายงานประวัติการซ่อมและบำรุงรักษา (แยกตาม Equipment) (FM-MT-06)';
     title.font = { bold: true, size: 16 };
@@ -127,23 +129,23 @@ export async function downloadExcel(
     ws.getCell('A2').alignment = { vertical: 'middle' };
     ws.getCell('B2').value = ZWSP;     // กัน A2 ไหลทับ B2
 
-    ws.getCell('C2').value = {
+    ws.getCell('D2').value = {
         richText: [
             { text: 'ทะเบียน/ID: ', font: { bold: true } },
             { text: meta.register_id || '', font: linkFont },
         ],
     };
-    ws.getCell('C2').alignment = { vertical: 'middle' };
-    ws.getCell('D2').value = ZWSP;     // กัน D2 ไหลทับ E2
+    ws.getCell('D2').alignment = { vertical: 'middle' };
+    ws.getCell('E2').value = ZWSP;     // กัน E2 ไหลทับ F2
 
-    ws.getCell('E2').value = {
+    ws.getCell('F2').value = {
         richText: [
             { text: 'รุ่น: ', font: { bold: true } },
             { text: meta.model || '', font: linkFont },
         ],
     };
-    ws.getCell('E2').alignment = { vertical: 'middle' };
-    ws.getCell('F2').value = ZWSP;     // กัน F2 ไหลทับ G2
+    ws.getCell('F2').alignment = { vertical: 'middle' };
+    ws.getCell('G2').value = ZWSP;     // กัน G2 ไหลทับ H2
 
     // --- แถว 3 ---
     ws.getCell('A3').value = {
@@ -155,14 +157,14 @@ export async function downloadExcel(
     ws.getCell('A3').alignment = { vertical: 'middle' };
     ws.getCell('B3').value = ZWSP;     // กัน A3 ไหลทับ B3
 
-    ws.getCell('E3').value = {
+    ws.getCell('F3').value = {
         richText: [
             { text: 'สถานที่: ', font: { bold: true } },
             { text: meta.location || '', font: linkFont },
         ],
     };
-    ws.getCell('E3').alignment = { vertical: 'middle' };
-    ws.getCell('F3').value = ZWSP;     // กัน F3 ไหลทับ G3
+    ws.getCell('F3').alignment = { vertical: 'middle' };
+    ws.getCell('G3').value = ZWSP;     // กัน G3 ไหลทับ H3
 
     ws.getRow(4).height = 6;
 
@@ -179,16 +181,17 @@ export async function downloadExcel(
     // ===== เฮดเดอร์ตาราง (แถว 5-6) =====
     ws.mergeCells('A5:A6'); ws.getCell('A5').value = 'วันที่';
     ws.mergeCells('B5:B6'); ws.getCell('B5').value = 'เลขที่ใบแจ้งซ่อม';
-    ws.mergeCells('C5:C6'); ws.getCell('C5').value = 'สาเหตุ';
-    ws.mergeCells('D5:D6'); ws.getCell('D5').value = 'การแก้ไข';
-    ws.mergeCells('E5:G5'); ws.getCell('E5').value = 'เวลา (นาที)';
-    ws.mergeCells('H5:H6'); ws.getCell('H5').value = 'ผู้ดำเนินการ';
+    ws.mergeCells('C5:C6'); ws.getCell('C5').value = 'เลขที่/ชื่ออุปกรณ์';
+    ws.mergeCells('D5:D6'); ws.getCell('D5').value = 'สาเหตุ';
+    ws.mergeCells('E5:E6'); ws.getCell('E5').value = 'การแก้ไข';
+    ws.mergeCells('F5:H5'); ws.getCell('F5').value = 'เวลา (นาที)';
+    ws.mergeCells('I5:I6'); ws.getCell('I5').value = 'ผู้ดำเนินการ';
 
-    ws.getCell('E6').value = 'R\nเวลาซ่อม';
-    ws.getCell('F6').value = 'P\nเวลา P.M.';
-    ws.getCell('G6').value = 'W\nรออะไหล่';
+    ws.getCell('F6').value = 'R\nเวลาซ่อม';
+    ws.getCell('G6').value = 'P\nเวลา P.M.';
+    ws.getCell('H6').value = 'W\nรออะไหล่';
 
-    ['A5', 'B5', 'C5', 'D5', 'E5', 'H5', 'E6', 'F6', 'G6'].forEach(a => {
+    ['A5', 'B5', 'C5', 'D5', 'E5', 'F5', 'I5', 'F6', 'G6', 'H6'].forEach(a => {
         const c = ws.getCell(a);
         c.font = { bold: true };
         c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
@@ -202,7 +205,19 @@ export async function downloadExcel(
         const r = ws.getRow(startRow + i);
         const dateVal = fmtDate(pick(row as any, ['assign_create_date', 'created_at', 'createdAt', 'วันที่']));
         const noVal = pick(row as any, ['assign_ticket_no_assign', 'job_no', 'request_no', 'เลขที่ใบแจ้งซ่อม', 'เลขที่']);
-        const cause = pick(row as any, ['list_problem_detail', 'สาเหตุ', 'อาการเสีย', 'ปัญหา']);
+        const equipmentInfo = (row as any).equipment_info || (() => {
+            const xVehicleID = (row as any).xVehicleID_c;
+            const equipDesc = (row as any).EquipDescription;
+            return xVehicleID && equipDesc ? `${xVehicleID} | ${equipDesc}` : xVehicleID || equipDesc || '-';
+        })();
+
+        // รวมข้อมูลสาเหตุจาก repair_list และ list_problem_detail เหมือนหน้าบ้าน
+        const repairList = (row as any).repair_list || [];
+        const repairListText = repairList.map((r: any) => r.repair_list_name).join('\n');
+        const problemDetail = pick(row as any, ['list_problem_detail', 'สาเหตุ', 'อาการเสีย', 'ปัญหา']);
+        const cause = repairListText && problemDetail
+            ? `${repairListText}\n${problemDetail}`
+            : repairListText || problemDetail || '-';
         const fix = pick(row as any, ['assign_solution_detail', 'การแก้ไข', 'ผลการซ่อม']);
         const serviceType = (row as any).serviceType_id;
         const estimateTime = (row as any).assign_estimate_work_time_new;
@@ -211,15 +226,16 @@ export async function downloadExcel(
 
         r.getCell(1).value = dateVal ?? '-';
         r.getCell(2).value = noVal ?? '-';
-        r.getCell(3).value = cause ?? '-';
-        r.getCell(4).value = fix ?? '-';
-        r.getCell(5).value = serviceType === 2 ? estimateTime : '-';
-        r.getCell(6).value = serviceType === 5 ? estimateTime : '-';
-        r.getCell(7).value = !isNaN(suspendMinutes) && suspendMinutes > 0 ? (row as any).total_suspend_minutes : '-';
-        r.getCell(8).value = owner ?? '-';
+        r.getCell(3).value = equipmentInfo;
+        r.getCell(4).value = cause ?? '-';
+        r.getCell(5).value = fix ?? '-';
+        r.getCell(6).value = serviceType === 2 ? (estimateTime || '-') : '-';
+        r.getCell(7).value = serviceType === 5 ? estimateTime : '-';
+        r.getCell(8).value = !isNaN(suspendMinutes) && suspendMinutes > 0 ? (row as any).total_suspend_minutes : '-';
+        r.getCell(9).value = owner ?? '-';
 
         r.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
-        [5, 6, 7].forEach(c => {
+        [6, 7, 8].forEach(c => {
             r.getCell(c).alignment = { horizontal: 'center', vertical: 'middle' };
             r.getCell(c).numFmt = '0';
         });
@@ -230,10 +246,10 @@ export async function downloadExcel(
     const total = Math.max(rows.length, MIN_BODY);
     for (let i = rows.length; i < total; i++) ws.getRow(startRow + i).height = 20;
 
-    // เส้นกรอบรอบตาราง A5:H(last)
+    // เส้นกรอบรอบตาราง A5:I(last)
     const lastRow = startRow + total - 1;
     for (let r = 5; r <= lastRow; r++) {
-        for (let c = 1; c <= 8; c++) {
+        for (let c = 1; c <= 9; c++) {
             ws.getCell(r, c).border = {
                 top: { style: 'thin' },
                 left: { style: 'thin' },
@@ -243,7 +259,7 @@ export async function downloadExcel(
         }
     }
 
-    enableWrapForBody(ws, startRow, lastRow, [2, 3, 4, 8]);
+    enableWrapForBody(ws, startRow, lastRow, [2, 3, 4, 5, 9]);
 
     // เพิ่มข้อความ FM-MT-06,Rev.05 หลังจากแถวสุดท้าย 1 แถว
     const footerRow = lastRow + 2; // หลังจากแถวสุดท้าย 1 แถว
@@ -258,14 +274,14 @@ export async function downloadExcel(
     const userName = userInfo?.name || 'ผู้ใช้';
     const printText = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} เวลา ${printTime} น.`;
 
-    ws.mergeCells(`E${footerRow}:H${footerRow}`);
-    ws.getCell(`E${footerRow}`).value = printText;
-    ws.getCell(`E${footerRow}`).font = { size: 10 };
-    ws.getCell(`E${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+    ws.mergeCells(`F${footerRow}:I${footerRow}`);
+    ws.getCell(`F${footerRow}`).value = printText;
+    ws.getCell(`F${footerRow}`).font = { size: 10 };
+    ws.getCell(`F${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
 
-    // ตั้งค่าให้ข้อความชิดขอบซ้ายของช่อง E
-    ws.getColumn('E').width = 12; // กำหนดความกว้างช่อง E
-    ws.getCell(`E${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
+    // ตั้งค่าให้ข้อความชิดขอบซ้ายของช่อง F
+    ws.getColumn('F').width = 12; // กำหนดความกว้างช่อง F
+    ws.getCell(`F${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
 
     const filename = `ประวัติการซ่อมและบำรุงรักษา_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`;
     const buf = await wb.xlsx.writeBuffer();
