@@ -11,7 +11,7 @@ import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟั�
 import TableActions from '@/components/ui/table/TableActions';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
-import Select2 from '@/components/ui/select/Select2';
+import Select2 from '@/components/ui/select/Select2Api';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
 import Radio from '@/components/form/input/Radio';
 import Star from '@/components/ui/badges/StarDisplay';
@@ -36,6 +36,7 @@ interface EmployeeInfo {
     section: string;
     division: string;
     company: string;
+    company_id: string;
     departmentGroup: string;
 }
 
@@ -77,6 +78,16 @@ interface User {
     lastName_th: string;
     company_id: string;
     company_name: string;
+}
+
+interface SelectOption {
+    value: string;
+    label: string;
+}
+
+interface CompanyApiResponseItem {
+    id: string;
+    text: string;
 }
 
 // Interface สำหรับ Child Item (รายการย่อย)
@@ -124,10 +135,8 @@ export default function BuildingNConstructionFormPage() {
     const searchParams = useSearchParams();
     const id = params.id as string;
     const mode = searchParams?.get('mode');
-    const isType = searchParams?.get('type');
     const isEditMode = id !== 'new';
     const isViewMode = mode === 'view';
-    const isApproveMode = isType === 'approve';
     const { user } = useAuth();
 
     // Fix hydration error - only render select components on client
@@ -146,6 +155,7 @@ export default function BuildingNConstructionFormPage() {
         section: '',
         division: 'กิจการ',
         company: 'บริษัท ผาทองทุ่งสง จำกัด',
+        company_id: '',
         departmentGroup: '',
     });
 
@@ -240,10 +250,6 @@ export default function BuildingNConstructionFormPage() {
             ],
         },
     ]);
-
-    // State for date options dropdown
-    const [dateOptions, setDateOptions] = useState<Array<{ value: string; label: string; dateObj: dayjs.Dayjs }>>([]);
-
     // State สำหรับ inline editing (สำหรับอนาคต)
     const [editingItemId, setEditingItemId] = useState<string | null>(null);
     const [editingChildId, setEditingChildId] = useState<string | null>(null);
@@ -637,6 +643,39 @@ export default function BuildingNConstructionFormPage() {
         return projectItems.reduce((sum, parent) => sum + parent.totalPrice, 0);
     };
 
+    // Fetch companies data for Select2 component
+    const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+        try {
+            const res = await callApi<CompanyApiResponseItem[]>(
+                `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
+                'POST',
+                { length: '-1', search: query }
+            );
+
+            if (!Array.isArray(res)) {
+                console.warn('Unexpected API response format.');
+                return [];
+            }
+
+            return res.map((item) => ({
+                value: item.id,
+                label: item.text,
+            }));
+        } catch (error) {
+            if (error && typeof error === 'object' && 'response' in error) {
+                const err = error as { response?: { status?: number } };
+                if (err.response?.status === 404) {
+                    console.error('Company data not found (404).');
+                } else {
+                    console.error('Failed to fetch companies:', error);
+                }
+            } else {
+                console.error('Failed to fetch companies:', error);
+            }
+            return [];
+        }
+    };
+
     useEffect(() => {
         const now = new Date();
         setFormattedCurrentDate(formatDateThai(now));
@@ -698,34 +737,34 @@ export default function BuildingNConstructionFormPage() {
 
     // Set mock data for View Mode
     useEffect(() => {
-        if (isViewMode) {
-            // Mock data for selected workers (ช่าง PTG)
-            setChecked(0); // เลือกใช้คนงานของ PTG
-            setSelectedOptions([
-                { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' },
-                { value: '2', label: 'นายธวัชชัย ทองสุข - ช่างไฟฟ้า' },
-                { value: '3', label: 'นายสำเริง ฉางวัง - ช่างประปา' },
-                { value: '4', label: 'นายสุดใจ บัวเดช - ช่างเชื่อม' },
-                { value: '5', label: 'นายสมรักษ์ แก้วอุดม - ช่างเชื่อม' },
-                { value: '6', label: 'นายบรรจบ รอดสีแสน - ช่างเชื่อม' },
-            ]);
+        //if (isViewMode) {
+        // Mock data for selected workers (ช่าง PTG)
+        setChecked(0); // เลือกใช้คนงานของ PTG
+        setSelectedOptions([
+            { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' },
+            { value: '2', label: 'นายธวัชชัย ทองสุข - ช่างไฟฟ้า' },
+            { value: '3', label: 'นายสำเริง ฉางวัง - ช่างประปา' },
+            { value: '4', label: 'นายสุดใจ บัวเดช - ช่างเชื่อม' },
+            { value: '5', label: 'นายสมรักษ์ แก้วอุดม - ช่างเชื่อม' },
+            { value: '6', label: 'นายบรรจบ รอดสีแสน - ช่างเชื่อม' },
+        ]);
 
-            // Mock data for documents (ส่วนที่ 2)
-            setConstructionDocs({
-                boq: {
-                    checked: true,
-                    file: new File([''], 'BOQ_โครงการปรับปรุงอาคาร_2024.xlsx', { type: 'application/vnd.ms-excel' })
-                },
-                workPlan: {
-                    checked: true,
-                    file: new File([''], 'แผนการดำเนินงาน_ปี2568.pdf', { type: 'application/pdf' })
-                },
-                safetyPlan: { checked: false, file: null },
-                certificate: { checked: false, file: null },
-                layout: { checked: false, file: null },
-                other: { checked: false, file: null },
-            });
-        }
+        // Mock data for documents (ส่วนที่ 2)
+        setConstructionDocs({
+            boq: {
+                checked: true,
+                file: new File([''], 'BOQ_โครงการปรับปรุงอาคาร_2024.xlsx', { type: 'application/vnd.ms-excel' })
+            },
+            workPlan: {
+                checked: true,
+                file: new File([''], 'แผนการดำเนินงาน_ปี2568.pdf', { type: 'application/pdf' })
+            },
+            safetyPlan: { checked: false, file: null },
+            certificate: { checked: false, file: null },
+            layout: { checked: false, file: null },
+            other: { checked: false, file: null },
+        });
+        // }
     }, [isViewMode]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
@@ -818,6 +857,9 @@ export default function BuildingNConstructionFormPage() {
     }, [isEditMode, id]);
 
     // Format date as Buddhist Era (BE)
+    // Format date as Buddhist Era (BE)
+    // State for date options dropdown
+    const [dateOptions, setDateOptions] = useState<Array<{ value: string; label: string; dateObj: dayjs.Dayjs }>>([]);
     const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
         if (!date) return '';
         return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
@@ -837,6 +879,7 @@ export default function BuildingNConstructionFormPage() {
         setDateOptions(options);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
 
     // Handle date selection
     const handleDateSelect = (date: dayjs.Dayjs) => {
@@ -1201,13 +1244,12 @@ export default function BuildingNConstructionFormPage() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="ตรวจสอบ BOQ (ฝ่ายอำนวยการ)"
+                pageTitle="อนุมัติ BOQ (ผู้จัดการฝ่ายอำนวยการ)"
                 pageName={[
                     'งานซ่อมอาคารและก่อสร้าง',
-                    'ตรวจสอบ BOQ (ฝ่ายอำนวยการ)',
-                    'ผู้จัดการฝ่ายอนุมัติ BOQ'
+                    'อนุมัติ BOQ (ผู้จัดการฝ่ายอำนวยการ)',
                 ]}
-                paths={['', '/BOQ-administration-director-check/', '']}
+                paths={['', '/BOQ-administration-director-approve/', '']}
             />
 
             <div className="mb-3 space-y-4 bg-white dark:bg-white/[0.03] rounded-lg shadow-md p-4">
@@ -1267,7 +1309,7 @@ export default function BuildingNConstructionFormPage() {
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
                                 <span>ส่วนที่ 1 : ข้อมูลโครงการ</span>
-                                <span className="border-2 bg-blue-50 border-blue-500 px-2 py-2 rounded-sm"> สถานะ : รออนุมัติ BOQ</span>
+                                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : ผู้จัดการฝ่ายอนุมัติ BOQ</span>
                             </h2>
 
                             {/* Hidden inputs to store project data */}
@@ -1322,9 +1364,24 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
 
                                     <div className="py-1">
-                                        <div className="px-2 py-2 bg-green-50 border border-green-200">
+                                        <div className="px-2 py-2 bg-green-50 border border-green-200 flex items-center gap-2">
                                             <span className="text-sm font-bold text-gray-700">บริษัท:</span>
-                                            <span className="ml-2 text-sm text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
+                                            <div className="flex-1 min-w-[250px]">
+                                                <Select2
+                                                    value={employeeInfo.company_id}
+                                                    onChange={(value) => {
+                                                        setEmployeeInfo((prevData) => ({
+                                                            ...prevData,
+                                                            company_id: value,
+                                                        }));
+                                                    }}
+                                                    className="w-full"
+                                                    fetchOptions={fetchCompaniesData}
+                                                    isSearchable={true}
+                                                    placeholder="เลือกบริษัท"
+                                                    required={false}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="mt-2">
@@ -1335,7 +1392,7 @@ export default function BuildingNConstructionFormPage() {
                                                     <input
                                                         type="checkbox"
                                                         id="type-boq"
-                                                        disabled={isViewMode}
+                                                        disabled={true}
                                                         checked={newProblem.type === 'boq'}
                                                         onChange={(e) => handleTypeChange(e, 'boq')}
                                                         className="h-4 w-4 rounded border-gray-300"
@@ -1351,7 +1408,7 @@ export default function BuildingNConstructionFormPage() {
                                                     <input
                                                         type="checkbox"
                                                         id="type-electric"
-                                                        disabled={isViewMode}
+                                                        disabled={true}
                                                         checked={newProblem.type === 'electric'}
                                                         onChange={(e) => handleTypeChange(e, 'electric')}
                                                         className="h-4 w-4 rounded border-gray-300"
@@ -1367,7 +1424,7 @@ export default function BuildingNConstructionFormPage() {
                                                     <input
                                                         type="checkbox"
                                                         id="type-water"
-                                                        disabled={isViewMode}
+                                                        disabled={true}
                                                         checked={newProblem.type === 'water'}
                                                         onChange={(e) => handleTypeChange(e, 'water')}
                                                         className="h-4 w-4 rounded border-gray-300"
@@ -1401,9 +1458,9 @@ export default function BuildingNConstructionFormPage() {
                                                     ref={startDateRef}
                                                     value={startDate}
                                                     onClick={() => !isViewMode && openCalendar('start')}
-                                                    placeholder={isViewMode ? '01/10/2568' : 'วัน/เดือน/ปี'}
+                                                    placeholder={'01/10/2568'}
                                                     readOnly
-                                                    disabled={isViewMode}
+                                                    disabled={true}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
                                                 />
                                                 <div
@@ -1430,9 +1487,9 @@ export default function BuildingNConstructionFormPage() {
                                                     ref={endDateRef}
                                                     value={endDate}
                                                     onClick={() => !isViewMode && openCalendar('end')}
-                                                    placeholder={isViewMode ? '30/10/2568' : 'วัน/เดือน/ปี'}
+                                                    placeholder={'30/10/2568'}
                                                     readOnly
-                                                    disabled={isViewMode}
+                                                    disabled={true}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
                                                 />
                                                 <div
@@ -1455,9 +1512,9 @@ export default function BuildingNConstructionFormPage() {
                                             <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
                                             <input
                                                 type="number"
-                                                value={isViewMode ? '30' : workDays}
+                                                value={'30'}
                                                 readOnly
-                                                disabled={isViewMode}
+                                                disabled={true}
                                                 onChange={(e) => setWorkDays(e.target.value)}
                                                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
                                             />
@@ -1478,10 +1535,9 @@ export default function BuildingNConstructionFormPage() {
                                                         ref={startDateRef}
                                                         value={startDate}
                                                         onClick={() => !isViewMode && openCalendar('start')}
-                                                        placeholder={isViewMode ? '01/10/2568' : 'วัน/เดือน/ปี'}
-                                                        readOnly
-                                                        disabled={isViewMode}
-                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
+                                                        placeholder={'วัน/เดือน/ปี'}
+                                                        disabled={false}
+                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm cursor-pointer bg-white`}
                                                     />
                                                     <div
                                                         className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -1507,10 +1563,9 @@ export default function BuildingNConstructionFormPage() {
                                                         ref={endDateRef}
                                                         value={endDate}
                                                         onClick={() => !isViewMode && openCalendar('end')}
-                                                        placeholder={isViewMode ? '30/10/2568' : 'วัน/เดือน/ปี'}
-                                                        readOnly
-                                                        disabled={isViewMode}
-                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
+                                                        placeholder={'วัน/เดือน/ปี'}
+                                                        disabled={false}
+                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white cursor-pointer`}
                                                     />
                                                     <div
                                                         className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -1532,7 +1587,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
                                                 <input
                                                     type="number"
-                                                    value={isViewMode ? '30' : workDays}
+                                                    value={workDays}
                                                     readOnly
                                                     disabled={isViewMode}
                                                     onChange={(e) => setWorkDays(e.target.value)}
@@ -1565,7 +1620,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <p className="text-xs text-purple-600 font-medium mb-1">ค่าใช้จ่ายจริง</p>
-                                                        <p className="text-xl font-bold text-purple-700">฿158,500.00</p>
+                                                        <p className="text-xl font-bold text-purple-700">-</p>
                                                     </div>
                                                     <div className="bg-purple-100 rounded-full p-3">
                                                         <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1580,7 +1635,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <p className="text-xs text-green-600 font-medium mb-1">กำไร/ขาดทุน</p>
-                                                        <p className="text-xl font-bold text-green-700">฿4,725.00</p>
+                                                        <p className="text-xl font-bold text-green-700">-</p>
                                                     </div>
                                                     <div className="bg-green-100 rounded-full p-3">
                                                         <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1594,7 +1649,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <p className="text-xs text-green-600 font-medium mb-1">คิดเป็นเปอร์เซนต์</p>
-                                                        <p className="text-xl font-bold text-green-700">2.91%</p>
+                                                        <p className="text-xl font-bold text-green-700">-</p>
                                                     </div>
                                                     <div className="bg-green-100 rounded-full p-3">
                                                         <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1679,7 +1734,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-boq"
                                             checked={constructionDocs.boq.checked}
                                             onChange={() => handleDocCheckChange('boq')}
-                                            disabled={isViewMode}
+                                            disabled={true}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
@@ -1688,14 +1743,14 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.boq.checked && (
                                         <div className="flex-1">
-                                            {!isViewMode && (
+                                            {/* {!isViewMode && (
                                                 <input
                                                     type="file"
                                                     accept=".pdf,.doc,.docx,.xls,.xlsx"
                                                     onChange={(e) => handleSingleFileUpload('boq', e.target.files?.[0] || null)}
                                                     className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                                                 />
-                                            )}
+                                            )} */}
                                             {constructionDocs.boq.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
@@ -1715,7 +1770,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-workplan"
                                             checked={constructionDocs.workPlan.checked}
                                             onChange={() => handleDocCheckChange('workPlan')}
-                                            disabled={isViewMode}
+                                            disabled={true}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-workplan" className="ml-2 text-sm text-gray-700">
@@ -1724,14 +1779,14 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.workPlan.checked && (
                                         <div className="flex-1">
-                                            {!isViewMode && (
+                                            {/* {!isViewMode && (
                                                 <input
                                                     type="file"
                                                     accept=".pdf,.doc,.docx,.xls,.xlsx"
                                                     onChange={(e) => handleSingleFileUpload('workPlan', e.target.files?.[0] || null)}
                                                     className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                                                 />
-                                            )}
+                                            )} */}
                                             {constructionDocs.workPlan.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
@@ -1751,7 +1806,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-safety"
                                             checked={constructionDocs.safetyPlan.checked}
                                             onChange={() => handleDocCheckChange('safetyPlan')}
-                                            disabled={isViewMode}
+                                            disabled={true}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-safety" className="ml-2 text-sm text-gray-700">
@@ -1785,7 +1840,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-certificate"
                                             checked={constructionDocs.certificate.checked}
                                             onChange={() => handleDocCheckChange('certificate')}
-                                            disabled={isViewMode}
+                                            disabled={true}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-certificate" className="ml-2 text-sm text-gray-700">
@@ -1819,7 +1874,7 @@ export default function BuildingNConstructionFormPage() {
                                             id="doc-other"
                                             checked={constructionDocs.other.checked}
                                             onChange={() => handleDocCheckChange('other')}
-                                            disabled={isViewMode}
+                                            disabled={true}
                                             className="h-4 w-4 rounded border-gray-300"
                                         />
                                         <label htmlFor="doc-other" className="ml-2 text-sm text-gray-700">
@@ -1833,7 +1888,7 @@ export default function BuildingNConstructionFormPage() {
                                                     ...prev,
                                                     other: { ...prev.other, description: e.target.value }
                                                 }))}
-                                                disabled={isViewMode}
+                                                disabled={true}
                                                 placeholder="ระบุรายละเอียด..."
                                                 className="ml-2 flex-1 rounded border border-gray-300 px-2 py-1 text-sm"
                                             />
@@ -1883,7 +1938,7 @@ export default function BuildingNConstructionFormPage() {
                                     name="0"
                                     checked={checked === 0}
                                     onChange={() => !isViewMode && setChecked(0)}
-                                    disabled={isViewMode}
+                                    disabled={true}
                                 />
                                 <Radio
                                     label="บริษัทผู้รับเหมา"
@@ -1892,7 +1947,7 @@ export default function BuildingNConstructionFormPage() {
                                     name="1"
                                     checked={checked === 1}
                                     onChange={() => !isViewMode && setChecked(1)}
-                                    disabled={isViewMode}
+                                    disabled={true}
                                 />
 
                             </div>
@@ -1908,29 +1963,31 @@ export default function BuildingNConstructionFormPage() {
                                             กำลังโหลด...
                                         </div>
                                     ) : checked === 0 ? (
-                                        isViewMode ? (
-                                            <div className="flex-1">
-                                                <div className="p-2 bg-gray-50 rounded border border-gray-300">
-                                                    {selectedOptions.map((option, idx) => (
-                                                        <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
-                                                            {option.label}
-                                                        </span>
-                                                    ))}
-                                                </div>
+                                        // isViewMode ? (
+                                        <div className="flex-1">
+                                            <div className="p-2 bg-gray-50 rounded border border-gray-300">
+                                                {selectedOptions.map((option, idx) => (
+                                                    <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
+                                                        {option.label}
+                                                    </span>
+                                                ))}
                                             </div>
-                                        ) : (
-                                            <Select
-                                                instanceId="undertaker-select"
-                                                isMulti
-                                                options={options}
-                                                value={selectedOptions}
-                                                onChange={handleMultiAssignChange}
-                                                classNamePrefix="select"
-                                                placeholder="เลือกผู้รับผิดชอบ..."
-                                                noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                                                className="basic-multi-select w-full"
-                                            />
-                                        )
+                                        </div>
+                                        // ) : (
+                                        //     <Select
+                                        //         instanceId="undertaker-select"
+                                        //         isMulti
+                                        //         options={options}
+                                        //         value={selectedOptions}
+                                        //         onChange={handleMultiAssignChange}
+                                        //         classNamePrefix="select"
+                                        //         placeholder="เลือกผู้รับผิดชอบ..."
+                                        //         noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                                        //         className="basic-multi-select w-full"
+                                        //         readonly
+                                        //         disabled={true}
+                                        //     />
+                                        // )
                                     ) : (
                                         <AsyncPaginate
                                             instanceId="supplier-select"
@@ -1968,7 +2025,7 @@ export default function BuildingNConstructionFormPage() {
                                 >
                                     ประมาณการมูลค่าโครงการขอเสนออนุมัติ
                                 </button>
-                                <button
+                                {/* <button
                                     type="button"
                                     onClick={() => setActiveExpenseTab('actual')}
                                     className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeExpenseTab === 'actual'
@@ -1977,7 +2034,7 @@ export default function BuildingNConstructionFormPage() {
                                         }`}
                                 >
                                     บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
-                                </button>
+                                </button> */}
                             </div>
 
                             {/* Tab Content - Estimated (A) */}
@@ -2347,7 +2404,8 @@ export default function BuildingNConstructionFormPage() {
                             )}
                         </div>
 
-                        {isViewMode && (
+                        {/*  หน้าอนุมัติไม่ต้องแสดงในส่วนนี้ */}
+                        {!isViewMode && (
                             <div className="rounded-md border p-4">
                                 <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
                                     <span>ส่วนที่ 5 : การปฏิบัติงานประจำวัน</span>
@@ -2542,71 +2600,70 @@ export default function BuildingNConstructionFormPage() {
                             </div>
                         )}
 
-                        {isApproveMode && (
-                            <div className="rounded-md border p-4">
-                                <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
-                                <div className="mb-2 flex items-center space-x-4">
-                                    <Radio
-                                        label="รออนุมัติ"
-                                        value="0"
-                                        id="0"
-                                        name="0"
-                                        checked={checked === 0}
-                                        onChange={() => setChecked(0)}
-                                    />
-                                    <Radio
-                                        label="อนุมัติ"
-                                        value="1"
-                                        id="1"
-                                        name="1"
-                                        checked={checked === 1}
-                                        onChange={() => setChecked(1)}
-                                    />
-                                    <Radio
-                                        label="ไม่อนุมัติ"
-                                        value="2"
-                                        id="2"
-                                        name="2"
-                                        checked={checked === 2}
-                                        onChange={() => setChecked(2)}
-                                    />
-                                </div>
-
-                                <div className="flex items-center space-x-4">
-                                    <textarea
-                                        placeholder="ระบุเหตุผล"
-                                        rows={4}
-                                        className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                                    ></textarea>
-                                </div>
+                        {/* {!isViewMode && ( */}
+                        <div className="rounded-md border p-4">
+                            <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
+                            <div className="mb-2 flex items-center space-x-4">
+                                <Radio
+                                    label="รออนุมัติ"
+                                    value="0"
+                                    id="0"
+                                    name="0"
+                                    checked={checked === 0}
+                                    onChange={() => setChecked(0)}
+                                />
+                                <Radio
+                                    label="อนุมัติ"
+                                    value="1"
+                                    id="1"
+                                    name="1"
+                                    checked={checked === 1}
+                                    onChange={() => setChecked(1)}
+                                />
+                                <Radio
+                                    label="ไม่อนุมัติ"
+                                    value="2"
+                                    id="2"
+                                    name="2"
+                                    checked={checked === 2}
+                                    onChange={() => setChecked(2)}
+                                />
                             </div>
-                        )}
 
+                            <div className="flex items-center space-x-4">
+                                <textarea
+                                    placeholder="ระบุเหตุผล"
+                                    rows={4}
+                                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                                ></textarea>
+                            </div>
+                        </div>
+                        {/*}   )}  */}
 
-                        {(!isViewMode || isApproveMode) && (
+                        {/* {!isViewMode && ( */}
 
-                            <div className="flex justify-end space-x-4 border-t pt-6">
-                                <Checkbox
+                        <div className="flex justify-end space-x-4 border-t pt-6">
+                            {/* <Checkbox
                                     checked={acceptTerms}
                                     onChange={setAcceptTerms}
                                     label="ส่งอนุมัติ BOQ"
-                                />
-                                <button
-                                    type="submit"
-                                    className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-                                >
-                                    {isApproveMode ? 'อนุมัติ' : isEditMode ? 'บันทึก' : 'บันทึก'}
-                                </button>
+                                /> */}
+                            <button
+                                type="submit"
+                                className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                            >
+                                {isEditMode ? 'อนุมัติ' : 'บันทึก'}
+                            </button>
 
-                                <button
-                                    type="button"
-                                    onClick={handleCancel}
-                                    className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-                                >
-                                    ยกเลิก
-                                </button>
-                            </div>
-                        )}
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                            >
+                                ยกเลิก
+                            </button>
+                        </div>
+                        {/* )} */}
 
                         {/*  ติดตามสถานะงานซ่อม */}
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

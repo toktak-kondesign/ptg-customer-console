@@ -140,16 +140,16 @@ export default function AssignTaskPage() {
                   row.status === 'รออนุมัติ BOQ' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/BOQ-MD-approve/form/step4"
+                      viewHref="/BOQ-MD-approve/view/step4"
                       onPrint={(id) => handlePrint(id)}
-                      approveBOQHref="/"
+                      approveBOQHref="/BOQ-MD-approve/form/step4"
                     />
                   ) : (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/BOQ-MD-approve/form/step4"
+                      viewHref="/BOQ-MD-approve/view/step4"
                       onPrint={(id) => handlePrint(id)}
-                      approveBOQHref="/"
+                      approveBOQHref="/BOQ-MD-approve/form/step4"
                     />
                   ),
               },
