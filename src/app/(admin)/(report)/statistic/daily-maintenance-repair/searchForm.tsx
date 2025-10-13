@@ -100,7 +100,8 @@ export default function SearchForm({ onSearch, onClear }: SearchFormProps) {
       {
         length: "-1",
         search: "",
-        repair_type: repairTypeId
+        repair_type: repairTypeId,
+        status: 0
       }
     );
     // เพิ่ม value field และ label ที่ถูกต้องเพื่อให้ตรงกับ AsyncSelect
