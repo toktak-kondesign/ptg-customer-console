@@ -525,10 +525,6 @@ export default function BuildingNConstructionFormPage() {
                   รายละเอียดของปัญหาที่แจ้งซ่อม{" "}
                   <span className="text-red-500">*</span>
                 </h2>
-                <h2 className="mb-1 text-sm font-medium">
-                  รายละเอียดของปัญหาที่แจ้งซ่อม{" "}
-                  <span className="text-red-500">*</span>
-                </h2>
                 <div className="flex flex-col gap-2">
                   <label className="flex items-center gap-2">
                     <Checkbox

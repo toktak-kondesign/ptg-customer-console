@@ -23,7 +23,7 @@ export default function RepairBuildingConstructPage() {
   const originalData = [
     {
       id: 1,
-      service_no: '68-03-0001',
+      service_no: 'JR6803300001',
       service_items: 1,
       service_date: '30/03/2568 10:25:51',
       service_contact:
