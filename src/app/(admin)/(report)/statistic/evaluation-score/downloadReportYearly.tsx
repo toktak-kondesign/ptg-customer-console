@@ -303,7 +303,10 @@ export async function downloadEvaluationScoreReportYearly(
                 };
 
                 // เพิ่มสีพื้นหลังตามคะแนน
-                if (score < 10) {
+                // เดือนกุมภาพันธ์ (index 1) ใช้เกณฑ์ 240, เดือนอื่นใช้ 260
+                const threshold = monthIndex === 1 ? 240 : 260;
+
+                if (score < threshold) {
                     cell.fill = {
                         type: 'pattern',
                         pattern: 'solid',

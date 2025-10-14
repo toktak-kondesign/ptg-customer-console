@@ -284,10 +284,13 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                     let bgColor = '';
                                                     let textColor = 'text-black'; // ตัวหนังสือสีดำ
 
-                                                    if (score < 10) {
-                                                        bgColor = 'bg-red-100'; // สีแดงอ่อนสำหรับคะแนนต่ำกว่า 10 (รวม 0)
+                                                    // เดือนกุมภาพันธ์ (index 1) ใช้เกณฑ์ 240, เดือนอื่นใช้ 260
+                                                    const threshold = monthIndex === 1 ? 240 : 260;
+
+                                                    if (score < threshold) {
+                                                        bgColor = 'bg-red-100'; // สีแดงอ่อนสำหรับคะแนนต่ำกว่าเกณฑ์ (รวม 0)
                                                     } else {
-                                                        bgColor = 'bg-green-100'; // สีเขียวอ่อนสำหรับคะแนน 10 ขึ้นไป
+                                                        bgColor = 'bg-green-100'; // สีเขียวอ่อนสำหรับคะแนนตามเกณฑ์ขึ้นไป
                                                     }
 
                                                     return (
