@@ -148,14 +148,14 @@ export default function RepairRequestApprovePage() {
         </div>
         <div className="pt-4">
           <h2 className="text-xl font-semibold mb-4">
-            สรุปค่าจ้างโครงการ ประจำเดือน มีนาคม 2568
+            สรุปค่าแรงโครงการ ประจำเดือน มีนาคม 2568
           </h2>
           <div className="overflow-x-auto border rounded-lg shadow-sm">
             <table className="min-w-full border-collapse text-sm">
               <thead className="bg-gray-100">
                 <tr>
                   <th className="border px-2 py-1 text-center">ลำดับ</th>
-                  <th className="border px-2 py-1 text-center">
+                  <th className="border px-2 py-1 text-center whitespace-nowrap ">
                     รายชื่อพนักงาน
                   </th>
                   <th className="border px-2 py-1 text-center">ค่าแรง/วัน</th>
@@ -164,14 +164,14 @@ export default function RepairRequestApprovePage() {
                       {i + 1}
                     </th>
                   ))}
-                  <th className="border px-2 py-1 text-center">รวมวัน</th>
+                  <th className="border px-2 py-1 text-center">รวมแรง</th>
                   <th className="border px-2 py-1 text-center">รวมเงิน</th>
                 </tr>
               </thead>
               <tbody>
                 {data.map((row, idx) => (
                   <tr key={row.id} className="hover:bg-gray-50">
-                    <td className="border text-center">{idx + 1}</td>
+                    <td className="border nowrap text-center">{idx + 1}</td>
                     <td className="border px-2">{row.name}</td>
                     <td className="border text-center">{row.rate}</td>
                     {row.days.map((d, i) => (

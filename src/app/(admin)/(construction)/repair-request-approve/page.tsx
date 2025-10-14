@@ -88,6 +88,7 @@ export default function RepairRequestApprovePage() {
         </h4>
         <p>เลขที่แจ้งซ่อม : JR6810080001</p>
         <p>วันที่แจ้ง : 08/10/2568 17:44</p>
+        <p>โครงการ : PTG6612-00001 ProjectA Building 0012</p>
         <p>ผู้ขอรับบริการ : นายคุปติกร ดำเนิน</p>
         <p>ตำแหน่ง : เจ้าหน้าที่</p>
         <p>แผนก : แผนก IT Development</p>

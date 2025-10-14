@@ -123,7 +123,14 @@ export default function RepairBuildingConstructPage() {
         className="max-w-[584px] p-5 lg:p-8"
       >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
-
+ <p>เลขที่แจ้งซ่อม : JR6810080001</p>
+        <p>วันที่แจ้ง : 08/10/2568 17:44</p>
+        <p>โครงการ : PTG6612-00001 ProjectA Building 0012</p>
+        <p>ผู้ขอรับบริการ : นายคุปติกร ดำเนิน</p>
+        <p>ตำแหน่ง : เจ้าหน้าที่</p>
+        <p>แผนก : แผนก IT Development</p>
+        <p>โทร : 0653911466</p>
+        <br />
         {/* กล่องความเห็น */}
         <textarea
           className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
@@ -247,14 +254,14 @@ export default function RepairBuildingConstructPage() {
                   row.status === 'ดำเนินการเสร็จแล้ว' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/repair-building-construct/form"
+                      viewHref="/repair-building-construct/view"
                       onPrint={(id) => handlePrint(id)}
                       onRate={(id) => handleRate(id)}
                     />
                   ) : (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/repair-building-construct/form"
+                      viewHref="/repair-building-construct/view"
                       editHref="/repair-building-construct/form"
                       onPrint={(id) => handlePrint(id)}
                       onCancel={(id) => handleCancel(id)}
