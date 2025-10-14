@@ -2026,7 +2026,7 @@ export default function BuildingNConstructionFormPage() {
                                 >
                                     ประมาณการมูลค่าโครงการขอเสนออนุมัติ
                                 </button>
-                                {/* <button
+                                <button
                                     type="button"
                                     onClick={() => setActiveExpenseTab('actual')}
                                     className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeExpenseTab === 'actual'
@@ -2035,7 +2035,7 @@ export default function BuildingNConstructionFormPage() {
                                         }`}
                                 >
                                     บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
-                                </button> */}
+                                </button>
                             </div>
 
                             {/* Tab Content - Estimated (A) */}
