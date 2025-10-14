@@ -259,43 +259,44 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                         return (
                                             <div
                                                 key={v.id}
-                                                className="grid border-b border-gray-300 group hover:bg-gray-50"
+                                                className="grid border-b border-gray-300"
                                                 style={{
                                                     gridTemplateColumns: `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
                                                 }}
                                             >
                                                 {/* ลำดับ */}
-                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center group-hover:bg-gray-100">
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center">
                                                     {rowIndex + 1}
                                                 </div>
 
                                                 {/* ชื่อ-นามสกุล */}
-                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center group-hover:bg-gray-100">
+                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center">
                                                     {v.name}
                                                 </div>
 
                                                 {/* จำนวนครั้งที่ทำงาน */}
-                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center group-hover:bg-gray-100">
+                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">
                                                     {v.totalCount}
                                                 </div>
 
                                                 {/* คะแนนรายเดือน */}
                                                 {(v.monthlyScores || []).map((score, monthIndex) => {
                                                     let bgColor = '';
-                                                    let textColor = '';
+                                                    let textColor = 'text-black'; // ตัวหนังสือสีดำ
 
-                                                    if (score > 0) {
-                                                        bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนนที่มีค่า
-                                                        textColor = 'text-gray-800';
+                                                    // เดือนกุมภาพันธ์ (index 1) ใช้เกณฑ์ 240, เดือนอื่นใช้ 260
+                                                    const threshold = monthIndex === 1 ? 240 : 260;
+
+                                                    if (score < threshold) {
+                                                        bgColor = 'bg-red-100'; // สีแดงอ่อนสำหรับคะแนนต่ำกว่าเกณฑ์ (รวม 0)
                                                     } else {
-                                                        bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนน 0
-                                                        textColor = 'text-gray-400';
+                                                        bgColor = 'bg-green-100'; // สีเขียวอ่อนสำหรับคะแนนตามเกณฑ์ขึ้นไป
                                                     }
 
                                                     return (
                                                         <div
                                                             key={monthIndex}
-                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center group-hover:bg-gray-100 ${bgColor} ${textColor}`}
+                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center ${bgColor} ${textColor}`}
                                                         >
                                                             {score > 0 ? score : '0'}
                                                         </div>
@@ -303,12 +304,12 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                 })}
 
                                                 {/* คะแนนรวม */}
-                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold group-hover:bg-gray-100">
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
                                                     {v.totalScore}
                                                 </div>
 
                                                 {/* ค่าเฉลี่ย */}
-                                                <div className="text-center text-sm p-2 flex items-center justify-center font-semibold group-hover:bg-gray-100">
+                                                <div className="text-center text-sm p-2 flex items-center justify-center font-semibold">
                                                     {v.averageScore.toFixed(1)}
                                                 </div>
                                             </div>

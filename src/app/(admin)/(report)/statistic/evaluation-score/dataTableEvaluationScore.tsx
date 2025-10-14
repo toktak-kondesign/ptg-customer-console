@@ -313,11 +313,11 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                     {/* ===== Sections ===== */}
                     {loading ? (
                         <div className="text-center py-8 text-gray-500 font-semibold">
-                        <div className="flex flex-col items-center space-y-2">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-                            <p>กำลังโหลด...</p>
+                            <div className="flex flex-col items-center space-y-2">
+                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                                <p>กำลังโหลด...</p>
+                            </div>
                         </div>
-                    </div>
                     ) : hasNoData ? (
                         <div className="text-center py-8 text-gray-500 font-semibold">
                             ไม่พบข้อมูล
@@ -355,43 +355,41 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                         return (
                                             <div
                                                 key={v.id}
-                                                className="grid border-b border-gray-300 group hover:bg-gray-50"
+                                                className="grid border-b border-gray-300"
                                                 style={{
                                                     gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
                                                 }}
                                             >
                                                 {/* ลำดับ */}
-                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center group-hover:bg-gray-100">
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center">
                                                     {rowIndex + 1}
                                                 </div>
 
                                                 {/* ชื่อ-นามสกุล */}
-                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center group-hover:bg-gray-100">
+                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center">
                                                     {v.name}
                                                 </div>
 
                                                 {/* จำนวนครั้งที่ทำงาน */}
-                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center group-hover:bg-gray-100">
+                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">
                                                     {v.totalCount}
                                                 </div>
 
                                                 {/* คะแนนรายวัน */}
                                                 {(v.dailyScores || []).map((score, dayIndex) => {
                                                     let bgColor = '';
-                                                    let textColor = '';
+                                                    let textColor = 'text-black'; // ตัวหนังสือสีดำ
 
-                                                    if (score > 0) {
-                                                        bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนนที่มีค่า
-                                                        textColor = 'text-gray-800';
+                                                    if (score < 10) {
+                                                        bgColor = 'bg-red-100'; // สีแดงอ่อนสำหรับคะแนนต่ำกว่า 10 (รวม 0)
                                                     } else {
-                                                        bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนน 0
-                                                        textColor = 'text-gray-400';
+                                                        bgColor = 'bg-green-100'; // สีเขียวอ่อนสำหรับคะแนน 10 ขึ้นไป
                                                     }
 
                                                     return (
                                                         <div
                                                             key={dayIndex}
-                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center group-hover:bg-gray-100 ${bgColor} ${textColor}`}
+                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center ${bgColor} ${textColor}`}
                                                         >
                                                             {score > 0 ? score : '0'}
                                                         </div>
@@ -399,12 +397,12 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                 })}
 
                                                 {/* คะแนนรวม */}
-                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold group-hover:bg-gray-100">
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
                                                     {v.totalScore}
                                                 </div>
 
                                                 {/* ค่าเฉลี่ย */}
-                                                <div className="text-center text-sm p-2 flex items-center justify-center font-semibold group-hover:bg-gray-100">
+                                                <div className="text-center text-sm p-2 flex items-center justify-center font-semibold">
                                                     {v.averageScore.toFixed(1)}
                                                 </div>
                                             </div>
