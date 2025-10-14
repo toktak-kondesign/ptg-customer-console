@@ -143,7 +143,7 @@ export default function BuildingNConstructionFormPage() {
     additionalDetails: "",
   });
 
-  
+
 
   const equipmentData: { [key: string]: EquipmentData } = {
     REG001: {
@@ -270,93 +270,55 @@ export default function BuildingNConstructionFormPage() {
           <div className="space-y-6">
             {/* ข้อมูลผู้แจ้งซ่อม */}
             <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    ชื่อผู้แจ้งซ่อม:
-                  </label>
-                  <input
-                    type="text"
-                    value={employeeInfo.name}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
+              <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-orange-100">ข้อมูลผู้แจ้งซ่อม</h2>
+              {/* Hidden inputs to store data */}
+              <input type="hidden" name="employeeName" value={employeeInfo.name} />
+              <input type="hidden" name="employeeId" value={employeeInfo.employeeId} />
+              <input type="hidden" name="employeePosition" value={employeeInfo.position} />
+              <input type="hidden" name="employeeCompany" value={employeeInfo.company} />
+              <input type="hidden" name="employeeDivision" value={employeeInfo.division} />
+              <input type="hidden" name="employeeSection" value={employeeInfo.section} />
+              <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo.departmentGroup} />
+
+              {/* Clean text display of user information */}
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                <div className="mb-1 py-1">
+                  <span className="text-sm font-medium text-gray-700">ชื่อผู้แจ้งซ่อม:</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.name}</span>
                 </div>
-                <div className="mb-2 flex gap-4 grid-cols-2">
+                <div className="py-1 flex">
+                  <div className="mr-6">
+                    <span className="text-sm font-medium text-gray-700">รหัสพนักงาน:</span>
+                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.employeeId}</span>
+                  </div>
                   <div>
-                    <label className="mb-1 block text-sm font-medium">
-                      รหัสพนักงาน:
-                    </label>
-                    <input
-                      type="text"
-                      value={employeeInfo.employeeId}
-                      disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <label className="mb-1 block text-sm font-medium">
-                      ตำแหน่ง :
-                    </label>
-                    <input
-                      type="text"
-                      value={employeeInfo.position}
-                      disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
-                    />
+                    <span className="text-sm font-medium text-gray-700">ตำแหน่ง:</span>
+                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.position}</span>
                   </div>
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    บริษัท:
-                  </label>
-                  <input
-                    type="text"
-                    value={employeeInfo.company}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
+                <div className="py-1">
+                  <span className="text-sm font-medium text-gray-700">บริษัท:</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.company}</span>
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    ฝ่าย:
-                  </label>
-                  <input
-                    type="text"
-                    value={employeeInfo.division}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
+                <div className="py-1">
+                  <span className="text-sm font-medium text-gray-700">ฝ่าย:</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.division}</span>
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    แผนก:
-                  </label>
-                  <input
-                    type="text"
-                    value={employeeInfo.section}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
+                <div className="py-1">
+                  <span className="text-sm font-medium text-gray-700">แผนก:</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.section || '-'}</span>
                 </div>
-                <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">
-                    หน่วยงาน:
-                  </label>
-                  <input
-                    type="text"
-                    value={employeeInfo.departmentGroup}
-                    disabled
-                    className="w-full rounded-md border border-gray-300 px-3 py-2"
-                  />
+                <div className="py-1">
+                  <span className="text-sm font-medium text-gray-700">หน่วยงาน:</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.departmentGroup || '-'}</span>
                 </div>
               </div>
             </div>
 
             <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">
-                รายละเอียดการแจ้งซ่อม
+              <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
+                <div> รายละเอียดการแจ้งซ่อม : <span className="text-base text-semibold text-sky-700">เลขที่ JR6803300001</span></div>
+                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : รออนุมัติเปิดใบแจ้งซ่อม</span>
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="mb-2">
@@ -396,11 +358,11 @@ export default function BuildingNConstructionFormPage() {
                     onChange={(e) => setEquipmentType(e.target.value)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   >
-                    <option value="">เลือกประเภท</option>
+                    <option value="">เลขที่/ชื่ออาคาร</option>
                   </select>
                 </div>
               </div>
-              <div className="mt-4">
+              {/* <div className="mt-4">
                 <div className="flex items-center justify-between">
                   <label className="mb-1 block text-sm font-medium">
                     โครงการ: <span className="text-red-500"> *</span>
@@ -437,7 +399,7 @@ export default function BuildingNConstructionFormPage() {
                     isSearchable={true}
                   />
                 </div>
-              </div>
+              </div> */}
               <div className="mt-4">
                 <h2 className="mb-1 text-sm font-medium">
                   รายละเอียดของปัญหาที่แจ้งซ่อม{" "}

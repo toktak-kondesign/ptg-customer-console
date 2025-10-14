@@ -916,7 +916,12 @@ textarea[readonly],
 textarea[disabled] {
   @apply bg-gray-100 cursor-not-allowed;
 }
-
+input[type=checkbox][disabled],
+input[type=checkbox]:disabled,
+select[disabled],
+select:disabled {
+  @apply bg-gray-400 cursor-not-allowed;
+}
 /* Darker background for dark mode */
 .dark input[readonly],
 /* .dark input:read-only, */

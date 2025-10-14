@@ -820,22 +820,6 @@ export default function BuildingNConstructionFormPage() {
         return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
     };
 
-    // Generate date options after formatToBuddhistDate is available
-    useEffect(() => {
-        const options = [];
-        for (let i = 0; i < 5; i++) {
-            const date = dayjs().subtract(i, 'day');
-            options.push({
-                value: date.format('YYYY-MM-DD'),
-                label: formatToBuddhistDate(date),
-                dateObj: date
-            });
-        }
-        setDateOptions(options);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-
     // Handle date selection
     const handleDateSelect = (date: dayjs.Dayjs) => {
         console.log('Date selected:', date.format('YYYY-MM-DD'), 'for:', activeCalendar);
@@ -891,6 +875,46 @@ export default function BuildingNConstructionFormPage() {
     const [startDateObj, setStartDateObj] = React.useState<dayjs.Dayjs | null>(null);
     const [endDateObj, setEndDateObj] = React.useState<dayjs.Dayjs | null>(null);
     const [selectedWorkDateObj, setSelectedWorkDateObj] = React.useState<dayjs.Dayjs | null>(null);
+
+    // Generate date options after formatToBuddhistDate is available
+    useEffect(() => {
+        const options = [];
+        for (let i = 0; i < 5; i++) {
+            const date = dayjs().subtract(i, 'day');
+            options.push({
+                value: date.format('YYYY-MM-DD'),
+                label: formatToBuddhistDate(date),
+                dateObj: date
+            });
+        }
+        setDateOptions(options);
+        
+        // Set current date as default for view mode
+        if (isViewMode && options.length > 0) {
+            setSelectedWorkDateObj(options[0].dateObj);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isViewMode]);
+
+    // Load mock daily work data
+    const loadDailyWorkData = useCallback(() => {
+        const mockData = [
+            { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
+            { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+            { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+            { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
+            { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
+            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
+        ];
+        setDailyWorkData(mockData);
+    }, []);
+
+    // Auto-load daily work data when in view mode and date is selected
+    useEffect(() => {
+        if (isViewMode && selectedWorkDateObj) {
+            loadDailyWorkData();
+        }
+    }, [isViewMode, selectedWorkDateObj, loadDailyWorkData]);
 
     // Lightbox state
     const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -2382,18 +2406,7 @@ export default function BuildingNConstructionFormPage() {
                                         </select>
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                // TODO: Fetch data for selected date
-                                                const mockData = [
-                                                    { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
-                                                    { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                                                    { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                                                    { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
-                                                    { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-                                                    { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
-                                                ];
-                                                setDailyWorkData(mockData);
-                                            }}
+                                            onClick={loadDailyWorkData}
                                             className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
                                         >
                                             ดึงข้อมูล
