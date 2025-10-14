@@ -291,7 +291,8 @@ export default function UserGroupFormPage() {
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [assignmentType, setAssignmentType] = useState<string>('1'); // 1 = มอบหมายงานช่าง, 2 = ส่งซ่อมภายนอก
   const [supplierOptions, setSupplierOptions] = useState<UnderTakerOption[]>([]);
-
+  const [supplierSearchValue, setSupplierSearchValue] = useState<string>('');
+  const [isLoadingSuppliers, setIsLoadingSuppliers] = useState<boolean>(false);
 
 
   useEffect(() => {
@@ -300,7 +301,7 @@ export default function UserGroupFormPage() {
       // console.log("auth user : ", user?.company_id)
       fetchUserDataInCompanyAndParent(user?.company_id);
       fetchUnderTakerList();
-      fetchSupplierData();
+      fetchSupplierData(''); // เรียกครั้งแรกโดยไม่มี search
     }
   }, [user]);
   useEffect(() => {
@@ -526,10 +527,11 @@ export default function UserGroupFormPage() {
     }
   };
 
-  const fetchSupplierData = async () => {
+  const fetchSupplierData = async (searchText: string = '') => {
     try {
+      setIsLoadingSuppliers(true);
       const response = await callApi<{ data: any[] }>(
-        `${API_BASE_URL}/v1/supplier/list?page=1&perPage=100&order=running_no&sort=asc&search&provinceCode`,
+        `${API_BASE_URL}/v1/supplier/list?page=1&perPage=20&order=running_no&sort=asc&search=${encodeURIComponent(searchText)}&provinceCode`,
         'GET',
       );
 
@@ -544,6 +546,8 @@ export default function UserGroupFormPage() {
       setSupplierOptions(formattedOptions);
     } catch (error) {
       console.error('Error loading supplier data:', error);
+    } finally {
+      setIsLoadingSuppliers(false);
     }
   };
 
@@ -933,7 +937,28 @@ export default function UserGroupFormPage() {
   // Clear selected options when assignment type changes
   useEffect(() => {
     setSelectedOptions([]);
+    // โหลดข้อมูล supplier ทันทีเมื่อเปลี่ยนเป็นโหมดส่งซ่อมภายนอก
+    if (assignmentType === '2') {
+      fetchSupplierData('');
+      setSupplierSearchValue('');
+    }
   }, [assignmentType]);
+
+  // Debounce search for suppliers
+  useEffect(() => {
+    if (assignmentType === '2' && supplierSearchValue !== '') {
+      const timeoutId = setTimeout(() => {
+        fetchSupplierData(supplierSearchValue);
+      }, 500); // รอ 500ms หลังจากหยุดพิมพ์
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [supplierSearchValue, assignmentType]);
+
+  // Handler for supplier search input
+  const handleSupplierInputChange = (inputValue: string) => {
+    setSupplierSearchValue(inputValue);
+  };
 
   return (
     <div className="p-6">
@@ -1260,6 +1285,8 @@ export default function UserGroupFormPage() {
                       options={assignmentType === '2' ? supplierOptions : options}
                       value={selectedOptions}
                       onChange={handleMultiAssignChange}
+                      onInputChange={assignmentType === '2' ? handleSupplierInputChange : undefined}
+                      isLoading={assignmentType === '2' ? isLoadingSuppliers : false}
                       classNamePrefix="select"
                       placeholder={assignmentType === '2' ? "เลือกบริษัท/ร้านซ่อม..." : "เลือกผู้รับผิดชอบ..."}
                       noOptionsMessage={() => assignmentType === '2' ? 'ไม่พบข้อมูลบริษัท/ร้านซ่อม' : 'ไม่พบข้อมูลผู้รับผิดชอบ'}
