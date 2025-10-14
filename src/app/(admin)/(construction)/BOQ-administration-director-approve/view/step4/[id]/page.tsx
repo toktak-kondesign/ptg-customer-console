@@ -903,8 +903,17 @@ export default function BuildingNConstructionFormPage() {
         '/images/dailyWorks/test/pic03.jpg',
         '/images/dailyWorks/test/pic04.jpg',
         '/images/dailyWorks/test/pic05.jpg',
-        '/images/dailyWorks/test/pic01.jpg',
     ];
+    const dailyWorkImagesAfter = [
+        '/images/dailyWorks/test/pic06.jpg',
+        '/images/dailyWorks/test/pic07.jpg',
+        '/images/dailyWorks/test/pic08.jpg',
+        '/images/dailyWorks/test/pic09.jpg',
+        '/images/dailyWorks/test/pic10.jpg',
+    ];
+
+    // Combined all images for lightbox
+    const allDailyWorkImages = [...dailyWorkImages, ...dailyWorkImagesAfter];
 
     const openLightbox = useCallback((index: number) => {
         setCurrentImageIndex(index);
@@ -916,12 +925,13 @@ export default function BuildingNConstructionFormPage() {
     }, []);
 
     const nextImage = useCallback(() => {
-        setCurrentImageIndex((prev) => (prev + 1) % dailyWorkImages.length);
-    }, [dailyWorkImages.length]);
+        setCurrentImageIndex((prev) => (prev + 1) % allDailyWorkImages.length);
+    }, [allDailyWorkImages.length]);
 
     const prevImage = useCallback(() => {
-        setCurrentImageIndex((prev) => (prev - 1 + dailyWorkImages.length) % dailyWorkImages.length);
-    }, [dailyWorkImages.length]);
+        setCurrentImageIndex((prev) => (prev - 1 + allDailyWorkImages.length) % allDailyWorkImages.length);
+    }, [allDailyWorkImages.length]);
+
 
     const mockWorkDetail = `วันนี้ทีมงานได้เริ่มดำเนินการเทพื้นปูนในพื้นที่โครงการตามแผนงานที่วางไว้ โดยได้เริ่มทำการเตรียมพื้นที่ตั้งแต่เวลา 08:00 น. \n\nขั้นตอนการทำงาน:\n1. ทำความสะอาดพื้นที่และปรับระดับพื้น\n2. วางเหล็กเส้นและติดตั้งตาข่ายเหล็ก\n3. ตรวจสอบระดับความสูงก่อนเทปูน\n4. ผสมปูนตามสูตรที่กำหนด (อัตราส่วน 1:2:4)\n5. เทปูนและปาดให้เรียบ\n\nพื้นที่ที่ดำเนินการเสร็จในวันนี้ประมาณ 150 ตารางเมตร ใช้ปูนซีเมนต์ไป 45 ถุง ทราย 3 คิว และหินเล็ก 3 คิว ทีมงานทำงานด้วยความเรียบร้อย ปลอดภัย และได้มาตรฐาน คาดว่าจะทำการบ่มปูนเป็นเวลา 7 วัน ก่อนดำเนินการในขั้นตอนถัดไป`;
 
@@ -1264,7 +1274,7 @@ export default function BuildingNConstructionFormPage() {
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
                                 <span>ส่วนที่ 1 : ข้อมูลโครงการ</span>
-                                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : รอผู้จัดการฝ่ายอนุมัติ BOQ</span>
+                                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : รอผู้จัดการฝ่ายอำนวยการอนุมัติ BOQ</span>
                             </h2>
 
                             {/* Hidden inputs to store project data */}
@@ -2515,13 +2525,34 @@ export default function BuildingNConstructionFormPage() {
 
                                     {/* Image Gallery */}
                                     <div className="mt-6">
-                                        <h5 className="text-md font-semibold mb-3">รูปภาพการทำงาน</h5>
+                                        <h5 className="text-md font-semibold mb-3">รูปภาพก่อนการปฏิบัติงาน</h5>
                                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                                             {dailyWorkImages.map((image, index) => (
                                                 <div
                                                     key={index}
                                                     className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
                                                     onClick={() => openLightbox(index)}
+                                                >
+                                                    <img
+                                                        src={image}
+                                                        alt={`งานประจำวัน ${index + 1}`}
+                                                        className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                                    />
+                                                    <div className="absolute inset-0 transition-all flex items-center justify-center">
+                                                        <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="mt-6">
+                                        <h5 className="text-md font-semibold mb-3">รูปภาพหลังการปฏิบัติงาน</h5>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                            {dailyWorkImagesAfter.map((image, index) => (
+                                                <div
+                                                    key={index}
+                                                    className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
+                                                    onClick={() => openLightbox(dailyWorkImages.length + index)}
                                                 >
                                                     <img
                                                         src={image}
@@ -2762,12 +2793,12 @@ export default function BuildingNConstructionFormPage() {
                     {/* Image */}
                     <div className="relative max-w-7xl max-h-screen p-4">
                         <img
-                            src={dailyWorkImages[currentImageIndex]}
+                            src={allDailyWorkImages[currentImageIndex]}
                             alt={`รูปภาพงานประจำวัน ${currentImageIndex + 1}`}
                             className="max-w-full max-h-[90vh] object-contain"
                         />
                         <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-white text-lg bg-black bg-opacity-50 px-4 py-2 rounded">
-                            {currentImageIndex + 1} / {dailyWorkImages.length}
+                            {currentImageIndex + 1} / {allDailyWorkImages.length}
                         </div>
                     </div>
 

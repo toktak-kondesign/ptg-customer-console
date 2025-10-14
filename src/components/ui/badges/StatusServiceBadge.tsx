@@ -57,6 +57,10 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
         return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
       case "รออนุมัติ boq":
         return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "รอ md อนุมัติ boq":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "รอผู้จัดการฝ่ายอำนวยการอนุมัติ boq":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
       case "ส่งซ่อมภายนอก":
         return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
       case "รออนุมัติพักใบงาน":

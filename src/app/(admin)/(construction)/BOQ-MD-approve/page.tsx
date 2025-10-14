@@ -17,7 +17,7 @@ export default function AssignTaskPage() {
   const originalData = [
     {
       id: 1,
-      service_no: '68-03-0001',
+      service_no: 'JR6810080001',
       service_items: 1,
       service_date: '30/03/2568<br />10:25:51',
       service_contact:
@@ -26,7 +26,7 @@ export default function AssignTaskPage() {
       project_name: 'xxxxxxx',
       price: '10,000',
       recorder: 'นางสาวเอ็มดี<br/>วันที่ 31/03/2568<br/>10:25:51',
-      status: 'รออนุมัติ BOQ',
+      status: 'รอ MD อนุมัติ BOQ',
     },
   ];
   // Use original data with numeric IDs for display
@@ -137,7 +137,7 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) =>
-                  row.status === 'รออนุมัติ BOQ' ? (
+                  row.status === 'รอ MD อนุมัติ BOQ' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
                       viewHref="/BOQ-MD-approve/view/step4"

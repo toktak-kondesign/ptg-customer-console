@@ -24,12 +24,13 @@ export default function RepairBuildingConstructPage() {
   const [selectedWeather, setSelectedWeather] = useState('');
   const [selectedWorkers, setSelectedWorkers] = useState<number[]>([]);
   const [uploadedImages, setUploadedImages] = useState<File[]>([]);
+  const [selectAllWorkers, setSelectAllWorkers] = useState(false);
   // Original data from API (with numeric IDs)
   const originalData = [
     {
       id: 1,
       no: 'DR-6804-0001',
-      service_no: '68-03-0001',
+      service_no: 'JR6810080001',
       service_items: 1,
       date: '30/03/2568',
       time: '08:00 - 17:00 น.',
@@ -48,7 +49,7 @@ export default function RepairBuildingConstructPage() {
     {
       id: 2,
       no: 'DR-6804-0002',
-      service_no: '68-03-0002',
+      service_no: 'JR6810080002',
       service_items: 1,
       date: '31/03/2568',
       time: '08:00',
@@ -143,11 +144,7 @@ export default function RepairBuildingConstructPage() {
     { id: 3, name: 'นายสำเริง จางรัง', wage: 550, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 550 },
     { id: 4, name: 'นายสุดใจ บัวเศษ', wage: 440, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 440 },
     { id: 5, name: 'นายสมรักษ์ แก้วดวน', wage: 490, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 490 },
-    { id: 6, name: 'นายบรรจง รอดสีแก', wage: 400, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 400 },
-    { id: 7, name: 'นางวิจิตร จางรัง', wage: 340, activity: 0, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalLabor: 0, totalWage: 0 },
-    { id: 8, name: 'นายสุทิน ชนะการูน', wage: 490, activity: 0, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalLabor: 0, totalWage: 0 },
-    { id: 9, name: 'นายการาบณ์ แก้วลังหู้อง', wage: 470, activity: 0, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalLabor: 0, totalWage: 0 },
-    { id: 10, name: 'นายสุธรรม ทองสุข', wage: 420, activity: 0, normalStart: '', normalEnd: '', otStart: '', otEnd: '', totalLabor: 0, totalWage: 0 },
+    { id: 6, name: 'นายบรรจง รอดสีแก', wage: 400, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 400 }
   ];
 
   // Weather options
@@ -174,11 +171,26 @@ export default function RepairBuildingConstructPage() {
 
   // Toggle worker selection
   const toggleWorkerSelection = (workerId: number) => {
-    setSelectedWorkers(prev =>
-      prev.includes(workerId)
+    setSelectedWorkers(prev => {
+      const newSelection = prev.includes(workerId)
         ? prev.filter(id => id !== workerId)
-        : [...prev, workerId]
-    );
+        : [...prev, workerId];
+
+      // Update selectAll state based on selection
+      setSelectAllWorkers(newSelection.length === workers.length);
+      return newSelection;
+    });
+  };
+
+  // Handle select all workers
+  const handleSelectAllWorkers = () => {
+    if (selectAllWorkers) {
+      setSelectedWorkers([]);
+      setSelectAllWorkers(false);
+    } else {
+      setSelectedWorkers(workers.map(w => w.id));
+      setSelectAllWorkers(true);
+    }
   };
 
   // Handle image upload
@@ -314,7 +326,9 @@ export default function RepairBuildingConstructPage() {
       {/* Add Work Record Modal */}
       <Modal
         isOpen={isOpenAddWork}
-        onClose={() => { }} // Disable close on backdrop click
+        onClose={() => setIsOpenAddWork(false)}
+        disableBackdropClose={true}
+        disableEscClose={true}
         className="max-w-6xl p-5 lg:p-8 max-h-[90vh] overflow-y-auto"
       >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
@@ -322,17 +336,29 @@ export default function RepairBuildingConstructPage() {
         </h4>
 
         <div className="space-y-4">
-          {/* 1. วันที่ */}
-          <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              วันที่
-            </label>
-            <input
-              type="text"
-              value={getCurrentDate()}
-              readOnly
-              className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
-            />
+          {/* 1. วันที่และเวลา */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                วันที่
+              </label>
+              <input
+                type="text"
+                value={getCurrentDate()}
+                readOnly
+                className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-2xl"
+              />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                เริ่มปฏิบัติงาน
+              </label>
+              <input
+                type="time"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-2xl"
+                defaultValue={new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false })}
+              />
+            </div>
           </div>
 
           {/* 2. ชื่อโครงการ */}
@@ -404,11 +430,11 @@ export default function RepairBuildingConstructPage() {
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
               สภาพอากาศ <span className="text-red-500">*</span>
             </label>
-            <div className="space-y-2">
+            <div className="space-y-2 grid grid-cols-4 gap-4">
               {weatherOptions.map((weather) => (
                 <label
                   key={weather.value}
-                  className={`flex cursor-pointer items-center gap-3 rounded-md px-4 py-2 ${weather.bgColor} ${weather.textColor}`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-md px-4 py-2 h-full ${weather.bgColor} ${weather.textColor}`}
                 >
                   <input
                     type="radio"
@@ -448,7 +474,14 @@ export default function RepairBuildingConstructPage() {
                     <th className="px-2 py-2 text-center">ค่าแรง / กิจกรรม</th>
                   </tr>
                   <tr className="bg-gray-50">
-                    <th className="border-r border-t border-gray-300"></th>
+                    <th className="border-r border-t border-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={selectAllWorkers}
+                        onChange={handleSelectAllWorkers}
+                        className="h-4 w-4 cursor-pointer"
+                      />
+                    </th>
                     <th className="border-r border-t border-gray-300"></th>
                     <th className="border-r border-t border-gray-300"></th>
                     <th className="border-r border-t border-gray-300"></th>
