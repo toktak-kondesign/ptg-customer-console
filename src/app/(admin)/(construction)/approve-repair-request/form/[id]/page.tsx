@@ -408,7 +408,7 @@ export default function BuildingNConstructionFormPage() {
                 <div className="mb-2 md:col-span-9">
                   <div className="flex items-center justify-between ">
                     <label className="mb-1 block text-sm font-medium">ชื่อโครงการ:</label>
-                    <button
+                    {/* <button
                       type="button"
                       disabled
                       onClick={() => setIsProjectModalOpen(true)}
@@ -429,7 +429,7 @@ export default function BuildingNConstructionFormPage() {
                         />
                       </svg>
                       เพิ่มโครงการใหม่
-                    </button>
+                    </button> */}
                   </div>
                   <input
                     type="text"
@@ -459,26 +459,57 @@ export default function BuildingNConstructionFormPage() {
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold">เอกสารแนบ</h2>
               <div className="mt-4">
-                <ul className="mt-5">
-                  <ul className="mt-2 space-y-2">
-                    {attachedFiles.map((file, index) => (
-                      <li key={index} className="flex items-center justify-between rounded-lg p-2">
-                        <span className="truncate py-1 text-sm font-medium text-gray-700">
-                          {file.name}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  {/* {attachedFiles.map((file, index) => (
-                    <li key={index} className="border-bottom mt-1 flex items-center p-2">
-                      {file.name}
-                      <TableActions
-                        id={index} // Encrypt the ID for security in URLs
-                        onDelete={(id) => removeFile(id)}
-                      />
-                    </li>
-                  ))} */}
-                </ul>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
+                  {attachedFiles.map((file, index) => {
+                    // Determine file type and icon
+                    const getFileIcon = () => {
+                      const extension = file.name.split('.').pop()?.toLowerCase();
+
+                      if (extension === 'pdf') {
+                        return (
+                          <svg className="h-8 w-8 text-red-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                          </svg>
+                        );
+                      } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension || '')) {
+                        return (
+                          <svg className="h-8 w-8 text-blue-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                            <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                          </svg>
+                        );
+                      } else if (['doc', 'docx', 'txt', 'rtf'].includes(extension || '')) {
+                        return (
+                          <svg className="h-8 w-8 text-blue-700" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                          </svg>
+                        );
+                      } else if (['xls', 'xlsx', 'csv'].includes(extension || '')) {
+                        return (
+                          <svg className="h-8 w-8 text-green-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                            <path fillRule="evenodd" d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z" clipRule="evenodd" />
+                          </svg>
+                        );
+                      } else {
+                        return (
+                          <svg className="h-8 w-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
+                          </svg>
+                        );
+                      }
+                    };
+
+                    return (
+                      <Tooltip key={index} content={file.name}>
+                        <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
+                          {getFileIcon()}
+                          <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
+                            {file.name.length > 15 ? `${file.name.substring(0, 12)}...` : file.name}
+                          </span>
+                        </div>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
               </div>
             </div>
             {!isViewMode && (
