@@ -293,14 +293,15 @@ export default function UserGroupFormPage() {
   const [supplierOptions, setSupplierOptions] = useState<UnderTakerOption[]>([]);
   const [supplierSearchValue, setSupplierSearchValue] = useState<string>('');
   const [isLoadingSuppliers, setIsLoadingSuppliers] = useState<boolean>(false);
+  const [undertakerSearchValue, setUndertakerSearchValue] = useState<string>('');
+  const [isLoadingUndertakers, setIsLoadingUndertakers] = useState<boolean>(false);
 
 
   useEffect(() => {
     if (user?.company_id) {
       // console.log("useruser : ", user)
       // console.log("auth user : ", user?.company_id)
-      fetchUserDataInCompanyAndParent(user?.company_id);
-      fetchUnderTakerList();
+      fetchUserDataInCompanyAndParent(user?.company_id, ''); // เรียกครั้งแรกโดยไม่มี search
       fetchSupplierData(''); // เรียกครั้งแรกโดยไม่มี search
     }
   }, [user]);
@@ -454,22 +455,6 @@ export default function UserGroupFormPage() {
     }
   };
 
-  const fetchUnderTakerList = async () => {
-    try {
-      const response = await callApi<User[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}&group_position=1`,
-        'GET',
-      );
-      const formattedOptions = response.map((user) => ({
-        value: user.user_id,
-        label: `${user.firstName_th} ${user.lastName_th}`,
-        running_no: user.running_no,
-      }));
-      setOptions(formattedOptions);
-    } catch (error) {
-      console.error('โหลดผู้รับผิดชอบล้มเหลว:', error);
-    }
-  };
 
   const fetchServiceReqList = async (serviceReq_id: string) => {
     try {
@@ -506,11 +491,12 @@ export default function UserGroupFormPage() {
     }
   };
 
-  const fetchUserDataInCompanyAndParent = async (company_id: string) => {
+  const fetchUserDataInCompanyAndParent = async (company_id: string, searchText: string = '') => {
     // console.log('fetchUserData user_id', company_id);
     try {
+      setIsLoadingUndertakers(true);
       const responseData = await callApi<User[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}&group_position=1`,
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}&group_position=1&search=${encodeURIComponent(searchText)}`,
         'GET',
       );
       const formattedOptions = responseData
@@ -524,6 +510,8 @@ export default function UserGroupFormPage() {
       setOptions(formattedOptions);
     } catch (error) {
       console.error('Error loading user data:', error);
+    } finally {
+      setIsLoadingUndertakers(false);
     }
   };
 
@@ -941,8 +929,12 @@ export default function UserGroupFormPage() {
     if (assignmentType === '2') {
       fetchSupplierData('');
       setSupplierSearchValue('');
+    } else if (assignmentType === '1' && user?.company_id) {
+      // โหลดข้อมูลผู้รับผิดชอบทันทีเมื่อเปลี่ยนเป็นโหมดมอบหมายงานช่าง
+      fetchUserDataInCompanyAndParent(user.company_id, '');
+      setUndertakerSearchValue('');
     }
-  }, [assignmentType]);
+  }, [assignmentType, user?.company_id]);
 
   // Debounce search for suppliers
   useEffect(() => {
@@ -955,9 +947,25 @@ export default function UserGroupFormPage() {
     }
   }, [supplierSearchValue, assignmentType]);
 
+  // Debounce search for undertakers
+  useEffect(() => {
+    if (assignmentType === '1' && undertakerSearchValue !== '' && user?.company_id) {
+      const timeoutId = setTimeout(() => {
+        fetchUserDataInCompanyAndParent(user.company_id, undertakerSearchValue);
+      }, 500); // รอ 500ms หลังจากหยุดพิมพ์
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [undertakerSearchValue, assignmentType, user?.company_id]);
+
   // Handler for supplier search input
   const handleSupplierInputChange = (inputValue: string) => {
     setSupplierSearchValue(inputValue);
+  };
+
+  // Handler for undertaker search input
+  const handleUndertakerInputChange = (inputValue: string) => {
+    setUndertakerSearchValue(inputValue);
   };
 
   return (
@@ -1285,8 +1293,8 @@ export default function UserGroupFormPage() {
                       options={assignmentType === '2' ? supplierOptions : options}
                       value={selectedOptions}
                       onChange={handleMultiAssignChange}
-                      onInputChange={assignmentType === '2' ? handleSupplierInputChange : undefined}
-                      isLoading={assignmentType === '2' ? isLoadingSuppliers : false}
+                      onInputChange={assignmentType === '2' ? handleSupplierInputChange : handleUndertakerInputChange}
+                      isLoading={assignmentType === '2' ? isLoadingSuppliers : isLoadingUndertakers}
                       classNamePrefix="select"
                       placeholder={assignmentType === '2' ? "เลือกบริษัท/ร้านซ่อม..." : "เลือกผู้รับผิดชอบ..."}
                       noOptionsMessage={() => assignmentType === '2' ? 'ไม่พบข้อมูลบริษัท/ร้านซ่อม' : 'ไม่พบข้อมูลผู้รับผิดชอบ'}
