@@ -292,14 +292,30 @@ export async function downloadEvaluationScoreReportYearly(
             // คะแนนรายเดือน
             vehicle.monthlyScores.forEach((score, monthIndex) => {
                 const col = allColumns[3 + monthIndex];
-                ws.getCell(`${col}${row}`).value = score > 0 ? score : 0;
-                ws.getCell(`${col}${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
-                ws.getCell(`${col}${row}`).border = {
+                const cell = ws.getCell(`${col}${row}`);
+                cell.value = score > 0 ? score : 0;
+                cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                cell.border = {
                     top: { style: 'thin', color: { argb: 'FF000000' } },
                     left: { style: 'thin', color: { argb: 'FF000000' } },
                     bottom: { style: 'thin', color: { argb: 'FF000000' } },
                     right: { style: 'thin', color: { argb: 'FF000000' } }
                 };
+
+                // เพิ่มสีพื้นหลังตามคะแนน
+                if (score < 10) {
+                    cell.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: 'FFFFE6E6' } // สีแดงอ่อน
+                    };
+                } else {
+                    cell.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: 'FFE6F7E6' } // สีเขียวอ่อน
+                    };
+                }
             });
 
             // คะแนนรวม
