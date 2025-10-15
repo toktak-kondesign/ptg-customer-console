@@ -1339,6 +1339,7 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={startDateRef}
                                                     value={startDate}
+                                                    readOnly
                                                     onClick={() => !isViewMode && openCalendar('start')}
                                                     placeholder={isViewMode ? '01/10/2568' : 'วัน/เดือน/ปี'}
                                                     disabled={isViewMode}
@@ -1367,6 +1368,7 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={endDateRef}
                                                     value={endDate}
+                                                    readOnly
                                                     onClick={() => !isViewMode && openCalendar('end')}
                                                     placeholder={isViewMode ? '30/10/2568' : 'วัน/เดือน/ปี'}
                                                     disabled={isViewMode}
@@ -1683,7 +1685,7 @@ export default function BuildingNConstructionFormPage() {
                                     id="usePTGWorkers"
                                     name="usePTGWorkers"
                                     checked={usePTGWorkers}
-                                    onChange={(e) => !isViewMode && setUsePTGWorkers(e.target.checked)}
+                                    onChange={(checked) => !isViewMode && setUsePTGWorkers(checked)}
                                     disabled={isViewMode}
                                 />
                                 <Checkbox
@@ -1691,14 +1693,14 @@ export default function BuildingNConstructionFormPage() {
                                     id="useContractor"
                                     name="useContractor"
                                     checked={useContractor}
-                                    onChange={(e) => !isViewMode && setUseContractor(e.target.checked)}
+                                    onChange={(checked) => !isViewMode && setUseContractor(checked)}
                                     disabled={isViewMode}
                                 />
 
                             </div>
 
                             <div className="py-4 mb-2 flex items-center space-x-4">
-                                <div className="mb-2 relative z-100 flex w-full">
+                                <div className="flex mb-2 relative z-100 grid grid-cols-2 gap-2 w-full justify-items-start">
                                     {usePTGWorkers && (
                                         <>
                                             <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
@@ -1729,7 +1731,8 @@ export default function BuildingNConstructionFormPage() {
                                                 )}
                                         </>
                                     )}
-
+                                </div>
+                                <div className="flex mb-2 relative z-100 grid grid-cols-2 gap-2 w-full">
                                     {useContractor && (
                                         <>
                                             <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
