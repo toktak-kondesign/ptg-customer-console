@@ -917,9 +917,7 @@ textarea[disabled] {
   @apply bg-gray-100 cursor-not-allowed;
 }
 input[type=checkbox][disabled],
-input[type=checkbox]:disabled,
-select[disabled],
-select:disabled {
+input[type=checkbox]:disabled{
   @apply bg-gray-400 cursor-not-allowed;
 }
 /* Darker background for dark mode */
@@ -938,8 +936,7 @@ select:disabled {
 .PMPlan_Banner.active {
   background: #f0ffff;
   border-color: #9efff8;
-}
-
+}logo
 .select2-container--open,
 .select2-dropdown,
 .select2-container--default.select2-container--open {

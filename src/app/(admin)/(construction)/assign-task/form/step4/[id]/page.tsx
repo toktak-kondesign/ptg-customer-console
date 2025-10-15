@@ -112,6 +112,8 @@ interface ParentItem {
     laborTotal: number;
     laborExternalPricePerUnit: number;
     laborExternalTotal: number;
+    workerPtg?: boolean;
+    workerContractor?: boolean;
     children: ChildItem[];
     isEditing?: boolean;
 }
@@ -300,6 +302,19 @@ export default function BuildingNConstructionFormPage() {
                             <input id="parent-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" />
                         </div>
                     </div>
+                    <div class="form-group" style="margin-top: 12px;">
+                        <label class="form-label" style="margin-bottom: 8px; display: block;">ประเภทผู้รับผิดชอบ</label>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="checkbox" id="worker-ptg" value="ptg" style="width: 16px; height: 16px; cursor: pointer;" />
+                                <span>ใช้คนงานของ PTG</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="checkbox" id="worker-contractor" value="contractor" style="width: 16px; height: 16px; cursor: pointer;" />
+                                <span>บริษัทผู้รับเหมา</span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
             `,
             width: '500px',
@@ -316,13 +331,15 @@ export default function BuildingNConstructionFormPage() {
                 const name = (document.getElementById('parent-name') as HTMLInputElement)?.value;
                 const quantity = parseFloat((document.getElementById('parent-quantity') as HTMLInputElement)?.value || '0');
                 const unit = (document.getElementById('parent-unit') as HTMLInputElement)?.value;
+                const workerPtg = (document.getElementById('worker-ptg') as HTMLInputElement)?.checked;
+                const workerContractor = (document.getElementById('worker-contractor') as HTMLInputElement)?.checked;
 
                 if (!name) {
                     Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
                     return false;
                 }
 
-                return { name, quantity, unit };
+                return { name, quantity, unit, workerPtg, workerContractor };
             },
         });
 
@@ -334,7 +351,17 @@ export default function BuildingNConstructionFormPage() {
                 name: formValues.name,
                 quantity: formValues.quantity,
                 unit: formValues.unit || '',
+                pricePerUnit: 0,
+                total: 0,
                 totalPrice: 0,
+                materialPricePerUnit: 0,
+                materialTotal: 0,
+                laborPricePerUnit: 0,
+                laborTotal: 0,
+                laborExternalPricePerUnit: 0,
+                laborExternalTotal: 0,
+                workerPtg: formValues.workerPtg,
+                workerContractor: formValues.workerContractor,
                 children: [],
             };
             setProjectItems([...projectItems, newParentItem]);
@@ -678,7 +705,7 @@ export default function BuildingNConstructionFormPage() {
     }, [isViewMode]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
-    const [buildingType, setBuildingType] = useState<string>('PTG-M');
+    const [buildingType, setBuildingType] = useState<string>('');
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
     const [workDays, setWorkDays] = useState<string>('');
@@ -839,7 +866,7 @@ export default function BuildingNConstructionFormPage() {
             });
         }
         setDateOptions(options);
-        
+
         // Set current date as default for view mode
         if (isViewMode && options.length > 0) {
             setSelectedWorkDateObj(options[0].dateObj);
@@ -1314,7 +1341,6 @@ export default function BuildingNConstructionFormPage() {
                                                     value={startDate}
                                                     onClick={() => !isViewMode && openCalendar('start')}
                                                     placeholder={isViewMode ? '01/10/2568' : 'วัน/เดือน/ปี'}
-                                                    readOnly
                                                     disabled={isViewMode}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
                                                 />
@@ -1343,7 +1369,6 @@ export default function BuildingNConstructionFormPage() {
                                                     value={endDate}
                                                     onClick={() => !isViewMode && openCalendar('end')}
                                                     placeholder={isViewMode ? '30/10/2568' : 'วัน/เดือน/ปี'}
-                                                    readOnly
                                                     disabled={isViewMode}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
                                                 />
