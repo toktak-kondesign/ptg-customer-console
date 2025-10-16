@@ -130,7 +130,12 @@ export default function HorizontalScroller({
             <div
                 ref={ref}
                 className="overflow-x-auto overflow-y-auto scroll-smooth"
-                style={style}
+                style={{
+                    ...style,
+                    // บังคับให้แสดง scrollbar ตลอดเวลา
+                    scrollbarWidth: 'auto', // Firefox
+                    msOverflowStyle: 'scrollbar', // IE/Edge
+                }}
                 tabIndex={0} // ให้โฟกัสแล้วใช้ปุ่มลูกศรได้
                 onKeyDown={(e) => {
                     if (e.key === "ArrowRight") ref.current?.scrollBy({ left: 80, behavior: "smooth" });
@@ -141,6 +146,25 @@ export default function HorizontalScroller({
             >
                 <div style={{ minWidth: "fit-content" }}>{children}</div>
             </div>
+
+            {/* เพิ่ม CSS สำหรับบังคับแสดง scrollbar */}
+            <style jsx>{`
+                div::-webkit-scrollbar {
+                    width: 12px;
+                    height: 12px;
+                }
+                div::-webkit-scrollbar-track {
+                    background: #f1f1f1;
+                    border-radius: 6px;
+                }
+                div::-webkit-scrollbar-thumb {
+                    background: #c1c1c1;
+                    border-radius: 6px;
+                }
+                div::-webkit-scrollbar-thumb:hover {
+                    background: #a8a8a8;
+                }
+            `}</style>
         </div>
     );
 }

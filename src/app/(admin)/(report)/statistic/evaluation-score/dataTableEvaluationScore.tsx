@@ -272,7 +272,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                 bg-gray-100
                         "
                         style={{
-                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
                         }}
                     >
                         {/* ซ้าย 3 ช่อง (row-span 2) */}
@@ -291,9 +291,12 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                             {monthLabel}
                         </div>
 
-                        {/* ขวาสุด 2 ช่อง (row-span 2) */}
+                        {/* ขวาสุด 3 ช่อง (row-span 2) */}
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
                             คะแนนรวม
+                        </div>
+                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-2 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
+                            KPI
                         </div>
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
                             ค่าเฉลี่ย
@@ -330,7 +333,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                     <div
                                         className="grid"
                                         style={{
-                                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
                                         }}
                                     >
                                         <div
@@ -346,7 +349,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                         </div>
                                         <div
                                             className="border-b border-gray-300 bg-[#dcedf3]"
-                                            style={{ gridColumn: `span ${dayCount + 2}` }}
+                                            style={{ gridColumn: `span ${dayCount + 3}` }}
                                         />
                                     </div>
 
@@ -357,7 +360,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                 key={v.id}
                                                 className="grid border-b border-gray-300"
                                                 style={{
-                                                    gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                                                    gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
                                                 }}
                                             >
                                                 {/* ลำดับ */}
@@ -378,12 +381,15 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                 {/* คะแนนรายวัน */}
                                                 {(v.dailyScores || []).map((score, dayIndex) => {
                                                     let bgColor = '';
-                                                    let textColor = 'text-black'; // ตัวหนังสือสีดำ
+                                                    let textColor = 'text-white'; // ตัวหนังสือสีขาว
 
-                                                    if (score < 10) {
-                                                        bgColor = 'bg-red-100'; // สีแดงอ่อนสำหรับคะแนนต่ำกว่า 10 (รวม 0)
+                                                    if (score === 0) {
+                                                        bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนน 0
+                                                        textColor = 'text-black'; // ตัวหนังสือสีดำ
+                                                    } else if (score < 10) {
+                                                        bgColor = 'bg-red-500'; // สีแดงสดสำหรับคะแนนต่ำกว่า 10
                                                     } else {
-                                                        bgColor = 'bg-green-100'; // สีเขียวอ่อนสำหรับคะแนน 10 ขึ้นไป
+                                                        bgColor = 'bg-green-600'; // สีเขียวโทนสว่างสำหรับคะแนน 10 ขึ้นไป
                                                     }
 
                                                     return (
@@ -391,7 +397,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                             key={dayIndex}
                                                             className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center ${bgColor} ${textColor}`}
                                                         >
-                                                            {score > 0 ? score : '0'}
+                                                            {score > 0 ? score : '-'}
                                                         </div>
                                                     );
                                                 })}
@@ -399,6 +405,14 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                 {/* คะแนนรวม */}
                                                 <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
                                                     {v.totalScore}
+                                                </div>
+
+                                                {/* KPI */}
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
+                                                    {(() => {
+                                                        const month = parseInt(monthYear?.split('-')[1] || '1');
+                                                        return month === 2 ? '240' : '260';
+                                                    })()}
                                                 </div>
 
                                                 {/* ค่าเฉลี่ย */}
@@ -413,7 +427,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                     <div
                                         className="grid border-b-2 border-gray-400 bg-[#fac090] font-bold text-black"
                                         style={{
-                                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
                                         }}
                                     >
                                         {/* ลำดับ + ชื่อ-นามสกุล รวมกัน */}
@@ -441,7 +455,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                     key={dayIndex}
                                                     className="border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center font-semibold"
                                                 >
-                                                    {dayTotal.toFixed(1)}
+                                                    {Math.round(dayTotal)}
                                                 </div>
                                             );
                                         })}
@@ -451,7 +465,12 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                             {(section.vehicles || []).reduce((total, vehicle) => {
                                                 if (!vehicle) return total;
                                                 return total + (vehicle.totalScore || 0);
-                                            }, 0).toFixed(1)}
+                                            }, 0)}
+                                        </div>
+
+                                        {/* KPI - เว้นว่างไว้ */}
+                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
+
                                         </div>
 
                                         {/* ค่าเฉลี่ยทั้งหมด */}

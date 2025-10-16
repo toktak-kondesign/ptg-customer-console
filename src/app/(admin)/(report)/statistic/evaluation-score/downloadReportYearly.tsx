@@ -89,12 +89,13 @@ export async function downloadEvaluationScoreReportYearly(
 
     // คอลัมน์สรุป
     columnWidths.push({ key: allColumns[3 + monthCount], width: 15 }); // คะแนนรวม
-    columnWidths.push({ key: allColumns[4 + monthCount], width: 15 }); // ค่าเฉลี่ย
+    columnWidths.push({ key: allColumns[4 + monthCount], width: 10 }); // KPI
+    columnWidths.push({ key: allColumns[5 + monthCount], width: 15 }); // ค่าเฉลี่ย
 
     ws.columns = columnWidths;
 
     // คำนวณคอลัมน์สุดท้าย
-    const lastColumn = allColumns[4 + monthCount]; // A, B, C + เดือน + 2 คอลัมน์สรุป
+    const lastColumn = allColumns[5 + monthCount]; // A, B, C + เดือน + 3 คอลัมน์สรุป
 
     // ===== หัวรายงาน =====
     ws.mergeCells(`A1:${lastColumn}1`);
@@ -214,8 +215,26 @@ export async function downloadEvaluationScoreReportYearly(
         right: { style: 'thin', color: { argb: 'FF000000' } }
     };
 
+    // หัวตาราง - แถว 2-3 (รวมช่อง KPI)
+    const kpiCol = allColumns[4 + monthCount];
+    ws.mergeCells(`${kpiCol}2:${kpiCol}3`);
+    ws.getCell(`${kpiCol}2`).value = 'KPI';
+    ws.getCell(`${kpiCol}2`).font = { bold: true };
+    ws.getCell(`${kpiCol}2`).alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getCell(`${kpiCol}2`).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFDCE7F3' } // สี #dcedf3
+    };
+    ws.getCell(`${kpiCol}2`).border = {
+        top: { style: 'thin', color: { argb: 'FF000000' } },
+        left: { style: 'thin', color: { argb: 'FF000000' } },
+        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+        right: { style: 'thin', color: { argb: 'FF000000' } }
+    };
+
     // หัวตาราง - แถว 2-3 (รวมช่องค่าเฉลี่ย)
-    const averageCol = allColumns[4 + monthCount];
+    const averageCol = allColumns[5 + monthCount];
     ws.mergeCells(`${averageCol}2:${averageCol}3`);
     ws.getCell(`${averageCol}2`).value = 'ค่าเฉลี่ย';
     ws.getCell(`${averageCol}2`).font = { bold: true };
@@ -293,7 +312,14 @@ export async function downloadEvaluationScoreReportYearly(
             vehicle.monthlyScores.forEach((score, monthIndex) => {
                 const col = allColumns[3 + monthIndex];
                 const cell = ws.getCell(`${col}${row}`);
-                cell.value = score > 0 ? score : 0;
+
+                // แสดงผลตามเงื่อนไข
+                if (score === 0) {
+                    cell.value = '-';
+                } else {
+                    cell.value = score;
+                }
+
                 cell.alignment = { horizontal: 'center', vertical: 'middle' };
                 cell.border = {
                     top: { style: 'thin', color: { argb: 'FF000000' } },
@@ -302,22 +328,36 @@ export async function downloadEvaluationScoreReportYearly(
                     right: { style: 'thin', color: { argb: 'FF000000' } }
                 };
 
-                // เพิ่มสีพื้นหลังตามคะแนน
-                // เดือนกุมภาพันธ์ (index 1) ใช้เกณฑ์ 240, เดือนอื่นใช้ 260
-                const threshold = monthIndex === 1 ? 240 : 260;
-
-                if (score < threshold) {
+                // เพิ่มสีพื้นหลังและสีตัวอักษรตามคะแนน
+                if (score === 0) {
+                    // พื้นหลังขาวสำหรับคะแนน 0
                     cell.fill = {
                         type: 'pattern',
                         pattern: 'solid',
-                        fgColor: { argb: 'FFFFE6E6' } // สีแดงอ่อน
+                        fgColor: { argb: 'FFFFFFFF' } // สีขาว
                     };
+                    cell.font = { color: { argb: 'FF000000' } }; // ตัวหนังสือสีดำ
                 } else {
-                    cell.fill = {
-                        type: 'pattern',
-                        pattern: 'solid',
-                        fgColor: { argb: 'FFE6F7E6' } // สีเขียวอ่อน
-                    };
+                    // เดือนกุมภาพันธ์ (index 1) ใช้เกณฑ์ 240, เดือนอื่นใช้ 260
+                    const threshold = monthIndex === 1 ? 240 : 260;
+
+                    if (score < threshold) {
+                        // สีแดงสดสำหรับคะแนนต่ำกว่าเกณฑ์
+                        cell.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: { argb: 'FFEF4444' } // สีแดงสด
+                        };
+                        cell.font = { color: { argb: 'FFFFFFFF' } }; // ตัวหนังสือสีขาว
+                    } else {
+                        // สีเขียวโทนสว่างสำหรับคะแนนตามเกณฑ์ขึ้นไป
+                        cell.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: { argb: 'FF16A34A' } // สีเขียวโทนสว่าง
+                        };
+                        cell.font = { color: { argb: 'FFFFFFFF' } }; // ตัวหนังสือสีขาว
+                    }
                 }
             });
 
@@ -325,6 +365,17 @@ export async function downloadEvaluationScoreReportYearly(
             ws.getCell(`${totalScoreCol}${row}`).value = vehicle.totalScore;
             ws.getCell(`${totalScoreCol}${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
             ws.getCell(`${totalScoreCol}${row}`).border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            // KPI
+            const kpiValue = '3100'; // สำหรับรายปีใช้ 3100
+            ws.getCell(`${kpiCol}${row}`).value = kpiValue;
+            ws.getCell(`${kpiCol}${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`${kpiCol}${row}`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
                 left: { style: 'thin', color: { argb: 'FF000000' } },
                 bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -384,7 +435,7 @@ export async function downloadEvaluationScoreReportYearly(
             const monthTotal = section.vehicles.reduce((total, vehicle) => {
                 return total + (vehicle.monthlyScores[monthIndex] || 0);
             }, 0);
-            ws.getCell(`${col}${summaryRow}`).value = monthTotal.toFixed(1);
+            ws.getCell(`${col}${summaryRow}`).value = Math.round(monthTotal);
             ws.getCell(`${col}${summaryRow}`).font = { bold: true };
             ws.getCell(`${col}${summaryRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
             ws.getCell(`${col}${summaryRow}`).fill = {
@@ -402,7 +453,7 @@ export async function downloadEvaluationScoreReportYearly(
 
         // คะแนนรวมทั้งหมด
         const totalScore = section.vehicles.reduce((total, vehicle) => total + vehicle.totalScore, 0);
-        ws.getCell(`${totalScoreCol}${summaryRow}`).value = totalScore.toFixed(1);
+        ws.getCell(`${totalScoreCol}${summaryRow}`).value = Math.round(totalScore);
         ws.getCell(`${totalScoreCol}${summaryRow}`).font = { bold: true };
         ws.getCell(`${totalScoreCol}${summaryRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell(`${totalScoreCol}${summaryRow}`).fill = {
@@ -411,6 +462,22 @@ export async function downloadEvaluationScoreReportYearly(
             fgColor: { argb: 'FFFAC090' } // สี #fac090
         };
         ws.getCell(`${totalScoreCol}${summaryRow}`).border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // KPI - เว้นว่างไว้
+        ws.getCell(`${kpiCol}${summaryRow}`).value = '';
+        ws.getCell(`${kpiCol}${summaryRow}`).font = { bold: true };
+        ws.getCell(`${kpiCol}${summaryRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`${kpiCol}${summaryRow}`).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFFAC090' } // สี #fac090
+        };
+        ws.getCell(`${kpiCol}${summaryRow}`).border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },

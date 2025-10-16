@@ -176,7 +176,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                 bg-gray-100
                         "
                         style={{
-                            gridTemplateColumns: `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                            gridTemplateColumns: `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
                         }}
                     >
                         {/* ซ้าย 3 ช่อง (row-span 2) */}
@@ -195,9 +195,12 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                             {yearLabel}
                         </div>
 
-                        {/* ขวาสุด 2 ช่อง (row-span 2) */}
+                        {/* ขวาสุด 3 ช่อง (row-span 2) */}
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
                             คะแนนรวม
+                        </div>
+                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-2 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
+                            KPI
                         </div>
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
                             ค่าเฉลี่ย
@@ -234,7 +237,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                     <div
                                         className="grid"
                                         style={{
-                                            gridTemplateColumns: `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                                            gridTemplateColumns: `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
                                         }}
                                     >
                                         <div
@@ -250,7 +253,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                         </div>
                                         <div
                                             className="border-b border-gray-300 bg-[#dcedf3]"
-                                            style={{ gridColumn: `span 14` }}
+                                            style={{ gridColumn: `span 15` }}
                                         />
                                     </div>
 
@@ -261,7 +264,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                 key={v.id}
                                                 className="grid border-b border-gray-300"
                                                 style={{
-                                                    gridTemplateColumns: `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                                                    gridTemplateColumns: `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
                                                 }}
                                             >
                                                 {/* ลำดับ */}
@@ -282,15 +285,20 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                 {/* คะแนนรายเดือน */}
                                                 {(v.monthlyScores || []).map((score, monthIndex) => {
                                                     let bgColor = '';
-                                                    let textColor = 'text-black'; // ตัวหนังสือสีดำ
+                                                    let textColor = 'text-white'; // ตัวหนังสือสีขาว
 
-                                                    // เดือนกุมภาพันธ์ (index 1) ใช้เกณฑ์ 240, เดือนอื่นใช้ 260
-                                                    const threshold = monthIndex === 1 ? 240 : 260;
-
-                                                    if (score < threshold) {
-                                                        bgColor = 'bg-red-100'; // สีแดงอ่อนสำหรับคะแนนต่ำกว่าเกณฑ์ (รวม 0)
+                                                    if (score === 0) {
+                                                        bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนน 0
+                                                        textColor = 'text-black'; // ตัวหนังสือสีดำ
                                                     } else {
-                                                        bgColor = 'bg-green-100'; // สีเขียวอ่อนสำหรับคะแนนตามเกณฑ์ขึ้นไป
+                                                        // เดือนกุมภาพันธ์ (index 1) ใช้เกณฑ์ 240, เดือนอื่นใช้ 260
+                                                        const threshold = monthIndex === 1 ? 240 : 260;
+
+                                                        if (score < threshold) {
+                                                            bgColor = 'bg-red-500'; // สีแดงสดสำหรับคะแนนต่ำกว่าเกณฑ์
+                                                        } else {
+                                                            bgColor = 'bg-green-600'; // สีเขียวโทนสว่างสำหรับคะแนนตามเกณฑ์ขึ้นไป
+                                                        }
                                                     }
 
                                                     return (
@@ -298,7 +306,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                             key={monthIndex}
                                                             className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center ${bgColor} ${textColor}`}
                                                         >
-                                                            {score > 0 ? score : '0'}
+                                                            {score > 0 ? score : '-'}
                                                         </div>
                                                     );
                                                 })}
@@ -306,6 +314,11 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                 {/* คะแนนรวม */}
                                                 <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
                                                     {v.totalScore}
+                                                </div>
+
+                                                {/* KPI */}
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
+                                                    3100
                                                 </div>
 
                                                 {/* ค่าเฉลี่ย */}
@@ -320,7 +333,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                     <div
                                         className="grid border-b-2 border-gray-400 bg-[#fac090] font-bold text-black"
                                         style={{
-                                            gridTemplateColumns: `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 140px`,
+                                            gridTemplateColumns: `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
                                         }}
                                     >
                                         {/* ลำดับ + ชื่อ-นามสกุล รวมกัน */}
@@ -348,7 +361,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                     key={monthIndex}
                                                     className="border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center font-semibold"
                                                 >
-                                                    {monthTotal.toFixed(1)}
+                                                    {Math.round(monthTotal)}
                                                 </div>
                                             );
                                         })}
@@ -358,7 +371,12 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                             {(section.vehicles || []).reduce((total, vehicle) => {
                                                 if (!vehicle) return total;
                                                 return total + (vehicle.totalScore || 0);
-                                            }, 0).toFixed(1)}
+                                            }, 0)}
+                                        </div>
+
+                                        {/* KPI - เว้นว่างไว้ */}
+                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
+
                                         </div>
 
                                         {/* ค่าเฉลี่ยทั้งหมด */}

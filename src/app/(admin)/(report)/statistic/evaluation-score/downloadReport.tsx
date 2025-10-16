@@ -112,12 +112,13 @@ export async function downloadEvaluationScoreReport(
 
     // คอลัมน์สรุป
     columnWidths.push({ key: allColumns[3 + dayCount], width: 15 }); // คะแนนรวม
-    columnWidths.push({ key: allColumns[4 + dayCount], width: 15 }); // ค่าเฉลี่ย
+    columnWidths.push({ key: allColumns[4 + dayCount], width: 10 }); // KPI
+    columnWidths.push({ key: allColumns[5 + dayCount], width: 15 }); // ค่าเฉลี่ย
 
     ws.columns = columnWidths;
 
     // คำนวณคอลัมน์สุดท้าย
-    const lastColumn = allColumns[4 + dayCount]; // A, B, C + วันที่ + 2 คอลัมน์สรุป
+    const lastColumn = allColumns[5 + dayCount]; // A, B, C + วันที่ + 3 คอลัมน์สรุป
 
     // ===== หัวรายงาน =====
     ws.mergeCells(`A1:${lastColumn}1`);
@@ -236,8 +237,26 @@ export async function downloadEvaluationScoreReport(
         right: { style: 'thin', color: { argb: 'FF000000' } }
     };
 
+    // หัวตาราง - แถว 2-3 (รวมช่อง KPI)
+    const kpiCol = allColumns[4 + dayCount];
+    ws.mergeCells(`${kpiCol}2:${kpiCol}3`);
+    ws.getCell(`${kpiCol}2`).value = 'KPI';
+    ws.getCell(`${kpiCol}2`).font = { bold: true };
+    ws.getCell(`${kpiCol}2`).alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getCell(`${kpiCol}2`).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFDCE7F3' } // สี #dcedf3
+    };
+    ws.getCell(`${kpiCol}2`).border = {
+        top: { style: 'thin', color: { argb: 'FF000000' } },
+        left: { style: 'thin', color: { argb: 'FF000000' } },
+        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+        right: { style: 'thin', color: { argb: 'FF000000' } }
+    };
+
     // หัวตาราง - แถว 2-3 (รวมช่องค่าเฉลี่ย)
-    const averageCol = allColumns[4 + dayCount];
+    const averageCol = allColumns[5 + dayCount];
     ws.mergeCells(`${averageCol}2:${averageCol}3`);
     ws.getCell(`${averageCol}2`).value = 'ค่าเฉลี่ย';
     ws.getCell(`${averageCol}2`).font = { bold: true };
@@ -322,7 +341,14 @@ export async function downloadEvaluationScoreReport(
             vehicle.dailyScores.forEach((score, dayIndex) => {
                 const col = allColumns[3 + dayIndex];
                 const cell = ws.getCell(`${col}${currentRow}`);
-                cell.value = score > 0 ? score : 0;
+
+                // แสดงผลตามเงื่อนไข
+                if (score === 0) {
+                    cell.value = '-';
+                } else {
+                    cell.value = score;
+                }
+
                 cell.alignment = { horizontal: 'center', vertical: 'middle' };
                 cell.border = {
                     top: { style: 'thin', color: { argb: 'FF000000' } },
@@ -331,19 +357,31 @@ export async function downloadEvaluationScoreReport(
                     right: { style: 'thin', color: { argb: 'FF000000' } }
                 };
 
-                // เพิ่มสีพื้นหลังตามคะแนน
-                if (score < 10) {
+                // เพิ่มสีพื้นหลังและสีตัวอักษรตามคะแนน
+                if (score === 0) {
+                    // พื้นหลังขาวสำหรับคะแนน 0
                     cell.fill = {
                         type: 'pattern',
                         pattern: 'solid',
-                        fgColor: { argb: 'FFFFE6E6' } // สีแดงอ่อน
+                        fgColor: { argb: 'FFFFFFFF' } // สีขาว
                     };
+                    cell.font = { color: { argb: 'FF000000' } }; // ตัวหนังสือสีดำ
+                } else if (score < 10) {
+                    // สีแดงสดสำหรับคะแนนต่ำกว่า 10
+                    cell.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: 'FFEF4444' } // สีแดงสด
+                    };
+                    cell.font = { color: { argb: 'FFFFFFFF' } }; // ตัวหนังสือสีขาว
                 } else {
+                    // สีเขียวโทนสว่างสำหรับคะแนน 10 ขึ้นไป
                     cell.fill = {
                         type: 'pattern',
                         pattern: 'solid',
-                        fgColor: { argb: 'FFE6F7E6' } // สีเขียวอ่อน
+                        fgColor: { argb: 'FF16A34A' } // สีเขียวโทนสว่าง
                     };
+                    cell.font = { color: { argb: 'FFFFFFFF' } }; // ตัวหนังสือสีขาว
                 }
             });
 
@@ -351,6 +389,18 @@ export async function downloadEvaluationScoreReport(
             ws.getCell(`${totalScoreCol}${currentRow}`).value = vehicle.totalScore;
             ws.getCell(`${totalScoreCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
             ws.getCell(`${totalScoreCol}${currentRow}`).border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            // KPI
+            const month = parseInt(meta.monthYear?.split('-')[1] || '1');
+            const kpiValue = month === 2 ? '240' : '260';
+            ws.getCell(`${kpiCol}${currentRow}`).value = kpiValue;
+            ws.getCell(`${kpiCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`${kpiCol}${currentRow}`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
                 left: { style: 'thin', color: { argb: 'FF000000' } },
                 bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -411,7 +461,7 @@ export async function downloadEvaluationScoreReport(
             const dayTotal = section.vehicles.reduce((total, vehicle) => {
                 return total + (vehicle.dailyScores[i] || 0);
             }, 0);
-            ws.getCell(`${col}${currentRow}`).value = dayTotal.toFixed(1);
+            ws.getCell(`${col}${currentRow}`).value = Math.round(dayTotal);
             ws.getCell(`${col}${currentRow}`).font = { bold: true };
             ws.getCell(`${col}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
             ws.getCell(`${col}${currentRow}`).fill = {
@@ -429,7 +479,7 @@ export async function downloadEvaluationScoreReport(
 
         // คะแนนรวมทั้งหมด
         const totalScore = section.vehicles.reduce((total, vehicle) => total + (vehicle.totalScore || 0), 0);
-        ws.getCell(`${totalScoreCol}${currentRow}`).value = totalScore.toFixed(1);
+        ws.getCell(`${totalScoreCol}${currentRow}`).value = Math.round(totalScore);
         ws.getCell(`${totalScoreCol}${currentRow}`).font = { bold: true };
         ws.getCell(`${totalScoreCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell(`${totalScoreCol}${currentRow}`).fill = {
@@ -438,6 +488,22 @@ export async function downloadEvaluationScoreReport(
             fgColor: { argb: 'FFFAC090' } // สี #fac090
         };
         ws.getCell(`${totalScoreCol}${currentRow}`).border = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        // KPI - เว้นว่างไว้
+        ws.getCell(`${kpiCol}${currentRow}`).value = '';
+        ws.getCell(`${kpiCol}${currentRow}`).font = { bold: true };
+        ws.getCell(`${kpiCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`${kpiCol}${currentRow}`).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFFAC090' } // สี #fac090
+        };
+        ws.getCell(`${kpiCol}${currentRow}`).border = {
             top: { style: 'thin', color: { argb: 'FF000000' } },
             left: { style: 'thin', color: { argb: 'FF000000' } },
             bottom: { style: 'thin', color: { argb: 'FF000000' } },
