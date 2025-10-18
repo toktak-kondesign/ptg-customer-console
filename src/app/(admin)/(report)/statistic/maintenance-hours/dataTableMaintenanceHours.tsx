@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { formatNumThousand } from '@/utils/numberUtils';
 
 interface ServiceReq {
     serviceReq_id: string;
@@ -649,19 +650,19 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                                     (bgColor || (m > 0 ? "bg-green-600 text-white font-semibold" : ""))
                                                                 }
                                                             >
-                                                                {m}
+                                                                {m > 0 ? formatNumThousand(m) : m}
                                                             </div>
                                                         );
                                                     })}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumber(gSum.sumRepair)}
+                                                    {formatNumThousand(gSum.sumRepair)}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
                                                     {formatNumber(0)}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-bold flex items-center justify-center bg-gray-200">
-                                                    {formatNumber(gSum.sumRepair)}
+                                                    {formatNumThousand(gSum.sumRepair)}
                                                 </div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkG}</div>
 
@@ -693,20 +694,20 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                                     (bgColor || (m > 0 ? "bg-[#fdff00] font-semibold" : ""))
                                                                 }
                                                             >
-                                                                {m}
+                                                                {m > 0 ? formatNumThousand(m) : m}
                                                             </div>
                                                         );
                                                     })}
                                                 </div>
 
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumber(ySum.sumRepair)}
+                                                    {formatNumThousand(ySum.sumRepair)}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumber(ySum.sumPM)}
+                                                    {formatNumThousand(ySum.sumPM)}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-bold flex items-center justify-center bg-gray-200">
-                                                    {formatNumber(ySum.sumRepair + ySum.sumPM)}
+                                                    {formatNumThousand(ySum.sumRepair + ySum.sumPM)}
                                                 </div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkY}</div>
 
@@ -738,7 +739,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                                     (bgColor || (m > 0 ? "bg-[#808080] text-white font-semibold" : ""))
                                                                 }
                                                             >
-                                                                {m}
+                                                                {m > 0 ? formatNumThousand(m) : m}
                                                             </div>
                                                         );
                                                     })}
@@ -748,10 +749,10 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                     {formatNumber(0)}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumber(gSum.sumPM)}
+                                                    {formatNumThousand(gSum.sumPM)}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-bold flex items-center justify-center bg-gray-200">
-                                                    {formatNumber(gSum.sumPM)}
+                                                    {formatNumThousand(gSum.sumPM)}
                                                 </div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkG}</div>
                                             </div>
@@ -781,19 +782,19 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                         <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
                                             {totals.dailyTotalsG.map((m: number, i: number) => (
                                                 <div key={i} className="border border-gray-300 text-center text-xs p-1.5 font-bold flex items-center justify-center">
-                                                    {m === 0 ? 0 : formatNumber(m)}
+                                                    {m === 0 ? 0 : formatNumThousand(m)}
                                                 </div>
                                             ))}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#008001] text-white font-bold flex items-center justify-center">
-                                            {formatNumber(totals.totalRepair)}
+                                            {formatNumThousand(totals.totalRepair)}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#808080] text-white font-bold flex items-center justify-center">
                                             {formatNumber(0)}
                                         </div>
 
                                         <div className="border border-gray-300 text-center text-sm p-2 font-bold bg-gray-200">
-                                            {formatNumber(totals.totalRepair)}
+                                            {formatNumThousand(totals.totalRepair)}
                                         </div>
 
 
@@ -811,19 +812,19 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                         "border border-gray-300 text-center text-xs p-1.5 font-bold flex items-center justify-center"
                                                     }
                                                 >
-                                                    {m === 0 ? 0 : formatNumber(m)}
+                                                    {m === 0 ? 0 : formatNumThousand(m)}
                                                 </div>
                                             ))}
                                         </div>
                                         {/* รวมงานซ่อม/PM ของ Y */}
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center">
-                                            {formatNumber(totals.totalRepairY)}
+                                            {formatNumThousand(totals.totalRepairY)}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center">
-                                            {formatNumber(totals.totalPMY)}
+                                            {formatNumThousand(totals.totalPMY)}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 font-bold bg-gray-200">
-                                            {formatNumber(totals.totalRepairY + totals.totalPMY)}
+                                            {formatNumThousand(totals.totalRepairY + totals.totalPMY)}
                                         </div>
                                         <div className="border border-gray-300 text-sm p-2 font-bold" />
 
@@ -834,7 +835,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                         <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
                                             {totals.dailyTotalsGPM.map((m: number, i: number) => (
                                                 <div key={i} className="border border-gray-300 text-center text-xs p-1.5 font-bold flex items-center justify-center">
-                                                    {m === 0 ? 0 : formatNumber(m)}
+                                                    {m === 0 ? 0 : formatNumThousand(m)}
                                                 </div>
                                             ))}
                                         </div>
@@ -842,10 +843,10 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                             {formatNumber(0)}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#808080] text-white font-bold flex items-center justify-center">
-                                            {formatNumber(totals.totalPM)}
+                                            {formatNumThousand(totals.totalPM)}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 font-bold bg-gray-200">
-                                            {formatNumber(totals.totalPM)}
+                                            {formatNumThousand(totals.totalPM)}
                                         </div>
                                         <div className="border border-gray-300 text-sm p-2 font-bold" />
                                     </div>

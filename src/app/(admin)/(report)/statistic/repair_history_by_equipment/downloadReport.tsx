@@ -2,6 +2,7 @@
 
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
+import { formatNumThousand } from '@/utils/numberUtils';
 
 export type RowItem = {
     assign_create_date?: string | Date;
@@ -229,9 +230,9 @@ export async function downloadExcel(
         r.getCell(3).value = equipmentInfo;
         r.getCell(4).value = cause ?? '-';
         r.getCell(5).value = fix ?? '-';
-        r.getCell(6).value = serviceType === 2 ? (estimateTime || '-') : '-';
-        r.getCell(7).value = serviceType === 5 ? estimateTime : '-';
-        r.getCell(8).value = !isNaN(suspendMinutes) && suspendMinutes > 0 ? (row as any).total_suspend_minutes : '-';
+        r.getCell(6).value = serviceType === 2 ? (estimateTime ? formatNumThousand(parseFloat(String(estimateTime).replace(',', ''))) : '-') : '-';
+        r.getCell(7).value = serviceType === 5 ? (estimateTime ? formatNumThousand(parseFloat(String(estimateTime).replace(',', ''))) : '-') : '-';
+        r.getCell(8).value = !isNaN(suspendMinutes) && suspendMinutes > 0 ? formatNumThousand(suspendMinutes) : '-';
         r.getCell(9).value = owner ?? '-';
 
         r.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };

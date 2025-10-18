@@ -5,6 +5,7 @@ import SearchForm from './searchForm';
 import callApi, { API_BASE_URL } from '@/services/api';
 import DataTable from "@/components/ui/table/DataTableApi";
 import { downloadExcel } from './downloadReport';
+import { formatNumThousand } from '@/utils/numberUtils';
 
 export default function RepairHistoryByEquipment() {
     const [filters, setFilters] = useState<any>({});
@@ -241,7 +242,17 @@ export default function RepairHistoryByEquipment() {
                                         renderCell: (_, row) => {
                                             let value = '-';
                                             if (row.serviceType_id === 2) {
-                                                value = row.assign_estimate_work_time_new || '-';
+                                                const timeValue = row.assign_estimate_work_time_new;
+                                                if (timeValue && timeValue !== '-') {
+                                                    const numValue = parseFloat(String(timeValue).replace(',', ''));
+                                                    if (!isNaN(numValue) && numValue > 0) {
+                                                        value = formatNumThousand(numValue);
+                                                    } else {
+                                                        value = timeValue;
+                                                    }
+                                                } else {
+                                                    value = timeValue || '-';
+                                                }
                                             }
                                             return (
                                                 <div style={{ minWidth: 100, maxWidth: 120, width: 120, textAlign: 'center' }}
@@ -261,7 +272,17 @@ export default function RepairHistoryByEquipment() {
                                         renderCell: (_, row) => {
                                             let value = '-';
                                             if (row.serviceType_id === 5) {
-                                                value = row.assign_estimate_work_time_new || '-';
+                                                const timeValue = row.assign_estimate_work_time_new;
+                                                if (timeValue && timeValue !== '-') {
+                                                    const numValue = parseFloat(String(timeValue).replace(',', ''));
+                                                    if (!isNaN(numValue) && numValue > 0) {
+                                                        value = formatNumThousand(numValue);
+                                                    } else {
+                                                        value = timeValue;
+                                                    }
+                                                } else {
+                                                    value = timeValue || '-';
+                                                }
                                             }
                                             return (
                                                 <div style={{ minWidth: 100, maxWidth: 120, width: 120, textAlign: 'center' }}
@@ -282,7 +303,7 @@ export default function RepairHistoryByEquipment() {
                                             let value = '-';
                                             const suspendMinutes = parseFloat(String(row.total_suspend_minutes).replace(',', ''));
                                             if (!isNaN(suspendMinutes) && suspendMinutes > 0) {
-                                                value = row.total_suspend_minutes;
+                                                value = formatNumThousand(suspendMinutes);
                                             }
                                             return (
                                                 <div style={{ minWidth: 100, maxWidth: 120, width: 120, textAlign: 'center' }}

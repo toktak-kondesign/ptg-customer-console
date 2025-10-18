@@ -2,6 +2,7 @@
 
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
+import { formatNumThousand } from '@/utils/numberUtils';
 
 // Interface สำหรับ serviceReq
 interface ServiceReq {
@@ -563,7 +564,7 @@ export async function downloadExcel(
                     if (columnLetter) {
                         const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
                         const cellValue = minutes > 0 ? minutes : 0;
-                        dayCell.value = cellValue;
+                        dayCell.value = cellValue > 0 ? formatNumThousand(cellValue) : cellValue;
                         // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
                         if (cellValue > 0 && cellValue % 1 !== 0) {
                             dayCell.numFmt = '0.00';
@@ -603,7 +604,7 @@ export async function downloadExcel(
                 const repairMinutes = item.gRepairMinutes || 0;
                 const gRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
                 const repairValue = repairMinutes > 0 ? repairMinutes : 0;
-                gRepairCell.value = repairValue;
+                gRepairCell.value = formatNumThousand(repairValue);
                 // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
                 if (repairValue > 0 && repairValue % 1 !== 0) {
                     gRepairCell.numFmt = '0.00';
@@ -633,7 +634,7 @@ export async function downloadExcel(
                 // ผลรวม G (เฉพาะงานซ่อม)
                 const gTotalCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
                 const gTotalValue = item.gRepairMinutes || 0;
-                gTotalCell.value = gTotalValue;
+                gTotalCell.value = formatNumThousand(gTotalValue);
                 gTotalCell.alignment = { horizontal: 'center', vertical: 'middle' };
                 gTotalCell.font = { bold: true };
                 gTotalCell.fill = {
@@ -693,7 +694,7 @@ export async function downloadExcel(
                     if (columnLetter) {
                         const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
                         const cellValue = minutes > 0 ? minutes : 0;
-                        dayCell.value = cellValue;
+                        dayCell.value = cellValue > 0 ? formatNumThousand(cellValue) : cellValue;
                         // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
                         if (cellValue > 0 && cellValue % 1 !== 0) {
                             dayCell.numFmt = '0.00';
@@ -733,7 +734,7 @@ export async function downloadExcel(
                 const yRepairMinutes = item.yRepairMinutes || 0;
                 const yRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
                 const yRepairValue = yRepairMinutes > 0 ? yRepairMinutes : 0;
-                yRepairCell.value = yRepairValue;
+                yRepairCell.value = formatNumThousand(yRepairValue);
                 // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
                 if (yRepairValue > 0 && yRepairValue % 1 !== 0) {
                     yRepairCell.numFmt = '0.00';
@@ -752,7 +753,7 @@ export async function downloadExcel(
                 const yPmMinutes = item.yPmMinutes || 0;
                 const yPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
                 const yPmValue = yPmMinutes > 0 ? yPmMinutes : 0;
-                yPmCell.value = yPmValue;
+                yPmCell.value = formatNumThousand(yPmValue);
                 // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
                 if (yPmValue > 0 && yPmValue % 1 !== 0) {
                     yPmCell.numFmt = '0.00';
@@ -770,7 +771,7 @@ export async function downloadExcel(
                 // ผลรวม Y
                 const yTotalCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
                 const yTotalValue = (item.yRepairMinutes || 0) + (item.yPmMinutes || 0);
-                yTotalCell.value = yTotalValue;
+                yTotalCell.value = formatNumThousand(yTotalValue);
                 yTotalCell.alignment = { horizontal: 'center', vertical: 'middle' };
                 yTotalCell.font = { bold: true };
                 yTotalCell.fill = {
@@ -833,7 +834,7 @@ export async function downloadExcel(
                             ? num(apiDays[day - 1].total_minutes_5)
                             : 0;
                         const cellValue = minutes > 0 ? minutes : 0;
-                        dayCell.value = cellValue;
+                        dayCell.value = cellValue > 0 ? formatNumThousand(cellValue) : cellValue;
                         dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
                         dayCell.font = { bold: false };
                         dayCell.border = {
@@ -877,7 +878,7 @@ export async function downloadExcel(
                 const pmMinutes = item.gPmMinutes || 0;
                 const gGrayPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
                 const pmValue = pmMinutes > 0 ? pmMinutes : 0;
-                gGrayPmCell.value = pmValue;
+                gGrayPmCell.value = formatNumThousand(pmValue);
                 // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
                 if (pmValue > 0 && pmValue % 1 !== 0) {
                     gGrayPmCell.numFmt = '0.00';
@@ -893,7 +894,7 @@ export async function downloadExcel(
 
                 // ผลรวม G สีเทา (เฉพาะ PM)
                 const gGrayTotalCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
-                gGrayTotalCell.value = pmValue;
+                gGrayTotalCell.value = formatNumThousand(pmValue);
                 gGrayTotalCell.alignment = { horizontal: 'center', vertical: 'middle' };
                 gGrayTotalCell.font = { bold: true };
                 gGrayTotalCell.fill = {
@@ -976,7 +977,7 @@ export async function downloadExcel(
 
                 if (columnLetter) {
                     const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
-                    dayCell.value = dayTotal;
+                    dayCell.value = dayTotal > 0 ? formatNumThousand(dayTotal) : dayTotal;
                     // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
                     if (dayTotal > 0 && dayTotal % 1 !== 0) {
                         dayCell.numFmt = '0.00';
@@ -1004,7 +1005,7 @@ export async function downloadExcel(
             // สรุปรวมรายงานซ่อม G
             const sectionRepairTotal = section.data.reduce((sum, item) => sum + (item.gRepairMinutes || 0), 0);
             const gRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
-            gRepairCell.value = sectionRepairTotal;
+            gRepairCell.value = formatNumThousand(sectionRepairTotal);
             // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
             if (sectionRepairTotal > 0 && sectionRepairTotal % 1 !== 0) {
                 gRepairCell.numFmt = '0.00';
@@ -1043,7 +1044,7 @@ export async function downloadExcel(
             // ผลรวม G (เฉพาะงานซ่อม)
             const gTotalCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
             const gTotalValue = sectionRepairTotal;
-            gTotalCell.value = gTotalValue;
+            gTotalCell.value = formatNumThousand(gTotalValue);
             gTotalCell.alignment = { horizontal: 'center', vertical: 'middle' };
             gTotalCell.font = { bold: true };
             gTotalCell.fill = {
@@ -1104,7 +1105,7 @@ export async function downloadExcel(
 
                 if (columnLetter) {
                     const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
-                    dayCell.value = dayTotal;
+                    dayCell.value = dayTotal > 0 ? formatNumThousand(dayTotal) : dayTotal;
                     // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
                     if (dayTotal > 0 && dayTotal % 1 !== 0) {
                         dayCell.numFmt = '0.00';
@@ -1132,7 +1133,7 @@ export async function downloadExcel(
             // สรุปรวมรายงานซ่อม Y
             const sectionYRepairTotal = section.data.reduce((sum, item) => sum + (item.yRepairMinutes || 0), 0);
             const yRepairCell = ws.getCell(`${summaryCols[0]}${currentRow}`);
-            yRepairCell.value = sectionYRepairTotal;
+            yRepairCell.value = formatNumThousand(sectionYRepairTotal);
             // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
             if (sectionYRepairTotal > 0 && sectionYRepairTotal % 1 !== 0) {
                 yRepairCell.numFmt = '0.00';
@@ -1154,7 +1155,7 @@ export async function downloadExcel(
             // สรุปรวมรายงาน PM Y
             const sectionYPmTotal = section.data.reduce((sum, item) => sum + (item.yPmMinutes || 0), 0);
             const yPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
-            yPmCell.value = sectionYPmTotal;
+            yPmCell.value = formatNumThousand(sectionYPmTotal);
             // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
             if (sectionYPmTotal > 0 && sectionYPmTotal % 1 !== 0) {
                 yPmCell.numFmt = '0.00';
@@ -1176,7 +1177,7 @@ export async function downloadExcel(
             // ผลรวม Y
             const yTotalCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
             const yTotalValue = sectionYRepairTotal + sectionYPmTotal;
-            yTotalCell.value = yTotalValue;
+            yTotalCell.value = formatNumThousand(yTotalValue);
             yTotalCell.alignment = { horizontal: 'center', vertical: 'middle' };
             yTotalCell.font = { bold: true };
             yTotalCell.fill = {
@@ -1238,7 +1239,7 @@ export async function downloadExcel(
                             dayTotal += num(apiDays[day - 1].total_minutes_5);
                         }
                     });
-                    dayCell.value = dayTotal;
+                    dayCell.value = dayTotal > 0 ? formatNumThousand(dayTotal) : dayTotal;
                     // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
                     if (dayTotal > 0 && dayTotal % 1 !== 0) {
                         dayCell.numFmt = '0.00';
@@ -1283,7 +1284,7 @@ export async function downloadExcel(
             // สรุปรวมรายงาน PM G สีเทา (แสดง PM)
             const sectionPmTotal = section.data.reduce((sum, item) => sum + (item.gPmMinutes || 0), 0);
             const gGrayPmCell = ws.getCell(`${summaryCols[1]}${currentRow}`);
-            gGrayPmCell.value = sectionPmTotal;
+            gGrayPmCell.value = formatNumThousand(sectionPmTotal);
             // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
             if (sectionPmTotal > 0 && sectionPmTotal % 1 !== 0) {
                 gGrayPmCell.numFmt = '0.00';
@@ -1304,7 +1305,7 @@ export async function downloadExcel(
 
             // ผลรวม G สีเทา (เฉพาะ PM)
             const gGrayTotalCell = ws.getCell(`${summaryCols[2]}${currentRow}`);
-            gGrayTotalCell.value = sectionPmTotal;
+            gGrayTotalCell.value = formatNumThousand(sectionPmTotal);
             gGrayTotalCell.alignment = { horizontal: 'center', vertical: 'middle' };
             gGrayTotalCell.font = { bold: true };
             gGrayTotalCell.fill = {
