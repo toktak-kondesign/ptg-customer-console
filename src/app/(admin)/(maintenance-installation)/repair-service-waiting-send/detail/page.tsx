@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
@@ -23,7 +23,8 @@ import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
 import PrintModal from '@/components/pdf/PrintModal';
 import { useSearchParams } from 'next/navigation';
 
-export default function RepairServiceWaitingSendDetailPage() {
+// Component ที่ใช้ useSearchParams
+function PageContent() {
     const searchParams = useSearchParams();
     const staffId = searchParams?.get('staff_id');
 
@@ -960,5 +961,23 @@ export default function RepairServiceWaitingSendDetailPage() {
                 </div>
             </div>
         </div>
+    );
+}
+
+// Wrapper component with Suspense boundary
+export default function RepairServiceWaitingSendDetailPage() {
+    return (
+        <Suspense fallback={
+            <div className="flex items-center justify-center min-h-screen">
+                <div className="text-center">
+                    <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]" role="status">
+                        <span className="!absolute !-m-px !h-px !w-px !overflow-hidden !whitespace-nowrap !border-0 !p-0 ![clip:rect(0,0,0,0)]">Loading...</span>
+                    </div>
+                    <p className="mt-2 text-gray-600">กำลังโหลด...</p>
+                </div>
+            </div>
+        }>
+            <PageContent />
+        </Suspense>
     );
 }
