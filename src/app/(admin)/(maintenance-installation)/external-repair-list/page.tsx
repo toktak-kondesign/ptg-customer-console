@@ -278,12 +278,11 @@ export default function ExternalRepairListPage() {
     try {
       const payload = {
         serviceReq_id: selectedRecord.serviceReq_id,
-        cancel_date_date: dayjs().format("YYYY-MM-DD HH:mm"),
-        cancel_reason: commentCancel,
-        cancel_date_by: user?.running_no
+        serviceReqAssign_id: selectedRecord.serviceReqAssign_id,
+        cancel_reason: commentCancel
       };
 
-      await callApi(`${API_BASE_URL}/v1/repair-service-waiting-records/assign-cancel`, "POST", payload);
+      await callApi(`${API_BASE_URL}/v1/repair-service-assign-records/supplier-cancel`, "POST", payload);
 
       Swal.fire('สำเร็จ', 'ยกเลิกรายการเรียบร้อยแล้ว', 'success');
 
