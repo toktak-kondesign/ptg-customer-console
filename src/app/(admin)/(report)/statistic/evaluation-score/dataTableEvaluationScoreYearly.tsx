@@ -278,7 +278,16 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                 </div>
 
                                                 {/* จำนวนครั้งที่ทำงาน */}
-                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">
+                                                <div
+                                                    className={`border-r border-gray-300 text-sm p-2 flex items-center justify-center ${v.totalCount > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : 'text-black'
+                                                        }`}
+                                                    onClick={() => {
+                                                        if (v.totalCount > 0) {
+                                                            window.open(`/repair-service-waiting-send/detail?staff_id=${v.id}`, '_blank');
+                                                        }
+                                                    }}
+                                                    title={v.totalCount > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
+                                                >
                                                     {v.totalCount}
                                                 </div>
 

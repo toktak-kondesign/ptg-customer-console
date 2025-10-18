@@ -59,7 +59,9 @@ interface DataTableEvaluationScoreProps {
     apiData?: UserGroup[]; // ข้อมูลจาก API (user groups)
     monthYear?: string; // format: "2025-02"
     loading?: boolean;
+    onRemarkClick?: (employeeName: string, score: number, dayIndex: number, vehicleId: number) => void;
 }
+
 
 // ฟังก์ชันแปลงข้อมูล API เป็นรูปแบบที่ตารางใช้ได้
 const transformApiData = (apiData: UserGroup[], monthYear: string, dayCount: number): SectionData[] => {
@@ -181,8 +183,9 @@ const createMockData = (dayCount: number): SectionData[] => {
     ];
 };
 
-const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ data, apiData, monthYear, loading }) => {
+const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ data, apiData, monthYear, loading, onRemarkClick }) => {
     const [isClient, setIsClient] = useState(false);
+    const [showPurpleStripes, setShowPurpleStripes] = useState(false);
 
     useEffect(() => {
         setIsClient(true);
@@ -263,6 +266,19 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
     return (
         <div className="w-full overflow-x-auto">
             <div className="min-w-[1600px] relative">
+                {/* Toggle button for purple stripes */}
+                {/* <div className="mb-2 flex justify-end">
+                    <button
+                        onClick={() => setShowPurpleStripes(!showPurpleStripes)}
+                        className={`px-3 py-1 text-xs rounded-md transition-colors ${showPurpleStripes
+                            ? 'text-black'
+                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                            }`}
+                        style={showPurpleStripes ? { backgroundColor: '#feff00' } : {}}
+                    >
+                        {showPurpleStripes ? 'ซ่อนแถบสีเหลือง' : 'แสดงแถบสีเหลือง'}
+                    </button>
+                </div> */}
                 <div className="border border-gray-300 bg-white" ref={tableRef}>
                     {/* ===== Header ===== */}
                     <div
@@ -374,7 +390,16 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                 </div>
 
                                                 {/* จำนวนครั้งที่ทำงาน */}
-                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">
+                                                <div
+                                                    className={`border-r border-gray-300 text-sm p-2 flex items-center justify-center ${v.totalCount > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : 'text-black'
+                                                        }`}
+                                                    onClick={() => {
+                                                        if (v.totalCount > 0) {
+                                                            window.open(`/repair-service-waiting-send/detail?staff_id=${v.id}`, '_blank');
+                                                        }
+                                                    }}
+                                                    title={v.totalCount > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
+                                                >
                                                     {v.totalCount}
                                                 </div>
 
@@ -382,22 +407,33 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                 {(v.dailyScores || []).map((score, dayIndex) => {
                                                     let bgColor = '';
                                                     let textColor = 'text-white'; // ตัวหนังสือสีขาว
+                                                    let cursorClass = '';
 
                                                     if (score === 0) {
                                                         bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนน 0
                                                         textColor = 'text-black'; // ตัวหนังสือสีดำ
+                                                        cursorClass = 'cursor-default';
                                                     } else if (score < 10) {
                                                         bgColor = 'bg-red-500'; // สีแดงสดสำหรับคะแนนต่ำกว่า 10
+                                                        cursorClass = 'cursor-pointer hover:bg-red-600 transition-colors';
                                                     } else {
                                                         bgColor = 'bg-green-600'; // สีเขียวโทนสว่างสำหรับคะแนน 10 ขึ้นไป
+                                                        cursorClass = 'cursor-pointer hover:bg-green-700 transition-colors';
                                                     }
 
                                                     return (
                                                         <div
                                                             key={dayIndex}
-                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center ${bgColor} ${textColor}`}
+                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center relative ${bgColor} ${textColor} ${cursorClass}`}
+                                                            onClick={() => onRemarkClick?.(v.name, score, dayIndex, v.id)}
+                                                            title={score > 0 ? `คลิกเพื่อเพิ่ม remark วันที่ ${dayIndex + 1}` : ''}
+                                                            data-clickable={score > 0 ? 'true' : 'false'}
                                                         >
                                                             {score > 0 ? score : '-'}
+                                                            {/* Purple stripe overlay */}
+                                                            {showPurpleStripes && score > 0 && (
+                                                                <div className="absolute top-0 right-0 w-0 h-0 border-l-[12px] border-l-transparent border-t-[12px]" style={{ borderTopColor: '#feff00' }}></div>
+                                                            )}
                                                         </div>
                                                     );
                                                 })}

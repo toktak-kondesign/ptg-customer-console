@@ -983,7 +983,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                 slotsPerHour: 30,            // 30 ช่อง/ชั่วโมง
                 minutesPerSlot: 2,           // 2 นาที/ช่อง
                 totalSlots: hourCount * 30,  // 24 ชม. x 30 = 720 ช่อง
-                slotWidth: 28,
+                slotWidth: 12,
                 timeLabels: Array.from({ length: hourCount }, (_, h) =>
                     Array.from({ length: 30 }, (_, s) => {
                         const totalMinutes = (h + 7) * 60 + s * 2; // เริ่มจาก 07:00
@@ -1010,19 +1010,14 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                 slotsPerHour: 2,              // 2 ช่อง/ชั่วโมง (30 นาที/ช่อง)
                 minutesPerSlot: 30,           // 30 นาที/ช่อง
                 totalSlots: hourCount * 2,    // 24 ชม. x 2 = 48 ช่อง
-                slotWidth: 84,
+                slotWidth: 32,
                 timeLabels: Array.from({ length: hourCount }, (_, h) => [
-                    `${((h + 7) % 24).toString().padStart(2, '0')}.00-${((h + 7) % 24)
-                        .toString()
-                        .padStart(2, '0')}.30`,
-                    `${((h + 7) % 24).toString().padStart(2, '0')}.30-${((h + 8) % 24)
-                        .toString()
-                        .padStart(2, '0')}.00`
+                    `${h.toString().padStart(2, '0')}.00-${h.toString().padStart(2, '0')}.30`,
+                    `${h.toString().padStart(2, '0')}.30-${((h + 1) % 24).toString().padStart(2, '0')}.00`
                 ]).flat(),
                 hourLabels: Array.from({ length: hourCount }, (_, h) => {
-                    const startHour = (h + 7) % 24;
-                    const endHour = (h + 8) % 24;
-                    return `${startHour.toString().padStart(2, '0')}.00-${endHour.toString().padStart(2, '0')}.00`; // 07.00-08.00 ... 06.00-07.00
+                    const hour = h;
+                    return `${hour.toString().padStart(2, '0')}.00`; // 00.00, 01.00, ..., 23.00
                 })
             };
         }
@@ -1282,30 +1277,19 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             ))
                         )}
 
-                        {/* แถว 3: ตัวเลข 30, 30 สำหรับโหมด 2-slots, ตัวเลข 2 สำหรับโหมด 30-slots */}
+                        {/* แถว 3: ตัวเลข 60 สำหรับโหมด 2-slots, ตัวเลข 2 สำหรับโหมด 30-slots */}
                         {timeSlotMode === '2-slots' && timeConfig.hourLabels ? (
-                            // สำหรับโหมด 2-slots: แสดงตัวเลข 30, 30 ใต้ช่วงเวลาหลัก
+                            // สำหรับโหมด 2-slots: แสดงตัวเลข 60 ในช่องเดียว
                             timeConfig.hourLabels.map((_, i) => (
-                                <React.Fragment key={`hour-${i}`}>
-                                    {/* ตัวเลข 30 ตัวแรก */}
-                                    <div
-                                        className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
-                                        style={{ gridColumn: `${8 + i * 2} / ${8 + i * 2 + 1}`, gridRow: '3 / 4' }}
-                                    >
-                                        <span className="text-xs font-bold select-none">
-                                            30
-                                        </span>
-                                    </div>
-                                    {/* ตัวเลข 30 ตัวที่สอง */}
-                                    <div
-                                        className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
-                                        style={{ gridColumn: `${8 + i * 2 + 1} / ${8 + (i + 1) * 2}`, gridRow: '3 / 4' }}
-                                    >
-                                        <span className="text-xs font-bold select-none">
-                                            30
-                                        </span>
-                                    </div>
-                                </React.Fragment>
+                                <div
+                                    key={`hour-${i}`}
+                                    className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
+                                    style={{ gridColumn: `${8 + i * 2} / ${8 + (i + 1) * 2}`, gridRow: '3 / 4' }}
+                                >
+                                    <span className="text-xs font-bold select-none">
+                                        60
+                                    </span>
+                                </div>
                             ))
                         ) : (
                             // สำหรับโหมด 30-slots: แสดงตัวเลข 2
@@ -1449,11 +1433,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     G
                                                 </div>
 
-                                                {Array.from({ length: TOTAL_SLOTS }).map((_, j) => (
+                                                {Array.from({ length: TOTAL_SLOTS / 2 }).map((_, j) => (
                                                     <div
                                                         key={`bg-g-${j}`}
                                                         className="border border-gray-300 bg-white flex items-center justify-center"
-                                                        style={{ gridColumn: `${8 + j} / ${9 + j}`, gridRow: '1', minHeight: '2.5rem' }}
+                                                        style={{ gridColumn: `${8 + j * 2} / ${8 + (j + 1) * 2}`, gridRow: '1', minHeight: '2.5rem' }}
                                                     />
                                                 ))}
                                                 {segs.map((seg, idx) => {
@@ -1540,11 +1524,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     Y
                                                 </div>
 
-                                                {Array.from({ length: TOTAL_SLOTS }).map((_, j) => (
+                                                {Array.from({ length: TOTAL_SLOTS / 2 }).map((_, j) => (
                                                     <div
                                                         key={`bg-y-${j}`}
                                                         className="border border-gray-300 bg-white flex items-center justify-center"
-                                                        style={{ gridColumn: `${8 + j} / ${9 + j}`, gridRow: '2', minHeight: '2.5rem' }}
+                                                        style={{ gridColumn: `${8 + j * 2} / ${8 + (j + 1) * 2}`, gridRow: '2', minHeight: '2.5rem' }}
                                                     />
                                                 ))}
                                                 {/* แท่งสีเหลืองสำหรับ Y (suspend_hours + suspend_hours_5) */}
@@ -1632,11 +1616,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     G
                                                 </div>
 
-                                                {Array.from({ length: TOTAL_SLOTS }).map((_, j) => (
+                                                {Array.from({ length: TOTAL_SLOTS / 2 }).map((_, j) => (
                                                     <div
                                                         key={`bg-g2-${j}`}
                                                         className="border border-gray-300 bg-white flex items-center justify-center"
-                                                        style={{ gridColumn: `${8 + j} / ${9 + j}`, gridRow: '3', minHeight: '2.5rem' }}
+                                                        style={{ gridColumn: `${8 + j * 2} / ${8 + (j + 1) * 2}`, gridRow: '3', minHeight: '2.5rem' }}
                                                     />
                                                 ))}
                                                 {/* แท่งสีเทาสำหรับ G (เทา) - total_hours_5 */}

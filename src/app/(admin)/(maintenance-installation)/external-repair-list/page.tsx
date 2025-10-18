@@ -22,6 +22,9 @@ import 'dayjs/locale/th';
 import duration from 'dayjs/plugin/duration';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import PrintModal from '@/components/pdf/PrintModal';
+import { Modal } from '@/components/ui/modal';
+import Swal from 'sweetalert2';
+import { useAuth } from '@/context/auth/AuthContext';
 
 dayjs.extend(duration);
 
@@ -37,7 +40,9 @@ export default function ExternalRepairListPage() {
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
-
+  const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
+  const [commentCancel, setCommentCancel] = useState('');
+  const { user } = useAuth();
 
   dayjs.extend(buddhistEra);
   dayjs.extend(customParseFormat);
@@ -258,6 +263,46 @@ export default function ExternalRepairListPage() {
     // If id is an encrypted string, decrypt it to get the original numeric ID
     // console.log(id)
     router.push('/external-repair-list/form/view');
+  };
+
+  // Handler for canceling
+  const handleCancel = (id: string | number) => {
+    const found = data.find((item) => item.serviceReq_id === id);
+    setSelectedRecord(found || null);
+    setIsOpenCancel(true);
+  };
+
+  const handleSubmitCancel = async () => {
+    if (!selectedRecord) return;
+
+    try {
+      const payload = {
+        serviceReq_id: selectedRecord.serviceReq_id,
+        cancel_date_date: dayjs().format("YYYY-MM-DD HH:mm"),
+        cancel_reason: commentCancel,
+        cancel_date_by: user?.running_no
+      };
+
+      await callApi(`${API_BASE_URL}/v1/repair-service-waiting-records/assign-cancel`, "POST", payload);
+
+      Swal.fire('สำเร็จ', 'ยกเลิกรายการเรียบร้อยแล้ว', 'success');
+
+      setIsOpenCancel(false);
+      setCommentCancel('');
+      setSelectedRecord(null);
+
+      // รีเฟรชตาราง
+      fetchServiceList();
+    } catch (error) {
+      console.error("ยกเลิกรายการล้มเหลว", error);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถยกเลิกรายการได้', 'error');
+    }
+  };
+
+  const closeCancelModal = () => {
+    setIsOpenCancel(false);
+    setCommentCancel('');
+    setSelectedRecord(null);
   };
 
   return (
@@ -553,6 +598,7 @@ export default function ExternalRepairListPage() {
                       }}
                       closeNo={raw}
                       onPrint={(id) => handlePrint(id)}
+                      onCancel={(id) => handleCancel(id)}
                     />
                   );
                 },
@@ -608,6 +654,69 @@ export default function ExternalRepairListPage() {
           section2: data,
         }}
       />
+
+      <Modal
+        isOpen={isOpenCancel}
+        onClose={closeCancelModal}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ยกเลิกรายการแจ้งซ่อม
+        </h4>
+
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ? `${selectedRecord.create_date} น.` : '-'}</p>
+
+        {selectedRecord?.service_contact ? (() => {
+          const raw = selectedRecord.service_contact.trim();
+          const cleaned = raw.replace(/\n/g, '').replace(/\s\s+/g, ' ').trim();
+
+          const nameMatch = selectedRecord?.create_by_name;
+          const positionMatch = selectedRecord?.positions;
+          const departmentMatch = selectedRecord?.department_name;
+          const phoneMatch = selectedRecord?.user_phone;
+
+          return (
+            <>
+              <p>ผู้ขอรับบริการ : {nameMatch || '-'}</p>
+              <p>ตำแหน่ง : {positionMatch || '-'}</p>
+              <p>แผนก : {departmentMatch || '-'}</p>
+              <p>โทร : {phoneMatch || '-'}</p>
+            </>
+          );
+        })() : <p>ผู้ขอรับบริการ : -</p>}
+
+        <textarea
+          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการยกเลิกเพื่อบันทึกรายการ..."
+          value={commentCancel}
+          onChange={(e) => setCommentCancel(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            onClick={handleSubmitCancel}
+            disabled={!commentCancel.trim()}
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition 
+              ${!commentCancel.trim()
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}
+  `}
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={closeCancelModal}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

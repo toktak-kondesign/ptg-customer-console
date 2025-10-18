@@ -12,6 +12,17 @@ import { downloadEvaluationScoreReport } from "./downloadReport";
 import { downloadEvaluationScoreReportYearly } from "./downloadReportYearly";
 
 
+// Modal interfaces
+interface RemarkModalData {
+    employeeName: string;
+    date: string;
+    score: number;
+    dayNumber: number;
+    monthYear: string;
+    vehicleId: number;
+    dayIndex: number;
+}
+
 export default function EvaluationScorePage() {
     const [filters, setFilters] = useState<any>({});
     const [loading, setLoading] = useState(false);
@@ -24,6 +35,13 @@ export default function EvaluationScorePage() {
     const [hasSearched, setHasSearched] = useState(false);
     const [activeTab, setActiveTab] = useState<"monthly" | "yearly">("monthly");
 
+    // Remark modal states
+    const [remarkModalData, setRemarkModalData] = useState<RemarkModalData | null>(null);
+    const [isRemarkModalOpen, setIsRemarkModalOpen] = useState(false);
+    const [remarkText, setRemarkText] = useState('');
+    const [isSavingRemark, setIsSavingRemark] = useState(false);
+    const [savedRemarks, setSavedRemarks] = useState<{ id: string, text: string, date: string, savedBy: string }[]>([]);
+
     // ฟังก์ชันเคลียร์ข้อมูลเมื่อเปลี่ยน tab
     const handleTabChange = (newTab: "monthly" | "yearly") => {
         setActiveTab(newTab);
@@ -34,6 +52,82 @@ export default function EvaluationScorePage() {
         setHasSearched(false);
         setFilters({});
         setEquipmentDetailValue(null);
+        // รีเซ็ต mode เป็น "ภาพรวม"
+        setMode("fit");
+    };
+
+    // ฟังก์ชันเปิด remark modal
+    const handleRemarkClick = (employeeName: string, score: number, dayIndex: number, vehicleId: number) => {
+        if (score === 0) return; // ไม่ให้คลิกช่องที่ไม่มีคะแนน
+
+        const [year, month] = (filters.month || '').split('-').map(Number);
+        const date = new Date(year, month - 1, dayIndex + 1);
+        const formattedDate = date.toLocaleDateString('th-TH', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
+        setRemarkModalData({
+            employeeName,
+            date: formattedDate,
+            score,
+            dayNumber: dayIndex + 1,
+            monthYear: filters.month || '',
+            vehicleId,
+            dayIndex
+        });
+        setRemarkText(''); // รีเซ็ต remark text
+        setIsRemarkModalOpen(true);
+    };
+
+    // ฟังก์ชันปิด remark modal
+    const closeRemarkModal = () => {
+        setIsRemarkModalOpen(false);
+        setRemarkModalData(null);
+        setRemarkText('');
+    };
+
+    // ฟังก์ชันบันทึก remark
+    const handleSaveRemark = async () => {
+        if (!remarkModalData || !remarkText.trim()) return;
+
+        setIsSavingRemark(true);
+        try {
+            // TODO: เรียก API เพื่อบันทึก remark
+            console.log('Saving remark:', {
+                vehicleId: remarkModalData.vehicleId,
+                dayIndex: remarkModalData.dayIndex,
+                remark: remarkText.trim(),
+                date: remarkModalData.date,
+                employeeName: remarkModalData.employeeName
+            });
+
+            // จำลองการบันทึก
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            // เพิ่ม remark ใหม่เข้าไปใน savedRemarks
+            const newRemark = {
+                id: Date.now().toString(),
+                text: remarkText.trim(),
+                date: new Date().toLocaleDateString('th-TH', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }),
+                savedBy: "ผู้ดูแลระบบ" // TODO: ดึงจาก user context
+            };
+            setSavedRemarks(prev => [newRemark, ...prev]);
+
+            setRemarkText(''); // เคลียร์ช่องกรอก
+        } catch (error) {
+            console.error('Error saving remark:', error);
+            alert('เกิดข้อผิดพลาดในการบันทึก remark');
+        } finally {
+            setIsSavingRemark(false);
+        }
     };
 
     // ตรวจสอบว่ามีข้อมูลหรือไม่ (ใช้ logic เดียวกับ dataTableEvaluationScore)
@@ -356,7 +450,13 @@ export default function EvaluationScorePage() {
                     {mode === "fit" ? (
                         <FitToWidth forceContain minScale={0.3} maxScale={1} className="rounded border">
                             {activeTab === "monthly" ? (
-                                <DataTableEvaluationScore data={data} apiData={apiData} monthYear={filters.month} loading={loading} />
+                                <DataTableEvaluationScore
+                                    data={data}
+                                    apiData={apiData}
+                                    monthYear={filters.month}
+                                    loading={loading}
+                                    onRemarkClick={handleRemarkClick}
+                                />
                             ) : (
                                 <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} />
                             )}
@@ -364,7 +464,13 @@ export default function EvaluationScorePage() {
                     ) : (
                         <HorizontalScroller className="rounded border" maxHeight="70vh" wheelMode="shift" grabToPan={true}>
                             {activeTab === "monthly" ? (
-                                <DataTableEvaluationScore data={data} apiData={apiData} monthYear={filters.month} loading={loading} />
+                                <DataTableEvaluationScore
+                                    data={data}
+                                    apiData={apiData}
+                                    monthYear={filters.month}
+                                    loading={loading}
+                                    onRemarkClick={handleRemarkClick}
+                                />
                             ) : (
                                 <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} />
                             )}
@@ -373,6 +479,77 @@ export default function EvaluationScorePage() {
 
                 </div>
             </div>
+
+            {/* Remark Modal - Overlay */}
+            {isRemarkModalOpen && remarkModalData && (
+                <div className="fixed inset-0 bg-gray-800/50 backdrop-blur-[3px] flex items-center justify-center z-[9999] p-4">
+                    <div className="bg-white rounded-lg shadow-xl w-full max-w-lg h-[90vh] overflow-hidden">
+                        {/* Header */}
+                        <div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gray-50">
+                            <h3 className="text-xl font-bold text-gray-800">
+                                บันทึกข้อความ
+                            </h3>
+                            <button
+                                onClick={closeRemarkModal}
+                                className="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-200 rounded-full"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        {/* Content */}
+                        <div className="p-4">
+                            {/* Remark Input */}
+                            <div>
+                                <textarea
+                                    value={remarkText}
+                                    onChange={(e) => setRemarkText(e.target.value)}
+                                    placeholder="กรอกข้อความสำหรับบันทึก..."
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-sm overflow-y-auto"
+                                    rows={4}
+                                    maxLength={500}
+                                />
+                                <div className="flex justify-between items-center mt-2">
+                                    <div className="text-sm text-gray-500">
+                                        <h4 className="text-sm font-medium text-gray-700 mt-2">จำนวน {savedRemarks.length ?? 0} รายการ</h4>
+                                    </div>
+                                    <button
+                                        onClick={handleSaveRemark}
+                                        disabled={!remarkText.trim() || isSavingRemark}
+                                        className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors text-sm disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center space-x-2"
+                                    >
+                                        {isSavingRemark && (
+                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                        )}
+                                        <span>{isSavingRemark ? 'กำลังบันทึก...' : 'บันทึก'}</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Saved Remarks */}
+                            {savedRemarks.length > 0 && (
+                                <div className="mt-4">
+
+                                    <div className="space-y-2 max-h-100 overflow-y-auto" style={{ borderRadius: '8px' }}>
+                                        {savedRemarks.map((remark) => (
+                                            <div key={remark.id} className="bg-gray-100 p-3 rounded-lg">
+                                                <div className="flex justify-between items-start mb-1">
+                                                    <span className="text-xs text-gray-500">{remark.date}</span>
+                                                    <span className="text-xs text-gray-500">{remark.savedBy}</span>
+                                                </div>
+                                                <div className="text-sm text-gray-800 break-words" style={{ fontSize: '12px' }}>{remark.text}</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
