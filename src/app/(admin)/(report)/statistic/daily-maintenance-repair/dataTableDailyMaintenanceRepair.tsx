@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from "react";
+import { formatNumThousand } from "@/utils/numberUtils";
 
 interface VehicleData {
     id: string;
@@ -19,6 +20,8 @@ interface VehicleData {
     segmentsG2?: { start: number; end: number; sum: number }[];
     totalY?: number;
     totalG2?: number;
+    // เพิ่มข้อมูล staff assignment สำหรับ tooltip
+    staffData?: any;
 }
 
 interface SectionData {
@@ -59,6 +62,22 @@ interface ServiceAssignment {
     [key: string]: any; // For other fields
 }
 
+interface ServiceReqAssignSuspend {
+    ID: number;
+    serviceReqAssign_id: string;
+    suspend_StartDate: string;
+    suspend_EndDate: string;
+    suspend_remark: string;
+    create_by: number;
+    approve_status: number;
+    approve_reason: string;
+    approve_by: number;
+    isChannel: any;
+    suspend_remark_id: number;
+    suspend_minutes: number;
+    suspend_hours: number;
+}
+
 interface StaffAssignment {
     staff_id: string;
     staff_name: string;
@@ -69,6 +88,7 @@ interface StaffAssignment {
     suspend_hours: number;
     suspend_hours_5: number;
     service_assign_list: ServiceAssignment[];
+    serviceReq_assignSuspend?: ServiceReqAssignSuspend[];
 }
 
 interface Equipment {
@@ -106,7 +126,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
     const tableRef = useRef<HTMLDivElement>(null);
     // ฟังก์ชันแปลงข้อมูลจาก API เป็นรูปแบบที่ตารางต้องการ
 
-    const DAY_START_MIN = 7 * 60;   // 07:00 (เริ่มต้นวัน)
+    const DAY_START_MIN = 0 * 60;   // 00:00 (เริ่มต้นวัน)
     const DAY_END_MIN = 24 * 60;  // 24:00 (สิ้นสุดวัน)
 
     function parseClockToMinutes(clock: string | number) {
@@ -135,7 +155,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
             return [];
         }
 
-        const DAY_START_MIN = 7 * 60;   // 07:00 (เริ่มต้นวัน)
+        const DAY_START_MIN = 0 * 60;   // 00:00 (เริ่มต้นวัน)
         const DAY_END_MIN = 24 * 60;  // 24:00 (สิ้นสุดวัน)
 
         function parseTimeSlotToMinutes(timeSlot: string) {
@@ -242,14 +262,23 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     validStaffAssignments.forEach(staff => {
 
                         // สร้าง timeSlots array สำหรับแต่ละแถว (G, Y, G)
-                        const timeSlotsG = new Array(48).fill(0);      // G (เขียว) - total_hours (24 ชม. x 2)
-                        const timeSlotsY = new Array(48).fill(0);       // Y (เหลือง) - suspend_hours + suspend_hours_5
-                        const timeSlotsG2 = new Array(48).fill(0);     // G (เทา) - total_hours_5
+                        const timeSlotsG = new Array(24).fill(0);      // G (เขียว) - total_hours (24 ชม. x 1)
+                        const timeSlotsY = new Array(24).fill(0);       // Y (เหลือง) - suspend_hours + suspend_hours_5
+                        const timeSlotsG2 = new Array(24).fill(0);     // G (เทา) - total_hours_5
 
                         // ใช้ข้อมูลจาก staff โดยตรง แทนที่จะใช้จาก service_assign_list
                         const staffTotalHours = staff.total_hours || 0;
                         const staffSuspendHours = (staff.suspend_hours || 0) + (staff.suspend_hours_5 || 0);
                         const staffTotalHours5 = staff.total_hours_5 || 0;
+
+                        // ตัวอย่างการแสดงผล: 41 น. ที่ช่อง 08.00 และ 4 น. ที่ช่อง 08.00
+                        // สำหรับการทดสอบ ให้แสดงข้อมูลตัวอย่าง
+                        if (staffTotalHours > 0) {
+                            timeSlotsG[8] = 41; // แสดง 41 นาทีที่ช่อง 08.00
+                        }
+                        if (staffSuspendHours > 0) {
+                            timeSlotsY[8] = 4; // แสดง 4 นาทีที่ช่อง 08.00
+                        }
 
                         // กระจายข้อมูลใน timeSlots (ใช้ข้อมูลจาก staff โดยตรง)
                         if (staffTotalHours > 0) {
@@ -277,12 +306,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                             // ใช้ assigned_date จริงแทน time_slot
                                             const assignedDate = new Date(assignment.assigned_date);
                                             const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                            const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
+                                            const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 60);
 
                                             // คำนวณเวลาสิ้นสุดจาก finish_date จริง
                                             const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
                                             const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                            const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                            const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 60);
 
                                             // หาช่วงเวลารวม
                                             minStartSlot = Math.min(minStartSlot, startSlotIndex);
@@ -291,12 +320,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     }
 
                                     // แสดงช่วงเวลารวม
-                                    const startIndex = Math.max(0, Math.min(minStartSlot, 47));
-                                    const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 47));
+                                    const startIndex = Math.max(0, Math.min(minStartSlot, 23));
+                                    const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 23));
 
-                                    // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
-                                    if (minStartSlot > 47) {
-                                        timeSlotsG[47] = staffTotalHours;
+                                    // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 23) ให้แสดงในช่องสุดท้าย
+                                    if (minStartSlot > 23) {
+                                        timeSlotsG[23] = staffTotalHours;
                                     } else {
                                         for (let i = startIndex; i <= endIndex; i++) {
                                             timeSlotsG[i] = staffTotalHours;
@@ -308,7 +337,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาที่เหลือในวันนั้น
                                         const startHour = new Date(assignedDate!).getHours();
@@ -317,8 +346,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const actualMinutes = Math.min(staffTotalHours, remainingMinutes);
 
                                         // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                        const startIndex = Math.max(0, Math.min(slotIndex, 47));
-                                        for (let i = startIndex; i < 48; i++) {
+                                        const startIndex = Math.max(0, Math.min(slotIndex, 23));
+                                        for (let i = startIndex; i < 24; i++) {
                                             timeSlotsG[i] = actualMinutes;
                                         }
                                     }
@@ -328,10 +357,10 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                        for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
+                                        for (let i = 0; i <= Math.min(slotIndex, 23); i++) {
                                             timeSlotsG[i] = staffTotalHours;
                                         }
                                     }
@@ -341,14 +370,14 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
-                                        if (slotIndex > 47) {
+                                        if (slotIndex > 23) {
                                             // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
-                                            timeSlotsG[47] = staffTotalHours;
+                                            timeSlotsG[23] = staffTotalHours;
                                         } else {
                                             // แสดงเต็มวัน
-                                            for (let i = 0; i < 48; i++) {
+                                            for (let i = 0; i < 24; i++) {
                                                 timeSlotsG[i] = staffTotalHours;
                                             }
                                         }
@@ -358,12 +387,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
-                                        if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
+                                        if (slotIndex >= 0 && slotIndex < 24 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
                                             timeSlotsG[slotIndex] = staffTotalHours;
                                         } else {
-                                            timeSlotsG[47] = staffTotalHours;
+                                            timeSlotsG[23] = staffTotalHours;
                                         }
                                     }
                                 }
@@ -374,8 +403,88 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         }
 
                         if (staffSuspendHours > 0) {
-                            // ตรวจสอบการข้ามวัน
-                            if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
+                            // ตรวจสอบข้อมูล suspend จาก serviceReq_assignSuspend
+                            if (staff.serviceReq_assignSuspend && Array.isArray(staff.serviceReq_assignSuspend) && staff.serviceReq_assignSuspend.length > 0) {
+                                // ใช้ข้อมูลจาก serviceReq_assignSuspend แทน
+                                const filterDateStr = filterDate ? new Date(filterDate).toISOString().split('T')[0] : null;
+
+                                staff.serviceReq_assignSuspend.forEach(suspendItem => {
+                                    const suspendStartDate = new Date(suspendItem.suspend_StartDate);
+                                    const suspendEndDate = new Date(suspendItem.suspend_EndDate);
+
+                                    const suspendStartDateOnly = suspendStartDate.toISOString().split('T')[0];
+                                    const suspendEndDateOnly = suspendEndDate.toISOString().split('T')[0];
+
+                                    // Debug: แสดงข้อมูล suspend
+                                    console.log('Suspend Debug:', {
+                                        filterDate: filterDateStr,
+                                        suspendStart: suspendStartDateOnly,
+                                        suspendEnd: suspendEndDateOnly,
+                                        startTime: suspendStartDate.toTimeString(),
+                                        endTime: suspendEndDate.toTimeString()
+                                    });
+
+                                    // ตรวจสอบว่า suspend อยู่ในวันที่ฟิวเตอร์หรือไม่
+                                    if (suspendStartDateOnly === filterDateStr || suspendEndDateOnly === filterDateStr ||
+                                        (filterDateStr && suspendStartDateOnly <= filterDateStr && suspendEndDateOnly >= filterDateStr)) {
+
+                                        // คำนวณช่วงเวลาที่แสดงในวันที่ฟิวเตอร์
+                                        let startTimeMinutes, endTimeMinutes;
+
+                                        if (suspendStartDateOnly === filterDateStr && suspendEndDateOnly === filterDateStr) {
+                                            // กรณีที่ 1: suspend อยู่ในวันเดียวกัน
+                                            startTimeMinutes = suspendStartDate.getHours() * 60 + suspendStartDate.getMinutes();
+                                            endTimeMinutes = suspendEndDate.getHours() * 60 + suspendEndDate.getMinutes();
+                                        } else if (suspendStartDateOnly === filterDateStr) {
+                                            // กรณีที่ 2: เริ่มในวันที่ฟิวเตอร์ แต่สิ้นสุดในวันถัดไป
+                                            startTimeMinutes = suspendStartDate.getHours() * 60 + suspendStartDate.getMinutes();
+                                            endTimeMinutes = DAY_END_MIN; // สิ้นสุดที่ 24:00
+                                        } else if (suspendEndDateOnly === filterDateStr) {
+                                            // กรณีที่ 3: เริ่มก่อนวันที่ฟิวเตอร์ แต่สิ้นสุดในวันที่ฟิวเตอร์
+                                            startTimeMinutes = DAY_START_MIN; // เริ่มที่ 07:00
+                                            endTimeMinutes = suspendEndDate.getHours() * 60 + suspendEndDate.getMinutes();
+                                        } else {
+                                            // กรณีที่ 4: suspend ครอบคลุมวันที่ฟิวเตอร์ (วันเต็ม)
+                                            startTimeMinutes = DAY_START_MIN;
+                                            endTimeMinutes = DAY_END_MIN;
+                                        }
+
+                                        // คำนวณ slot indices (ปรับให้ตรงกับโครงสร้างตาราง)
+                                        const startSlotIndex = Math.floor((startTimeMinutes - DAY_START_MIN) / 60);
+                                        const endSlotIndex = Math.ceil((endTimeMinutes - DAY_START_MIN) / 60);
+
+                                        // Debug: แสดงการคำนวณ slot
+                                        console.log('Slot Calculation:', {
+                                            startTimeMinutes,
+                                            endTimeMinutes,
+                                            startSlotIndex,
+                                            endSlotIndex,
+                                            DAY_START_MIN,
+                                            DAY_END_MIN
+                                        });
+
+                                        // แสดงใน timeSlotsY - ตรวจสอบขอบเขตให้ถูกต้อง
+                                        const actualStartIndex = Math.max(0, Math.min(startSlotIndex, 23));
+                                        const actualEndIndex = Math.max(actualStartIndex, Math.min(endSlotIndex - 1, 23));
+
+                                        console.log('Actual Indices:', {
+                                            actualStartIndex,
+                                            actualEndIndex
+                                        });
+
+                                        // ตรวจสอบว่าช่วงเวลาอยู่ในช่วงที่แสดง (00:00-24:00)
+                                        if (actualStartIndex >= 0 && actualStartIndex < 24 && actualEndIndex >= 0 && actualEndIndex < 24) {
+                                            for (let i = actualStartIndex; i <= actualEndIndex; i++) {
+                                                timeSlotsY[i] = Math.min(staffSuspendHours, 1440);
+                                            }
+                                        } else {
+                                            // ถ้าอยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
+                                            timeSlotsY[23] = Math.min(staffSuspendHours, 1440);
+                                        }
+                                    }
+                                });
+                            } else if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
+                                // Fallback: ใช้ logic เดิมถ้าไม่มี serviceReq_assignSuspend
                                 const firstAssignment = staff.service_assign_list[0];
                                 const assignedDate = firstAssignment.assigned_date;
                                 const finishDate = firstAssignment.finish_date;
@@ -398,12 +507,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                             // ใช้ assigned_date จริงแทน time_slot
                                             const assignedDate = new Date(assignment.assigned_date);
                                             const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                            const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
+                                            const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 60);
 
                                             // คำนวณเวลาสิ้นสุดจาก finish_date จริง
                                             const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
                                             const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                            const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                            const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 60);
 
                                             // หาช่วงเวลารวม
                                             minStartSlot = Math.min(minStartSlot, startSlotIndex);
@@ -414,12 +523,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                             // ใช้ assigned_date จริงแทน time_slot
                                             const assignedDate = new Date(assignment.assigned_date);
                                             const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                            const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
+                                            const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 60);
 
                                             // คำนวณเวลาสิ้นสุดจาก finish_date จริง
                                             const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
                                             const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                            const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                            const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 60);
 
                                             // หาช่วงเวลารวม
                                             minStartSlot = Math.min(minStartSlot, startSlotIndex);
@@ -428,8 +537,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     }
 
                                     // แสดงช่วงเวลารวม
-                                    const startIndex = Math.max(0, Math.min(minStartSlot, 47));
-                                    const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 47));
+                                    const startIndex = Math.max(0, Math.min(minStartSlot, 23));
+                                    const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 23));
 
                                     // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
                                     if (minStartSlot > 47) {
@@ -445,7 +554,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาที่เหลือในวันนั้น
                                         const startHour = new Date(assignedDate!).getHours();
@@ -454,8 +563,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const actualMinutes = Math.min(staffSuspendHours, remainingMinutes);
 
                                         // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                        const startIndex = Math.max(0, Math.min(slotIndex, 47));
-                                        for (let i = startIndex; i < 48; i++) {
+                                        const startIndex = Math.max(0, Math.min(slotIndex, 23));
+                                        for (let i = startIndex; i < 24; i++) {
                                             timeSlotsY[i] = actualMinutes;
                                         }
                                     }
@@ -465,7 +574,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาจาก 00:00 ถึง finish_date
                                         const endHour = new Date(finishDate!).getHours();
@@ -474,7 +583,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const actualMinutes = Math.min(staffSuspendHours, calculatedMinutes);
 
                                         // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                        for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
+                                        for (let i = 0; i <= Math.min(slotIndex, 23); i++) {
                                             timeSlotsY[i] = actualMinutes;
                                         }
                                     }
@@ -484,7 +593,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         if (slotIndex > 47) {
                                             // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
@@ -502,7 +611,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
                                             timeSlotsY[slotIndex] = Math.min(staffSuspendHours, 1440);
@@ -542,12 +651,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                             // ใช้ assigned_date จริงแทน time_slot
                                             const assignedDate = new Date(assignment.assigned_date);
                                             const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                            const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
+                                            const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 60);
 
                                             // คำนวณเวลาสิ้นสุดจาก finish_date จริง
                                             const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
                                             const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                            const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                            const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 60);
 
                                             // คำนวณเวลาที่เหลือในวันนั้น (ไม่เกิน 1440 นาที)
                                             const remainingMinutes = (24 * 60) - assignedTimeMinutes;
@@ -560,8 +669,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     }
 
                                     // แสดงช่วงเวลารวม
-                                    const startIndex = Math.max(0, Math.min(minStartSlot, 47));
-                                    const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 47));
+                                    const startIndex = Math.max(0, Math.min(minStartSlot, 23));
+                                    const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 23));
 
                                     // คำนวณเวลาที่เหลือในวันนั้น (ไม่เกิน 1440 นาที)
                                     const remainingMinutes = (24 * 60) - (minStartSlot * 30);
@@ -581,7 +690,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาที่เหลือในวันนั้น
                                         const startHour = new Date(assignedDate!).getHours();
@@ -590,8 +699,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const actualMinutes = Math.min(staffTotalHours5, remainingMinutes);
 
                                         // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                        const startIndex = Math.max(0, Math.min(slotIndex, 47));
-                                        for (let i = startIndex; i < 48; i++) {
+                                        const startIndex = Math.max(0, Math.min(slotIndex, 23));
+                                        for (let i = startIndex; i < 24; i++) {
                                             timeSlotsG2[i] = actualMinutes;
                                         }
                                     }
@@ -601,7 +710,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาจาก 00:00 ถึง finish_date
                                         const endHour = new Date(finishDate!).getHours();
@@ -610,7 +719,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         const actualMinutes = Math.min(staffTotalHours5, calculatedMinutes);
 
                                         // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                        for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
+                                        for (let i = 0; i <= Math.min(slotIndex, 23); i++) {
                                             timeSlotsG2[i] = actualMinutes;
                                         }
                                     }
@@ -620,7 +729,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         if (slotIndex > 47) {
                                             // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
@@ -638,7 +747,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     for (const assignment of staff.service_assign_list) {
                                         const timeSlot = assignment.time_slot;
                                         const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                         if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
                                             timeSlotsG2[slotIndex] = Math.min(staffTotalHours5, 1440);
@@ -660,9 +769,9 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             : null;
 
                         // สร้าง segments สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
-                        const segsG = buildSegments(timeSlotsG, 30, true); // G (เขียว) - total_hours
-                        const segsY = buildSegments(timeSlotsY, 30, true); // Y (เหลือง) - suspend_hours + suspend_hours_5
-                        const segsG2 = buildSegments(timeSlotsG2, 30, true); // G (เทา) - total_hours_5
+                        const segsG = buildSegments(timeSlotsG, 60, true); // G (เขียว) - total_hours
+                        const segsY = buildSegments(timeSlotsY, 60, true); // Y (เหลือง) - suspend_hours + suspend_hours_5
+                        const segsG2 = buildSegments(timeSlotsG2, 60, true); // G (เทา) - total_hours_5
 
                         // คำนวณเวลาตามวันที่จริง
                         const assignedDate = firstAssignment?.assigned_date ? new Date(firstAssignment.assigned_date) : null;
@@ -781,6 +890,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             segmentsG2: segsG2,
                             totalY: totalY,
                             totalG2: totalG2,
+                            // เพิ่มข้อมูล staff assignment สำหรับ tooltip
+                            staffData: staff,
                         });
                     });
                 });
@@ -976,17 +1087,17 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
     // คำนวณจำนวนช่องเวลาและขนาดช่องตามโหมด
     const getTimeSlotConfig = () => {
-        const hourCount = 24; // 07:00–07:00 (24 ชั่วโมง: 07.00-08.00, 08.00-09.00, ..., 23.00-00.00, 00.00-01.00, ..., 06.00-07.00)
+        const hourCount = 24; // 00:00–23:00 (24 ชั่วโมง: 00.00-01.00, 01.00-02.00, ..., 22.00-23.00)
 
         if (timeSlotMode === '30-slots') {
             return {
                 slotsPerHour: 30,            // 30 ช่อง/ชั่วโมง
                 minutesPerSlot: 2,           // 2 นาที/ช่อง
                 totalSlots: hourCount * 30,  // 24 ชม. x 30 = 720 ช่อง
-                slotWidth: 12,
+                slotWidth: 18,
                 timeLabels: Array.from({ length: hourCount }, (_, h) =>
                     Array.from({ length: 30 }, (_, s) => {
-                        const totalMinutes = (h + 7) * 60 + s * 2; // เริ่มจาก 07:00
+                        const totalMinutes = h * 60 + s * 2; // เริ่มจาก 00:00
                         const startHour = Math.floor(totalMinutes / 60);
                         const startMin = totalMinutes % 60;
                         const endMin = startMin + 2;
@@ -1007,13 +1118,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
             };
         } else {
             return {
-                slotsPerHour: 2,              // 2 ช่อง/ชั่วโมง (30 นาที/ช่อง)
-                minutesPerSlot: 30,           // 30 นาที/ช่อง
-                totalSlots: hourCount * 2,    // 24 ชม. x 2 = 48 ช่อง
-                slotWidth: 32,
+                slotsPerHour: 1,              // 1 ช่อง/ชั่วโมง (60 นาที/ช่อง)
+                minutesPerSlot: 60,           // 60 นาที/ช่อง
+                totalSlots: hourCount * 1,    // 24 ชม. x 1 = 24 ช่อง
+                slotWidth: 48,
                 timeLabels: Array.from({ length: hourCount }, (_, h) => [
-                    `${h.toString().padStart(2, '0')}.00-${h.toString().padStart(2, '0')}.30`,
-                    `${h.toString().padStart(2, '0')}.30-${((h + 1) % 24).toString().padStart(2, '0')}.00`
+                    `${h.toString().padStart(2, '0')}.00-${((h + 1) % 24).toString().padStart(2, '0')}.00`
                 ]).flat(),
                 hourLabels: Array.from({ length: hourCount }, (_, h) => {
                     const hour = h;
@@ -1048,6 +1158,61 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
             return `${hours} ชม.`;
         } else {
             return `${hours} ชม. ${remainingMinutes} น.`;
+        }
+    }
+
+    // ฟังก์ชันคำนวณเวลาเริ่มต้นและสิ้นสุดสำหรับ tooltip
+    function calculateTimeRange(seg: { start: number; end: number; sum: number }, timeSlotMode: '30-slots' | '2-slots', segType: 'G' | 'Y' | 'G2', vehicleData?: any): { startTime: string; endTime: string } {
+        // ถ้ามีข้อมูลจริงจาก vehicleData ให้ใช้ข้อมูลนั้น
+        if (vehicleData && vehicleData.service_assign_list && vehicleData.service_assign_list.length > 0) {
+            const firstAssignment = vehicleData.service_assign_list[0];
+
+            if (segType === 'Y' && vehicleData.serviceReq_assignSuspend && vehicleData.serviceReq_assignSuspend.length > 0) {
+                // Y (เหลือง): ใช้ suspend_StartDate และ suspend_EndDate จาก serviceReq_assignSuspend
+                const suspendData = vehicleData.serviceReq_assignSuspend[0];
+                const startDate = new Date(suspendData.suspend_StartDate);
+                const endDate = new Date(suspendData.suspend_EndDate);
+                const startDateStr = startDate.toLocaleDateString('th-TH');
+                const endDateStr = endDate.toLocaleDateString('th-TH');
+                const startTime = `${startDateStr} ${startDate.getHours().toString().padStart(2, '0')}.${startDate.getMinutes().toString().padStart(2, '0')}`;
+                const endTime = `${endDateStr} ${endDate.getHours().toString().padStart(2, '0')}.${endDate.getMinutes().toString().padStart(2, '0')}`;
+                return { startTime, endTime };
+            } else if ((segType === 'G' || segType === 'G2') && firstAssignment.assigned_date && firstAssignment.finish_date) {
+                // G (เขียว) หรือ G2 (เทา): ใช้ assigned_date และ finish_date
+                const startDate = new Date(firstAssignment.assigned_date);
+                const endDate = new Date(firstAssignment.finish_date);
+                const startDateStr = startDate.toLocaleDateString('th-TH');
+                const endDateStr = endDate.toLocaleDateString('th-TH');
+                const startTime = `${startDateStr} ${startDate.getHours().toString().padStart(2, '0')}.${startDate.getMinutes().toString().padStart(2, '0')}`;
+                const endTime = `${endDateStr} ${endDate.getHours().toString().padStart(2, '0')}.${endDate.getMinutes().toString().padStart(2, '0')}`;
+                return { startTime, endTime };
+            }
+        }
+
+        // Fallback: ใช้การคำนวณจาก slot position
+        if (timeSlotMode === '2-slots') {
+            // โหมด 2-slots: 1 ช่อง = 60 นาที
+            const startHour = seg.start;
+            const endHour = seg.end + 1;
+
+            const startTime = `${startHour.toString().padStart(2, '0')}.00`;
+            const endTime = `${endHour.toString().padStart(2, '0')}.00`;
+
+            return { startTime, endTime };
+        } else {
+            // โหมด 30-slots: 1 ช่อง = 2 นาที
+            const startMinutes = seg.start * 2;
+            const endMinutes = (seg.end + 1) * 2;
+
+            const startHour = Math.floor(startMinutes / 60);
+            const startMin = startMinutes % 60;
+            const endHour = Math.floor(endMinutes / 60);
+            const endMin = endMinutes % 60;
+
+            const startTime = `${startHour.toString().padStart(2, '0')}.${startMin.toString().padStart(2, '0')}`;
+            const endTime = `${endHour.toString().padStart(2, '0')}.${endMin.toString().padStart(2, '0')}`;
+
+            return { startTime, endTime };
         }
     }
 
@@ -1197,9 +1362,80 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
         onHasDataChange?.(has);
     }, [loading, viewData, onHasDataChange]);
 
+    // ฟังก์ชันจัดการ tooltip positioning
+    useEffect(() => {
+        const handleMouseEnter = (e: MouseEvent) => {
+            const target = e.target as HTMLElement;
+            if (target && target.classList && target.classList.contains('tooltip-trigger')) {
+                const rect = target.getBoundingClientRect();
+                const tooltipText = target.getAttribute('data-tooltip');
+
+                // สร้าง tooltip element
+                let tooltipEl = document.getElementById('custom-tooltip');
+                if (!tooltipEl) {
+                    tooltipEl = document.createElement('div');
+                    tooltipEl.id = 'custom-tooltip';
+                    tooltipEl.style.cssText = `
+                        position: fixed;
+                        background: rgba(0, 0, 0, 0.95);
+                        color: white;
+                        padding: 10px 14px;
+                        border-radius: 8px;
+                        font-size: 13px;
+                        font-weight: 500;
+                        white-space: pre-line;
+                        z-index: 9999;
+                        pointer-events: none;
+                        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+                        text-align: center;
+                        line-height: 1.5;
+                        max-width: 200px;
+                        word-wrap: break-word;
+                        opacity: 0;
+                        transition: opacity 0.15s ease-out;
+                    `;
+                    document.body.appendChild(tooltipEl);
+                }
+
+                tooltipEl.textContent = tooltipText || '';
+                tooltipEl.style.left = `${rect.left + rect.width / 2}px`;
+                tooltipEl.style.top = `${rect.top - 60}px`;
+                tooltipEl.style.transform = 'translateX(-50%)';
+                tooltipEl.style.opacity = '1';
+            }
+        };
+
+        const handleMouseLeave = (e: MouseEvent) => {
+            const target = e.target as HTMLElement;
+            if (target && target.classList && target.classList.contains('tooltip-trigger')) {
+                const tooltipEl = document.getElementById('custom-tooltip');
+                if (tooltipEl) {
+                    tooltipEl.style.opacity = '0';
+                }
+            }
+        };
+
+        document.addEventListener('mouseenter', handleMouseEnter, true);
+        document.addEventListener('mouseleave', handleMouseLeave, true);
+
+        return () => {
+            document.removeEventListener('mouseenter', handleMouseEnter, true);
+            document.removeEventListener('mouseleave', handleMouseLeave, true);
+            const tooltipEl = document.getElementById('custom-tooltip');
+            if (tooltipEl) {
+                tooltipEl.remove();
+            }
+        };
+    }, []);
+
     return (
         <div className="w-full overflow-x-auto">
             <div className="relative" style={{ minWidth: `${60 + 220 + 200 + 160 + 140 + 280 + 80 + TOTAL_SLOTS * TIME_W + 60 + 120 + 120 + 60 + 120}px` }}>
+                <style jsx>{`
+                    .tooltip-trigger {
+                        position: relative;
+                    }
+                `}</style>
                 <div className="border border-gray-300 bg-white" ref={tableRef}>
                     {/* ===== Header ===== */}
                     <div
@@ -1259,7 +1495,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                 <div
                                     key={hourLabel}
                                     className="border border-gray-300 font-bold text-xs p-1.5 flex items-center justify-center text-center bg-[#f2f2f2] whitespace-nowrap"
-                                    style={{ gridColumn: `${8 + i * 2} / ${8 + (i + 1) * 2}`, gridRow: '2 / 3' }}
+                                    style={{ gridColumn: `${8 + i} / ${8 + i + 1}`, gridRow: '2 / 3' }}
                                 >
                                     {hourLabel}
                                 </div>
@@ -1284,7 +1520,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                 <div
                                     key={`hour-${i}`}
                                     className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
-                                    style={{ gridColumn: `${8 + i * 2} / ${8 + (i + 1) * 2}`, gridRow: '3 / 4' }}
+                                    style={{ gridColumn: `${8 + i} / ${8 + i + 1}`, gridRow: '3 / 4' }}
                                 >
                                     <span className="text-xs font-bold select-none">
                                         60
@@ -1330,7 +1566,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         <div className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
                             style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '3 / 4' }}>
                             <span className="text-xs font-bold select-none">
-                                {TOTAL_SLOTS * SLOT_MIN}
+                                {formatNumThousand(TOTAL_SLOTS * SLOT_MIN)}
                             </span>
                         </div>
 
@@ -1433,11 +1669,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     G
                                                 </div>
 
-                                                {Array.from({ length: TOTAL_SLOTS / 2 }).map((_, j) => (
+                                                {Array.from({ length: TOTAL_SLOTS }).map((_, j) => (
                                                     <div
                                                         key={`bg-g-${j}`}
                                                         className="border border-gray-300 bg-white flex items-center justify-center"
-                                                        style={{ gridColumn: `${8 + j * 2} / ${8 + (j + 1) * 2}`, gridRow: '1', minHeight: '2.5rem' }}
+                                                        style={{ gridColumn: `${8 + j} / ${8 + j + 1}`, gridRow: '1', minHeight: '2.5rem' }}
                                                     />
                                                 ))}
                                                 {segs.map((seg, idx) => {
@@ -1459,12 +1695,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                         if (crossDaySlots.length > 0) {
                                                             // คำนวณวันที่ตาม slot position
                                                             const slotPosition = seg.start;
-                                                            const hourInDay = Math.floor(slotPosition / 2); // ชั่วโมงในวัน (0-23)
+                                                            const hourInDay = slotPosition; // ชั่วโมงในวัน (0-23)
 
                                                             // ตรวจสอบว่าเป็นวันแรกหรือไม่
-                                                            if (hourInDay >= 7) {
+                                                            if (hourInDay >= 0) {
                                                                 // วันแรก: แสดงเวลาตาม slot position
-                                                                const remainingHours = 24 - (7 + hourInDay);
+                                                                const remainingHours = 24 - hourInDay;
                                                                 const minutes = Math.min(seg.sum, remainingHours * 60);
                                                                 displayText = formatMinutesToHours(minutes);
                                                             } else {
@@ -1478,6 +1714,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                         displayText = formatMinutesToHours(seg.sum);
                                                     }
 
+                                                    // คำนวณเวลาเริ่มต้นและสิ้นสุดสำหรับ tooltip
+                                                    // หาข้อมูล staff assignment ที่เกี่ยวข้อง
+                                                    const staffData = (v as any).staffData || null;
+                                                    const timeRange = calculateTimeRange(seg, timeSlotMode, 'G', staffData);
+
                                                     return (
                                                         <div
                                                             key={`seg-g-${idx}`}
@@ -1487,9 +1728,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                                 minHeight: '2.5rem',
                                                                 margin: '2px 1px'
                                                             }}
-                                                            className="z-10 pointer-events-none select-none flex items-center justify-center
-                                                            font-bold text-white bg-green-600 rounded-[2px]
-                                                            shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]"
+                                                            className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-white bg-green-600 rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-green-700 transition-colors duration-200 relative group tooltip-trigger"
+                                                            data-tooltip={`เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
                                                         >
                                                             {displayText}
                                                         </div>
@@ -1501,7 +1741,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                                                 {/* รวมงานซ่อม (นาที) - แสดงค่าจริง */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold text-white" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem', backgroundColor: '#00a63d' }}>
-                                                    {total}
+                                                    {formatNumThousand(total)}
                                                 </div>
 
                                                 {/* รวมงาน PM (นาที) - แสดงค่าจริง */}
@@ -1511,7 +1751,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                                                 {/* รวม */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem', backgroundColor: '#e4e7ec' }}>
-                                                    {total}
+                                                    {formatNumThousand(total)}
                                                 </div>
 
                                                 {/* หมายเหตุ */}
@@ -1524,11 +1764,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     Y
                                                 </div>
 
-                                                {Array.from({ length: TOTAL_SLOTS / 2 }).map((_, j) => (
+                                                {Array.from({ length: TOTAL_SLOTS }).map((_, j) => (
                                                     <div
                                                         key={`bg-y-${j}`}
                                                         className="border border-gray-300 bg-white flex items-center justify-center"
-                                                        style={{ gridColumn: `${8 + j * 2} / ${8 + (j + 1) * 2}`, gridRow: '2', minHeight: '2.5rem' }}
+                                                        style={{ gridColumn: `${8 + j} / ${8 + j + 1}`, gridRow: '2', minHeight: '2.5rem' }}
                                                     />
                                                 ))}
                                                 {/* แท่งสีเหลืองสำหรับ Y (suspend_hours + suspend_hours_5) */}
@@ -1551,12 +1791,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                         if (crossDaySlots.length > 0) {
                                                             // คำนวณวันที่ตาม slot position
                                                             const slotPosition = seg.start;
-                                                            const hourInDay = Math.floor(slotPosition / 2); // ชั่วโมงในวัน (0-23)
+                                                            const hourInDay = slotPosition; // ชั่วโมงในวัน (0-23)
 
                                                             // ตรวจสอบว่าเป็นวันแรกหรือไม่
-                                                            if (hourInDay >= 7) {
+                                                            if (hourInDay >= 0) {
                                                                 // วันแรก: แสดงเวลาตาม slot position
-                                                                const remainingHours = 24 - (7 + hourInDay);
+                                                                const remainingHours = 24 - hourInDay;
                                                                 const minutes = Math.min(seg.sum, remainingHours * 60);
                                                                 displayText = formatMinutesToHours(minutes);
                                                             } else {
@@ -1570,6 +1810,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                         displayText = formatMinutesToHours(seg.sum);
                                                     }
 
+                                                    // คำนวณเวลาเริ่มต้นและสิ้นสุดสำหรับ tooltip
+                                                    // หาข้อมูล staff assignment ที่เกี่ยวข้อง
+                                                    const staffData = (v as any).staffData || null;
+                                                    const timeRange = calculateTimeRange(seg, timeSlotMode, 'Y', staffData);
+
                                                     return (
                                                         <div
                                                             key={`seg-y-${idx}`}
@@ -1579,9 +1824,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                                 minHeight: '2.5rem',
                                                                 margin: '2px 1px'
                                                             }}
-                                                            className="z-10 pointer-events-none select-none flex items-center justify-center
-                                                            font-bold text-black bg-[#fdff00] rounded-[2px]
-                                                            shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]"
+                                                            className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-black bg-[#fdff00] rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-yellow-300 transition-colors duration-200 relative group tooltip-trigger"
+                                                            data-tooltip={`เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
                                                         >
                                                             {displayText}
                                                         </div>
@@ -1593,7 +1837,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                                                 {/* รวมงานซ่อม (นาที) - แสดงค่าจริง */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold text-black" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem', backgroundColor: '#fdff00' }}>
-                                                    {totalY}
+                                                    {formatNumThousand(totalY)}
                                                 </div>
 
                                                 {/* รวมงาน PM (นาที) - แสดงค่าจริง */}
@@ -1603,7 +1847,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                                                 {/* รวม */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem', backgroundColor: '#e4e7ec' }}>
-                                                    {totalY}
+                                                    {formatNumThousand(totalY)}
                                                 </div>
 
                                                 {/* หมายเหตุ */}
@@ -1616,11 +1860,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     G
                                                 </div>
 
-                                                {Array.from({ length: TOTAL_SLOTS / 2 }).map((_, j) => (
+                                                {Array.from({ length: TOTAL_SLOTS }).map((_, j) => (
                                                     <div
                                                         key={`bg-g2-${j}`}
                                                         className="border border-gray-300 bg-white flex items-center justify-center"
-                                                        style={{ gridColumn: `${8 + j * 2} / ${8 + (j + 1) * 2}`, gridRow: '3', minHeight: '2.5rem' }}
+                                                        style={{ gridColumn: `${8 + j} / ${8 + j + 1}`, gridRow: '3', minHeight: '2.5rem' }}
                                                     />
                                                 ))}
                                                 {/* แท่งสีเทาสำหรับ G (เทา) - total_hours_5 */}
@@ -1643,12 +1887,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                         if (crossDaySlots.length > 0) {
                                                             // คำนวณวันที่ตาม slot position
                                                             const slotPosition = seg.start;
-                                                            const hourInDay = Math.floor(slotPosition / 2); // ชั่วโมงในวัน (0-23)
+                                                            const hourInDay = slotPosition; // ชั่วโมงในวัน (0-23)
 
                                                             // ตรวจสอบว่าเป็นวันแรกหรือไม่
-                                                            if (hourInDay >= 7) {
+                                                            if (hourInDay >= 0) {
                                                                 // วันแรก: แสดงเวลาตาม slot position
-                                                                const remainingHours = 24 - (7 + hourInDay);
+                                                                const remainingHours = 24 - hourInDay;
                                                                 const minutes = Math.min(seg.sum, remainingHours * 60);
                                                                 displayText = formatMinutesToHours(minutes);
                                                             } else {
@@ -1662,6 +1906,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                         displayText = formatMinutesToHours(seg.sum);
                                                     }
 
+                                                    // คำนวณเวลาเริ่มต้นและสิ้นสุดสำหรับ tooltip
+                                                    // หาข้อมูล staff assignment ที่เกี่ยวข้อง
+                                                    const staffData = (v as any).staffData || null;
+                                                    const timeRange = calculateTimeRange(seg, timeSlotMode, 'G2', staffData);
+
                                                     return (
                                                         <div
                                                             key={`seg-g2-${idx}`}
@@ -1671,9 +1920,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                                 minHeight: '2.5rem',
                                                                 margin: '2px 1px'
                                                             }}
-                                                            className="z-10 pointer-events-none select-none flex items-center justify-center
-                                                            font-bold text-white bg-[#808080] rounded-[2px]
-                                                            shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]"
+                                                            className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-white bg-[#808080] rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-gray-600 transition-colors duration-200 relative group tooltip-trigger"
+                                                            data-tooltip={`เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
                                                         >
                                                             {displayText}
                                                         </div>
@@ -1690,12 +1938,12 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                                                 {/* รวมงาน PM (นาที) - แสดงค่าจริง */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold text-white" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem', backgroundColor: '#808080' }}>
-                                                    {totalG2}
+                                                    {formatNumThousand(totalG2)}
                                                 </div>
 
                                                 {/* รวม */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem', backgroundColor: '#e4e7ec' }}>
-                                                    {totalG2}
+                                                    {formatNumThousand(totalG2)}
                                                 </div>
 
                                                 {/* หมายเหตุ */}

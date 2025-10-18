@@ -2,6 +2,7 @@
 
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
+import { formatNumThousand } from '@/utils/numberUtils';
 
 export type EvaluationData = {
     id: number;
@@ -386,7 +387,7 @@ export async function downloadEvaluationScoreReport(
             });
 
             // คะแนนรวม
-            ws.getCell(`${totalScoreCol}${currentRow}`).value = vehicle.totalScore;
+            ws.getCell(`${totalScoreCol}${currentRow}`).value = formatNumThousand(vehicle.totalScore);
             ws.getCell(`${totalScoreCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
             ws.getCell(`${totalScoreCol}${currentRow}`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
@@ -479,7 +480,7 @@ export async function downloadEvaluationScoreReport(
 
         // คะแนนรวมทั้งหมด
         const totalScore = section.vehicles.reduce((total, vehicle) => total + (vehicle.totalScore || 0), 0);
-        ws.getCell(`${totalScoreCol}${currentRow}`).value = Math.round(totalScore);
+        ws.getCell(`${totalScoreCol}${currentRow}`).value = formatNumThousand(Math.round(totalScore));
         ws.getCell(`${totalScoreCol}${currentRow}`).font = { bold: true };
         ws.getCell(`${totalScoreCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell(`${totalScoreCol}${currentRow}`).fill = {

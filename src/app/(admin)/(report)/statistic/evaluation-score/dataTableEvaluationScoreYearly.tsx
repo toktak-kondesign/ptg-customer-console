@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useRef, useState } from "react";
+import { formatNumThousand } from '@/utils/numberUtils';
 
 interface VehicleData {
     id: number;
@@ -322,12 +323,12 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
 
                                                 {/* คะแนนรวม */}
                                                 <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
-                                                    {v.totalScore}
+                                                    {formatNumThousand(v.totalScore)}
                                                 </div>
 
                                                 {/* KPI */}
                                                 <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
-                                                    3100
+                                                    {formatNumThousand(3100)}
                                                 </div>
 
                                                 {/* ค่าเฉลี่ย */}
@@ -377,10 +378,10 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
 
                                         {/* คะแนนรวมทั้งหมด */}
                                         <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
-                                            {(section.vehicles || []).reduce((total, vehicle) => {
+                                            {formatNumThousand((section.vehicles || []).reduce((total, vehicle) => {
                                                 if (!vehicle) return total;
                                                 return total + (vehicle.totalScore || 0);
-                                            }, 0)}
+                                            }, 0))}
                                         </div>
 
                                         {/* KPI - เว้นว่างไว้ */}

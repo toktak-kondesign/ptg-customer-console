@@ -2,6 +2,7 @@
 
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
+import { formatNumThousand } from '@/utils/numberUtils';
 
 export type EvaluationDataYearly = {
     id: number;
@@ -362,7 +363,7 @@ export async function downloadEvaluationScoreReportYearly(
             });
 
             // คะแนนรวม
-            ws.getCell(`${totalScoreCol}${row}`).value = vehicle.totalScore;
+            ws.getCell(`${totalScoreCol}${row}`).value = formatNumThousand(vehicle.totalScore);
             ws.getCell(`${totalScoreCol}${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
             ws.getCell(`${totalScoreCol}${row}`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
@@ -373,7 +374,7 @@ export async function downloadEvaluationScoreReportYearly(
 
             // KPI
             const kpiValue = '3100'; // สำหรับรายปีใช้ 3100
-            ws.getCell(`${kpiCol}${row}`).value = kpiValue;
+            ws.getCell(`${kpiCol}${row}`).value = formatNumThousand(3100);
             ws.getCell(`${kpiCol}${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
             ws.getCell(`${kpiCol}${row}`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
@@ -453,7 +454,7 @@ export async function downloadEvaluationScoreReportYearly(
 
         // คะแนนรวมทั้งหมด
         const totalScore = section.vehicles.reduce((total, vehicle) => total + vehicle.totalScore, 0);
-        ws.getCell(`${totalScoreCol}${summaryRow}`).value = Math.round(totalScore);
+        ws.getCell(`${totalScoreCol}${summaryRow}`).value = formatNumThousand(Math.round(totalScore));
         ws.getCell(`${totalScoreCol}${summaryRow}`).font = { bold: true };
         ws.getCell(`${totalScoreCol}${summaryRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell(`${totalScoreCol}${summaryRow}`).fill = {

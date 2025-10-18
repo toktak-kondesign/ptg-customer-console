@@ -2,6 +2,7 @@
 
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
+import { formatNumThousand } from '@/utils/numberUtils';
 
 export type VehicleData = {
     id: string;
@@ -235,7 +236,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
         return [];
     }
 
-    const DAY_START_MIN = 7 * 60;   // 07:00 (เริ่มต้นวัน)
+    const DAY_START_MIN = 0 * 60;   // 00:00 (เริ่มต้นวัน)
     const DAY_END_MIN = 24 * 60;  // 24:00 (สิ้นสุดวัน)
 
     function parseTimeSlotToMinutes(timeSlot: string) {
@@ -342,9 +343,9 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                 validStaffAssignments.forEach(staff => {
 
                     // สร้าง timeSlots array สำหรับแต่ละแถว (G, Y, G)
-                    const timeSlotsG = new Array(48).fill(0);      // G (เขียว) - total_hours (24 ชม. x 2)
-                    const timeSlotsY = new Array(48).fill(0);       // Y (เหลือง) - suspend_hours + suspend_hours_5
-                    const timeSlotsG2 = new Array(48).fill(0);     // G (เทา) - total_hours_5
+                    const timeSlotsG = new Array(24).fill(0);      // G (เขียว) - total_hours (24 ชม. x 1)
+                    const timeSlotsY = new Array(24).fill(0);       // Y (เหลือง) - suspend_hours + suspend_hours_5
+                    const timeSlotsG2 = new Array(24).fill(0);     // G (เทา) - total_hours_5
 
                     // ใช้ข้อมูลจาก staff โดยตรง แทนที่จะใช้จาก service_assign_list
                     const staffTotalHours = staff.total_hours || 0;
@@ -377,12 +378,12 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                         // ใช้ assigned_date จริงแทน time_slot
                                         const assignedDate = new Date(assignment.assigned_date);
                                         const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
+                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาสิ้นสุดจาก finish_date จริง
                                         const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
                                         const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 60);
 
                                         // หาช่วงเวลารวม
                                         minStartSlot = Math.min(minStartSlot, startSlotIndex);
@@ -391,12 +392,12 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 }
 
                                 // แสดงช่วงเวลารวม
-                                const startIndex = Math.max(0, Math.min(minStartSlot, 47));
-                                const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 47));
+                                const startIndex = Math.max(0, Math.min(minStartSlot, 23));
+                                const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 23));
 
-                                // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
-                                if (minStartSlot > 47) {
-                                    timeSlotsG[47] = staffTotalHours;
+                                // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 23) ให้แสดงในช่องสุดท้าย
+                                if (minStartSlot > 23) {
+                                    timeSlotsG[23] = staffTotalHours;
                                 } else {
                                     for (let i = startIndex; i <= endIndex; i++) {
                                         timeSlotsG[i] = staffTotalHours;
@@ -408,11 +409,11 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                    const startIndex = Math.max(0, Math.min(slotIndex, 47));
-                                    for (let i = startIndex; i < 48; i++) {
+                                    const startIndex = Math.max(0, Math.min(slotIndex, 23));
+                                    for (let i = startIndex; i < 24; i++) {
                                         timeSlotsG[i] = staffTotalHours;
                                     }
                                 }
@@ -422,7 +423,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     // คำนวณเวลาจาก 00:00 ถึง finish_date
                                     const endHour = new Date(finishDate!).getHours();
@@ -431,7 +432,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                     const actualMinutes = Math.min(staffTotalHours, calculatedMinutes);
 
                                     // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                    for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
+                                    for (let i = 0; i <= Math.min(slotIndex, 23); i++) {
                                         timeSlotsG[i] = actualMinutes;
                                     }
                                 }
@@ -441,14 +442,14 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
-                                    if (slotIndex > 47) {
+                                    if (slotIndex > 23) {
                                         // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
-                                        timeSlotsG[47] = staffTotalHours;
+                                        timeSlotsG[23] = staffTotalHours;
                                     } else {
                                         // แสดงเต็มวัน
-                                        for (let i = 0; i < 48; i++) {
+                                        for (let i = 0; i < 24; i++) {
                                             timeSlotsG[i] = staffTotalHours;
                                         }
                                     }
@@ -458,12 +459,12 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
-                                    if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
+                                    if (slotIndex >= 0 && slotIndex < 24 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
                                         timeSlotsG[slotIndex] = staffTotalHours;
                                     } else {
-                                        timeSlotsG[47] = staffTotalHours;
+                                        timeSlotsG[23] = staffTotalHours;
                                     }
                                 }
                             }
@@ -498,12 +499,12 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                         // ใช้ assigned_date จริงแทน time_slot
                                         const assignedDate = new Date(assignment.assigned_date);
                                         const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
+                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาสิ้นสุดจาก finish_date จริง
                                         const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
                                         const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 60);
 
                                         // หาช่วงเวลารวม
                                         minStartSlot = Math.min(minStartSlot, startSlotIndex);
@@ -514,12 +515,12 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                         // ใช้ assigned_date จริงแทน time_slot
                                         const assignedDate = new Date(assignment.assigned_date);
                                         const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
+                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาสิ้นสุดจาก finish_date จริง
                                         const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
                                         const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 60);
 
                                         // หาช่วงเวลารวม
                                         minStartSlot = Math.min(minStartSlot, startSlotIndex);
@@ -528,8 +529,8 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 }
 
                                 // แสดงช่วงเวลารวม
-                                const startIndex = Math.max(0, Math.min(minStartSlot, 47));
-                                const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 47));
+                                const startIndex = Math.max(0, Math.min(minStartSlot, 23));
+                                const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 23));
 
                                 // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
                                 if (minStartSlot > 47) {
@@ -545,7 +546,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     // คำนวณเวลาที่เหลือในวันนั้น
                                     const startHour = new Date(assignedDate!).getHours();
@@ -554,8 +555,8 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                     const actualMinutes = Math.min(staffSuspendHours, remainingMinutes);
 
                                     // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                    const startIndex = Math.max(0, Math.min(slotIndex, 47));
-                                    for (let i = startIndex; i < 48; i++) {
+                                    const startIndex = Math.max(0, Math.min(slotIndex, 23));
+                                    for (let i = startIndex; i < 24; i++) {
                                         timeSlotsY[i] = actualMinutes;
                                     }
                                 }
@@ -565,7 +566,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     // คำนวณเวลาจาก 00:00 ถึง finish_date
                                     const endHour = new Date(finishDate!).getHours();
@@ -574,7 +575,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                     const actualMinutes = Math.min(staffSuspendHours, calculatedMinutes);
 
                                     // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                    for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
+                                    for (let i = 0; i <= Math.min(slotIndex, 23); i++) {
                                         timeSlotsY[i] = actualMinutes;
                                     }
                                 }
@@ -584,7 +585,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     if (slotIndex > 47) {
                                         // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
@@ -602,7 +603,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
                                         timeSlotsY[slotIndex] = Math.min(staffSuspendHours, 1440);
@@ -642,12 +643,12 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                         // ใช้ assigned_date จริงแทน time_slot
                                         const assignedDate = new Date(assignment.assigned_date);
                                         const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 30);
+                                        const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาสิ้นสุดจาก finish_date จริง
                                         const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
                                         const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
+                                        const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาที่เหลือในวันนั้น (ไม่เกิน 1440 นาที)
                                         const remainingMinutes = (24 * 60) - assignedTimeMinutes;
@@ -660,8 +661,8 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 }
 
                                 // แสดงช่วงเวลารวม
-                                const startIndex = Math.max(0, Math.min(minStartSlot, 47));
-                                const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 47));
+                                const startIndex = Math.max(0, Math.min(minStartSlot, 23));
+                                const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 23));
 
                                 // คำนวณเวลาที่เหลือในวันนั้น (ไม่เกิน 1440 นาที)
                                 const remainingMinutes = (24 * 60) - (minStartSlot * 30);
@@ -681,7 +682,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     // คำนวณเวลาที่เหลือในวันนั้น
                                     const startHour = new Date(assignedDate!).getHours();
@@ -690,8 +691,8 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                     const actualMinutes = Math.min(staffTotalHours5, remainingMinutes);
 
                                     // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                    const startIndex = Math.max(0, Math.min(slotIndex, 47));
-                                    for (let i = startIndex; i < 48; i++) {
+                                    const startIndex = Math.max(0, Math.min(slotIndex, 23));
+                                    for (let i = startIndex; i < 24; i++) {
                                         timeSlotsG2[i] = actualMinutes;
                                     }
                                 }
@@ -701,7 +702,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     // คำนวณเวลาจาก 00:00 ถึง finish_date
                                     const endHour = new Date(finishDate!).getHours();
@@ -710,7 +711,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                     const actualMinutes = Math.min(staffTotalHours5, calculatedMinutes);
 
                                     // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                    for (let i = 0; i <= Math.min(slotIndex, 47); i++) {
+                                    for (let i = 0; i <= Math.min(slotIndex, 23); i++) {
                                         timeSlotsG2[i] = actualMinutes;
                                     }
                                 }
@@ -720,7 +721,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     if (slotIndex > 47) {
                                         // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
@@ -738,7 +739,7 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                                 for (const assignment of staff.service_assign_list) {
                                     const timeSlot = assignment.time_slot;
                                     const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
+                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
 
                                     if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
                                         timeSlotsG2[slotIndex] = Math.min(staffTotalHours5, 1440);
@@ -759,9 +760,9 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                         : null;
 
                     // สร้าง segments สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
-                    const segsG = buildSegments(timeSlotsG, 30, true); // G (เขียว) - total_hours
-                    const segsY = buildSegments(timeSlotsY, 30, true); // Y (เหลือง) - suspend_hours + suspend_hours_5
-                    const segsG2 = buildSegments(timeSlotsG2, 30, true); // G (เทา) - total_hours_5
+                    const segsG = buildSegments(timeSlotsG, 60, true); // G (เขียว) - total_hours
+                    const segsY = buildSegments(timeSlotsY, 60, true); // Y (เหลือง) - suspend_hours + suspend_hours_5
+                    const segsG2 = buildSegments(timeSlotsG2, 60, true); // G (เทา) - total_hours_5
 
                     // คำนวณเวลาตามวันที่จริง
                     const assignedDate = firstAssignment?.assigned_date ? new Date(firstAssignment.assigned_date) : null;
@@ -917,7 +918,7 @@ export async function downloadDailyMaintenanceRepairExcel(
         const ws = workbook.addWorksheet('รายงานการซ่อมและบำรุงรักษาประจำวัน (FM-MT-14)');
 
         // สร้างคอลัมน์ทั้งหมด
-        // Generate Excel column letters from A to BG (60 columns)
+        // Generate Excel column letters from A to AI (36 columns)
         const allColumns = (() => {
             const toLetters = (n: number) => {
                 let s = '';
@@ -929,7 +930,7 @@ export async function downloadDailyMaintenanceRepairExcel(
                 return s;
             };
             const cols: string[] = [];
-            for (let i = 1; i <= 60; i++) cols.push(toLetters(i)); // A..BG
+            for (let i = 1; i <= 36; i++) cols.push(toLetters(i)); // A..AI
             return cols;
         })();
 
@@ -943,21 +944,21 @@ export async function downloadDailyMaintenanceRepairExcel(
         columnWidths.push({ key: 'F', width: 25 });  // ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ
         columnWidths.push({ key: 'G', width: 10 });  // สี
 
-        // คอลัมน์เวลา 48 ช่อง (24 ชั่วโมง x 2)
-        for (let i = 0; i < 48; i++) {
-            columnWidths.push({ key: allColumns[7 + i], width: 8 });
+        // คอลัมน์เวลา 24 ช่อง (24 ชั่วโมง x 1) - H ถึง AE (index 7-30)
+        for (let i = 0; i < 24; i++) {
+            columnWidths.push({ key: allColumns[7 + i], width: 12 });
         }
 
-        columnWidths.push({ key: allColumns[55], width: 8 });  // OT (AW)
-        columnWidths.push({ key: allColumns[56], width: 15 }); // รวมงานซ่อม (AX)
-        columnWidths.push({ key: allColumns[57], width: 15 }); // รวมงาน PM (AY)
-        columnWidths.push({ key: allColumns[58], width: 8 });  // รวม (AZ)
-        columnWidths.push({ key: allColumns[59], width: 20 }); // หมายเหตุ (BA)
+        columnWidths.push({ key: allColumns[31], width: 8 });  // OT (AF)
+        columnWidths.push({ key: allColumns[32], width: 15 }); // รวมงานซ่อม (AG)
+        columnWidths.push({ key: allColumns[33], width: 15 }); // รวมงาน PM (AH)
+        columnWidths.push({ key: allColumns[34], width: 8 });  // รวม (AI)
+        columnWidths.push({ key: allColumns[35], width: 20 }); // หมายเหตุ (AJ)
 
         ws.columns = columnWidths;
 
         // คำนวณคอลัมน์สุดท้าย
-        const lastColumn = allColumns[59]; // A-BA (60 คอลัมน์)
+        const lastColumn = allColumns[35]; // A-AJ (36 คอลัมน์)
 
         // ===== หัวรายงาน =====
         // สร้าง Row โดยการเข้าถึง Row object
@@ -1191,7 +1192,7 @@ export async function downloadDailyMaintenanceRepairExcel(
         };
 
         // ระบุแถบสีที่กำหนด
-        safeMergeCells(ws, 'H4:BG4');
+        safeMergeCells(ws, 'H4:AI4');
         ws.getCell('H4').value = 'ระบุแถบสีที่กำหนด (ชั่วโมงที่ 1 เริ่มที่เวลา 07.00 น.)';
         ws.getCell('H4').font = { bold: true };
         ws.getCell('H4').alignment = { horizontal: 'center', vertical: 'middle' };
@@ -1215,26 +1216,19 @@ export async function downloadDailyMaintenanceRepairExcel(
             '18.00', '19.00', '20.00', '21.00', '22.00', '23.00'
         ];
 
-        // Time slots header - แถว 5: ช่วงเวลา 1 ชั่วโมง (merge 2 คอลัมน์)
+        // Time slots header - แถว 5: ช่วงเวลา 1 ชั่วโมง (1 คอลัมน์)
         timeLabels.forEach((label, index) => {
-            const startCol = allColumns[7 + (index * 2)];
-            const endCol = allColumns[7 + (index * 2) + 1];
+            const col = allColumns[7 + index];
 
-            try {
-                safeMergeCells(ws, `${startCol}5:${endCol}5`);
-            } catch (error) {
-                console.warn(`Cannot merge ${startCol}5:${endCol}5, already merged:`, error);
-            }
-
-            ws.getCell(`${startCol}5`).value = label;
-            ws.getCell(`${startCol}5`).font = { bold: true, size: 10 };
-            ws.getCell(`${startCol}5`).alignment = { horizontal: 'center', vertical: 'middle' };
-            ws.getCell(`${startCol}5`).fill = {
+            ws.getCell(`${col}5`).value = label;
+            ws.getCell(`${col}5`).font = { bold: true, size: 10 };
+            ws.getCell(`${col}5`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`${col}5`).fill = {
                 type: 'pattern',
                 pattern: 'solid',
                 fgColor: { argb: 'FFDCE7F3' }
             };
-            ws.getCell(`${startCol}5`).border = {
+            ws.getCell(`${col}5`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
                 left: { style: 'thin', color: { argb: 'FF000000' } },
                 bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -1242,30 +1236,22 @@ export async function downloadDailyMaintenanceRepairExcel(
             };
         });
 
-        // 60 minute intervals - แถว 6: เลข "60" แนวตั้ง (รวม 2 คอลัมน์เป็น 1)
+        // 60 minute intervals - แถว 6: เลข "60" แนวตั้ง (1 คอลัมน์)
         timeLabels.forEach((label, index) => {
-            const startCol = allColumns[7 + (index * 2)];
-            const endCol = allColumns[7 + (index * 2) + 1];
+            const col = allColumns[7 + index];
 
-            // รวม 2 คอลัมน์เป็น 1 และแสดง "60"
-            try {
-                safeMergeCells(ws, `${startCol}6:${endCol}6`);
-            } catch (error) {
-                console.warn(`Cannot merge ${startCol}6:${endCol}6, already merged:`, error);
-            }
-
-            ws.getCell(`${startCol}6`).value = '60';
-            ws.getCell(`${startCol}6`).font = { bold: true, size: 10 };
-            ws.getCell(`${startCol}6`).alignment = {
+            ws.getCell(`${col}6`).value = '60';
+            ws.getCell(`${col}6`).font = { bold: true, size: 10 };
+            ws.getCell(`${col}6`).alignment = {
                 horizontal: 'center',
                 vertical: 'middle'
             };
-            ws.getCell(`${startCol}6`).fill = {
+            ws.getCell(`${col}6`).fill = {
                 type: 'pattern',
                 pattern: 'solid',
                 fgColor: { argb: 'FFDCE7F3' }
             };
-            ws.getCell(`${startCol}6`).border = {
+            ws.getCell(`${col}6`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
                 left: { style: 'thin', color: { argb: 'FF000000' } },
                 bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -1274,8 +1260,8 @@ export async function downloadDailyMaintenanceRepairExcel(
         });
 
 
-        // OT - หลังช่วงเวลา 24 ชั่วโมง (48 คอลัมน์) = คอลัมน์ที่ 55 (AW)
-        const otCol = allColumns[55]; // AW
+        // OT - หลังช่วงเวลา 24 ชั่วโมง (24 คอลัมน์) = คอลัมน์ที่ 31 (AF)
+        const otCol = allColumns[31]; // AF
         safeMergeCells(ws, `${otCol}5:${otCol}6`);
         ws.getCell(`${otCol}5`).value = 'OT';
         ws.getCell(`${otCol}5`).font = { bold: true };
@@ -1292,8 +1278,8 @@ export async function downloadDailyMaintenanceRepairExcel(
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        // รวมงานซ่อม - หลัง OT = คอลัมน์ที่ 56 (AX)
-        const repairCol = allColumns[56]; // AX
+        // รวมงานซ่อม - หลัง OT = คอลัมน์ที่ 32 (AG)
+        const repairCol = allColumns[32]; // AG
         safeMergeCells(ws, `${repairCol}5:${repairCol}6`);
         ws.getCell(`${repairCol}5`).value = 'รวมงานซ่อม (นาที)';
         ws.getCell(`${repairCol}5`).font = { bold: true };
@@ -1310,8 +1296,8 @@ export async function downloadDailyMaintenanceRepairExcel(
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        // รวมงาน PM - หลังรวมงานซ่อม = คอลัมน์ที่ 57 (AY)
-        const pmCol = allColumns[57]; // AY
+        // รวมงาน PM - หลังรวมงานซ่อม = คอลัมน์ที่ 33 (AH)
+        const pmCol = allColumns[33]; // AH
         safeMergeCells(ws, `${pmCol}5:${pmCol}6`);
         ws.getCell(`${pmCol}5`).value = 'รวมงาน PM (นาที)';
         ws.getCell(`${pmCol}5`).font = { bold: true };
@@ -1328,8 +1314,8 @@ export async function downloadDailyMaintenanceRepairExcel(
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        // รวม - หลังรวมงาน PM = คอลัมน์ที่ 58 (AZ)
-        const totalCol = allColumns[58]; // AZ
+        // รวม - หลังรวมงาน PM = คอลัมน์ที่ 34 (AI)
+        const totalCol = allColumns[34]; // AI
         // ไม่ merge แถว 5 และ 6 เพื่อให้แสดงเลข 1440 ในแถว 6
         ws.getCell(`${totalCol}5`).value = 'รวม';
         ws.getCell(`${totalCol}5`).font = { bold: true };
@@ -1347,7 +1333,7 @@ export async function downloadDailyMaintenanceRepairExcel(
         };
 
         // เพิ่มเลข 1440 ใต้หัวตาราง "รวม" เหมือนหน้าบ้าน
-        ws.getCell(`${totalCol}6`).value = '1440';
+        ws.getCell(`${totalCol}6`).value = formatNumThousand(1440);
         ws.getCell(`${totalCol}6`).font = { bold: true };
         ws.getCell(`${totalCol}6`).alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell(`${totalCol}6`).fill = {
@@ -1363,8 +1349,8 @@ export async function downloadDailyMaintenanceRepairExcel(
         };
 
 
-        // หมายเหตุ - หลังรวม = คอลัมน์ที่ 59 (BA)
-        const remarksCol = allColumns[59]; // BA
+        // หมายเหตุ - หลังรวม = คอลัมน์ที่ 35 (AJ)
+        const remarksCol = allColumns[35]; // AJ
         safeMergeCells(ws, `${remarksCol}4:${remarksCol}6`);
         ws.getCell(`${remarksCol}4`).value = 'หมายเหตุ';
         ws.getCell(`${remarksCol}4`).font = { bold: true };
@@ -1419,7 +1405,7 @@ export async function downloadDailyMaintenanceRepairExcel(
                         : buildSegments(convertTimeSlots(vehicle.timeSlots || [], '2-slots'), 30, true);
 
                 const TIME_START_COL = 7; // คอลัมน์ H เป็น index 7 (0-based)
-                const TOTAL_SLOTS = 48;   // 48 ช่อง (24 ชั่วโมง x 2)
+                const TOTAL_SLOTS = 24;   // 24 ช่อง (24 ชั่วโมง x 1)
 
                 // คำนวณ total
                 const total = segs.reduce((sum, seg) => sum + seg.sum, 0);
@@ -1511,28 +1497,21 @@ export async function downloadDailyMaintenanceRepairExcel(
                 // สร้าง Row ก่อนเข้าถึง Cell
                 ws.getRow(rowIndex);
 
-                // เคลียร์ค่า H..Y ก่อน (24 ช่อง แทน 48 ช่อง)
+                // เคลียร์ค่า H..AE ก่อน (24 ช่อง)
                 for (let idx = 0; idx < 24; idx++) {
-                    const col = allColumns[TIME_START_COL + (idx * 2)];
-                    const nextCol = allColumns[TIME_START_COL + (idx * 2) + 1];
-                    // Merge 2 ช่องเป็น 1 ช่อง
-                    try {
-                        safeMergeCells(ws, `${col}${rowIndex}:${nextCol}${rowIndex}`);
-                    } catch (error) {
-                        console.warn(`Cannot merge ${col}${rowIndex}:${nextCol}${rowIndex}, already merged:`, error);
-                    }
+                    const col = allColumns[TIME_START_COL + idx];
                     ws.getCell(`${col}${rowIndex}`).value = '';
                 }
 
                 // วางแท่งเขียว/merge ตาม segs - ใช้ข้อมูลจาก vehicle.segments (แสดงเป็น 1 ช่องต่อช่วงเวลา)
                 const vehicleSegs = vehicle.segments || [];
                 vehicleSegs.forEach(seg => {
-                    // แปลงจาก 48 ช่อง (2 ช่องต่อชั่วโมง) เป็น 24 ช่อง (1 ช่องต่อชั่วโมง)
-                    const startIdx = Math.max(0, Math.min(Math.floor(seg.start / 2), 23));
-                    const endIdx = Math.max(0, Math.min(Math.floor(seg.end / 2), 23));
+                    // ใช้ 24 ช่อง (1 ช่องต่อชั่วโมง)
+                    const startIdx = Math.max(0, Math.min(seg.start, 23));
+                    const endIdx = Math.max(0, Math.min(seg.end, 23));
 
-                    const startCol = allColumns[TIME_START_COL + (startIdx * 2)];
-                    const endCol = allColumns[TIME_START_COL + (endIdx * 2) + 1];
+                    const startCol = allColumns[TIME_START_COL + startIdx];
+                    const endCol = allColumns[TIME_START_COL + endIdx];
 
                     // สร้าง Row ก่อนเข้าถึง Cell - ใช้วิธีที่แน่นอนกว่า
                     if (!ws.getRow(rowIndex)) {
@@ -1561,13 +1540,13 @@ export async function downloadDailyMaintenanceRepairExcel(
                 ws.getRow(rowIndex); // สร้าง row
 
                 ws.getCell(`${otCol}${rowIndex}`).value = ''; // OT
-                ws.getCell(`${repairCol}${rowIndex}`).value = total; // รวมงานซ่อม - แสดงในรูปแบบ "X ชม. Y น."
+                ws.getCell(`${repairCol}${rowIndex}`).value = formatNumThousand(total); // รวมงานซ่อม - แสดงในรูปแบบ "X ชม. Y น."
                 ws.getCell(`${repairCol}${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00A63D' } }; // สีเขียว
                 ws.getCell(`${repairCol}${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา สีขาว
                 ws.getCell(`${pmCol}${rowIndex}`).value = 0; // รวมงาน PM - แสดง 0 สำหรับแถว G (เขียว)
                 ws.getCell(`${pmCol}${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } }; // สีเทา
                 ws.getCell(`${pmCol}${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา สีขาว
-                ws.getCell(`${totalCol}${rowIndex}`).value = total; // รวม - แสดงตัวเลขธรรมดา
+                ws.getCell(`${totalCol}${rowIndex}`).value = formatNumThousand(total); // รวม - แสดงตัวเลขธรรมดา
                 ws.getCell(`${totalCol}${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
                 ws.getCell(`${totalCol}${rowIndex}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา
                 ws.getCell(`${remarksCol}${rowIndex}`).value = ''; // หมายเหตุ
@@ -1595,26 +1574,19 @@ export async function downloadDailyMaintenanceRepairExcel(
 
                 const segsY = vehicle.segmentsY || [];
                 for (let idx = 0; idx < 24; idx++) {
-                    const col = allColumns[TIME_START_COL + (idx * 2)];
-                    const nextCol = allColumns[TIME_START_COL + (idx * 2) + 1];
-                    // Merge 2 ช่องเป็น 1 ช่อง
-                    try {
-                        safeMergeCells(ws, `${col}${rowIndex + 1}:${nextCol}${rowIndex + 1}`);
-                    } catch (error) {
-                        console.warn(`Cannot merge ${col}${rowIndex + 1}:${nextCol}${rowIndex + 1}, already merged:`, error);
-                    }
+                    const col = allColumns[TIME_START_COL + idx];
                     ws.getCell(`${col}${rowIndex + 1}`).value = '';
                 }
 
                 // วางแท่งสีเหลือง/merge ตาม segsY - ใช้ข้อมูลจาก vehicle.segmentsY (แสดงเป็น 1 ช่องต่อช่วงเวลา)
                 const vehicleSegsY = vehicle.segmentsY || [];
                 vehicleSegsY.forEach(seg => {
-                    // แปลงจาก 48 ช่อง (2 ช่องต่อชั่วโมง) เป็น 24 ช่อง (1 ช่องต่อชั่วโมง)
-                    const startIdx = Math.max(0, Math.min(Math.floor(seg.start / 2), 23));
-                    const endIdx = Math.max(0, Math.min(Math.floor(seg.end / 2), 23));
+                    // ใช้ 24 ช่อง (1 ช่องต่อชั่วโมง)
+                    const startIdx = Math.max(0, Math.min(seg.start, 23));
+                    const endIdx = Math.max(0, Math.min(seg.end, 23));
 
-                    const startCol = allColumns[TIME_START_COL + (startIdx * 2)];
-                    const endCol = allColumns[TIME_START_COL + (endIdx * 2) + 1];
+                    const startCol = allColumns[TIME_START_COL + startIdx];
+                    const endCol = allColumns[TIME_START_COL + endIdx];
 
                     // สร้าง Row ก่อนเข้าถึง Cell - ใช้วิธีที่แน่นอนกว่า
                     if (!ws.getRow(rowIndex + 1)) {
@@ -1640,13 +1612,13 @@ export async function downloadDailyMaintenanceRepairExcel(
 
                 // Summary columns สำหรับแถวที่ 2 (Y)
                 ws.getCell(`${otCol}${rowIndex + 1}`).value = ''; // OT
-                ws.getCell(`${repairCol}${rowIndex + 1}`).value = vehicle.totalY || 0; // รวมงานซ่อม - แสดงตัวเลขธรรมดา
+                ws.getCell(`${repairCol}${rowIndex + 1}`).value = formatNumThousand(vehicle.totalY || 0); // รวมงานซ่อม - แสดงตัวเลขธรรมดา
                 ws.getCell(`${repairCol}${rowIndex + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEFF00' } }; // สีเหลือง
                 ws.getCell(`${repairCol}${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา สีดำ
                 ws.getCell(`${pmCol}${rowIndex + 1}`).value = 0; // รวมงาน PM - แสดงค่าจริง
                 ws.getCell(`${pmCol}${rowIndex + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEFF00' } }; // สีเหลือง
                 ws.getCell(`${pmCol}${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา สีดำ
-                ws.getCell(`${totalCol}${rowIndex + 1}`).value = vehicle.totalY || 0; // รวม - แสดงตัวเลขธรรมดา
+                ws.getCell(`${totalCol}${rowIndex + 1}`).value = formatNumThousand(vehicle.totalY || 0); // รวม - แสดงตัวเลขธรรมดา
                 ws.getCell(`${totalCol}${rowIndex + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
                 ws.getCell(`${totalCol}${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา, ตัวอักษรดำ
                 ws.getCell(`${remarksCol}${rowIndex + 1}`).value = ''; // หมายเหตุ
@@ -1674,26 +1646,19 @@ export async function downloadDailyMaintenanceRepairExcel(
 
                 const segsG2 = vehicle.segmentsG2 || [];
                 for (let idx = 0; idx < 24; idx++) {
-                    const col = allColumns[TIME_START_COL + (idx * 2)];
-                    const nextCol = allColumns[TIME_START_COL + (idx * 2) + 1];
-                    // Merge 2 ช่องเป็น 1 ช่อง
-                    try {
-                        safeMergeCells(ws, `${col}${rowIndex + 2}:${nextCol}${rowIndex + 2}`);
-                    } catch (error) {
-                        console.warn(`Cannot merge ${col}${rowIndex + 2}:${nextCol}${rowIndex + 2}, already merged:`, error);
-                    }
+                    const col = allColumns[TIME_START_COL + idx];
                     ws.getCell(`${col}${rowIndex + 2}`).value = '';
                 }
 
                 // วางแท่งสีเทา/merge ตาม segsG2 - ใช้ข้อมูลจาก vehicle.segmentsG2 (แสดงเป็น 1 ช่องต่อช่วงเวลา)
                 const vehicleSegsG2 = vehicle.segmentsG2 || [];
                 vehicleSegsG2.forEach(seg => {
-                    // แปลงจาก 48 ช่อง (2 ช่องต่อชั่วโมง) เป็น 24 ช่อง (1 ช่องต่อชั่วโมง)
-                    const startIdx = Math.max(0, Math.min(Math.floor(seg.start / 2), 23));
-                    const endIdx = Math.max(0, Math.min(Math.floor(seg.end / 2), 23));
+                    // ใช้ 24 ช่อง (1 ช่องต่อชั่วโมง)
+                    const startIdx = Math.max(0, Math.min(seg.start, 23));
+                    const endIdx = Math.max(0, Math.min(seg.end, 23));
 
-                    const startCol = allColumns[TIME_START_COL + (startIdx * 2)];
-                    const endCol = allColumns[TIME_START_COL + (endIdx * 2) + 1];
+                    const startCol = allColumns[TIME_START_COL + startIdx];
+                    const endCol = allColumns[TIME_START_COL + endIdx];
 
                     // สร้าง Row ก่อนเข้าถึง Cell - ใช้วิธีที่แน่นอนกว่า
                     if (!ws.getRow(rowIndex + 2)) {
@@ -1722,10 +1687,10 @@ export async function downloadDailyMaintenanceRepairExcel(
                 ws.getCell(`${repairCol}${rowIndex + 2}`).value = 0; // รวมงานซ่อม - แสดงค่าจริง
                 ws.getCell(`${repairCol}${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } }; // สีเทา
                 ws.getCell(`${repairCol}${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา สีขาว
-                ws.getCell(`${pmCol}${rowIndex + 2}`).value = vehicle.totalG2 || 0; // รวมงาน PM - แสดงตัวเลขธรรมดา
+                ws.getCell(`${pmCol}${rowIndex + 2}`).value = formatNumThousand(vehicle.totalG2 || 0); // รวมงาน PM - แสดงตัวเลขธรรมดา
                 ws.getCell(`${pmCol}${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } }; // สีเทา
                 ws.getCell(`${pmCol}${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา สีขาว
-                ws.getCell(`${totalCol}${rowIndex + 2}`).value = vehicle.totalG2 || 0; // รวม - แสดงตัวเลขธรรมดา
+                ws.getCell(`${totalCol}${rowIndex + 2}`).value = formatNumThousand(vehicle.totalG2 || 0); // รวม - แสดงตัวเลขธรรมดา
                 ws.getCell(`${totalCol}${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
                 ws.getCell(`${totalCol}${rowIndex + 2}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา
                 ws.getCell(`${remarksCol}${rowIndex + 2}`).value = ''; // หมายเหตุ
@@ -1736,10 +1701,10 @@ export async function downloadDailyMaintenanceRepairExcel(
                     const currentRow = rowIndex + row;
                     if (!ws.getRow(currentRow)) ws.addRow([]);
 
-                    for (let col = 0; col <= 59; col++) {
+                    for (let col = 0; col <= 35; col++) {
                         const colLetter = allColumns[col];
                         const cell = ws.getCell(`${colLetter}${currentRow}`);
-                        const isTimeCol = col >= 7 && col <= 54; // H..BC = ช่องเวลา
+                        const isTimeCol = col >= 7 && col <= 30; // H..AE = ช่องเวลา
                         const fg = String((cell.fill as any)?.fgColor?.argb || '').toUpperCase();
 
                         // FONT
@@ -1806,8 +1771,8 @@ export async function downloadDailyMaintenanceRepairExcel(
         const userName = userInfo?.name || 'ผู้ใช้';
         const printText = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} เวลา ${printTime} น.`;
 
-        // Calculate the last column index (BA = 59)
-        const lastColumnIndex = 59; // A-BA (60 columns)
+        // Calculate the last column index (AJ = 35)
+        const lastColumnIndex = 35; // A-AJ (36 columns)
         const startPrintCol = allColumns[lastColumnIndex - 4]; // 5 columns from the end
         const endPrintCol = allColumns[lastColumnIndex]; // Last column
         safeMergeCells(ws, `${startPrintCol}${footerRow}:${endPrintCol}${footerRow}`);
