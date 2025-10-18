@@ -63,6 +63,83 @@ const num = (v?: number) => {
     return 0;
 };
 
+/** คำนวณข้อมูลสำหรับ Merge cells ใน Excel */
+const getMergeInfoForExcel = (
+    serviceReqs: ServiceReq[] | undefined,
+    currentDate: string, // "YYYY-MM-DD"
+    serviceType: "G" | "Y" | "PM",
+    dayIndex: number,
+    totalDays: number
+): {
+    value: number;
+    showValue: boolean;
+    isStart: boolean;
+    isEnd: boolean;
+    spanDays: number;
+    isInRange: boolean;
+} => {
+    if (!serviceReqs || serviceReqs.length === 0) return {
+        value: 0,
+        showValue: false,
+        isStart: false,
+        isEnd: false,
+        spanDays: 0,
+        isInRange: false
+    };
+
+    const targetServiceType = serviceType === "G" ? 2 : 5; // 2 = ซ่อม, 5 = PM
+    const currentDateObj = new Date(currentDate);
+    currentDateObj.setHours(0, 0, 0, 0);
+
+    // ตรวจสอบทุก serviceReq ที่มี serviceType_id เดียวกัน
+    for (const req of serviceReqs) {
+        if (req.serviceType_id === targetServiceType) {
+            const assignedDate = new Date(req.assigned_date);
+            const finishDate = new Date(req.finish_date);
+
+            // เปรียบเทียบแค่วัน ไม่ดูเวลา
+            assignedDate.setHours(0, 0, 0, 0);
+            finishDate.setHours(23, 59, 59, 999);
+
+            // ถ้าวันที่อยู่ในช่วงใดช่วงหนึ่ง
+            if (currentDateObj >= assignedDate && currentDateObj <= finishDate) {
+                // คำนวณจำนวนวันทั้งหมดในช่วง
+                const totalDaysInRange = Math.ceil((finishDate.getTime() - assignedDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+
+                // ตรวจสอบว่าเป็นวันเริ่มต้นหรือไม่
+                const isStart = currentDateObj.getTime() === assignedDate.getTime();
+
+                // ตรวจสอบว่าเป็นวันสิ้นสุดหรือไม่
+                const isEnd = currentDateObj.getTime() === finishDate.getTime();
+
+                // คำนวณตำแหน่งกลาง
+                const middleDay = Math.floor(totalDaysInRange / 2);
+                const isMiddleDay = (dayIndex - Math.floor(assignedDate.getDate() - 1)) === middleDay;
+
+                const totalMinutes = serviceType === "G" ? req.total_minutes || 0 : req.total_minutes_5 || 0;
+
+                return {
+                    value: totalMinutes,
+                    showValue: isMiddleDay,
+                    isStart,
+                    isEnd,
+                    spanDays: totalDaysInRange,
+                    isInRange: true
+                };
+            }
+        }
+    }
+
+    return {
+        value: 0,
+        showValue: false,
+        isStart: false,
+        isEnd: false,
+        spanDays: 0,
+        isInRange: false
+    };
+};
+
 /** คำนวณพื้นหลังสีตาม serviceReq และวันที่ (รวมช่วงวันที่ทั้งหมด) */
 const getBackgroundColorForDate = (
     serviceReqs: ServiceReq[] | undefined,
@@ -550,29 +627,65 @@ export async function downloadExcel(
                     right: { style: 'thin', color: { argb: 'FF000000' } }
                 };
 
-                // ข้อมูลรายวัน G (แสดง total_minutes)
+                // ข้อมูลรายวัน G (แสดง total_minutes) - แบบ Merge cells
+                const serviceReqs = (item as any).serviceReqs as ServiceReq[] | undefined;
+                const monthYear = meta.monthYear || '';
+                const [year, month] = monthYear.split('-');
+
+                // เก็บข้อมูล Merge cells
+                const mergeCells: { start: string; end: string; value: number; showValue: boolean }[] = [];
+
                 for (let day = 1; day <= dayCount; day++) {
                     const dayKey = day.toString();
-                    // ใช้ข้อมูลจาก API หรือข้อมูลเก่า
+                    const currentDate = `${year}-${month.padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+
+                    // ตรวจสอบข้อมูล Merge
+                    const mergeInfo = getMergeInfoForExcel(serviceReqs, currentDate, "G", day - 1, dayCount);
+
+                    // ใช้ข้อมูลจาก mergeInfo หรือข้อมูลเดิม
                     const apiDays = (item as any).days as DayStat[] | undefined;
                     const minutes = apiDays?.[day - 1]
                         ? num(apiDays[day - 1].total_minutes)
                         : (item.gDailyMinutes?.[dayKey] || 0);
+
+                    const displayValue = mergeInfo.showValue ? mergeInfo.value : minutes;
+                    const showValue = mergeInfo.showValue || minutes > 0;
+                    const isInRange = mergeInfo.isInRange;
+                    const isStart = mergeInfo.isStart;
+                    const isEnd = mergeInfo.isEnd;
+
                     const columnIndex = day - 1;
                     const columnLetter = dayColumns[columnIndex];
 
                     if (columnLetter) {
                         const dayCell = ws.getCell(`${columnLetter}${currentRow}`);
-                        const cellValue = minutes > 0 ? minutes : 0;
-                        dayCell.value = cellValue > 0 ? formatNumThousand(cellValue) : cellValue;
-                        // แสดงทศนิยมเฉพาะเมื่อมีค่าทศนิยม
-                        if (cellValue > 0 && cellValue % 1 !== 0) {
-                            dayCell.numFmt = '0.00';
-                            // ขยายความกว้างคอลัมน์เฉพาะเมื่อมีค่าทศนิยม
-                            const currentWidth = ws.getColumn(columnLetter).width || 6;
-                            const cellWidth = Math.max(cellValue.toString().length * 1.2, currentWidth);
-                            ws.getColumn(columnLetter).width = Math.min(cellWidth, 15);
+                        const cellValue = displayValue > 0 ? displayValue : 0;
+
+                        // กำหนดค่าในเซลล์
+                        if (isInRange) {
+                            if (isStart) {
+                                // เริ่มต้น Merge cell
+                                mergeCells.push({
+                                    start: `${columnLetter}${currentRow}`,
+                                    end: `${columnLetter}${currentRow}`,
+                                    value: cellValue,
+                                    showValue: showValue
+                                });
+                            } else if (isEnd) {
+                                // สิ้นสุด Merge cell
+                                const lastMerge = mergeCells[mergeCells.length - 1];
+                                if (lastMerge) {
+                                    lastMerge.end = `${columnLetter}${currentRow}`;
+                                    lastMerge.value = cellValue;
+                                    lastMerge.showValue = showValue;
+                                }
+                            }
+                        } else {
+                            // เซลล์เดี่ยว
+                            dayCell.value = showValue ? formatNumThousand(cellValue) : cellValue;
                         }
+
+                        // กำหนดสไตล์
                         dayCell.alignment = { horizontal: 'center', vertical: 'middle' };
                         dayCell.font = { bold: false };
                         dayCell.border = {
@@ -582,14 +695,8 @@ export async function downloadExcel(
                             right: { style: 'thin', color: { argb: 'FF000000' } }
                         };
 
-                        // ตรวจสอบพื้นหลังสีจาก serviceReq
-                        const serviceReqs = (item as any).serviceReqs as ServiceReq[] | undefined;
-                        const monthYear = meta.monthYear || '';
-                        const [year, month] = monthYear.split('-');
-                        const currentDate = `${year}-${month.padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
-                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "G");
-
-                        if (bgColor === "green" || minutes > 0) {
+                        // กำหนดสีพื้นหลัง
+                        if (isInRange || showValue) {
                             dayCell.fill = {
                                 type: 'pattern',
                                 pattern: 'solid',
@@ -599,6 +706,22 @@ export async function downloadExcel(
                         }
                     }
                 }
+
+                // สร้าง Merge cells
+                mergeCells.forEach(merge => {
+                    if (merge.start !== merge.end) {
+                        ws.mergeCells(`${merge.start}:${merge.end}`);
+                        const mergedCell = ws.getCell(merge.start);
+                        mergedCell.value = merge.showValue ? formatNumThousand(merge.value) : merge.value;
+                        mergedCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        mergedCell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                        mergedCell.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: { argb: 'FF008001' } // เขียวเข้ม #008001
+                        };
+                    }
+                });
 
                 // รายงานซ่อม G
                 const repairMinutes = item.gRepairMinutes || 0;

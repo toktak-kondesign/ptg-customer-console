@@ -190,6 +190,83 @@ const getBackgroundColorForDate = (
     return "";
 };
 
+/** คำนวณข้อมูลสำหรับ Merge cells */
+const getMergeInfoForDate = (
+    serviceReqs: ServiceReq[] | undefined,
+    currentDate: string, // "YYYY-MM-DD"
+    serviceType: "G" | "Y" | "PM",
+    dayIndex: number,
+    totalDays: number
+): {
+    value: number;
+    showValue: boolean;
+    isStart: boolean;
+    isEnd: boolean;
+    spanDays: number;
+    isInRange: boolean;
+} => {
+    if (!serviceReqs || serviceReqs.length === 0) return {
+        value: 0,
+        showValue: false,
+        isStart: false,
+        isEnd: false,
+        spanDays: 0,
+        isInRange: false
+    };
+
+    const targetServiceType = serviceType === "G" ? 2 : 5; // 2 = ซ่อม, 5 = PM
+    const currentDateObj = new Date(currentDate);
+    currentDateObj.setHours(0, 0, 0, 0);
+
+    // ตรวจสอบทุก serviceReq ที่มี serviceType_id เดียวกัน
+    for (const req of serviceReqs) {
+        if (req.serviceType_id === targetServiceType) {
+            const assignedDate = new Date(req.assigned_date);
+            const finishDate = new Date(req.finish_date);
+
+            // เปรียบเทียบแค่วัน ไม่ดูเวลา
+            assignedDate.setHours(0, 0, 0, 0);
+            finishDate.setHours(23, 59, 59, 999);
+
+            // ถ้าวันที่อยู่ในช่วงใดช่วงหนึ่ง
+            if (currentDateObj >= assignedDate && currentDateObj <= finishDate) {
+                // คำนวณจำนวนวันทั้งหมดในช่วง
+                const totalDaysInRange = Math.ceil((finishDate.getTime() - assignedDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+
+                // ตรวจสอบว่าเป็นวันเริ่มต้นหรือไม่
+                const isStart = currentDateObj.getTime() === assignedDate.getTime();
+
+                // ตรวจสอบว่าเป็นวันสิ้นสุดหรือไม่
+                const isEnd = currentDateObj.getTime() === finishDate.getTime();
+
+                // คำนวณตำแหน่งกลาง
+                const middleDay = Math.floor(totalDaysInRange / 2);
+                const isMiddleDay = (dayIndex - Math.floor(assignedDate.getDate() - 1)) === middleDay;
+
+                const totalMinutes = serviceType === "G" ? req.total_minutes || 0 : req.total_minutes_5 || 0;
+
+                return {
+                    value: totalMinutes,
+                    showValue: isMiddleDay,
+                    isStart,
+                    isEnd,
+                    spanDays: totalDaysInRange,
+                    isInRange: true
+                };
+            }
+        }
+    }
+
+    return {
+        value: 0,
+        showValue: false,
+        isStart: false,
+        isEnd: false,
+        spanDays: 0,
+        isInRange: false
+    };
+};
+
 /** คำนวณพื้นหลังสีสำหรับช่วงวันที่ (ข้ามวัน) */
 const getBackgroundColorForDateRange = (
     serviceReqs: ServiceReq[] | undefined,
@@ -639,18 +716,35 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                         const [year, month] = currentMonthYear.split('-');
                                                         const currentDate = `${year}-${month.padStart(2, '0')}-${(i + 1).toString().padStart(2, '0')}`;
 
-                                                        // ตรวจสอบพื้นหลังสีจาก serviceReq
-                                                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "G");
+                                                        // ตรวจสอบข้อมูล Merge
+                                                        const mergeInfo = getMergeInfoForDate(serviceReqs, currentDate, "G", i, dayCount);
+
+                                                        // ใช้ข้อมูลจาก mergeInfo หรือข้อมูลเดิม
+                                                        const displayValue = mergeInfo.showValue ? mergeInfo.value : m;
+                                                        const showValue = mergeInfo.showValue || m > 0;
+                                                        const isInRange = mergeInfo.isInRange;
+                                                        const isStart = mergeInfo.isStart;
+                                                        const isEnd = mergeInfo.isEnd;
+
+                                                        // กำหนด CSS classes สำหรับ Merge
+                                                        let mergeClasses = "";
+                                                        if (isInRange) {
+                                                            mergeClasses = "bg-green-600 text-white font-semibold";
+                                                            if (isStart) mergeClasses += " rounded-l-md";
+                                                            if (isEnd) mergeClasses += " rounded-r-md";
+                                                        } else if (showValue) {
+                                                            mergeClasses = "bg-green-600 text-white font-semibold rounded-md";
+                                                        }
 
                                                         return (
                                                             <div
                                                                 key={i}
                                                                 className={
                                                                     "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
-                                                                    (bgColor || (m > 0 ? "bg-green-600 text-white font-semibold" : ""))
+                                                                    mergeClasses
                                                                 }
                                                             >
-                                                                {m > 0 ? formatNumThousand(m) : m}
+                                                                {showValue ? formatNumThousand(displayValue) : displayValue}
                                                             </div>
                                                         );
                                                     })}
@@ -683,18 +777,35 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                         const [year, month] = currentMonthYear.split('-');
                                                         const currentDate = `${year}-${month.padStart(2, '0')}-${(i + 1).toString().padStart(2, '0')}`;
 
-                                                        // ตรวจสอบพื้นหลังสีจาก serviceReq
-                                                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "Y");
+                                                        // ตรวจสอบข้อมูล Merge
+                                                        const mergeInfo = getMergeInfoForDate(serviceReqs, currentDate, "Y", i, dayCount);
+
+                                                        // ใช้ข้อมูลจาก mergeInfo หรือข้อมูลเดิม
+                                                        const displayValue = mergeInfo.showValue ? mergeInfo.value : m;
+                                                        const showValue = mergeInfo.showValue || m > 0;
+                                                        const isInRange = mergeInfo.isInRange;
+                                                        const isStart = mergeInfo.isStart;
+                                                        const isEnd = mergeInfo.isEnd;
+
+                                                        // กำหนด CSS classes สำหรับ Merge
+                                                        let mergeClasses = "";
+                                                        if (isInRange) {
+                                                            mergeClasses = "bg-[#fdff00] font-semibold";
+                                                            if (isStart) mergeClasses += " rounded-l-md";
+                                                            if (isEnd) mergeClasses += " rounded-r-md";
+                                                        } else if (showValue) {
+                                                            mergeClasses = "bg-[#fdff00] font-semibold rounded-md";
+                                                        }
 
                                                         return (
                                                             <div
                                                                 key={i}
                                                                 className={
                                                                     "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
-                                                                    (bgColor || (m > 0 ? "bg-[#fdff00] font-semibold" : ""))
+                                                                    mergeClasses
                                                                 }
                                                             >
-                                                                {m > 0 ? formatNumThousand(m) : m}
+                                                                {showValue ? formatNumThousand(displayValue) : displayValue}
                                                             </div>
                                                         );
                                                     })}
@@ -728,18 +839,35 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                         const [year, month] = currentMonthYear.split('-');
                                                         const currentDate = `${year}-${month.padStart(2, '0')}-${(i + 1).toString().padStart(2, '0')}`;
 
-                                                        // ตรวจสอบพื้นหลังสีจาก serviceReq (PM ใช้ serviceType_id = 5)
-                                                        const bgColor = getBackgroundColorForDate(serviceReqs, currentDate, "PM");
+                                                        // ตรวจสอบข้อมูล Merge
+                                                        const mergeInfo = getMergeInfoForDate(serviceReqs, currentDate, "PM", i, dayCount);
+
+                                                        // ใช้ข้อมูลจาก mergeInfo หรือข้อมูลเดิม
+                                                        const displayValue = mergeInfo.showValue ? mergeInfo.value : m;
+                                                        const showValue = mergeInfo.showValue || m > 0;
+                                                        const isInRange = mergeInfo.isInRange;
+                                                        const isStart = mergeInfo.isStart;
+                                                        const isEnd = mergeInfo.isEnd;
+
+                                                        // กำหนด CSS classes สำหรับ Merge
+                                                        let mergeClasses = "";
+                                                        if (isInRange) {
+                                                            mergeClasses = "bg-[#808080] text-white font-semibold";
+                                                            if (isStart) mergeClasses += " rounded-l-md";
+                                                            if (isEnd) mergeClasses += " rounded-r-md";
+                                                        } else if (showValue) {
+                                                            mergeClasses = "bg-[#808080] text-white font-semibold rounded-md";
+                                                        }
 
                                                         return (
                                                             <div
                                                                 key={i}
                                                                 className={
                                                                     "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
-                                                                    (bgColor || (m > 0 ? "bg-[#808080] text-white font-semibold" : ""))
+                                                                    mergeClasses
                                                                 }
                                                             >
-                                                                {m > 0 ? formatNumThousand(m) : m}
+                                                                {showValue ? formatNumThousand(displayValue) : displayValue}
                                                             </div>
                                                         );
                                                     })}
