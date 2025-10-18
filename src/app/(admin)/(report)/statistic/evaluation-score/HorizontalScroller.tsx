@@ -87,6 +87,13 @@ export default function HorizontalScroller({
 
         const onDown = (e: PointerEvent) => {
             if (e.button !== 0) return;
+
+            // ตรวจสอบว่าเป็น clickable element หรือไม่
+            const target = e.target as HTMLElement;
+            if (target.closest('[data-clickable]') || target.closest('button') || target.closest('[role="button"]')) {
+                return; // ไม่จับ drag สำหรับ clickable elements
+            }
+
             down = true;
             sx = e.clientX; sy = e.clientY;
             sl = el.scrollLeft; st = el.scrollTop;

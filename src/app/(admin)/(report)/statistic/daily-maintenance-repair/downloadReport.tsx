@@ -1207,13 +1207,12 @@ export async function downloadDailyMaintenanceRepairExcel(
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        // Time slots headers - 24 ชั่วโมง (07.00-07.00) - แก้ไขให้ตรงกับหน้าบ้าน
+        // Time slots headers - 24 ชั่วโมง (00.00-23.00) - แก้ไขให้ตรงกับหน้าบ้าน
         const timeLabels = [
-            '07.00-08.00', '08.00-09.00', '09.00-10.00', '10.00-11.00', '11.00-12.00',
-            '12.00-13.00', '13.00-14.00', '14.00-15.00', '15.00-16.00', '16.00-17.00',
-            '17.00-18.00', '18.00-19.00', '19.00-20.00', '20.00-21.00', '21.00-22.00',
-            '22.00-23.00', '23.00-00.00', '00.00-01.00', '01.00-02.00', '02.00-03.00',
-            '03.00-04.00', '04.00-05.00', '05.00-06.00', '06.00-07.00'
+            '00.00', '01.00', '02.00', '03.00', '04.00', '05.00',
+            '06.00', '07.00', '08.00', '09.00', '10.00', '11.00',
+            '12.00', '13.00', '14.00', '15.00', '16.00', '17.00',
+            '18.00', '19.00', '20.00', '21.00', '22.00', '23.00'
         ];
 
         // Time slots header - แถว 5: ช่วงเวลา 1 ชั่วโมง (merge 2 คอลัมน์)
@@ -1243,45 +1242,30 @@ export async function downloadDailyMaintenanceRepairExcel(
             };
         });
 
-        // 30 minute intervals - แถว 6: เลข "30" แนวตั้ง (แต่ละคอลัมน์แยกกัน)
+        // 60 minute intervals - แถว 6: เลข "60" แนวตั้ง (รวม 2 คอลัมน์เป็น 1)
         timeLabels.forEach((label, index) => {
-            const col1 = allColumns[7 + (index * 2)];
-            const col2 = allColumns[7 + (index * 2) + 1];
+            const startCol = allColumns[7 + (index * 2)];
+            const endCol = allColumns[7 + (index * 2) + 1];
 
-            // คอลัมน์แรก
-            ws.getCell(`${col1}6`).value = '30';
-            ws.getCell(`${col1}6`).font = { bold: true, size: 10 };
-            ws.getCell(`${col1}6`).alignment = {
+            // รวม 2 คอลัมน์เป็น 1 และแสดง "60"
+            try {
+                safeMergeCells(ws, `${startCol}6:${endCol}6`);
+            } catch (error) {
+                console.warn(`Cannot merge ${startCol}6:${endCol}6, already merged:`, error);
+            }
+
+            ws.getCell(`${startCol}6`).value = '60';
+            ws.getCell(`${startCol}6`).font = { bold: true, size: 10 };
+            ws.getCell(`${startCol}6`).alignment = {
                 horizontal: 'center',
-                vertical: 'middle',
-                textRotation: 90
+                vertical: 'middle'
             };
-            ws.getCell(`${col1}6`).fill = {
+            ws.getCell(`${startCol}6`).fill = {
                 type: 'pattern',
                 pattern: 'solid',
                 fgColor: { argb: 'FFDCE7F3' }
             };
-            ws.getCell(`${col1}6`).border = {
-                top: { style: 'thin', color: { argb: 'FF000000' } },
-                left: { style: 'thin', color: { argb: 'FF000000' } },
-                bottom: { style: 'thin', color: { argb: 'FF000000' } },
-                right: { style: 'thin', color: { argb: 'FF000000' } }
-            };
-
-            // คอลัมน์ที่สอง
-            ws.getCell(`${col2}6`).value = '30';
-            ws.getCell(`${col2}6`).font = { bold: true, size: 10 };
-            ws.getCell(`${col2}6`).alignment = {
-                horizontal: 'center',
-                vertical: 'middle',
-                textRotation: 90
-            };
-            ws.getCell(`${col2}6`).fill = {
-                type: 'pattern',
-                pattern: 'solid',
-                fgColor: { argb: 'FFDCE7F3' }
-            };
-            ws.getCell(`${col2}6`).border = {
+            ws.getCell(`${startCol}6`).border = {
                 top: { style: 'thin', color: { argb: 'FF000000' } },
                 left: { style: 'thin', color: { argb: 'FF000000' } },
                 bottom: { style: 'thin', color: { argb: 'FF000000' } },
@@ -1527,20 +1511,28 @@ export async function downloadDailyMaintenanceRepairExcel(
                 // สร้าง Row ก่อนเข้าถึง Cell
                 ws.getRow(rowIndex);
 
-                // เคลียร์ค่า H..Y ก่อน
-                for (let idx = 0; idx < TOTAL_SLOTS; idx++) {
-                    const col = allColumns[TIME_START_COL + idx];
+                // เคลียร์ค่า H..Y ก่อน (24 ช่อง แทน 48 ช่อง)
+                for (let idx = 0; idx < 24; idx++) {
+                    const col = allColumns[TIME_START_COL + (idx * 2)];
+                    const nextCol = allColumns[TIME_START_COL + (idx * 2) + 1];
+                    // Merge 2 ช่องเป็น 1 ช่อง
+                    try {
+                        safeMergeCells(ws, `${col}${rowIndex}:${nextCol}${rowIndex}`);
+                    } catch (error) {
+                        console.warn(`Cannot merge ${col}${rowIndex}:${nextCol}${rowIndex}, already merged:`, error);
+                    }
                     ws.getCell(`${col}${rowIndex}`).value = '';
                 }
 
-                // วางแท่งเขียว/merge ตาม segs - ใช้ข้อมูลจาก vehicle.segments
+                // วางแท่งเขียว/merge ตาม segs - ใช้ข้อมูลจาก vehicle.segments (แสดงเป็น 1 ช่องต่อช่วงเวลา)
                 const vehicleSegs = vehicle.segments || [];
                 vehicleSegs.forEach(seg => {
-                    const startIdx = Math.max(0, Math.min(seg.start, TOTAL_SLOTS - 1));
-                    const endIdx = Math.max(0, Math.min(seg.end, TOTAL_SLOTS - 1));
+                    // แปลงจาก 48 ช่อง (2 ช่องต่อชั่วโมง) เป็น 24 ช่อง (1 ช่องต่อชั่วโมง)
+                    const startIdx = Math.max(0, Math.min(Math.floor(seg.start / 2), 23));
+                    const endIdx = Math.max(0, Math.min(Math.floor(seg.end / 2), 23));
 
-                    const startCol = allColumns[TIME_START_COL + startIdx];
-                    const endCol = allColumns[TIME_START_COL + endIdx];
+                    const startCol = allColumns[TIME_START_COL + (startIdx * 2)];
+                    const endCol = allColumns[TIME_START_COL + (endIdx * 2) + 1];
 
                     // สร้าง Row ก่อนเข้าถึง Cell - ใช้วิธีที่แน่นอนกว่า
                     if (!ws.getRow(rowIndex)) {
@@ -1552,6 +1544,12 @@ export async function downloadDailyMaintenanceRepairExcel(
                     cell.alignment = { horizontal: 'center', vertical: 'middle' };
                     cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF16A34A' } };
+                    cell.border = {
+                        top: { style: 'thin', color: { argb: 'FF000000' } },
+                        left: { style: 'thin', color: { argb: 'FF000000' } },
+                        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                        right: { style: 'thin', color: { argb: 'FF000000' } }
+                    };
 
                     if (endIdx > startIdx) {
                         safeMergeCells(ws, `${startCol}${rowIndex}:${endCol}${rowIndex}`);
@@ -1596,19 +1594,27 @@ export async function downloadDailyMaintenanceRepairExcel(
                 ws.getRow(rowIndex + 1);
 
                 const segsY = vehicle.segmentsY || [];
-                for (let idx = 0; idx < TOTAL_SLOTS; idx++) {
-                    const col = allColumns[TIME_START_COL + idx];
+                for (let idx = 0; idx < 24; idx++) {
+                    const col = allColumns[TIME_START_COL + (idx * 2)];
+                    const nextCol = allColumns[TIME_START_COL + (idx * 2) + 1];
+                    // Merge 2 ช่องเป็น 1 ช่อง
+                    try {
+                        safeMergeCells(ws, `${col}${rowIndex + 1}:${nextCol}${rowIndex + 1}`);
+                    } catch (error) {
+                        console.warn(`Cannot merge ${col}${rowIndex + 1}:${nextCol}${rowIndex + 1}, already merged:`, error);
+                    }
                     ws.getCell(`${col}${rowIndex + 1}`).value = '';
                 }
 
-                // วางแท่งสีเหลือง/merge ตาม segsY - ใช้ข้อมูลจาก vehicle.segmentsY
+                // วางแท่งสีเหลือง/merge ตาม segsY - ใช้ข้อมูลจาก vehicle.segmentsY (แสดงเป็น 1 ช่องต่อช่วงเวลา)
                 const vehicleSegsY = vehicle.segmentsY || [];
                 vehicleSegsY.forEach(seg => {
-                    const startIdx = Math.max(0, Math.min(seg.start, TOTAL_SLOTS - 1));
-                    const endIdx = Math.max(0, Math.min(seg.end, TOTAL_SLOTS - 1));
+                    // แปลงจาก 48 ช่อง (2 ช่องต่อชั่วโมง) เป็น 24 ช่อง (1 ช่องต่อชั่วโมง)
+                    const startIdx = Math.max(0, Math.min(Math.floor(seg.start / 2), 23));
+                    const endIdx = Math.max(0, Math.min(Math.floor(seg.end / 2), 23));
 
-                    const startCol = allColumns[TIME_START_COL + startIdx];
-                    const endCol = allColumns[TIME_START_COL + endIdx];
+                    const startCol = allColumns[TIME_START_COL + (startIdx * 2)];
+                    const endCol = allColumns[TIME_START_COL + (endIdx * 2) + 1];
 
                     // สร้าง Row ก่อนเข้าถึง Cell - ใช้วิธีที่แน่นอนกว่า
                     if (!ws.getRow(rowIndex + 1)) {
@@ -1620,6 +1626,12 @@ export async function downloadDailyMaintenanceRepairExcel(
                     cell.alignment = { horizontal: 'center', vertical: 'middle' };
                     cell.font = { size: 9, bold: true, color: { argb: 'FF000000' } };
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEFF00' } };
+                    cell.border = {
+                        top: { style: 'thin', color: { argb: 'FF000000' } },
+                        left: { style: 'thin', color: { argb: 'FF000000' } },
+                        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                        right: { style: 'thin', color: { argb: 'FF000000' } }
+                    };
 
                     if (endIdx > startIdx) {
                         safeMergeCells(ws, `${startCol}${rowIndex + 1}:${endCol}${rowIndex + 1}`);
@@ -1661,19 +1673,27 @@ export async function downloadDailyMaintenanceRepairExcel(
                 ws.getRow(rowIndex + 2);
 
                 const segsG2 = vehicle.segmentsG2 || [];
-                for (let idx = 0; idx < TOTAL_SLOTS; idx++) {
-                    const col = allColumns[TIME_START_COL + idx];
+                for (let idx = 0; idx < 24; idx++) {
+                    const col = allColumns[TIME_START_COL + (idx * 2)];
+                    const nextCol = allColumns[TIME_START_COL + (idx * 2) + 1];
+                    // Merge 2 ช่องเป็น 1 ช่อง
+                    try {
+                        safeMergeCells(ws, `${col}${rowIndex + 2}:${nextCol}${rowIndex + 2}`);
+                    } catch (error) {
+                        console.warn(`Cannot merge ${col}${rowIndex + 2}:${nextCol}${rowIndex + 2}, already merged:`, error);
+                    }
                     ws.getCell(`${col}${rowIndex + 2}`).value = '';
                 }
 
-                // วางแท่งสีเทา/merge ตาม segsG2 - ใช้ข้อมูลจาก vehicle.segmentsG2
+                // วางแท่งสีเทา/merge ตาม segsG2 - ใช้ข้อมูลจาก vehicle.segmentsG2 (แสดงเป็น 1 ช่องต่อช่วงเวลา)
                 const vehicleSegsG2 = vehicle.segmentsG2 || [];
                 vehicleSegsG2.forEach(seg => {
-                    const startIdx = Math.max(0, Math.min(seg.start, TOTAL_SLOTS - 1));
-                    const endIdx = Math.max(0, Math.min(seg.end, TOTAL_SLOTS - 1));
+                    // แปลงจาก 48 ช่อง (2 ช่องต่อชั่วโมง) เป็น 24 ช่อง (1 ช่องต่อชั่วโมง)
+                    const startIdx = Math.max(0, Math.min(Math.floor(seg.start / 2), 23));
+                    const endIdx = Math.max(0, Math.min(Math.floor(seg.end / 2), 23));
 
-                    const startCol = allColumns[TIME_START_COL + startIdx];
-                    const endCol = allColumns[TIME_START_COL + endIdx];
+                    const startCol = allColumns[TIME_START_COL + (startIdx * 2)];
+                    const endCol = allColumns[TIME_START_COL + (endIdx * 2) + 1];
 
                     // สร้าง Row ก่อนเข้าถึง Cell - ใช้วิธีที่แน่นอนกว่า
                     if (!ws.getRow(rowIndex + 2)) {
@@ -1685,6 +1705,12 @@ export async function downloadDailyMaintenanceRepairExcel(
                     cell.alignment = { horizontal: 'center', vertical: 'middle' };
                     cell.font = { size: 9, bold: true, color: { argb: 'FFFFFFFF' } };
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } };
+                    cell.border = {
+                        top: { style: 'thin', color: { argb: 'FF000000' } },
+                        left: { style: 'thin', color: { argb: 'FF000000' } },
+                        bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                        right: { style: 'thin', color: { argb: 'FF000000' } }
+                    };
 
                     if (endIdx > startIdx) {
                         safeMergeCells(ws, `${startCol}${rowIndex + 2}:${endCol}${rowIndex + 2}`);
