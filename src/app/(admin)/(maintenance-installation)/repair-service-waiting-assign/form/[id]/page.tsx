@@ -1573,114 +1573,119 @@ export default function UserGroupFormPage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {assignList.length > 0 ? (
-                            assignList.map((item, index) => (
-                              <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
-                                <td className="border p-2 align-top text-center">{index + 1}</td>
-                                <td className="border p-2 align-top">
-                                  <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
-                                    <a
-                                      href={`/repair-service-records/tracking/${item.ticket_no}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      style={{
-                                        textDecoration: 'underline',
-                                        color: '#0070f3',
-                                        display: 'inline-block',
-                                        lineHeight: '1.2',
-                                        margin: 0,
-                                        padding: 0,
-                                      }}
-                                    >
-                                      {item.ticket_no ?? '-'}
-                                    </a>
-                                    <br />
-                                    <span
-                                      style={{
-                                        color: '#0070f3',
-                                        lineHeight: '1.2',
-                                        display: 'inline-block',
-                                        margin: 0,
-                                        padding: 0,
-                                      }}
-                                    >
-                                      {item.ticket_no_assign ?? ''}
-                                    </span>
-                                  </div>
-                                </td>
-                                <td className="border p-2 align-top max-w-[220px] w-[240px] break-all break-words whitespace-pre-line">
-                                  {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
-                                    <div key={idx}>
-                                      <strong>ทะเบียน:</strong> {assign?.xVehicleID_c ?? '-'}
+                          {assignList
+                            .filter((item) => item.serviceStatus_id !== 5)
+                            .length > 0 ? (
+                            assignList
+                              .filter((item) => item.serviceStatus_id !== 5)
+                              .map((item, index) => (
+                                console.log(item, "item"),
+                                <tr key={item.serviceReq_assignList_id || `assign-${index}`}>
+                                  <td className="border p-2 align-top text-center">{index + 1}</td>
+                                  <td className="border p-2 align-top">
+                                    <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
+                                      <a
+                                        href={`/repair-service-records/tracking/${item.ticket_no}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style={{
+                                          textDecoration: 'underline',
+                                          color: '#0070f3',
+                                          display: 'inline-block',
+                                          lineHeight: '1.2',
+                                          margin: 0,
+                                          padding: 0,
+                                        }}
+                                      >
+                                        {item.ticket_no ?? '-'}
+                                      </a>
                                       <br />
-                                      <strong>อุปกรณ์:</strong> {assign?.EquipDescription ?? '-'}
-                                      <br />
-                                      <strong>ผู้รับผิดชอบ:</strong> {assign?.EquipEmpCode ?? '-'}
-                                      {idx < item.serviceReq_assignList.length - 1 && (
-                                        <hr className="my-2 border-t border-gray-200" />
-                                      )}
+                                      <span
+                                        style={{
+                                          color: '#0070f3',
+                                          lineHeight: '1.2',
+                                          display: 'inline-block',
+                                          margin: 0,
+                                          padding: 0,
+                                        }}
+                                      >
+                                        {item.ticket_no_assign ?? ''}
+                                      </span>
                                     </div>
-                                  ))}
-                                </td>
-                                <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
-                                  {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
-                                    <div key={idx} className="mb-2">
-                                      <div>{assign?.problem_detail}</div>
-
-                                      {/* แสดง bullet list ถ้ามี repair_list */}
-                                      {Array.isArray(assign.repair_list) &&
-                                        assign.repair_list.length > 0 && (
-                                          <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
-                                            {assign.repair_list.map((r: any, i: number) => (
-                                              <li key={i}>{r.repair_list_name}</li>
-                                            ))}
-                                          </ul>
+                                  </td>
+                                  <td className="border p-2 align-top max-w-[220px] w-[240px] break-all break-words whitespace-pre-line">
+                                    {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
+                                      <div key={idx}>
+                                        <strong>ทะเบียน:</strong> {assign?.xVehicleID_c ?? '-'}
+                                        <br />
+                                        <strong>อุปกรณ์:</strong> {assign?.EquipDescription ?? '-'}
+                                        <br />
+                                        <strong>ผู้รับผิดชอบ:</strong> {assign?.EquipEmpCode ?? '-'}
+                                        {idx < item.serviceReq_assignList.length - 1 && (
+                                          <hr className="my-2 border-t border-gray-200" />
                                         )}
+                                      </div>
+                                    ))}
+                                  </td>
+                                  <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
+                                    {item?.serviceReq_assignList?.map((assign: any, idx: number) => (
+                                      <div key={idx} className="mb-2">
+                                        <div>{assign?.problem_detail}</div>
 
-                                      {/* คั่นรายการ */}
-                                      {idx < item.serviceReq_assignList.length - 1 && (
-                                        <hr className="my-2 border-t border-gray-200" />
-                                      )}
+                                        {/* แสดง bullet list ถ้ามี repair_list */}
+                                        {Array.isArray(assign.repair_list) &&
+                                          assign.repair_list.length > 0 && (
+                                            <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
+                                              {assign.repair_list.map((r: any, i: number) => (
+                                                <li key={i}>{r.repair_list_name}</li>
+                                              ))}
+                                            </ul>
+                                          )}
+
+                                        {/* คั่นรายการ */}
+                                        {idx < item.serviceReq_assignList.length - 1 && (
+                                          <hr className="my-2 border-t border-gray-200" />
+                                        )}
+                                      </div>
+                                    ))}
+                                  </td>
+                                  <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
+                                    {item?.diagnosis}
+                                  </td>
+                                  <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
+                                    {item?.carry_out_repairs}
+                                  </td>
+                                  <td className="border p-2 align-top break-all break-words whitespace-pre-line text-center">
+                                    {item?.assigned_date}
+                                  </td>
+                                  <td className="border p-2 align-top break-all break-words whitespace-pre-line text-center">
+                                    {item?.supplier_list && item.supplier_list.length > 0 ? '' : item?.estimate_date}
+                                  </td>
+                                  <td className="border p-2 align-top max-w-[160px] w-[180px] break-all break-words whitespace-pre-line">
+                                    <div className="overflow-x-auto">
+                                      {item?.staff_list
+                                        ?.map(
+                                          (staff: any) =>
+                                            `${staff.firstName_th} ${staff.lastName_th}`,
+                                        )
+                                        .join(', ')}
                                     </div>
-                                  ))}
-                                </td>
-                                <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
-                                  {item?.diagnosis}
-                                </td>
-                                <td className="border p-2 align-top max-w-[260px] w-[300px] break-all break-words whitespace-pre-line">
-                                  {item?.carry_out_repairs}
-                                </td>
-                                <td className="border p-2 align-top break-all break-words whitespace-pre-line text-center">
-                                  {item?.assigned_date}
-                                </td>
-                                <td className="border p-2 align-top break-all break-words whitespace-pre-line text-center">
-                                  {item?.supplier_list && item.supplier_list.length > 0 ? '' : item?.estimate_date}
-                                </td>
-                                <td className="border p-2 align-top max-w-[160px] w-[180px] break-all break-words whitespace-pre-line">
-                                  <div className="overflow-x-auto">
-                                    {item?.staff_list
-                                      ?.map(
-                                        (staff: any) =>
-                                          `${staff.firstName_th} ${staff.lastName_th}`,
-                                      )
-                                      .join(', ')}
-                                  </div>
-                                </td>
-                                <td className="border p-2 align-top max-w-[200px] w-[220px] break-all break-words whitespace-pre-line">
-                                  <div className="overflow-x-auto">
-                                    {item?.supplier_list
-                                      ?.map((supplier: any) => supplier.supplier_name)
-                                      .join(', ')}
-                                  </div>
-                                </td>
-                                <td className="border p-2 sticky right-0 bg-white z-10">
-                                  <TableActions
-                                    id={item?.serviceReqAssign_id}
-                                    onDelete={(id) => handleDeleteAssign(id)}
-                                  />
-                                </td>
-                              </tr>
-                            ))
+                                  </td>
+                                  <td className="border p-2 align-top max-w-[200px] w-[220px] break-all break-words whitespace-pre-line">
+                                    <div className="overflow-x-auto">
+                                      {item?.supplier_list
+                                        ?.map((supplier: any) => supplier.supplier_name)
+                                        .join(', ')}
+                                    </div>
+                                  </td>
+                                  <td className="border p-2 sticky right-0 bg-white z-10">
+                                    <TableActions
+                                      id={item?.serviceReqAssign_id}
+                                      onDelete={(id) => handleDeleteAssign(id)}
+                                    />
+                                  </td>
+                                </tr>
+                              ))
                           ) : (
                             <tr key="no-data">
                               <td

@@ -597,7 +597,7 @@ export default function ExternalRepairListPage() {
                       }}
                       closeNo={raw}
                       onPrint={(id) => handlePrint(id)}
-                      onCancel={(id) => handleCancel(id)}
+                      onCancel={row.status === 'ดำเนินการเสร็จแล้ว' ? undefined : (id) => handleCancel(id)}
                     />
                   );
                 },
