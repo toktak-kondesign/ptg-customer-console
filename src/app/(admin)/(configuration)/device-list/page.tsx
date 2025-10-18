@@ -13,6 +13,7 @@ import StatusBadge from '@/components/ui/badges/StatusBadge';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { usePermissions } from '@/context/PermissionContext';
 import Select2 from '@/components/ui/select/Select2Api';
+import { formatNumThousand } from '@/utils/numberUtils';
 export interface DeviceList {
   id: number;
   InActive: number;
@@ -265,7 +266,7 @@ export default function DeviceListPage() {
             <div className="flex items-center bg-blue-50 border-blue-200 border dark:bg-blue-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">จำนวนทั้งหมด:</span>
               <span className="text-lg font-semibold text-blue-700 dark:text-blue-300">
-                {countList?.all_count || 0}
+                {formatNumThousand(countList?.all_count || 0)}
               </span>
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
@@ -274,7 +275,7 @@ export default function DeviceListPage() {
             <div className="flex items-center bg-green-50 border-green-200 border dark:bg-green-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">สถานะปกติ:</span>
               <span className="text-lg font-semibold text-green-700 dark:text-green-300">
-                {countList?.status_normal || 0}
+                {formatNumThousand(countList?.status_normal || 0)}
               </span>
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
@@ -282,7 +283,7 @@ export default function DeviceListPage() {
             <div className="flex items-center bg-yellow-50 border-yellow-200 border dark:bg-yellow-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">ซ่อมแซม:</span>
               <span className="text-lg font-semibold text-yellow-700 dark:text-yellow-300">
-                {countList?.status_repair || 0}
+                {formatNumThousand(countList?.status_repair || 0)}
               </span>
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
@@ -290,7 +291,7 @@ export default function DeviceListPage() {
             <div className="flex items-center bg-red-50 border-red-200 border dark:bg-red-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">ยกเลิกใช้งาน:</span>
               <span className="text-lg font-semibold text-red-700 dark:text-red-300">
-                {countList?.status_cancel || 0}
+                {formatNumThousand(countList?.status_cancel || 0)}
               </span>
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
@@ -299,7 +300,7 @@ export default function DeviceListPage() {
             <div className="flex items-center bg-emerald-50 border-emerald-200 border dark:bg-emerald-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">Active:</span>
               <span className="text-lg font-semibold text-emerald-700 dark:text-emerald-300">
-                {countList?.active || 0}
+                {formatNumThousand(countList?.active || 0)}
               </span>
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>
@@ -307,7 +308,7 @@ export default function DeviceListPage() {
             <div className="flex items-center bg-gray-50 border-gray-200 border dark:bg-gray-900/20 px-3 py-2 rounded-lg">
               <span className="text-sm text-gray-600 dark:text-gray-300 mr-2">Inactive:</span>
               <span className="text-lg font-semibold text-gray-700 dark:text-gray-300">
-                {countList?.inActive || 0}
+                {formatNumThousand(countList?.inActive || 0)}
               </span>
               <span className="text-sm text-gray-500 dark:text-gray-400 ml-1">รายการ</span>
             </div>

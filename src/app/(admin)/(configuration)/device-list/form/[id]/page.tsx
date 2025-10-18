@@ -572,7 +572,7 @@ export default function UserGroupFormPage() {
             </div>
             <div className="flex justify-end space-x-4 pt-2 border-t"></div>
             <h1 className="text-blue-500" style={{ fontSize: 17 }}>
-              ข้อมูลรถ
+              ข้อมูลอุปกรณ์
             </h1>
             <div className="flex items-center gap-4">
               <label
