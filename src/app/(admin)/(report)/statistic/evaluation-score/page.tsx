@@ -42,6 +42,10 @@ export default function EvaluationScorePage() {
     const [isSavingRemark, setIsSavingRemark] = useState(false);
     const [savedRemarks, setSavedRemarks] = useState<{ id: string, text: string, date: string, savedBy: string }[]>([]);
 
+    // Error modal states
+    const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
+    const [errorMessage, setErrorMessage] = useState('');
+
     // ฟังก์ชันเคลียร์ข้อมูลเมื่อเปลี่ยน tab
     const handleTabChange = (newTab: "monthly" | "yearly") => {
         setActiveTab(newTab);
@@ -68,6 +72,53 @@ export default function EvaluationScorePage() {
             day: 'numeric'
         });
 
+        // หาข้อมูล remark ที่มีอยู่แล้วจาก API data
+        let existingRemarks: any[] = [];
+        if (apiData && apiData.length > 0) {
+            for (const userGroup of apiData) {
+                for (const user of userGroup.users) {
+                    if (user.user_id === vehicleId && user.dailyScores) {
+                        for (const dailyScore of user.dailyScores) {
+                            const scoreDate = new Date(dailyScore.assigned_date);
+                            const scoreDayIndex = scoreDate.getDate() - 1;
+                            if (scoreDayIndex === dayIndex && dailyScore.remark && dailyScore.remark.length > 0) {
+                                existingRemarks = dailyScore.remark
+                                    .sort((a: any, b: any) => new Date(b.create_date).getTime() - new Date(a.create_date).getTime()) // เรียงตาม create_date จากใหม่ไปเก่า
+                                    .map((remark: any) => ({
+                                        id: remark.id.toString(),
+                                        text: remark.comment,
+                                        date: new Date(remark.create_date).toLocaleDateString('th-TH', {
+                                            year: 'numeric',
+                                            month: 'short',
+                                            day: 'numeric',
+                                            hour: '2-digit',
+                                            minute: '2-digit'
+                                        }),
+                                        savedBy: (() => {
+                                            console.log('Debug remark data:', {
+                                                create_by_firstName_th: remark.create_by_firstName_th,
+                                                create_by_lastName_th: remark.create_by_lastName_th,
+                                                create_by: remark.create_by
+                                            });
+
+                                            if (remark.create_by_firstName_th && remark.create_by_lastName_th) {
+                                                return `${remark.create_by_firstName_th} ${remark.create_by_lastName_th}`;
+                                            } else if (remark.create_by) {
+                                                return `ผู้ใช้ ID: ${remark.create_by}`;
+                                            } else {
+                                                return 'ผู้ใช้';
+                                            }
+                                        })()
+                                    }));
+                                break;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
         setRemarkModalData({
             employeeName,
             date: formattedDate,
@@ -78,6 +129,7 @@ export default function EvaluationScorePage() {
             dayIndex
         });
         setRemarkText(''); // รีเซ็ต remark text
+        setSavedRemarks(existingRemarks); // ตั้งค่า remark ที่มีอยู่แล้ว
         setIsRemarkModalOpen(true);
     };
 
@@ -94,37 +146,68 @@ export default function EvaluationScorePage() {
 
         setIsSavingRemark(true);
         try {
-            // TODO: เรียก API เพื่อบันทึก remark
-            console.log('Saving remark:', {
-                vehicleId: remarkModalData.vehicleId,
-                dayIndex: remarkModalData.dayIndex,
-                remark: remarkText.trim(),
-                date: remarkModalData.date,
-                employeeName: remarkModalData.employeeName
-            });
+            // ดึงข้อมูลผู้ใช้จาก local storage
+            const userData = localStorage.getItem('user');
+            let currentUserId = '';
+            let currentUserName = 'ผู้ใช้';
 
-            // จำลองการบันทึก
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            if (userData) {
+                try {
+                    const user = JSON.parse(userData);
+                    currentUserId = user.user_id || user.id || '';
+                    currentUserName = user.name || user.user_name || 'ผู้ใช้';
+                } catch (error) {
+                    console.error('Error parsing user data:', error);
+                }
+            }
 
-            // เพิ่ม remark ใหม่เข้าไปใน savedRemarks
-            const newRemark = {
-                id: Date.now().toString(),
-                text: remarkText.trim(),
-                date: new Date().toLocaleDateString('th-TH', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                }),
-                savedBy: "ผู้ดูแลระบบ" // TODO: ดึงจาก user context
+            // แปลงข้อมูลวันที่
+            const [year, month] = (filters.month || '').split('-').map(Number);
+            const day = remarkModalData.dayNumber;
+
+            // สร้าง comment_date ในรูปแบบ YYYY-MM-DD
+            const commentDate = `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+
+            // เรียก API เพื่อบันทึก remark
+            const remarkData = {
+                user_id: remarkModalData.vehicleId, // user_id ของพนักงานที่ถูกประเมิน
+                comment: remarkText.trim(),
+                comment_type: 1, // ประเภท comment (1 = monthly)
+                comment_date: commentDate
             };
-            setSavedRemarks(prev => [newRemark, ...prev]);
 
-            setRemarkText(''); // เคลียร์ช่องกรอก
-        } catch (error) {
+            console.log('Saving remark with data:', remarkData);
+
+            const response = await callApi<{
+                status: boolean;
+                message: string;
+                data?: any;
+            }>('/v1/report/remark/insert', 'POST', remarkData);
+
+            if (response.status) {
+                // เพิ่ม remark ใหม่เข้าไปใน savedRemarks
+                const newRemark = {
+                    id: Date.now().toString(),
+                    text: remarkText.trim(),
+                    date: new Date().toLocaleDateString('th-TH', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }),
+                    savedBy: currentUserName
+                };
+                setSavedRemarks(prev => [newRemark, ...prev]);
+
+                setRemarkText(''); // เคลียร์ช่องกรอก
+            } else {
+                throw new Error(response.message || 'เกิดข้อผิดพลาดในการบันทึก');
+            }
+        } catch (error: any) {
             console.error('Error saving remark:', error);
-            alert('เกิดข้อผิดพลาดในการบันทึก remark');
+            setErrorMessage('บันทึกข้อความไม่สำเร็จ กรุณาลองใหม่ภายหลัง');
+            setIsErrorModalOpen(true);
         } finally {
             setIsSavingRemark(false);
         }
@@ -547,6 +630,54 @@ export default function EvaluationScorePage() {
                             )}
                         </div>
 
+                    </div>
+                </div>
+            )}
+
+            {/* Error Modal */}
+            {isErrorModalOpen && (
+                <div className="fixed inset-0 bg-gray-800/50 backdrop-blur-[3px] flex items-center justify-center z-[9999] p-4">
+                    <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
+                        {/* Header */}
+                        <div className="flex justify-between items-center p-4 border-b border-gray-200 bg-red-50">
+                            <h3 className="text-lg font-bold text-red-800">
+                                เกิดข้อผิดพลาด
+                            </h3>
+                            <button
+                                onClick={() => setIsErrorModalOpen(false)}
+                                className="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-200 rounded-full"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        {/* Content */}
+                        <div className="p-6">
+                            <div className="flex items-center space-x-3">
+                                <div className="flex-shrink-0">
+                                    <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-800">
+                                        {errorMessage}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="flex justify-end p-4 border-t border-gray-200 bg-gray-50">
+                            <button
+                                onClick={() => setIsErrorModalOpen(false)}
+                                className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors text-sm"
+                            >
+                                ปิด
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

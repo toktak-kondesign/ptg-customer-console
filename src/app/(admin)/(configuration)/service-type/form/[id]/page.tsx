@@ -254,7 +254,6 @@ export default function ServiceTypeFormPage() {
                 name="is_manager_not_pprove"
                 id="is_manager_not_pprove"
                 value={1}
-                required
                 checked={insertData?.is_manager_not_pprove === 1}
                 onChange={handleInputChange}
               />

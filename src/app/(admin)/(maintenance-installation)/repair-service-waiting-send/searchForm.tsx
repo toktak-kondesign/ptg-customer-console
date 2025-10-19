@@ -7,8 +7,8 @@ import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import Select2 from '@/components/ui/select/Select2Api';
-import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
+import ReactSelect from 'react-select';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import axios, { AxiosError } from 'axios';
@@ -70,6 +70,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [responsiblePersonFilter, setResponsiblePersonFilter] = useState<string | undefined>(undefined);
   const [responsiblePersonOptions, setResponsiblePersonOptions] = useState<UnderTakerOption[]>([]);
   const [selectedResponsiblePerson, setSelectedResponsiblePerson] = useState<SingleValue<ReactSelectOption>>(null);
+  const [responsiblePersonSearchValue, setResponsiblePersonSearchValue] = useState<string>('');
+  const [isLoadingResponsiblePerson, setIsLoadingResponsiblePerson] = useState<boolean>(false);
 
   const [insertData, setInsertData] = useState<InsertItem>({
     company_id: '',
@@ -314,10 +316,11 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     }
   };
 
-  const fetchUnderTakerList = async () => {
+  const fetchUnderTakerList = async (company_id: string, searchText: string = '') => {
     try {
+      setIsLoadingResponsiblePerson(true);
       const response = await callApi<any[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}&group_position=1`,
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}&group_position=1&search=${encodeURIComponent(searchText)}`,
         'GET',
       );
       const formattedOptions = response.map((user) => ({
@@ -331,26 +334,14 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       setResponsiblePersonOptions([allOption, ...formattedOptions]);
     } catch (error) {
       console.error('โหลดผู้รับผิดชอบล้มเหลว:', error);
+    } finally {
+      setIsLoadingResponsiblePerson(false);
     }
   };
 
-  const loadResponsiblePersonOptions = (
-    inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
-  ) => {
-    // กรองข้อมูลจาก responsiblePersonOptions ตาม inputValue
-    const filtered = responsiblePersonOptions.filter(option =>
-      option.label.toLowerCase().includes(inputValue.toLowerCase())
-    );
-
-    // แปลงเป็น ReactSelectOption format
-    const options = filtered.map(option => ({
-      value: option.value,
-      label: option.label,
-      running_no: option.running_no,
-    }));
-
-    callback(options);
+  // Handler for responsible person search input
+  const handleResponsiblePersonInputChange = (inputValue: string) => {
+    setResponsiblePersonSearchValue(inputValue);
   };
 
   const fetchPartData = async (company_id: string) => {
@@ -511,7 +502,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   useEffect(() => {
     fetchRepairType();
     if (user?.company_id) {
-      fetchUnderTakerList();
+      fetchUnderTakerList(user.company_id, '');
     }
   }, [user?.company_id]);
 
@@ -539,6 +530,17 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
       }
     }
   }, [responsiblePersonOptions]);
+
+  // Debounce search for responsible person
+  useEffect(() => {
+    if (responsiblePersonSearchValue !== '' && user?.company_id) {
+      const timeoutId = setTimeout(() => {
+        fetchUnderTakerList(user.company_id, responsiblePersonSearchValue);
+      }, 500); // รอ 500ms หลังจากหยุดพิมพ์
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [responsiblePersonSearchValue, user?.company_id]);
 
 
   return (
@@ -593,44 +595,23 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           </div>
           <div style={{ display: 'grid' }}>
             <Label>ผู้รับผิดชอบ</Label>
-            <AsyncSelect<ReactSelectOption, false>
-              instanceId="responsible-person-select"
-              cacheOptions
-              defaultOptions={responsiblePersonOptions.map(option => ({
+            <ReactSelect
+              options={responsiblePersonOptions.map(option => ({
                 value: option.value,
                 label: option.label,
                 running_no: option.running_no,
               }))}
-              styles={{
-                control: (base) => ({
-                  ...base,
-                  minHeight: '40px',
-                  height: '40px'
-                }),
-                valueContainer: (base) => ({
-                  ...base,
-                  height: '38px',
-                  padding: '0 8px'
-                }),
-                input: (base) => ({
-                  ...base,
-                  margin: '0px',
-                  padding: '0px'
-                }),
-                indicatorsContainer: (base) => ({
-                  ...base,
-                  height: '38px'
-                }),
-                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                menu: (base) => ({ ...base, zIndex: 9999 }),
-              }}
-              loadOptions={loadResponsiblePersonOptions}
-              onChange={(option) => {
+              value={selectedResponsiblePerson}
+              onChange={(option: SingleValue<ReactSelectOption>) => {
                 setSelectedResponsiblePerson(option);
                 setResponsiblePersonFilter(option?.value || '');
               }}
-              value={selectedResponsiblePerson}
+              onInputChange={handleResponsiblePersonInputChange}
+              isLoading={isLoadingResponsiblePerson}
+              classNamePrefix="select"
               placeholder="กรุณาพิมพ์คำค้น"
+              noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+              className="basic-select"
             />
           </div>
         </div>
