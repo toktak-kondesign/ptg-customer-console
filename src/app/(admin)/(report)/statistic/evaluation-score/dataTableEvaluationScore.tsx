@@ -13,6 +13,8 @@ interface VehicleData {
     totalCount: number; // จำนวนครั้งที่ทำงาน
     /** scores for day 1..31 */
     dailyScores: number[];
+    /** remarks for day 1..31 */
+    dailyRemarks: Remark[][];
 }
 
 interface SectionData {
@@ -47,6 +49,18 @@ interface DailyScore {
     assigned_date: string;
     total_score: number;
     task_count: number;
+    remark?: Remark[];
+    user_id: number;
+}
+
+interface Remark {
+    id: number;
+    user_id: number;
+    comment_date: string;
+    comment: string;
+    comment_type: number;
+    create_date: string;
+    create_by: number;
 }
 
 interface ApiResponse {
@@ -80,6 +94,8 @@ const transformApiData = (apiData: UserGroup[], monthYear: string, dayCount: num
                 if (user.dailyScores && user.dailyScores.length > 0) {
                     // สร้าง dailyScores array สำหรับทุกวันในเดือน
                     const dailyScores = Array(dayCount).fill(0);
+                    // สร้าง dailyRemarks array สำหรับทุกวันในเดือน
+                    const dailyRemarks: Remark[][] = Array(dayCount).fill(null).map(() => []);
 
                     // แปลงข้อมูลจาก dailyScores เป็น dailyScores array
                     user.dailyScores.forEach((dailyScore: DailyScore) => {
@@ -89,6 +105,10 @@ const transformApiData = (apiData: UserGroup[], monthYear: string, dayCount: num
 
                             if (dayIndex >= 0 && dayIndex < dayCount) {
                                 dailyScores[dayIndex] = dailyScore.total_score || 0;
+                                // เก็บข้อมูล remark สำหรับวันนี้
+                                if (dailyScore.remark && dailyScore.remark.length > 0) {
+                                    dailyRemarks[dayIndex] = dailyScore.remark;
+                                }
                             }
                         } catch (error) {
                             console.warn('Error parsing date:', dailyScore.assigned_date, error);
@@ -111,7 +131,8 @@ const transformApiData = (apiData: UserGroup[], monthYear: string, dayCount: num
                         totalScore: totalScore,
                         averageScore: averageScore,
                         totalCount: user.totalTasks || 0,
-                        dailyScores: dailyScores
+                        dailyScores: dailyScores,
+                        dailyRemarks: dailyRemarks
                     });
                 }
             });
@@ -145,6 +166,7 @@ const createMockData = (dayCount: number): SectionData[] => {
                     averageScore: 13.57,
                     totalCount: 7,
                     dailyScores: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10].slice(0, dayCount),
+                    dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
                 {
                     id: 2,
@@ -156,6 +178,7 @@ const createMockData = (dayCount: number): SectionData[] => {
                     averageScore: 14.58,
                     totalCount: 24,
                     dailyScores: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15].slice(0, dayCount),
+                    dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
                 {
                     id: 3,
@@ -167,6 +190,7 @@ const createMockData = (dayCount: number): SectionData[] => {
                     averageScore: 13.52,
                     totalCount: 25,
                     dailyScores: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12].slice(0, dayCount),
+                    dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
                 {
                     id: 4,
@@ -178,6 +202,7 @@ const createMockData = (dayCount: number): SectionData[] => {
                     averageScore: 9.54,
                     totalCount: 26,
                     dailyScores: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8].slice(0, dayCount),
+                    dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
             ],
         },
@@ -186,7 +211,6 @@ const createMockData = (dayCount: number): SectionData[] => {
 
 const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ data, apiData, monthYear, loading, onRemarkClick }) => {
     const [isClient, setIsClient] = useState(false);
-    const [showPurpleStripes, setShowPurpleStripes] = useState(false);
 
     useEffect(() => {
         setIsClient(true);
@@ -267,19 +291,6 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
     return (
         <div className="w-full overflow-x-auto">
             <div className="min-w-[1600px] relative">
-                {/* Toggle button for purple stripes */}
-                {/* <div className="mb-2 flex justify-end">
-                    <button
-                        onClick={() => setShowPurpleStripes(!showPurpleStripes)}
-                        className={`px-3 py-1 text-xs rounded-md transition-colors ${showPurpleStripes
-                            ? 'text-black'
-                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                            }`}
-                        style={showPurpleStripes ? { backgroundColor: '#feff00' } : {}}
-                    >
-                        {showPurpleStripes ? 'ซ่อนแถบสีเหลือง' : 'แสดงแถบสีเหลือง'}
-                    </button>
-                </div> */}
                 <div className="border border-gray-300 bg-white" ref={tableRef}>
                     {/* ===== Header ===== */}
                     <div
@@ -422,6 +433,9 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                         cursorClass = 'cursor-pointer hover:bg-green-700 transition-colors';
                                                     }
 
+                                                    // ตรวจสอบว่ามี remark หรือไม่
+                                                    const hasRemarks = v.dailyRemarks && v.dailyRemarks[dayIndex] && v.dailyRemarks[dayIndex].length > 0;
+
                                                     return (
                                                         <div
                                                             key={dayIndex}
@@ -431,8 +445,8 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                             data-clickable={score > 0 ? 'true' : 'false'}
                                                         >
                                                             {score > 0 ? score : '-'}
-                                                            {/* Purple stripe overlay */}
-                                                            {showPurpleStripes && score > 0 && (
+                                                            {/* Yellow indicator for remarks */}
+                                                            {hasRemarks && (
                                                                 <div className="absolute top-0 right-0 w-0 h-0 border-l-[12px] border-l-transparent border-t-[12px]" style={{ borderTopColor: '#feff00' }}></div>
                                                             )}
                                                         </div>
