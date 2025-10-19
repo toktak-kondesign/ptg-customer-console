@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback , ChangeEvent} from 'react';
+import React, { useState, useCallback, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 
@@ -65,13 +65,13 @@ export default function DeviceTypePage() {
   const [deviceTypeData, setDeviceTypeData] = useState<DeviceType[]>([]);
   const [search, setSearch] = useState<Search>({
     search: '',
-    repair_type:'',
+    repair_type: '',
   });
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Fetch deviceType data
@@ -113,31 +113,31 @@ export default function DeviceTypePage() {
   );
 
   const fetchRepairTypeData = async (query: string): Promise<SelectOption[]> => {
-  try {
-    const res = await callApi<RepairTypeApiResponseItem[]>(
-      `${API_BASE_URL}/v1/select/repair_type`,
-      'POST',
-      { length: '-1', search: query },
-    );
+    try {
+      const res = await callApi<RepairTypeApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/repair_type`,
+        'POST',
+        { length: '-1', search: query },
+      );
 
-    if (!Array.isArray(res)) {
-      console.warn('Unexpected API response format.');
+      if (!Array.isArray(res)) {
+        console.warn('Unexpected API response format.');
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: ` ${item.text}`,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error('Repair Type data not found (404).');
+      } else {
+        console.error('Failed to fetch RepairType:', error);
+      }
       return [];
     }
-
-    return res.map((item) => ({
-      value: item.id,
-      label: ` ${item.text}`,
-    }));
-  } catch (error: any) {
-    if (error?.response?.status === 404) {
-      console.error('Repair Type data not found (404).');
-    } else {
-      console.error('Failed to fetch RepairType:', error);
-    }
-    return [];
-  }
-};
+  };
 
   const handleDelete = (id: string | number) => {
     // Show confirmation dialog with SweetAlert2
@@ -167,10 +167,10 @@ export default function DeviceTypePage() {
     });
   };
 
-    const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-      const { name, value } = e.target;
-      setSearch((prev) => ({ ...prev, [name]: value }));
-    };
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setSearch((prev) => ({ ...prev, [name]: value }));
+  };
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -187,15 +187,16 @@ export default function DeviceTypePage() {
           }}
         >
           <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-            <div className="relative w-6/12">
+            <div className="relative w-5/12">
               <label>ค้นหา</label>
               <Input
                 placeholder="ระบุประเภทอุปกรณ์"
                 type="text"
                 onChange={handleInputChange}
+                className="!h-auto !py-2"
               />
             </div>
-             <div className="w-4/12">
+            <div className="w-5/12">
               <Label>ประเภทงานซ่อม</Label>
               <Select2
                 value={search.repair_type}

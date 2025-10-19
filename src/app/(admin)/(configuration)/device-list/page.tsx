@@ -239,6 +239,7 @@ export default function DeviceListPage() {
                 placeholder="ชื่อรถ/เครื่องจักร/อุปกรณ์ หรือ ทะเบียน"
                 type="text"
                 onChange={handleInputChange}
+                className="!h-auto !py-2"
               />
             </div>
             <div className="w-4/12">
@@ -274,14 +275,13 @@ export default function DeviceListPage() {
               />
             </div>
             <div className="w-4/12 text-sm">
-              <label>สถานะ</label>
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">สถานะ</label>
               <select
                 id="StatusID-text"
                 name="StatusID-text"
                 value={statusFilter}
-                isSearchable={true}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                className="w-full rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
               >
                 <option value="">ทั้งหมด</option>
                 <option value="PTG1">สถานะปกติ</option>
