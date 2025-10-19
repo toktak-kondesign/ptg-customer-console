@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import Select from '@/components/form/Select';
+import SearchableSelect from '@/components/form/SearchableSelect';
 
 export default function UserGroupFormPage() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function UserGroupFormPage() {
   const [formData, setFormData] = useState({
     projectName: '',
     projectID: '',
+    parentprojectName: '',
     address: '',
     province: '',
     district: '',
@@ -35,6 +37,7 @@ export default function UserGroupFormPage() {
       setFormData({
         projectID: 'PTG6612-00001',
         projectName: 'โครงการปูไม้พื้นสำเร็จรูป ณ ตู้คอนเทนเนอร์',
+        parentprojectName: '0',
         address: 'โรงงานหินฝุ่นแทนทราย',
         province: '',
         district: '',
@@ -92,7 +95,7 @@ export default function UserGroupFormPage() {
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
-          <div className="space-y-6">
+          <div className="space-y-6 text-sm">
             <div className="flex items-center gap-4">
               <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
                 รหัสโครงการ :<span className="text-red-500"> *</span>
@@ -121,6 +124,26 @@ export default function UserGroupFormPage() {
                   name="projectName"
                   value={formData.projectName}
                   onChange={handleChange}
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                อยู่ภายใต้โครงการ :<span className="text-red-500"> *</span>
+              </label>
+              <div className="w-10/12 md:w-10/12">
+                <SearchableSelect
+                  placeholder="เลือกโครงการหลัก"
+                  searchPlaceholder="ค้นหาโครงการ..."
+                  options={[{ value: '0', label: 'โครงการบ้านพักสวัสดิการพนักงาน' }]}
+                  onChange={(value) =>
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      parentprojectName: value,
+                    }))
+                  }
+                  value={formData.parentprojectName}
                   required
                 />
               </div>

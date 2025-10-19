@@ -26,6 +26,7 @@ export default function ProjectInformationPage() {
       id: 1,
       projectID: 'PTG6612-00001',
       projectName: 'โครงการปูไม้พื้นสำเร็จรูป ณ ตู้คอนเทนเนอร์',
+      parentprojectName: 'โครงการบ้านพักสวัสดิการพนักงาน',
       projectAddress: 'โรงงานหินฝุ่นแทนทราย',
       recorder: 'นายมานะ มีมาก',
       date: '30/03/2568 10:25:51',
@@ -146,6 +147,13 @@ export default function ProjectInformationPage() {
               {
                 id: 'projectName',
                 label: 'ชื่อโครงการ',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'parentprojectName',
+                label: 'โครงการหลัก',
                 align: 'left',
                 nowrap: true,
                 sortable: true,

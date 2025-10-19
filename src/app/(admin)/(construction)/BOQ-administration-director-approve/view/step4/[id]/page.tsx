@@ -244,6 +244,7 @@ export default function BuildingNConstructionFormPage() {
 
     // State สำหรับจัดการ Tab
     const [activeExpenseTab, setActiveExpenseTab] = useState<'estimated' | 'actual'>('estimated');
+    const [activeDailyWorkTab, setActiveDailyWorkTab] = useState<'worker' | 'engineer' | 'safety'>('worker');
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
@@ -2360,7 +2361,45 @@ export default function BuildingNConstructionFormPage() {
                                     <span>ส่วนที่ 5 : การปฏิบัติงานประจำวัน</span>
                                 </h2>
 
-                                <div className="mt-4 mb-4">
+                                {/* Tab Navigation */}
+                                <div className="mt-4 border-b border-gray-200">
+                                    <nav className="flex space-x-4" aria-label="Tabs">
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveDailyWorkTab('worker')}
+                                            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'worker'
+                                                ? 'border-blue-500 text-blue-600'
+                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                                }`}
+                                        >
+                                            การปฏิบัติงานของช่าง
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveDailyWorkTab('engineer')}
+                                            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'engineer'
+                                                ? 'border-blue-500 text-blue-600'
+                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                                }`}
+                                        >
+                                            วิศวกรตรวจงานผู้รับเหมา
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveDailyWorkTab('safety')}
+                                            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'safety'
+                                                ? 'border-blue-500 text-blue-600'
+                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                                }`}
+                                        >
+                                            จป. บันทึกตรวจงาน
+                                        </button>
+                                    </nav>
+                                </div>
+
+                                {/* Tab Content: Worker */}
+                                {activeDailyWorkTab === 'worker' && (
+                                    <div className="mt-4 mb-4">
                                     <div className="flex items-center gap-4">
                                         <label className="text-sm font-medium">เลือกวันที่:</label>
                                         <select
@@ -2400,8 +2439,6 @@ export default function BuildingNConstructionFormPage() {
                                         </button>
 
                                     </div>
-                                </div>
-
 
                                 {/* Daily Work Table */}
                                 {dailyWorkData.length > 0 && (
@@ -2567,6 +2604,75 @@ export default function BuildingNConstructionFormPage() {
                                         </div>
                                     </div>
                                 </div>
+                                    </div>
+                                )}
+
+                                {/* Tab Content: Engineer */}
+                                {activeDailyWorkTab === 'engineer' && (
+                                    <div className="mt-4 mb-4">
+                                        <div>
+                                            <h4 className="mt-4 mb-4 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
+                                            <div className="bg-gray-50 p-4 rounded-lg">
+                                                <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                                                    {mockWorkDetail}
+                                                </p>
+                                            </div>
+
+                                            {/* Image Gallery */}
+                                            <div className="mt-6">
+                                                <h5 className="text-md font-semibold mb-3">รูปภาพก่อนการปฏิบัติงาน</h5>
+                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                                    {dailyWorkImages.map((image, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
+                                                            onClick={() => openLightbox(index)}
+                                                        >
+                                                            <img
+                                                                src={image}
+                                                                alt={`งานประจำวัน ${index + 1}`}
+                                                                className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                                            />
+                                                            <div className="absolute inset-0 transition-all flex items-center justify-center">
+                                                                <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <div className="mt-6">
+                                                <h5 className="text-md font-semibold mb-3">รูปภาพหลังการปฏิบัติงาน</h5>
+                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                                    {dailyWorkImagesAfter.map((image, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
+                                                            onClick={() => openLightbox(dailyWorkImages.length + index)}
+                                                        >
+                                                            <img
+                                                                src={image}
+                                                                alt={`งานประจำวัน ${index + 1}`}
+                                                                className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                                            />
+                                                            <div className="absolute inset-0 transition-all flex items-center justify-center">
+                                                                <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Tab Content: Safety */}
+                                {activeDailyWorkTab === 'safety' && (
+                                    <div className="mt-4 mb-4">
+                                        <div className="bg-gray-50 p-8 rounded-lg text-center">
+                                            <p className="text-gray-500">เนื้อหาส่วน &ldquo;จป. บันทึกตรวจงาน&rdquo; จะแสดงที่นี่</p>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
 

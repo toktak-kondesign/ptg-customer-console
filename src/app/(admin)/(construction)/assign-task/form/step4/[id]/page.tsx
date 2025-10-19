@@ -302,16 +302,16 @@ export default function BuildingNConstructionFormPage() {
                             <input id="parent-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" />
                         </div>
                     </div>
-                    <div class="form-group" style="margin-top: 12px;">
+                    <div class="form-group text-sm" style="margin-top: 12px;">
                         <label class="form-label" style="margin-bottom: 8px; display: block;">ประเภทผู้รับผิดชอบ</label>
                         <div style="display: flex; flex-direction: column; gap: 8px;">
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                                 <input type="checkbox" id="worker-ptg" value="ptg" style="width: 16px; height: 16px; cursor: pointer;" />
-                                <span>ใช้คนงานของ PTG</span>
+                                <span class="text-sm">ใช้คนงานของ PTG</span>
                             </label>
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                                 <input type="checkbox" id="worker-contractor" value="contractor" style="width: 16px; height: 16px; cursor: pointer;" />
-                                <span>บริษัทผู้รับเหมา</span>
+                                <span class="text-sm">บริษัทผู้รับเหมา</span>
                             </label>
                         </div>
                     </div>
@@ -323,6 +323,8 @@ export default function BuildingNConstructionFormPage() {
             confirmButtonText: 'เพิ่มรายการ',
             cancelButtonText: 'ยกเลิก',
             confirmButtonColor: '#3085d6',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
             customClass: {
                 popup: 'compact-modal',
                 title: 'compact-title'
@@ -441,8 +443,11 @@ export default function BuildingNConstructionFormPage() {
                         <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
                         <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" />
                     </div>
-                    
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                       <div class="form-group">
+                            <label class="form-label">รหัสสินค้า <span style="color: #ef4444;">*</span></label>
+                            <input id="child-code" class="compact-input" placeholder="ระบุรหัสสินค้า" />
+                       </div>
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
                             <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="0" />
@@ -492,6 +497,8 @@ export default function BuildingNConstructionFormPage() {
             confirmButtonText: 'เพิ่มรายการ',
             cancelButtonText: 'ยกเลิก',
             confirmButtonColor: '#3085d6',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
             customClass: {
                 popup: 'compact-modal'
             },
