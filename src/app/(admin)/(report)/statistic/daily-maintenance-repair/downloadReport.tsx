@@ -79,6 +79,24 @@ interface StaffAssignment {
     suspend_hours: number;
     suspend_hours_5: number;
     service_assign_list: ServiceAssignment[];
+    service_assign_task?: Array<{
+        running_no: number;
+        serviceReq_assignTask_id: string;
+        serviceReq_assign: string;
+        working_date: string;
+        times_start: string;
+        times_end: string;
+        total_times: number;
+        descriptions: string;
+        remark: string;
+        create_date: string;
+        create_by: number;
+        update_date: string | null;
+        update_by: number | null;
+        serviceReq_id: string;
+        isChannel: any;
+        image_name: string | null;
+    }>;
 }
 
 interface Equipment {
@@ -863,15 +881,26 @@ const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string)
                         totalG2 = staffTotalHours5;
                     }
 
-                    const solutionDetail = firstAssignment?.solution_detail || '';
+                    // ใช้ service_assign_task.descriptions แทน solution_detail
+                    let solutionDetail = '';
+                    if (staff.service_assign_task && Array.isArray(staff.service_assign_task) && staff.service_assign_task.length > 0) {
+                        // ใช้ descriptions จาก service_assign_task และขั้นด้วย ,
+                        solutionDetail = staff.service_assign_task
+                            .map((task: any) => task.descriptions || '')
+                            .filter((desc: string) => desc.trim() !== '')
+                            .join(', ');
+                    } else {
+                        // Fallback: ใช้ solution_detail จาก service_assign_list
+                        solutionDetail = firstAssignment?.solution_detail || '';
+                    }
 
                     vehicles.push({
                         id: equipment.Description || '',
                         registration: equipment.xVehicleID_c || '',
                         reporterName: staff.staff_name || '',
                         department: firstAssignment?.part_name || '',
-                        repairType: firstAssignment?.solution_detail || '',
-                        solution_detail: firstAssignment?.solution_detail || null,
+                        repairType: solutionDetail,
+                        solution_detail: solutionDetail,
                         timeSlots: timeSlotsG, // ใช้ timeSlotsG เป็นหลัก
                         segments: segsG, // ใช้ segsG เป็นหลัก
                         total: totalG, // ใช้ totalG เป็นหลัก

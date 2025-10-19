@@ -94,11 +94,21 @@ export default function EvaluationScorePage() {
                                             hour: '2-digit',
                                             minute: '2-digit'
                                         }),
-                                        savedBy: (remark.create_by_firstName_th && remark.create_by_lastName_th)
-                                            ? `${remark.create_by_firstName_th} ${remark.create_by_lastName_th}`
-                                            : remark.create_by
-                                                ? `ผู้ใช้ ID: ${remark.create_by}`
-                                                : 'ผู้ใช้'
+                                        savedBy: (() => {
+                                            console.log('Debug remark data:', {
+                                                create_by_firstName_th: remark.create_by_firstName_th,
+                                                create_by_lastName_th: remark.create_by_lastName_th,
+                                                create_by: remark.create_by
+                                            });
+
+                                            if (remark.create_by_firstName_th && remark.create_by_lastName_th) {
+                                                return `${remark.create_by_firstName_th} ${remark.create_by_lastName_th}`;
+                                            } else if (remark.create_by) {
+                                                return `ผู้ใช้ ID: ${remark.create_by}`;
+                                            } else {
+                                                return 'ผู้ใช้';
+                                            }
+                                        })()
                                     }));
                                 break;
                             }
