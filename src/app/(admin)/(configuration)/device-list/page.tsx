@@ -34,7 +34,7 @@ interface Search {
   search: string;
   equipType_code: string;
   repair_type: string;
-  
+
 }
 
 interface SelectOption {
@@ -72,66 +72,66 @@ export default function DeviceListPage() {
   const [search, setSearch] = useState<Search>({
     search: '',
     equipType_code: '',
-    repair_type:'',
+    repair_type: '',
   });
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('');
 
- // ฟังก์ชันเดิม
-const fetchDeviceTypeData = async (query: string): Promise<SelectOption[]> => {
-  try {
-    const res = await callApi<DeviceTypeApiResponseItem[]>(
-      `${API_BASE_URL}/v1/select/equipType`,
-      'POST',
-      { length: '-1', search: query },
-    );
+  // ฟังก์ชันเดิม
+  const fetchDeviceTypeData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<DeviceTypeApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/equipType`,
+        'POST',
+        { length: '-1', search: query },
+      );
 
-    if (!Array.isArray(res)) {
-      console.warn('Unexpected API response format.');
+      if (!Array.isArray(res)) {
+        console.warn('Unexpected API response format.');
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.code,
+        label: `[${item.code}] ${item.text}`,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error('Device Type data not found (404).');
+      } else {
+        console.error('Failed to fetch DeviceType:', error);
+      }
       return [];
     }
+  };
 
-    return res.map((item) => ({
-      value: item.code,
-      label: `[${item.code}] ${item.text}`,
-    }));
-  } catch (error: any) {
-    if (error?.response?.status === 404) {
-      console.error('Device Type data not found (404).');
-    } else {
-      console.error('Failed to fetch DeviceType:', error);
-    }
-    return [];
-  }
-};
+  // 🆕 ฟังก์ชันใหม่สำหรับ repair_type
+  const fetchRepairTypeData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<RepairTypeApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/repair_type`,
+        'POST',
+        { length: '-1', search: query },
+      );
 
-// 🆕 ฟังก์ชันใหม่สำหรับ repair_type
-const fetchRepairTypeData = async (query: string): Promise<SelectOption[]> => {
-  try {
-    const res = await callApi<RepairTypeApiResponseItem[]>(
-      `${API_BASE_URL}/v1/select/repair_type`,
-      'POST',
-      { length: '-1', search: query },
-    );
+      if (!Array.isArray(res)) {
+        console.warn('Unexpected API response format.');
+        return [];
+      }
 
-    if (!Array.isArray(res)) {
-      console.warn('Unexpected API response format.');
+      return res.map((item) => ({
+        value: item.id,
+        label: ` ${item.text}`,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error('Repair Type data not found (404).');
+      } else {
+        console.error('Failed to fetch RepairType:', error);
+      }
       return [];
     }
-
-    return res.map((item) => ({
-      value: item.id,
-      label: ` ${item.text}`,
-    }));
-  } catch (error: any) {
-    if (error?.response?.status === 404) {
-      console.error('Repair Type data not found (404).');
-    } else {
-      console.error('Failed to fetch RepairType:', error);
-    }
-    return [];
-  }
-};
+  };
 
 
   const fetchData = useCallback(
@@ -273,12 +273,13 @@ const fetchRepairTypeData = async (query: string): Promise<SelectOption[]> => {
                 required={false}
               />
             </div>
-            <div className="w-4/12">
+            <div className="w-4/12 text-sm">
               <label>สถานะ</label>
               <select
                 id="StatusID-text"
                 name="StatusID-text"
                 value={statusFilter}
+                isSearchable={true}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
               >
@@ -288,7 +289,7 @@ const fetchRepairTypeData = async (query: string): Promise<SelectOption[]> => {
                 <option value="PTG3">ยกเลิกการใช้งาน</option>
               </select>
             </div>
-            
+
             <div className="w-2/12">
               <Button
                 size="sm"
