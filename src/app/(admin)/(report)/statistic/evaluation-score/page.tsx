@@ -82,18 +82,24 @@ export default function EvaluationScorePage() {
                             const scoreDate = new Date(dailyScore.assigned_date);
                             const scoreDayIndex = scoreDate.getDate() - 1;
                             if (scoreDayIndex === dayIndex && dailyScore.remark && dailyScore.remark.length > 0) {
-                                existingRemarks = dailyScore.remark.map((remark: any) => ({
-                                    id: remark.id.toString(),
-                                    text: remark.comment,
-                                    date: new Date(remark.create_date).toLocaleDateString('th-TH', {
-                                        year: 'numeric',
-                                        month: 'short',
-                                        day: 'numeric',
-                                        hour: '2-digit',
-                                        minute: '2-digit'
-                                    }),
-                                    savedBy: remark.create_by ? `ผู้ใช้ ID: ${remark.create_by}` : 'ผู้ใช้'
-                                }));
+                                existingRemarks = dailyScore.remark
+                                    .sort((a: any, b: any) => new Date(b.create_date).getTime() - new Date(a.create_date).getTime()) // เรียงตาม create_date จากใหม่ไปเก่า
+                                    .map((remark: any) => ({
+                                        id: remark.id.toString(),
+                                        text: remark.comment,
+                                        date: new Date(remark.create_date).toLocaleDateString('th-TH', {
+                                            year: 'numeric',
+                                            month: 'short',
+                                            day: 'numeric',
+                                            hour: '2-digit',
+                                            minute: '2-digit'
+                                        }),
+                                        savedBy: (remark.create_by_firstName_th && remark.create_by_lastName_th)
+                                            ? `${remark.create_by_firstName_th} ${remark.create_by_lastName_th}`
+                                            : remark.create_by
+                                                ? `ผู้ใช้ ID: ${remark.create_by}`
+                                                : 'ผู้ใช้'
+                                    }));
                                 break;
                             }
                         }
@@ -149,14 +155,15 @@ export default function EvaluationScorePage() {
             const [year, month] = (filters.month || '').split('-').map(Number);
             const day = remarkModalData.dayNumber;
 
+            // สร้าง comment_date ในรูปแบบ YYYY-MM-DD
+            const commentDate = `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+
             // เรียก API เพื่อบันทึก remark
             const remarkData = {
                 user_id: remarkModalData.vehicleId, // user_id ของพนักงานที่ถูกประเมิน
                 comment: remarkText.trim(),
                 comment_type: 1, // ประเภท comment (1 = monthly)
-                year: year,
-                month: month,
-                day: day
+                comment_date: commentDate
             };
 
             console.log('Saving remark with data:', remarkData);

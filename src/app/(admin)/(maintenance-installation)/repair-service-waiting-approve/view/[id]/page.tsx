@@ -287,6 +287,7 @@ export default function UserGroupFormPage() {
   const [suspensionList, setSuspensionList] = useState<
     Array<{
       date: string;
+      endDate: string;
       time_range: string;
       duration: string;
       solution_detail: string;
@@ -656,6 +657,7 @@ export default function UserGroupFormPage() {
 
         return {
           date: startDateBuddhist,
+          endDate: endDateBuddhist,
           time_range: timeRange,
           duration,
           solution_detail: item.suspend_remark || '',
@@ -1183,7 +1185,7 @@ export default function UserGroupFormPage() {
                           {item.date} {item.time_range.split('-')[0]}
                         </div>
                         <div className="w-40 p-2 border-r text-center">
-                          {item.time_range.split('-')[1] ? `${item.date} ${item.time_range.split('-')[1]}` : ''}
+                          {item.time_range.split('-')[1] ? `${item.endDate} ${item.time_range.split('-')[1]}` : ''}
                         </div>
                         <div className="w-30 p-2 border-r text-center">{item.duration}</div>
                         <div className="flex-1 p-2 border-r break-words whitespace-pre-line">

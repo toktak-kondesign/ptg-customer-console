@@ -11,6 +11,7 @@ interface VehicleData {
     totalScore: number;
     averageScore: number;
     totalCount: number;
+    running_no: number; // เพิ่ม field สำหรับ running_no
     /** scores for month 1..12 */
     monthlyScores: number[];
 }
@@ -101,6 +102,7 @@ const transformApiDataYearly = (apiData: UserGroup[], year: string): SectionData
                         totalScore: totalScore,
                         averageScore: averageScore,
                         totalCount: user.totalTasks || 0,
+                        running_no: user.running_no, // เพิ่ม running_no
                         monthlyScores: monthlyScores
                     });
                 }
@@ -284,7 +286,20 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                         }`}
                                                     onClick={() => {
                                                         if (v.totalCount > 0) {
-                                                            window.open(`/repair-service-waiting-send/detail?staff_id=${v.id}`, '_blank');
+                                                            // คำนวณ start_date และ end_date จาก year
+                                                            let startDate = '';
+                                                            let endDate = '';
+
+                                                            if (year) {
+                                                                const yearNum = parseInt(year);
+                                                                // ต้นปี
+                                                                startDate = `${yearNum}-01-01`;
+                                                                // สิ้นปี
+                                                                endDate = `${yearNum}-12-31`;
+                                                            }
+
+                                                            const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}&status=4`;
+                                                            window.open(url, '_blank');
                                                         }
                                                     }}
                                                     title={v.totalCount > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}

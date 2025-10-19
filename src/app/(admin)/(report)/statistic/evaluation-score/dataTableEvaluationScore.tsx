@@ -11,6 +11,7 @@ interface VehicleData {
     totalScore: number;
     averageScore: number;
     totalCount: number; // จำนวนครั้งที่ทำงาน
+    running_no: number; // เพิ่ม field สำหรับ running_no
     /** scores for day 1..31 */
     dailyScores: number[];
     /** remarks for day 1..31 */
@@ -131,6 +132,7 @@ const transformApiData = (apiData: UserGroup[], monthYear: string, dayCount: num
                         totalScore: totalScore,
                         averageScore: averageScore,
                         totalCount: user.totalTasks || 0,
+                        running_no: user.running_no, // เพิ่ม running_no
                         dailyScores: dailyScores,
                         dailyRemarks: dailyRemarks
                     });
@@ -165,6 +167,7 @@ const createMockData = (dayCount: number): SectionData[] => {
                     totalScore: 95,
                     averageScore: 13.57,
                     totalCount: 7,
+                    running_no: 1,
                     dailyScores: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10].slice(0, dayCount),
                     dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
@@ -177,6 +180,7 @@ const createMockData = (dayCount: number): SectionData[] => {
                     totalScore: 350,
                     averageScore: 14.58,
                     totalCount: 24,
+                    running_no: 2,
                     dailyScores: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15].slice(0, dayCount),
                     dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
@@ -189,6 +193,7 @@ const createMockData = (dayCount: number): SectionData[] => {
                     totalScore: 338,
                     averageScore: 13.52,
                     totalCount: 25,
+                    running_no: 3,
                     dailyScores: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12].slice(0, dayCount),
                     dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
@@ -201,6 +206,7 @@ const createMockData = (dayCount: number): SectionData[] => {
                     totalScore: 248,
                     averageScore: 9.54,
                     totalCount: 26,
+                    running_no: 4,
                     dailyScores: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8].slice(0, dayCount),
                     dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
@@ -407,7 +413,21 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                         }`}
                                                     onClick={() => {
                                                         if (v.totalCount > 0) {
-                                                            window.open(`/repair-service-waiting-send/detail?staff_id=${v.id}`, '_blank');
+                                                            // คำนวณ start_date และ end_date จาก monthYear
+                                                            let startDate = '';
+                                                            let endDate = '';
+
+                                                            if (monthYear) {
+                                                                const [year, month] = monthYear.split('-').map(Number);
+                                                                // ต้นเดือน
+                                                                startDate = `${year}-${month.toString().padStart(2, '0')}-01`;
+                                                                // สิ้นเดือน
+                                                                const lastDay = new Date(year, month, 0).getDate();
+                                                                endDate = `${year}-${month.toString().padStart(2, '0')}-${lastDay.toString().padStart(2, '0')}`;
+                                                            }
+
+                                                            const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}&status=4`;
+                                                            window.open(url, '_blank');
                                                         }
                                                     }}
                                                     title={v.totalCount > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
