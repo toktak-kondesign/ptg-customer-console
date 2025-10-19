@@ -8,7 +8,6 @@ import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
-import SearchForm from '../searchForm';
 import { Modal } from '@/components/ui/modal';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 import callApi, { API_BASE_URL } from '@/services/api';
@@ -27,6 +26,9 @@ import { useSearchParams } from 'next/navigation';
 function PageContent() {
     const searchParams = useSearchParams();
     const staffId = searchParams?.get('staff_id');
+    const startDate = searchParams?.get('start_date');
+    const endDate = searchParams?.get('end_date');
+    const status = searchParams?.get('status');
 
     const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
     const [comment, setComment] = useState('');
@@ -44,9 +46,12 @@ function PageContent() {
     const [isOpen, setIsOpen] = useState<boolean>(false);
     const [rating, setRating] = useState(0);
     const [hover, setHover] = useState(0);
+    const [responsiblePersonName, setResponsiblePersonName] = useState<string>('');
     const [filters, setFilters] = useState<any>({
-        status: '3,4,5,6,7,8,9,11,12,13',
-        ...(staffId && { assigned_to: staffId })
+        status: status || '3,4,5,6,7,8,9,11,12,13',
+        ...(staffId && { staff_id: staffId }),
+        ...(startDate && { create_date_start: `${startDate} 00:00:00` }),
+        ...(endDate && { create_date_end: `${endDate} 23:59:59` })
     })
 
     dayjs.extend(buddhistEra);
@@ -66,6 +71,20 @@ function PageContent() {
 
         return () => clearInterval(interval);
     }, []);
+
+    // ดึงข้อมูลผู้รับผิดชอบเมื่อมี staffId
+    useEffect(() => {
+        if (staffId) {
+            fetchResponsiblePersonName(staffId);
+        }
+    }, [staffId]);
+
+    // โหลดข้อมูลเมื่อมี URL parameters
+    useEffect(() => {
+        if (staffId || startDate || endDate || status) {
+            fetchServiceList({ page: 1, pageSize: 10 });
+        }
+    }, [staffId, startDate, endDate, status]);
     const calculateElapsedTime = (assignedDate: string): string => {
         const now = dayjs(); // อย่าลืมกำหนด now ด้วย
 
@@ -173,6 +192,60 @@ function PageContent() {
         return `${days} วัน ${hours} ชม. ${minutes} นาที`;
     };
 
+    const fetchResponsiblePersonName = async (staffId: string) => {
+        try {
+            const response = await callApi<any>(
+                `${API_BASE_URL}/v1/users/view-by-running-no/${staffId}`,
+                'GET',
+            );
+            if (response) {
+                setResponsiblePersonName(`${response.firstName_th} ${response.lastName_th}`);
+            }
+        } catch (error) {
+            console.error('เกิดข้อผิดพลาดในการโหลดข้อมูลผู้รับผิดชอบ', error);
+        }
+    };
+
+    // ตรวจสอบว่าเป็นรายเดือนหรือรายปี
+    const getPeriodDisplay = () => {
+        if (!startDate || !endDate) {
+            console.log('Missing dates:', { startDate, endDate });
+            return '';
+        }
+
+        const start = dayjs(startDate);
+        const end = dayjs(endDate);
+
+        console.log('Date analysis:', {
+            startDate,
+            endDate,
+            startMonth: start.month(),
+            startDateNum: start.date(),
+            endMonth: end.month(),
+            endDateNum: end.date(),
+            startYear: start.year(),
+            endYear: end.year()
+        });
+
+        // ตรวจสอบว่าเป็นรายปี (1 มกราคม ถึง 31 ธันวาคม)
+        if (start.month() === 0 && start.date() === 1 &&
+            end.month() === 11 && end.date() === 31 &&
+            start.year() === end.year()) {
+            return `รายปี : ${start.year() + 543}`;
+        }
+
+        // ตรวจสอบว่าเป็นรายเดือน (วันที่ 1 ถึงวันสุดท้ายของเดือน)
+        if (start.date() === 1 && start.month() === end.month() && start.year() === end.year()) {
+            const monthNames = [
+                'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+                'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+            ];
+            return `รายเดือน : ${monthNames[start.month()]} ${start.year() + 543}`;
+        }
+
+        return '';
+    };
+
     const fetchServiceList = useCallback
         (
             async ({
@@ -197,15 +270,11 @@ function PageContent() {
                         order: sortColumn || '',
                         sort: sortDirection,
                         ...(merged.searchTerm && { search: merged.searchTerm }),
-                        ...(merged.statusFilter && { status: merged.statusFilter }),
+                        ...(merged.status && { status: merged.status }),
                         ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
-                        ...(merged.responsiblePersonFilter && { staff_id: merged.responsiblePersonFilter }),
-                        ...(merged.startDate && {
-                            create_date_start: parseThaiDate(merged.startDate),
-                        }),
-                        ...(merged.endDate && {
-                            create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
-                        }),
+                        ...(merged.staff_id && { staff_id: merged.staff_id }),
+                        ...(merged.create_date_start && { create_date_start: merged.create_date_start }),
+                        ...(merged.create_date_end && { create_date_end: merged.create_date_end }),
                         ...(merged.company_id && { company_id: merged.company_id }),
                         ...(merged.part_id && { part_id: merged.part_id }),
                         ...(merged.department_id && { department_id: merged.department_id }),
@@ -271,11 +340,6 @@ function PageContent() {
     //   setFilters(filters);
     //   fetchServiceList({ ...filters, page: 1, pageSize: 10 });
     // };
-    const handleSearch = (newFilters: any) => {
-        setFilters(newFilters);
-        setRefetchTrigger((prev) => prev + 1);
-        fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
-    };
     // Use original data with numeric IDs for display
     const externalRepairList: RowData[] = originalData;
 
@@ -629,11 +693,18 @@ function PageContent() {
                 paths={['', '']}
             />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                {/* Search and Filter */}
-                {/* <SearchForm /> */}
-                <SearchForm onSearch={handleSearch} />
                 <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
-                    TEST
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                            <span className="font-medium text-gray-700">ผู้รับผิดชอบ :</span>
+                            <span className="ml-2 text-gray-900">
+                                {responsiblePersonName || '-'}
+                            </span>
+                        </div>
+                        <div>
+                            <span className="font-medium text-gray-700">{getPeriodDisplay()}</span>
+                        </div>
+                    </div>
                 </div>
                 <div className="mt-3">
                     <DataTable
