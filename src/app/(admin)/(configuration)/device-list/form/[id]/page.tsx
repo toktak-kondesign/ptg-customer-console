@@ -1204,13 +1204,17 @@ export default function UserGroupFormPage() {
                 />
               </div>
             </div>
+            <div className="flex justify-end space-x-4 pt-2 border-t"></div>
+            <h1 className="text-blue-500" style={{ fontSize: 17 }}>
+              รูปภาพ
+            </h1>
             <div className="flex items-center gap-4">
-              <label className="w-2/12 md:w-2/12 text-sm font-medium">
-                รูปภาพ :
+              <label className="w-2/12 md:w-2/12 text-sm font-medium self-start pt-1">
+                
               </label>
               <div className="w-10/12 md:w-10/12">
                 <ImageUpload
-                  insertData={{ images: formData.images }} // ✅ หุ้มเป็น insertData
+                  insertData={{ images: formData.images }}
                   handleInputChange={handleInputChange}
                 />
               </div>
