@@ -741,12 +741,7 @@ export default function BuildingNConstructionFormPage() {
         // Mock data for selected workers (ช่าง PTG)
         setChecked(0); // เลือกใช้คนงานของ PTG
         setSelectedOptions([
-            { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' },
-            { value: '2', label: 'นายธวัชชัย ทองสุข - ช่างไฟฟ้า' },
-            { value: '3', label: 'นายสำเริง ฉางวัง - ช่างประปา' },
-            { value: '4', label: 'นายสุดใจ บัวเดช - ช่างเชื่อม' },
-            { value: '5', label: 'นายสมรักษ์ แก้วอุดม - ช่างเชื่อม' },
-            { value: '6', label: 'นายบรรจบ รอดสีแสน - ช่างเชื่อม' },
+            { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }
         ]);
 
         // Mock data for documents (ส่วนที่ 2)
@@ -1366,7 +1361,8 @@ export default function BuildingNConstructionFormPage() {
                                     <div className="py-1">
                                         <div className="px-2 py-2 bg-green-50 border border-green-200 flex items-center gap-2">
                                             <span className="text-sm font-bold text-gray-700">บริษัท:</span>
-                                            <div className="flex-1 min-w-[250px]">
+                                            <span className="ml-2 text-sm text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
+                                            {/* <div className="flex-1 min-w-[250px]">
                                                 <Select2
                                                     value={employeeInfo.company_id}
                                                     onChange={(value) => {
@@ -1381,7 +1377,7 @@ export default function BuildingNConstructionFormPage() {
                                                     placeholder="เลือกบริษัท"
                                                     required={false}
                                                 />
-                                            </div>
+                                            </div> */}
                                         </div>
                                     </div>
                                     <div className="mt-2">
@@ -1534,9 +1530,10 @@ export default function BuildingNConstructionFormPage() {
                                                         type="text"
                                                         ref={startDateRef}
                                                         value={startDate}
-                                                        onClick={() => !isViewMode && openCalendar('start')}
-                                                        placeholder={'วัน/เดือน/ปี'}
-                                                        disabled={false}
+                                                        // onClick={() => !isViewMode && openCalendar('start')}
+                                                        placeholder={'01/10/2568'}
+                                                        readOnly
+                                                        disabled={true}
                                                         className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm cursor-pointer bg-white`}
                                                     />
                                                     <div
@@ -1562,9 +1559,10 @@ export default function BuildingNConstructionFormPage() {
                                                         type="text"
                                                         ref={endDateRef}
                                                         value={endDate}
-                                                        onClick={() => !isViewMode && openCalendar('end')}
-                                                        placeholder={'วัน/เดือน/ปี'}
-                                                        disabled={false}
+                                                        // onClick={() => !isViewMode && openCalendar('end')}
+                                                        placeholder={'31/10/2568'}
+                                                        readOnly
+                                                        disabled={true}
                                                         className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white cursor-pointer`}
                                                     />
                                                     <div
@@ -1587,7 +1585,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
                                                 <input
                                                     type="number"
-                                                    value={workDays}
+                                                    value={'30'}
                                                     readOnly
                                                     disabled={isViewMode}
                                                     onChange={(e) => setWorkDays(e.target.value)}
@@ -1955,7 +1953,7 @@ export default function BuildingNConstructionFormPage() {
                             <div className="py-4 mb-2 flex items-center space-x-4">
                                 <div className="mb-2 relative z-100 flex w-full">
                                     <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                                        {checked === 0 ? 'ช่างที่ปฏิบัติงาน:' : 'เลือกบริษัทผู้รับเหมา:'}
+                                        {checked === 0 ? 'พนักงานบริหารโครงการ:' : 'เลือกบริษัทผู้รับเหมา:'}
                                     </label>
 
                                     {!isMounted ? (

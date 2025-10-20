@@ -2321,7 +2321,7 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                                                             {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                         </td>
-                                                        {/* {!isViewMode && (
+                                                        {!isViewMode && (
                                                             <td className="px-2 py-2 text-right">
                                                                 <div className="flex items-center gap-2 justify-center">
                                                                     <button
@@ -2342,7 +2342,7 @@ export default function BuildingNConstructionFormPage() {
                                                                     </button>
                                                                 </div>
                                                             </td>
-                                                        )} */}
+                                                        )}
                                                     </tr>
 
                                                     {/* Child Rows */}
@@ -2379,7 +2379,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 {child.materialTotal > 0 ? child.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                                            {/* {!isViewMode && (
+                                                            {!isViewMode && (
                                                                 <td className="px-2 py-1 text-right">
                                                                     <button
                                                                         type="button"
@@ -2390,7 +2390,7 @@ export default function BuildingNConstructionFormPage() {
                                                                         <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
                                                                     </button>
                                                                 </td>
-                                                            )} */}
+                                                            )}
                                                         </tr>
                                                     ))}
                                                 </React.Fragment>
@@ -2401,7 +2401,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <td colSpan={4} className="border border-gray-300 px-2 py-2">
                                                     <div className="flex justify-between items-center">
                                                         <div className="flex items-center justify-between w-full">
-                                                            {/* <div className="flex-1">
+                                                            <div className="flex-1">
                                                                 {!isViewMode && (
                                                                     <button
                                                                         type="button"
@@ -2412,7 +2412,7 @@ export default function BuildingNConstructionFormPage() {
                                                                         <span>เพิ่มรายการ</span>
                                                                     </button>
                                                                 )}
-                                                            </div> */}
+                                                            </div>
                                                             <span>รวม</span>
                                                         </div>
                                                     </div>
@@ -2476,8 +2476,7 @@ export default function BuildingNConstructionFormPage() {
                                                 ];
                                                 setDailyWorkData(mockData);
                                             }}
-                                            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
-                                        >
+                                            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm">
                                             ดึงข้อมูล
                                         </button>
 

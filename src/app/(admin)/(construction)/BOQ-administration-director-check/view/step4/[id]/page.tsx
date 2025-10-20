@@ -697,12 +697,7 @@ export default function BuildingNConstructionFormPage() {
             // Mock data for selected workers (ช่าง PTG)
             setChecked(0); // เลือกใช้คนงานของ PTG
             setSelectedOptions([
-                { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' },
-                { value: '2', label: 'นายธวัชชัย ทองสุข - ช่างไฟฟ้า' },
-                { value: '3', label: 'นายสำเริง ฉางวัง - ช่างประปา' },
-                { value: '4', label: 'นายสุดใจ บัวเดช - ช่างเชื่อม' },
-                { value: '5', label: 'นายสมรักษ์ แก้วอุดม - ช่างเชื่อม' },
-                { value: '6', label: 'นายบรรจบ รอดสีแสน - ช่างเชื่อม' },
+                { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }
             ]);
 
             // Mock data for documents (ส่วนที่ 2)

@@ -232,13 +232,13 @@ export default function AssignTaskPage() {
                   row.status === 'รอตรวจสอบ BOQ' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/assign-task/form/step4"
+                      viewHref="/assign-task/view/step4"
                       onPrint={(id) => handlePrint(id)}
                     />
                   ) : (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/assign-task/form/step4"
+                      viewHref="/assign-task/view/step4"
                       onPrint={(id) => handlePrint(id)}
                       acceptHref="/assign-task/form/step4"
                     />

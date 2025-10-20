@@ -697,13 +697,7 @@ export default function BuildingNConstructionFormPage() {
             // Mock data for selected workers (ช่าง PTG)
             setChecked(0); // เลือกใช้คนงานของ PTG
             setSelectedOptions([
-                { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' },
-                { value: '2', label: 'นายธวัชชัย ทองสุข - ช่างไฟฟ้า' },
-                { value: '3', label: 'นายสำเริง ฉางวัง - ช่างประปา' },
-                { value: '4', label: 'นายสุดใจ บัวเดช - ช่างเชื่อม' },
-                { value: '5', label: 'นายสมรักษ์ แก้วอุดม - ช่างเชื่อม' },
-                { value: '6', label: 'นายบรรจบ รอดสีแสน - ช่างเชื่อม' },
-            ]);
+                { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }]);
 
             // Mock data for documents (ส่วนที่ 2)
             setConstructionDocs({
@@ -2400,210 +2394,210 @@ export default function BuildingNConstructionFormPage() {
                                 {/* Tab Content: Worker */}
                                 {activeDailyWorkTab === 'worker' && (
                                     <div className="mt-4 mb-4">
-                                    <div className="flex items-center gap-4">
-                                        <label className="text-sm font-medium">เลือกวันที่:</label>
-                                        <select
-                                            value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
-                                            onChange={(e) => {
-                                                const selected = dateOptions.find(opt => opt.value === e.target.value);
-                                                if (selected) {
-                                                    setSelectedWorkDateObj(selected.dateObj);
-                                                }
-                                            }}
-                                            className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
-                                        >
-                                            <option value="">-- เลือกวันที่ --</option>
-                                            {dateOptions.map((option) => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                // TODO: Fetch data for selected date
-                                                const mockData = [
-                                                    { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
-                                                    { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                                                    { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                                                    { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
-                                                    { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-                                                    { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
-                                                ];
-                                                setDailyWorkData(mockData);
-                                            }}
-                                            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
-                                        >
-                                            ดึงข้อมูล
-                                        </button>
-
-                                    </div>
-
-                                {/* Daily Work Table */}
-                                {dailyWorkData.length > 0 && (
-                                    <div className="overflow-x-auto mt-4">
-                                        <table className="w-full border-collapse border border-gray-400 text-xs">
-                                            <thead className="bg-gray-100">
-                                                <tr>
-                                                    <th rowSpan={2} className="border border-gray-400 px-2 py-2">no.</th>
-                                                    <th rowSpan={2} className="border border-gray-400 px-2 py-2">รายชื่อ</th>
-                                                    <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง</th>
-                                                    <th colSpan={2} className="border border-gray-400 px-2 py-2">เวลาทำงานปกติ</th>
-                                                    <th colSpan={2} className="border border-gray-400 px-2 py-2">ต่อ OT</th>
-                                                    <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวนแรง</th>
-                                                    <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง / กิจกรรม</th>
-                                                </tr>
-                                                <tr>
-                                                    <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
-                                                    <th className="border border-gray-400 px-2 py-1">เวลาสิ้นสุด</th>
-                                                    <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
-                                                    <th className="border border-gray-400 px-2 py-1">เวลาสิ้นสุด</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {dailyWorkData.map((row, index) => (
-                                                    <tr key={row.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                                                        <td className="border border-gray-400 px-2 py-2 text-center">{row.id}</td>
-                                                        <td className="border border-gray-400 px-2 py-2">{row.name}</td>
-                                                        <td className="border border-gray-400 px-2 py-2 text-center">{row.wageRate}</td>
-                                                        <td className="border border-gray-400 px-2 py-2 text-center">
-                                                            {!isViewMode ? (
-                                                                <input
-                                                                    type="text"
-                                                                    value={row.normalStart}
-                                                                    onChange={(e) => {
-                                                                        const newData = [...dailyWorkData];
-                                                                        newData[index].normalStart = e.target.value;
-                                                                        setDailyWorkData(newData);
-                                                                    }}
-                                                                    className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                                                    placeholder="8.00"
-                                                                />
-                                                            ) : (
-                                                                row.normalStart
-                                                            )}
-                                                        </td>
-                                                        <td className="border border-gray-400 px-2 py-2 text-center">
-                                                            {!isViewMode ? (
-                                                                <input
-                                                                    type="text"
-                                                                    value={row.normalEnd}
-                                                                    onChange={(e) => {
-                                                                        const newData = [...dailyWorkData];
-                                                                        newData[index].normalEnd = e.target.value;
-                                                                        setDailyWorkData(newData);
-                                                                    }}
-                                                                    className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                                                    placeholder="17.00"
-                                                                />
-                                                            ) : (
-                                                                row.normalEnd
-                                                            )}
-                                                        </td>
-                                                        <td className="border border-gray-400 px-2 py-2 text-center">
-                                                            {!isViewMode ? (
-                                                                <input
-                                                                    type="text"
-                                                                    value={row.otStart}
-                                                                    onChange={(e) => {
-                                                                        const newData = [...dailyWorkData];
-                                                                        newData[index].otStart = e.target.value;
-                                                                        setDailyWorkData(newData);
-                                                                    }}
-                                                                    className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                                                />
-                                                            ) : (
-                                                                row.otStart
-                                                            )}
-                                                        </td>
-                                                        <td className="border border-gray-400 px-2 py-2 text-center">
-                                                            {!isViewMode ? (
-                                                                <input
-                                                                    type="text"
-                                                                    value={row.otEnd}
-                                                                    onChange={(e) => {
-                                                                        const newData = [...dailyWorkData];
-                                                                        newData[index].otEnd = e.target.value;
-                                                                        setDailyWorkData(newData);
-                                                                    }}
-                                                                    className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                                                />
-                                                            ) : (
-                                                                row.otEnd
-                                                            )}
-                                                        </td>
-                                                        <td className="border border-gray-400 px-2 py-2 text-center">
-                                                            {row.totalWage.toFixed(2)}
-                                                        </td>
-                                                        <td className="border border-gray-400 px-2 py-2 text-right">
-                                                            {row.wagePerActivity.toLocaleString('th-TH')}
-                                                        </td>
-                                                    </tr>
+                                        <div className="flex items-center gap-4">
+                                            <label className="text-sm font-medium">เลือกวันที่:</label>
+                                            <select
+                                                value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
+                                                onChange={(e) => {
+                                                    const selected = dateOptions.find(opt => opt.value === e.target.value);
+                                                    if (selected) {
+                                                        setSelectedWorkDateObj(selected.dateObj);
+                                                    }
+                                                }}
+                                                className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
+                                            >
+                                                <option value="">-- เลือกวันที่ --</option>
+                                                {dateOptions.map((option) => (
+                                                    <option key={option.value} value={option.value}>
+                                                        {option.label}
+                                                    </option>
                                                 ))}
-                                                <tr className="bg-gray-200 font-semibold">
-                                                    <td colSpan={8} className="border border-gray-400 px-2 py-2 text-center">รวม</td>
-                                                    <td className="border border-gray-400 px-2 py-2 text-right">
-                                                        {dailyWorkData.reduce((sum, row) => sum + row.wagePerActivity, 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                )}
+                                            </select>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    // TODO: Fetch data for selected date
+                                                    const mockData = [
+                                                        { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
+                                                        { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+                                                        { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+                                                        { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
+                                                        { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
+                                                        { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
+                                                    ];
+                                                    setDailyWorkData(mockData);
+                                                }}
+                                                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                                            >
+                                                ดึงข้อมูล
+                                            </button>
 
-                                <div>
-                                    <h4 className="mt-4 mb-4 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
-                                    <div className="bg-gray-50 p-4 rounded-lg">
-                                        <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
-                                            {mockWorkDetail}
-                                        </p>
-                                    </div>
+                                        </div>
 
-                                    {/* Image Gallery */}
-                                    <div className="mt-6">
-                                        <h5 className="text-md font-semibold mb-3">รูปภาพก่อนการปฏิบัติงาน</h5>
-                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                            {dailyWorkImages.map((image, index) => (
-                                                <div
-                                                    key={index}
-                                                    className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                                    onClick={() => openLightbox(index)}
-                                                >
-                                                    <img
-                                                        src={image}
-                                                        alt={`งานประจำวัน ${index + 1}`}
-                                                        className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                                    />
-                                                    <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                                        <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
-                                                    </div>
+                                        {/* Daily Work Table */}
+                                        {dailyWorkData.length > 0 && (
+                                            <div className="overflow-x-auto mt-4">
+                                                <table className="w-full border-collapse border border-gray-400 text-xs">
+                                                    <thead className="bg-gray-100">
+                                                        <tr>
+                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">no.</th>
+                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">รายชื่อ</th>
+                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง</th>
+                                                            <th colSpan={2} className="border border-gray-400 px-2 py-2">เวลาทำงานปกติ</th>
+                                                            <th colSpan={2} className="border border-gray-400 px-2 py-2">ต่อ OT</th>
+                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวนแรง</th>
+                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง / กิจกรรม</th>
+                                                        </tr>
+                                                        <tr>
+                                                            <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
+                                                            <th className="border border-gray-400 px-2 py-1">เวลาสิ้นสุด</th>
+                                                            <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
+                                                            <th className="border border-gray-400 px-2 py-1">เวลาสิ้นสุด</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {dailyWorkData.map((row, index) => (
+                                                            <tr key={row.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                                                                <td className="border border-gray-400 px-2 py-2 text-center">{row.id}</td>
+                                                                <td className="border border-gray-400 px-2 py-2">{row.name}</td>
+                                                                <td className="border border-gray-400 px-2 py-2 text-center">{row.wageRate}</td>
+                                                                <td className="border border-gray-400 px-2 py-2 text-center">
+                                                                    {!isViewMode ? (
+                                                                        <input
+                                                                            type="text"
+                                                                            value={row.normalStart}
+                                                                            onChange={(e) => {
+                                                                                const newData = [...dailyWorkData];
+                                                                                newData[index].normalStart = e.target.value;
+                                                                                setDailyWorkData(newData);
+                                                                            }}
+                                                                            className="w-full text-center border border-gray-300 rounded px-1 py-1"
+                                                                            placeholder="8.00"
+                                                                        />
+                                                                    ) : (
+                                                                        row.normalStart
+                                                                    )}
+                                                                </td>
+                                                                <td className="border border-gray-400 px-2 py-2 text-center">
+                                                                    {!isViewMode ? (
+                                                                        <input
+                                                                            type="text"
+                                                                            value={row.normalEnd}
+                                                                            onChange={(e) => {
+                                                                                const newData = [...dailyWorkData];
+                                                                                newData[index].normalEnd = e.target.value;
+                                                                                setDailyWorkData(newData);
+                                                                            }}
+                                                                            className="w-full text-center border border-gray-300 rounded px-1 py-1"
+                                                                            placeholder="17.00"
+                                                                        />
+                                                                    ) : (
+                                                                        row.normalEnd
+                                                                    )}
+                                                                </td>
+                                                                <td className="border border-gray-400 px-2 py-2 text-center">
+                                                                    {!isViewMode ? (
+                                                                        <input
+                                                                            type="text"
+                                                                            value={row.otStart}
+                                                                            onChange={(e) => {
+                                                                                const newData = [...dailyWorkData];
+                                                                                newData[index].otStart = e.target.value;
+                                                                                setDailyWorkData(newData);
+                                                                            }}
+                                                                            className="w-full text-center border border-gray-300 rounded px-1 py-1"
+                                                                        />
+                                                                    ) : (
+                                                                        row.otStart
+                                                                    )}
+                                                                </td>
+                                                                <td className="border border-gray-400 px-2 py-2 text-center">
+                                                                    {!isViewMode ? (
+                                                                        <input
+                                                                            type="text"
+                                                                            value={row.otEnd}
+                                                                            onChange={(e) => {
+                                                                                const newData = [...dailyWorkData];
+                                                                                newData[index].otEnd = e.target.value;
+                                                                                setDailyWorkData(newData);
+                                                                            }}
+                                                                            className="w-full text-center border border-gray-300 rounded px-1 py-1"
+                                                                        />
+                                                                    ) : (
+                                                                        row.otEnd
+                                                                    )}
+                                                                </td>
+                                                                <td className="border border-gray-400 px-2 py-2 text-center">
+                                                                    {row.totalWage.toFixed(2)}
+                                                                </td>
+                                                                <td className="border border-gray-400 px-2 py-2 text-right">
+                                                                    {row.wagePerActivity.toLocaleString('th-TH')}
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                        <tr className="bg-gray-200 font-semibold">
+                                                            <td colSpan={8} className="border border-gray-400 px-2 py-2 text-center">รวม</td>
+                                                            <td className="border border-gray-400 px-2 py-2 text-right">
+                                                                {dailyWorkData.reduce((sum, row) => sum + row.wagePerActivity, 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+
+                                        <div>
+                                            <h4 className="mt-4 mb-4 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
+                                            <div className="bg-gray-50 p-4 rounded-lg">
+                                                <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                                                    {mockWorkDetail}
+                                                </p>
+                                            </div>
+
+                                            {/* Image Gallery */}
+                                            <div className="mt-6">
+                                                <h5 className="text-md font-semibold mb-3">รูปภาพก่อนการปฏิบัติงาน</h5>
+                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                                    {dailyWorkImages.map((image, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
+                                                            onClick={() => openLightbox(index)}
+                                                        >
+                                                            <img
+                                                                src={image}
+                                                                alt={`งานประจำวัน ${index + 1}`}
+                                                                className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                                            />
+                                                            <div className="absolute inset-0 transition-all flex items-center justify-center">
+                                                                <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
+                                                            </div>
+                                                        </div>
+                                                    ))}
                                                 </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                    <div className="mt-6">
-                                        <h5 className="text-md font-semibold mb-3">รูปภาพหลังการปฏิบัติงาน</h5>
-                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                            {dailyWorkImagesAfter.map((image, index) => (
-                                                <div
-                                                    key={index}
-                                                    className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                                    onClick={() => openLightbox(dailyWorkImages.length + index)}
-                                                >
-                                                    <img
-                                                        src={image}
-                                                        alt={`งานประจำวัน ${index + 1}`}
-                                                        className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                                    />
-                                                    <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                                        <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
-                                                    </div>
+                                            </div>
+                                            <div className="mt-6">
+                                                <h5 className="text-md font-semibold mb-3">รูปภาพหลังการปฏิบัติงาน</h5>
+                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                                    {dailyWorkImagesAfter.map((image, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
+                                                            onClick={() => openLightbox(dailyWorkImages.length + index)}
+                                                        >
+                                                            <img
+                                                                src={image}
+                                                                alt={`งานประจำวัน ${index + 1}`}
+                                                                className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                                            />
+                                                            <div className="absolute inset-0 transition-all flex items-center justify-center">
+                                                                <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
+                                                            </div>
+                                                        </div>
+                                                    ))}
                                                 </div>
-                                            ))}
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
                                     </div>
                                 )}
 
