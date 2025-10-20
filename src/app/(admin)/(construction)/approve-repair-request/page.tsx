@@ -22,9 +22,14 @@ export default function RepairRequestApprovePage() {
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      project_no: 'PTG6612-00001',
-      project_name: 'xxxxxxx',
-      problem: 'xxxxxxxxxxxxxxxxxxxx',
+      problem: (
+        <>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            MT630601125 | อาคารโรงโม่ 3
+          </span>
+          <div>โครงการ : ติดตั้งระบบความปลอดภัย</div>
+        </>
+      ),
       approver: '',
       status: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
     },
@@ -35,9 +40,14 @@ export default function RepairRequestApprovePage() {
       service_date: '30/03/2568 10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      project_no: 'PTG6612-00001',
-      project_name: 'xxxxxxx',
-      problem: 'xxxxxxxxxxxxxxxxxxxx',
+      problem: (
+        <>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            MT630601125 | อาคารโรงโม่ 3
+          </span>
+          <div>โครงการ : ติดตั้งระบบความปลอดภัย</div>
+        </>
+      ),
       approver:
         'นายผู้จัดการฝ่ายอำนวยการ<br /><span style="color:#858585;font-size:12px">วันที่ 31/03/2568<br />10:25:51<span><br />',
       status: 'รอมอบหมายงาน',
@@ -108,20 +118,6 @@ export default function RepairRequestApprovePage() {
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
-                id: 'project_no',
-                label: 'เลขที่โครงการ',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: 'project_name',
-                label: 'ชื่อโครงการ',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-              },
-               {
                 id: 'problem',
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'left',

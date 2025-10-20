@@ -546,7 +546,7 @@ const TableActions: React.FC<TableActionProps> = ({
       {/* Approve Button */}
       {(onSaveed || saveedHref) &&
         (saveedHref ? (
-          <Tooltip content="ช่างบันทึกปิดงาน">
+          <Tooltip content="ช่างบันทึกส่งงาน">
             <Link
               href={`${saveedHref}/${id}`}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
@@ -560,7 +560,7 @@ const TableActions: React.FC<TableActionProps> = ({
             </Link>
           </Tooltip>
         ) : (
-          <Tooltip content="ช่างบันทึกปิดงาน">
+          <Tooltip content="ช่างบันทึกส่งงาน">
             <button
               onClick={handleSaveedClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"

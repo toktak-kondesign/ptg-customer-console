@@ -21,9 +21,19 @@ const Radio: React.FC<RadioProps> = ({
   className = "",
   disabled = false,
 }) => {
+  const handleClick = (e: React.MouseEvent) => {
+    console.log('Radio clicked:', value, 'disabled:', disabled);
+    if (!disabled) {
+      e.preventDefault();
+      onChange(value);
+      console.log('Radio onChange called with value:', value);
+    }
+  };
+
   return (
     <label
       htmlFor={id}
+      onClick={handleClick}
       className={`relative flex cursor-pointer  select-none items-center gap-3 text-sm font-medium ${disabled
         ? "text-gray-400 dark:text-gray-600 cursor-not-allowed"
         : "text-gray-700 dark:text-gray-400"
@@ -35,9 +45,10 @@ const Radio: React.FC<RadioProps> = ({
         type="radio"
         value={value}
         checked={checked}
-        onChange={() => !disabled && onChange(value)} // Prevent onChange when disabled
+        onChange={() => {}} // Keep for controlled component
         className="sr-only"
         disabled={disabled} // Disable input
+        readOnly
       />
       <span
         className={`flex h-5 w-5 items-center justify-center rounded-full border-[1.25px] ${checked

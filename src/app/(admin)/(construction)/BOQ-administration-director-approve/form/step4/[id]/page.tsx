@@ -737,9 +737,9 @@ export default function BuildingNConstructionFormPage() {
 
     // Set mock data for View Mode
     useEffect(() => {
-        //if (isViewMode) {
+        // Only set initial data once on mount
         // Mock data for selected workers (ช่าง PTG)
-        setChecked(0); // เลือกใช้คนงานของ PTG
+        // setChecked(0); // เลือกใช้คนงานของ PTG - Commented out to prevent resetting on every render
         setSelectedOptions([
             { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }
         ]);
@@ -759,8 +759,7 @@ export default function BuildingNConstructionFormPage() {
             layout: { checked: false, file: null },
             other: { checked: false, file: null },
         });
-        // }
-    }, [isViewMode]);
+    }, []);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<string>('PTG-M');
@@ -2606,25 +2605,45 @@ export default function BuildingNConstructionFormPage() {
                                     label="รออนุมัติ"
                                     value="0"
                                     id="0"
-                                    name="0"
+                                    name="formStatus"
                                     checked={checked === 0}
-                                    onChange={() => setChecked(0)}
+                                    onChange={(value) => {
+                                        console.log('Page onChange called, value:', value, 'converting to:', Number(value));
+                                        setChecked(Number(value));
+                                    }}
                                 />
                                 <Radio
                                     label="อนุมัติ"
                                     value="1"
                                     id="1"
-                                    name="1"
+                                    name="formStatus"
                                     checked={checked === 1}
-                                    onChange={() => setChecked(1)}
+                                    onChange={(value) => {
+                                        console.log('Page onChange called, value:', value, 'converting to:', Number(value));
+                                        setChecked(Number(value));
+                                    }}
                                 />
                                 <Radio
                                     label="ไม่อนุมัติ"
                                     value="2"
                                     id="2"
-                                    name="2"
+                                    name="formStatus"
                                     checked={checked === 2}
-                                    onChange={() => setChecked(2)}
+                                    onChange={(value) => {
+                                        console.log('Page onChange called, value:', value, 'converting to:', Number(value));
+                                        setChecked(Number(value));
+                                    }}
+                                />
+                                <Radio
+                                    label="ส่งกลับแก้ไข"
+                                    value="3"
+                                    id="3"
+                                    name="formStatus"
+                                    checked={checked === 3}
+                                    onChange={(value) => {
+                                        console.log('Page onChange called, value:', value, 'converting to:', Number(value));
+                                        setChecked(Number(value));
+                                    }}
                                 />
                             </div>
 
