@@ -192,6 +192,7 @@ export default function DeviceTypePage() {
               <Input
                 placeholder="ระบุประเภทอุปกรณ์"
                 type="text"
+                name='search'
                 onChange={handleInputChange}
               />
             </div>
