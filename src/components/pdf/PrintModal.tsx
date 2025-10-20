@@ -231,18 +231,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
   //   return formatDiffLabel(start, end);
   // }
 
-  function elapsedAssignedToFinish(assign: any) {
-    const start = parseThaiBuddhistDateTime(assign?.assigned_date);
-    const finish = parseThaiBuddhistDateTime(assign?.finish_date); // ใช้เฉพาะ finish_date
-    if (!start.isValid() || !finish.isValid()) return ''; //  ถ้าไม่มี finish_date → ไม่แสดง
-
-    // กรณีพิเศษ: start == finish → ใช้ estimate_date เพื่อ “แสดงผล”
-    const est = parseThaiBuddhistDateTime(assign?.estimate_date);
-    const endForDisplay =
-      finish.isSame(start, 'minute') && est.isValid() && est.isAfter(start) ? est : finish;
-
-    return formatDiffLabel(start, endForDisplay);
-  }
+  // เดิมใช้ elapsedAssignedToFinish(assign) → ย้ายไปใช้ calculateElapsedTimeWithOverdue(assign)
 
   // function elapsedAssignedToFinish(assign: any) {
   //   const start = parseThaiBuddhistDateTime(assign?.assigned_date);
@@ -401,7 +390,11 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
               เวลา (ชม.)
             </Cell>
             <Cell w="12%" center style={{ fontSize: '12px' }}>
-              {elapsedAssignedToFinish(assignList)} {/* จะว่างถ้าไม่มี finish_date */}
+              {(() => {
+                if (!assignList?.finish_date) return '';
+                const { label } = calculateElapsedTimeWithOverdue(assignList);
+                return label || '';
+              })()}
             </Cell>
           </div>
 

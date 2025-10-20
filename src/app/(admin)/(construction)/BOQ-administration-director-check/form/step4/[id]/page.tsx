@@ -676,6 +676,39 @@ export default function BuildingNConstructionFormPage() {
         }
     };
 
+    // Fetch projects data for Select2 component
+    const fetchProjectsData = async (query: string): Promise<SelectOption[]> => {
+        try {
+            // const res = await callApi<CompanyApiResponseItem[]>(
+            //     `${API_BASE_URL}/v1/select/project`,
+            //     'POST',
+            //     { length: '-1', search: query }
+            // );
+            const res = projectOptions;
+            if (!Array.isArray(res)) {
+                console.warn('Unexpected API response format.');
+                return [];
+            }
+
+            return res.map((item) => ({
+                value: item.value,
+                label: item.label,
+            }));
+        } catch (error) {
+            if (error && typeof error === 'object' && 'response' in error) {
+                const err = error as { response?: { status?: number } };
+                if (err.response?.status === 404) {
+                    console.error('Project data not found (404).');
+                } else {
+                    console.error('Failed to fetch projects:', error);
+                }
+            } else {
+                console.error('Failed to fetch projects:', error);
+            }
+            return [];
+        }
+    };
+
     useEffect(() => {
         const now = new Date();
         setFormattedCurrentDate(formatDateThai(now));
@@ -741,12 +774,7 @@ export default function BuildingNConstructionFormPage() {
         // Mock data for selected workers (ช่าง PTG)
         setChecked(0); // เลือกใช้คนงานของ PTG
         setSelectedOptions([
-            { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' },
-            { value: '2', label: 'นายธวัชชัย ทองสุข - ช่างไฟฟ้า' },
-            { value: '3', label: 'นายสำเริง ฉางวัง - ช่างประปา' },
-            { value: '4', label: 'นายสุดใจ บัวเดช - ช่างเชื่อม' },
-            { value: '5', label: 'นายสมรักษ์ แก้วอุดม - ช่างเชื่อม' },
-            { value: '6', label: 'นายบรรจบ รอดสีแสน - ช่างเชื่อม' },
+            { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }
         ]);
 
         // Mock data for documents (ส่วนที่ 2)
@@ -1351,16 +1379,19 @@ export default function BuildingNConstructionFormPage() {
                                 {/* ฝั่งซ้าย: โครงการ */}
                                 <div>
                                     <div className="py-1">
-                                        <span className="text-sm font-bold text-gray-700">โครงการ:</span>
-                                        <div className="mt-1">
-                                            <span className="text-sm text-amber-500">
-                                                [{selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}]
-                                            </span>
-                                            <span className="ml-2 text-sm text-gray-900">
-                                                {selectedProject ?
-                                                    projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
-                                                    : '-'}
-                                            </span>
+                                        <div className="px-2 py-2 bg-gray-50 border border-gray-200 flex items-center gap-2">
+                                            <span className="text-sm font-bold text-gray-700">โครงการ:</span>
+                                            <div className="flex-1 min-w-[250px]">
+                                                <Select2
+                                                    value={selectedProject}
+                                                    onChange={(value) => setSelectedProject(value)}
+                                                    className="w-full"
+                                                    fetchOptions={fetchProjectsData}
+                                                    isSearchable={true}
+                                                    placeholder="เลือกโครงการ"
+                                                    required={false}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
 
@@ -1956,7 +1987,7 @@ export default function BuildingNConstructionFormPage() {
                             <div className="py-4 mb-2 flex items-center space-x-4">
                                 <div className="mb-2 relative z-100 flex w-full">
                                     <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                                        {checked === 0 ? 'ช่างที่ปฏิบัติงาน:' : 'เลือกบริษัทผู้รับเหมา:'}
+                                        {checked === 0 ? 'พนักงานบริหารโครงการ:' : 'เลือกบริษัทผู้รับเหมา:'}
                                     </label>
 
                                     {!isMounted ? (
@@ -2107,7 +2138,7 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                                                             {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                         </td>
-                                                        {!isViewMode && (
+                                                        {/* {!isViewMode && (
                                                             <td className="px-2 py-2 text-right">
                                                                 <div className="flex items-center gap-2 justify-center">
                                                                     <button
@@ -2128,7 +2159,7 @@ export default function BuildingNConstructionFormPage() {
                                                                     </button>
                                                                 </div>
                                                             </td>
-                                                        )}
+                                                        )} */}
                                                     </tr>
 
                                                     {/* Child Rows */}
@@ -2165,7 +2196,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 {child.materialTotal > 0 ? child.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                                            {!isViewMode && (
+                                                            {/* {!isViewMode && (
                                                                 <td className="px-2 py-1 text-right">
                                                                     <button
                                                                         type="button"
@@ -2176,7 +2207,7 @@ export default function BuildingNConstructionFormPage() {
                                                                         <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
                                                                     </button>
                                                                 </td>
-                                                            )}
+                                                            )} */}
                                                         </tr>
                                                     ))}
                                                 </React.Fragment>
@@ -2187,7 +2218,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <td colSpan={4} className="border border-gray-300 px-2 py-2">
                                                     <div className="flex justify-between items-center">
                                                         <div className="flex items-center justify-between w-full">
-                                                            <div className="flex-1">
+                                                            {/* <div className="flex-1">
                                                                 {!isViewMode && (
                                                                     <button
                                                                         type="button"
@@ -2198,7 +2229,7 @@ export default function BuildingNConstructionFormPage() {
                                                                         <span>เพิ่มรายการ</span>
                                                                     </button>
                                                                 )}
-                                                            </div>
+                                                            </div> */}
                                                             <span>รวม</span>
                                                         </div>
                                                     </div>
@@ -2214,7 +2245,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
                                                     {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                 </td>
-                                                <td className="px-2 py-2 text-right font-semibold"></td>
+                                                {/* <td className="px-2 py-2 text-right font-semibold"></td> */}
                                             </tr>
                                         </tbody>
                                     </table>
@@ -2397,7 +2428,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
                                                     {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                 </td>
-                                                <td className="px-2 py-2 text-right font-semibold"></td>
+                                                {/* <td className="px-2 py-2 text-right font-semibold"></td> */}
                                             </tr>
                                         </tbody>
                                     </table>
@@ -2445,8 +2476,7 @@ export default function BuildingNConstructionFormPage() {
                                                 ];
                                                 setDailyWorkData(mockData);
                                             }}
-                                            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
-                                        >
+                                            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm">
                                             ดึงข้อมูล
                                         </button>
 
@@ -2465,7 +2495,7 @@ export default function BuildingNConstructionFormPage() {
                                                     <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง</th>
                                                     <th colSpan={2} className="border border-gray-400 px-2 py-2">เวลาทำงานปกติ</th>
                                                     <th colSpan={2} className="border border-gray-400 px-2 py-2">ต่อ OT</th>
-                                                    <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวนแรง</th>
+                                                    <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวน ชม.</th>
                                                     <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง / กิจกรรม</th>
                                                 </tr>
                                                 <tr>

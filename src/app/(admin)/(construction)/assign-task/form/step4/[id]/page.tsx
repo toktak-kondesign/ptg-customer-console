@@ -302,16 +302,16 @@ export default function BuildingNConstructionFormPage() {
                             <input id="parent-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" />
                         </div>
                     </div>
-                    <div class="form-group" style="margin-top: 12px;">
+                    <div class="form-group text-sm" style="margin-top: 12px;">
                         <label class="form-label" style="margin-bottom: 8px; display: block;">ประเภทผู้รับผิดชอบ</label>
                         <div style="display: flex; flex-direction: column; gap: 8px;">
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                                 <input type="checkbox" id="worker-ptg" value="ptg" style="width: 16px; height: 16px; cursor: pointer;" />
-                                <span>ใช้คนงานของ PTG</span>
+                                <span class="text-sm">ใช้คนงานของ PTG</span>
                             </label>
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                                 <input type="checkbox" id="worker-contractor" value="contractor" style="width: 16px; height: 16px; cursor: pointer;" />
-                                <span>บริษัทผู้รับเหมา</span>
+                                <span class="text-sm">บริษัทผู้รับเหมา</span>
                             </label>
                         </div>
                     </div>
@@ -323,6 +323,8 @@ export default function BuildingNConstructionFormPage() {
             confirmButtonText: 'เพิ่มรายการ',
             cancelButtonText: 'ยกเลิก',
             confirmButtonColor: '#3085d6',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
             customClass: {
                 popup: 'compact-modal',
                 title: 'compact-title'
@@ -441,8 +443,11 @@ export default function BuildingNConstructionFormPage() {
                         <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
                         <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" />
                     </div>
-                    
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                       <div class="form-group">
+                            <label class="form-label">รหัสสินค้า <span style="color: #ef4444;">*</span></label>
+                            <input id="child-code" class="compact-input" placeholder="ระบุรหัสสินค้า" />
+                       </div>
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
                             <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="0" />
@@ -492,6 +497,8 @@ export default function BuildingNConstructionFormPage() {
             confirmButtonText: 'เพิ่มรายการ',
             cancelButtonText: 'ยกเลิก',
             confirmButtonColor: '#3085d6',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
             customClass: {
                 popup: 'compact-modal'
             },
@@ -877,12 +884,12 @@ export default function BuildingNConstructionFormPage() {
     // Load mock daily work data
     const loadDailyWorkData = useCallback(() => {
         const mockData = [
-            { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
-            { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-            { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-            { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
-            { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
+            { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 600 },
+            { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 550 },
+            { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 550 },
+            { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 440 },
+            { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 490 },
+            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 400 }
         ];
         setDailyWorkData(mockData);
     }, []);
@@ -1700,7 +1707,7 @@ export default function BuildingNConstructionFormPage() {
                             </div>
 
                             <div className="py-4 mb-2 flex items-center space-x-4">
-                                <div className="flex mb-2 relative z-100 grid grid-cols-2 gap-2 w-full justify-items-start">
+                                <div className="flex mb-2 relative z-100 grid-cols-2 gap-2 w-full justify-items-start">
                                     {usePTGWorkers && (
                                         <>
                                             <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
@@ -1732,7 +1739,7 @@ export default function BuildingNConstructionFormPage() {
                                         </>
                                     )}
                                 </div>
-                                <div className="flex mb-2 relative z-100 grid grid-cols-2 gap-2 w-full">
+                                <div className="flex mb-2 relative z-100 grid-cols-2 gap-2 w-full">
                                     {useContractor && (
                                         <>
                                             <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
@@ -1992,7 +1999,7 @@ export default function BuildingNConstructionFormPage() {
                                                     <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง</th>
                                                     <th colSpan={2} className="border border-gray-400 px-2 py-2">เวลาทำงานปกติ</th>
                                                     <th colSpan={2} className="border border-gray-400 px-2 py-2">ต่อ OT</th>
-                                                    <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวนแรง</th>
+                                                    <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวน ชม.</th>
                                                     <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง / กิจกรรม</th>
                                                 </tr>
                                                 <tr>

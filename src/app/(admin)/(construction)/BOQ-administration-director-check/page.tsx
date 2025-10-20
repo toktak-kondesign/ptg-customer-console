@@ -143,13 +143,6 @@ export default function AssignTaskPage() {
                 sortable: true,
               },
               {
-                id: 'place',
-                label: 'บริษัท',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-              },
-              {
                 id: 'contractor',
                 label: 'ผู้รับเหมา',
                 align: 'center',
