@@ -225,6 +225,7 @@ export default function DeviceTypePage() {
                 <option value="">ทั้งหมด</option>
                 <option value="0">ใช้งาน</option>
                 <option value="1">ปิด</option>
+
               </select>
             </div>
             <div className="w-2/12">
