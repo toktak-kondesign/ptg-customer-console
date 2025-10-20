@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useState, useEffect, ChangeEvent } from "react";
+import { useState, useEffect, ChangeEvent, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Swal from "sweetalert2";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
@@ -14,6 +14,7 @@ import Select2 from "@/components/ui/select/Select2Api";
 import { faL } from "@fortawesome/free-solid-svg-icons";
 import AsyncSelect from "react-select/async";
 import { SingleValue } from "react-select";
+import ImageUpload from "./ImageUpload";
 
 interface CarTypeApiResponseItem {
   id: string;
@@ -114,6 +115,7 @@ interface InsertItem {
     text: string;
     option: EmployeeOption;
   };
+  images?: ExistingImage[]; // << เพิ่ม เพื่อรับรูปเดิมจาก API /view
 }
 
 export interface EmployeeOption {
@@ -151,11 +153,25 @@ export interface EmployeeOption {
   part_name: string;
 }
 
+interface ExistingImage {
+  img_id: number | string;
+  file_path: string;
+  file_name?: string;
+  file_type?: string;
+  file_size?: number;
+}
+
 export default function UserGroupFormPage() {
   const router = useRouter();
-  const { id } = useParams();
+  const params = useParams();
+  const id = (() => {
+    const val = params?.id;
+    if (Array.isArray(val)) return val[0];
+    return val ?? undefined;
+  })();
   const isEditMode = id !== "new";
   const { user } = useAuth();
+  const imageFilesRef = useRef<File[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [employeeOptions, setEmployeeOptions] = useState<any[]>([]);
   const [oilTypeData, setOilTypeData] = useState<OilTypeItem[]>([]);
@@ -383,7 +399,8 @@ export default function UserGroupFormPage() {
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
+        `${API_BASE_URL}/v1/select/${
+          user?.is_admin ? "company" : "companysByLogin"
         }`,
         "POST",
         { length: "-1", search: query }
@@ -427,14 +444,41 @@ export default function UserGroupFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const method = isEditMode ? "PUT" : "POST";
+
+    const method = "POST";
     const endpoint = isEditMode
       ? `${API_BASE_URL}/v1/devicelist/update/${id}`
       : `${API_BASE_URL}/v1/devicelist/insert`;
 
     try {
-      const response = await callApi(endpoint, method, formData);
-      if (response) {
+      const fd = new FormData();
+
+      // ข้าม field ที่ไม่ต้องแนบ
+      Object.entries(formData || {}).forEach(([k, v]) => {
+        if (k === "images" || k === "image_name" || k === "delete_image")
+          return;
+        if (v === undefined || v === null) return;
+        fd.append(k, String(v));
+      });
+
+      // ✅ ใช้ไฟล์จาก ref ที่เราเก็บไว้
+      const files = imageFilesRef.current ?? [];
+      files.forEach((file, idx) => {
+        fd.append(`image_name[${idx}]`, file); // ตามสเปก API
+      });
+
+      if (isEditMode && (formData as any)?.delete_image) {
+        fd.append("delete_image", (formData as any).delete_image);
+      }
+
+      // debug ให้เห็นว่ามีกี่ไฟล์จริง
+      for (const [k, v] of (fd as any).entries()) {
+        console.log("FD:", k, v instanceof File ? v.name : v);
+      }
+
+      const res = await callApi(endpoint, method, fd); // ห้ามตั้ง Content-Type เอง
+
+      if (res) {
         Swal.fire({
           title: "สำเร็จ!",
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"} รายการอุปกรณ์เรียบร้อยแล้ว`,
@@ -453,24 +497,30 @@ export default function UserGroupFormPage() {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
-    if (type === "file" && files && files.length > 0) {
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: files[0],
-      }));
-    } else {
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]:
-          type === "radio"
-            ? parseInt(value)
-            : type === "checkbox"
-              ? checked
-                ? 1
-                : 0
-              : value,
-      }));
+
+    if (name === "image_name") {
+      imageFilesRef.current = Array.from(files ?? []);
+      return;
     }
+
+    if (name === "delete_image") {
+      setFormData((prev) => ({ ...prev, delete_image: value } as any));
+      return;
+    }
+
+    if (type === "file") return;
+
+    setFormData((prevData) => ({
+      ...prevData,
+      [name]:
+        type === "radio"
+          ? parseInt(value)
+          : type === "checkbox"
+          ? checked
+            ? 1
+            : 0
+          : value,
+    }));
   };
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
@@ -670,7 +720,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="XEquipTD_c"
                   name="XEquipTD_c"
-                  value={formData.XEquipTD_c}
+                  value={formData.XEquipTD_c ?? ""}
                   onChange={handleInputChange}
                 />
               </div>
@@ -1093,8 +1143,9 @@ export default function UserGroupFormPage() {
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   placeholder="ชื่อ"
-                  value={`${selectedOptionEmployee?.option?.firstName_th ?? ""
-                    }`}
+                  value={`${
+                    selectedOptionEmployee?.option?.firstName_th ?? ""
+                  }`}
                   // value={`${selectedOptionEmployee?.option?.firstName_en} ${selectedOptionEmployee?.option?.lastName_th}` }
                   disabled
                 />
@@ -1130,8 +1181,9 @@ export default function UserGroupFormPage() {
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  value={`${selectedOptionEmployee?.option?.department_name ?? ""
-                    }`}
+                  value={`${
+                    selectedOptionEmployee?.option?.department_name ?? ""
+                  }`}
                   disabled
                 />
               </div>
@@ -1152,6 +1204,17 @@ export default function UserGroupFormPage() {
                 />
               </div>
             </div>
+            <div className="flex items-center gap-4">
+              <label className="w-2/12 md:w-2/12 text-sm font-medium">
+                รูปภาพ :
+              </label>
+              <div className="w-10/12 md:w-10/12">
+                <ImageUpload
+                  insertData={{ images: formData.images }} // ✅ หุ้มเป็น insertData
+                  handleInputChange={handleInputChange}
+                />
+              </div>
+            </div>
             <div className="flex justify-end space-x-4 pt-6 border-t">
               <Button
                 variant="secondary"
@@ -1162,8 +1225,8 @@ export default function UserGroupFormPage() {
                 {isLoading
                   ? "กำลังบันทึก..."
                   : isEditMode
-                    ? "บันทึกการแก้ไข"
-                    : "บันทึกข้อมูล"}
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึกข้อมูล"}
               </Button>
               <Button
                 type="button"
