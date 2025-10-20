@@ -187,7 +187,7 @@ export default function DeviceTypePage() {
           }}
         >
           <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-            <div className="relative w-5/12">
+            <div className="relative w-6/12">
               <label>ค้นหา</label>
               <Input
                 placeholder="ระบุประเภทอุปกรณ์"
@@ -212,6 +212,20 @@ export default function DeviceTypePage() {
                 placeholder="ทั้งหมด"
                 required={false}
               />
+            </div>
+             <div className="w-4/12 text-sm">
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">สถานะ</label>
+              <select
+                id="StatusID-text"
+                name="StatusID-text"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+              >
+                <option value="">ทั้งหมด</option>
+                <option value="0">ใช้งาน</option>
+                <option value="1">ปิด</option>
+              </select>
             </div>
             <div className="w-2/12">
               <Button
