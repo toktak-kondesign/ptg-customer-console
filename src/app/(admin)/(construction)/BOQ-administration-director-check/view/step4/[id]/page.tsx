@@ -2459,7 +2459,7 @@ export default function BuildingNConstructionFormPage() {
                                                             <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง</th>
                                                             <th colSpan={2} className="border border-gray-400 px-2 py-2">เวลาทำงานปกติ</th>
                                                             <th colSpan={2} className="border border-gray-400 px-2 py-2">ต่อ OT</th>
-                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวนแรง</th>
+                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวน ชม.</th>
                                                             <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง / กิจกรรม</th>
                                                         </tr>
                                                         <tr>

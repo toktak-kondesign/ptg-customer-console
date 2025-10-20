@@ -470,7 +470,7 @@ export default function RepairBuildingConstructPage() {
                     <th className="border-r border-gray-300 px-2 py-2 text-center" colSpan={2}>
                       ต่อ OT
                     </th>
-                    <th className="border-r border-gray-300 px-2 py-2 text-center">จำนวนแรง</th>
+                    <th className="border-r border-gray-300 px-2 py-2 text-center">จำนวน ชม.</th>
                     <th className="px-2 py-2 text-center">ค่าแรง / กิจกรรม</th>
                   </tr>
                   <tr className="bg-gray-50">
