@@ -199,9 +199,10 @@ const TableActions: React.FC<TableActionProps> = ({
     }
   };
   const handleSaveedClick = (e: React.MouseEvent) => {
-    if (!saveHref && onSave) {
+    if (!saveedHref && onSaveed) {
       e.preventDefault();
-      onSave(id);
+      console.log('TableActions: handleSaveedClick called with ID:', id);
+      onSaveed(id);
     }
   };
   // Handle permissions click if no href provided
@@ -545,11 +546,11 @@ const TableActions: React.FC<TableActionProps> = ({
       {/* Approve Button */}
       {(onSaveed || saveedHref) &&
         (saveedHref ? (
-          <Tooltip content="บันทึก">
+          <Tooltip content="ช่างบันทึกปิดงาน">
             <Link
               href={`${saveedHref}/${id}`}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
-              onClick={handleSaveClick}
+              onClick={handleSaveedClick}
             >
               <FontAwesomeIcon
                 className="h-7 w-7"
@@ -559,9 +560,9 @@ const TableActions: React.FC<TableActionProps> = ({
             </Link>
           </Tooltip>
         ) : (
-          <Tooltip content="บันทึก">
+          <Tooltip content="ช่างบันทึกปิดงาน">
             <button
-              onClick={handleSaveClick}
+              onClick={handleSaveedClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
               <FontAwesomeIcon className="h-7 w-7" style={{ fontSize: "16px" }} icon={faFloppyDisk} />
