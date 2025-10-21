@@ -49,6 +49,7 @@ export default function RepairBuildingConstructPage() {
       date: '30/03/2568',
       time: '08:00 - 17:00 น.',
       employees_no: '4',
+      contractor: 'บริษัท xxxxxxxx',
       service_contact:
         'นายโฟร์แมน<br/>วันที่ 01/04/2568<br />08:00:51',
       project_no: 'PTG6612-00001',
@@ -68,6 +69,7 @@ export default function RepairBuildingConstructPage() {
       date: '31/03/2568',
       time: '08:00',
       employees_no: '2',
+      contractor: 'บริษัท xxxxxxxx',
       service_contact:
         'นายโฟร์แมน<br/>วันที่ 01/04/2568<br />08:00:51',
       project_no: 'PTG6612-00002',
@@ -1100,6 +1102,13 @@ export default function RepairBuildingConstructPage() {
               {
                 id: 'employees_no',
                 label: 'จำนวนพนักงาน',
+                align: 'center',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'contractor',
+                label: 'บริษัทผู้รับเหมา',
                 align: 'center',
                 nowrap: true,
                 sortable: true,

@@ -642,12 +642,12 @@ export default function BuildingNConstructionFormPage() {
 
         // Load initial daily work data
         const mockData = [
-            { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
-            { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-            { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-            { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
-            { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
+            { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 600 },
+            { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 550 },
+            { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 550 },
+            { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 440 },
+            { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 490 },
+            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 400 }
         ];
         setDailyWorkData(mockData);
 
@@ -793,6 +793,18 @@ export default function BuildingNConstructionFormPage() {
         // ... ข้อมูลอุปกรณ์อื่น ๆ
     };
 
+    // Load mock daily work data
+    const loadDailyWorkData = useCallback(() => {
+        const mockData = [
+            { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 600 },
+            { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 550 },
+            { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 550 },
+            { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 440 },
+            { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 490 },
+            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 400 }
+        ];
+        setDailyWorkData(mockData);
+    }, []);
     useEffect(() => {
         if (selectedEquipment && equipmentData[selectedEquipment]) {
             setEquipmentDetails(equipmentData[selectedEquipment]);
@@ -2548,13 +2560,6 @@ export default function BuildingNConstructionFormPage() {
 
                                         <div>
                                             <h4 className="mt-4 mb-4 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
-                                            <div className="bg-gray-50 p-4 rounded-lg">
-                                                <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
-                                                    {mockWorkDetail}
-                                                </p>
-                                            </div>
-
-                                            {/* Image Gallery */}
                                             <div className="mt-6">
                                                 <h5 className="text-md font-semibold mb-3">รูปภาพก่อนการปฏิบัติงาน</h5>
                                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -2576,6 +2581,23 @@ export default function BuildingNConstructionFormPage() {
                                                     ))}
                                                 </div>
                                             </div>
+
+                                            <div className="mt-6">
+                                                <h5 className="text-md font-semibold mb-3 bg-cyan-500 text-white relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-[10%] after:h-1.5 after:bg-amber-400">
+                                                    <div className="w-full flex justify-between items-center px-3 py-2">
+                                                        <span className="flex-1"> หมวดงาน : งานคอนกรีตผสมเสร็จ</span>
+                                                        <span>ความคืบหน้า  <span className="text-4xl relative left-2">10<span className="text-base">%</span></span></span>
+                                                    </div>
+                                                </h5>
+                                            </div>
+
+                                            <div className="bg-gray-50 p-4 rounded-lg">
+                                                <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                                                    {mockWorkDetail}
+                                                </p>
+                                            </div>
+
+                                            {/* Image Gallery */}
                                             <div className="mt-6">
                                                 <h5 className="text-md font-semibold mb-3">รูปภาพหลังการปฏิบัติงาน</h5>
                                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -2604,12 +2626,44 @@ export default function BuildingNConstructionFormPage() {
                                 {/* Tab Content: Engineer */}
                                 {activeDailyWorkTab === 'engineer' && (
                                     <div className="mt-4 mb-4">
+
+                                        <div className="flex items-center gap-4">
+                                            <label className="text-sm font-medium">เลือกวันที่:</label>
+                                            <select
+                                                value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
+                                                onChange={(e) => {
+                                                    const selected = dateOptions.find(opt => opt.value === e.target.value);
+                                                    if (selected) {
+                                                        setSelectedWorkDateObj(selected.dateObj);
+                                                    }
+                                                }}
+                                                className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
+                                            >
+                                                <option value="">-- เลือกวันที่ --</option>
+                                                {dateOptions.map((option) => (
+                                                    <option key={option.value} value={option.value}>
+                                                        {option.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <button
+                                                type="button"
+                                                onClick={loadDailyWorkData}
+                                                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                                            >
+                                                ดึงข้อมูล
+                                            </button>
+
+                                        </div>
+
                                         <div>
-                                            <h4 className="mt-4 mb-4 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
-                                            <div className="bg-gray-50 p-4 rounded-lg">
-                                                <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
-                                                    {mockWorkDetail}
-                                                </p>
+                                            <h4 className="mt-4 mb-0 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
+
+                                            <div className="py-1">
+                                                <div className="px-2 py-2 bg-green-50 border border-green-300">
+                                                    <span className="text-base font-bold text-gray-700">บริษัท:</span>
+                                                    <span className="ml-2 text-base font-medium text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
+                                                </div>
                                             </div>
 
                                             {/* Image Gallery */}
@@ -2634,6 +2688,23 @@ export default function BuildingNConstructionFormPage() {
                                                     ))}
                                                 </div>
                                             </div>
+                                            <div className="mt-6">
+                                                <h5 className="text-md font-semibold mb-3 bg-cyan-500 text-white relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-[10%] after:h-1.5 after:bg-amber-400">
+                                                    <div className="w-full flex justify-between items-center px-3 py-2">
+                                                        <span className="flex-1"> หมวดงาน : งานคอนกรีตผสมเสร็จ</span>
+                                                        <span>ความคืบหน้า  <span className="text-4xl relative left-2">10<span className="text-base">%</span></span></span>
+                                                    </div>
+                                                </h5>
+                                            </div>
+                                            <div className="bg-gray-50 p-4 rounded-lg">
+                                                <h4 className="text-md font-semibold mb-3">รายละเอียดงานที่ทำ</h4>
+                                                <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                                                    {mockWorkDetail}
+                                                </p>
+                                            </div>
+
+                                            {/* Image Gallery */}
+
                                             <div className="mt-6">
                                                 <h5 className="text-md font-semibold mb-3">รูปภาพหลังการปฏิบัติงาน</h5>
                                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
