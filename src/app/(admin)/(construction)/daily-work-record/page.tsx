@@ -38,6 +38,7 @@ export default function RepairBuildingConstructPage() {
   const [inspectNotes, setInspectNotes] = useState('');
   const [inspectProgress, setInspectProgress] = useState('0');
   const [inspectImages, setInspectImages] = useState<File[]>([]);
+  const [detailWork, setDetailWork] = useState('');
   // Original data from API (with numeric IDs)
   const originalData = [
     {
@@ -213,12 +214,12 @@ export default function RepairBuildingConstructPage() {
 
   // Mock worker data
   const workers = [
-    { id: 1, name: 'นายวรินทร์ เมืองลาย', wage: 600, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 600 },
-    { id: 2, name: 'นายชาวีรัช ทองสุข', wage: 550, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 550 },
-    { id: 3, name: 'นายสำเริง จางรัง', wage: 550, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 550 },
-    { id: 4, name: 'นายสุดใจ บัวเศษ', wage: 440, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 440 },
-    { id: 5, name: 'นายสมรักษ์ แก้วดวน', wage: 490, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 490 },
-    { id: 6, name: 'นายบรรจง รอดสีแก', wage: 400, activity: 1, normalStart: '8.00', normalEnd: '', otStart: '', otEnd: '', totalLabor: 1.00, totalWage: 400 }
+    { id: 1, name: 'นายวรินทร์ เมืองลาย', wage: 600, activity: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalLabor: 8.00, totalWage: 600 },
+    { id: 2, name: 'นายชาวีรัช ทองสุข', wage: 550, activity: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalLabor: 8.00, totalWage: 550 },
+    { id: 3, name: 'นายสำเริง จางรัง', wage: 550, activity: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalLabor: 8.00, totalWage: 550 },
+    { id: 4, name: 'นายสุดใจ บัวเศษ', wage: 440, activity: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalLabor: 8.00, totalWage: 440 },
+    { id: 5, name: 'นายสมรักษ์ แก้วดวน', wage: 490, activity: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalLabor: 8.00, totalWage: 490 },
+    { id: 6, name: 'นายบรรจง รอดสีแก', wage: 400, activity: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalLabor: 8.00, totalWage: 400 }
   ];
 
   // Contractor companies
@@ -314,6 +315,7 @@ export default function RepairBuildingConstructPage() {
     setUploadedImages([]);
     setCurrentEditId(null);
     setIsOpenAddWork(false);
+    setDetailWork('');
   };
 
   // Handle cancel
@@ -324,6 +326,7 @@ export default function RepairBuildingConstructPage() {
     setUploadedImages([]);
     setCurrentEditId(null);
     setIsOpenAddWork(false);
+    setDetailWork('');
   };
 
   // Handle image upload for inspect
@@ -479,7 +482,7 @@ export default function RepairBuildingConstructPage() {
 
         <div className="space-y-4">
           {/* 1. วันที่และเวลา */}
-          <div className={`grid ${workRecordMode === 'update' ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
+          <div className={`grid grid-cols-1 gap-4`}>
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 วันที่
@@ -491,18 +494,6 @@ export default function RepairBuildingConstructPage() {
                 className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-2xl"
               />
             </div>
-            {workRecordMode === 'update' && (
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  เวลาเริ่มปฏิบัติงาน
-                </label>
-                <input
-                  type="time"
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-2xl"
-                  defaultValue={new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                />
-              </div>
-            )}
           </div>
 
           {/* 2. ชื่อโครงการ */}
@@ -607,7 +598,6 @@ export default function RepairBuildingConstructPage() {
                     <th className="border-r border-gray-300 px-2 py-2 text-center">no.</th>
                     <th className="border-r border-gray-300 px-4 py-2 text-left">รายชื่อ</th>
                     <th className="border-r border-gray-300 px-2 py-2 text-center">ค่าแรง</th>
-                    <th className="border-r border-gray-300 px-2 py-2 text-center">กิจกรรม</th>
                     <th className="border-r border-gray-300 px-2 py-2 text-center" colSpan={2}>
                       เวลาทำงานปกติ
                     </th>
@@ -626,7 +616,6 @@ export default function RepairBuildingConstructPage() {
                         className="h-4 w-4 cursor-pointer"
                       />
                     </th>
-                    <th className="border-r border-t border-gray-300"></th>
                     <th className="border-r border-t border-gray-300"></th>
                     <th className="border-r border-t border-gray-300"></th>
                     <th className="border-r border-t border-gray-300"></th>
@@ -652,9 +641,8 @@ export default function RepairBuildingConstructPage() {
                       <td className="border-r border-gray-300 px-2 py-2 text-center">{index + 1}</td>
                       <td className="border-r border-gray-300 px-4 py-2">{worker.name}</td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">{worker.wage}</td>
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">{worker.activity}</td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">{worker.normalStart}</td>
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">{worker.normalEnd}</td>
+                      <td className="border-r border-gray-300 px-2 py-2 text-center">{workRecordMode === 'add' ? '' : worker.normalEnd}</td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">{worker.otStart}</td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">{worker.otEnd}</td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">{workRecordMode === 'add' ? '' : worker.totalLabor.toFixed(2)}</td>
@@ -665,6 +653,94 @@ export default function RepairBuildingConstructPage() {
               </table>
             </div>
           </div>
+
+          { /* หมวดงานที่ปฏิบัติ */}
+          {workRecordMode == 'update' && (
+            <>
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  หมวดงานที่ปฏิบัติ <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={inspectWorkCategory}
+                  onChange={(e) => setInspectWorkCategory(e.target.value)}
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                >
+                  <option value="">-- เลือกหมวดงาน --</option>
+                  {workCategories.map(category => (
+                    <option key={category.id} value={category.id}>
+                      {category.name} - {category.description}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {/* หมายเหตุ / รายละเอียดการปฏิบัติงาน */}
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  รายละเอียดการปฏิบัติงาน
+                </label>
+                <textarea
+                  value={detailWork}
+                  onChange={(e) => setDetailWork(e.target.value)}
+                  rows={8}
+                  placeholder="ระบุรายละเอียดการปฏิบัติงาน, ข้อสังเกต, หรือหมายเหตุ..."
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              {/* ความคืบหน้างาน (Progress Bar) */}
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  ความคืบหน้างาน (%)
+                </label>
+                <div className="space-y-3 -mt-3">
+                  {/* Progress Value Display */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600"></span>
+                    <span className="text-2xl font-bold text-blue-600">{inspectProgress}%</span>
+                  </div>
+
+                  {/* Progress Bar Visual */}
+                  <div className="relative h-3 w-full overflow-hidden rounded-full bg-gray-200">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-blue-400 to-blue-600 transition-all duration-300"
+                      style={{ width: `${inspectProgress}%` }}
+                    ></div>
+                  </div>
+
+                  {/* Range Slider */}
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={inspectProgress}
+                    onChange={(e) => setInspectProgress(e.target.value)}
+                    className="w-full cursor-pointer accent-blue-600"
+                    style={{
+                      background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${inspectProgress}%, #e5e7eb ${inspectProgress}%, #e5e7eb 100%)`
+                    }}
+                  />
+
+                  {/* Quick Percentage Buttons */}
+                  <div className="flex gap-2">
+                    {[0, 25, 50, 75, 100].map((percentage) => (
+                      <button
+                        key={percentage}
+                        type="button"
+                        onClick={() => setInspectProgress(percentage.toString())}
+                        className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${inspectProgress === percentage.toString()
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                      >
+                        {percentage}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
 
           {/* 8. รูปภาพก่อนปฏิบัติงาน */}
           <div>

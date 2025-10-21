@@ -12,6 +12,8 @@ import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { Modal } from '@/components/ui/modal';
 import TextArea from 'antd/es/input/TextArea';
+import { FaPaperclip } from 'react-icons/fa';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 
 
 export default function RepairRequestApprovePage() {
@@ -30,12 +32,24 @@ export default function RepairRequestApprovePage() {
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
       problem: (
-        <>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            MT630601124 | อาคารโรงโม่ 3
+        <div className="text-start">
+          <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            MT630601124 | อาคารโรงโม่ 3 <FaPaperclip />
           </span>
-          <div>โครงการ : ติดตั้งระบบความปลอดภัย</div>
-        </>
+          <div className="text-gray-700">โครงการ : ติดตั้งระบบความปลอดภัย</div>
+          <Tooltip
+            content={
+              <div className="text-sm">
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices volutpat. Pellentesque dignissim magna quis nisl lacinia lobortis.
+              </div>
+            }
+            side="top"
+          >
+            <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices volutpat. Pellentesque dignissim magna quis nisl lacinia lobortis.
+            </p>
+          </Tooltip>
+        </div>
       ),
       approver: '',
       status: 'รออนุมัติเปิดใบแจ้งซ่อม',
@@ -49,12 +63,24 @@ export default function RepairRequestApprovePage() {
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
 
       problem: (
-        <>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            MT630601125 | อาคารโรงโม่ 3
+        <div className="text-start">
+          <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            MT630601124 | อาคารโรงโม่ 3 <FaPaperclip />
           </span>
-          <div>โครงการ : ติดตั้งระบบความปลอดภัย</div>
-        </>
+          <div className="text-gray-700">โครงการ : ติดตั้งระบบความปลอดภัย</div>
+          <Tooltip
+            content={
+              <div className="text-sm">
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices volutpat. Pellentesque dignissim magna quis nisl lacinia lobortis.
+              </div>
+            }
+            side="top"
+          >
+            <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices volutpat. Pellentesque dignissim magna quis nisl lacinia lobortis.
+            </p>
+          </Tooltip>
+        </div>
       ),
       approver: 'นายผู้จัดการฝ่าย<br /><span style="color:#858585;font-size:12px">วันที่ 31/03/2568<br />10:25:51<span><br />',
       status: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
@@ -171,8 +197,7 @@ export default function RepairRequestApprovePage() {
               {
                 id: 'problem',
                 label: 'ปัญหาที่แจ้งซ่อม',
-                align: 'left',
-                nowrap: true,
+                align: 'center',
                 sortable: true,
               },
               {

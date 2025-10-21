@@ -2208,8 +2208,46 @@ export default function BuildingNConstructionFormPage() {
                                 {/* Tab Content: Engineer */}
                                 {activeDailyWorkTab === 'engineer' && (
                                     <div className="mt-4 mb-4">
+
+                                        <div className="flex items-center gap-4">
+                                            <label className="text-sm font-medium">เลือกวันที่:</label>
+                                            <select
+                                                value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
+                                                onChange={(e) => {
+                                                    const selected = dateOptions.find(opt => opt.value === e.target.value);
+                                                    if (selected) {
+                                                        setSelectedWorkDateObj(selected.dateObj);
+                                                    }
+                                                }}
+                                                className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
+                                            >
+                                                <option value="">-- เลือกวันที่ --</option>
+                                                {dateOptions.map((option) => (
+                                                    <option key={option.value} value={option.value}>
+                                                        {option.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <button
+                                                type="button"
+                                                onClick={loadDailyWorkData}
+                                                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                                            >
+                                                ดึงข้อมูล
+                                            </button>
+
+                                        </div>
+
                                         <div>
-                                            <h4 className="mt-4 mb-4 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
+                                            <h4 className="mt-4 mb-0 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
+
+                                            <div className="py-1">
+                                                <div className="px-2 py-2 bg-green-50 border border-green-300">
+                                                    <span className="text-base font-bold text-gray-700">บริษัท:</span>
+                                                    <span className="ml-2 text-base font-medium text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
+                                                </div>
+                                            </div>
+
                                             {/* Image Gallery */}
                                             <div className="mt-6">
                                                 <h5 className="text-md font-semibold mb-3">รูปภาพก่อนการปฏิบัติงาน</h5>
