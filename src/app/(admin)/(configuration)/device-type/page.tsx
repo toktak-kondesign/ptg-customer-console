@@ -47,6 +47,7 @@ export interface DeviceType {
   equipType_name: string;
   type_name: string;
   status: number;
+  StatusID: number;
   create_date: any;
   create_by: any;
   update_date: any;
@@ -192,7 +193,7 @@ export default function DeviceTypePage() {
               <Input
                 placeholder="ระบุประเภทอุปกรณ์"
                 type="text"
-                name='search'
+                name="search"
                 onChange={handleInputChange}
                 className="!h-auto !py-2"
               />
@@ -213,11 +214,13 @@ export default function DeviceTypePage() {
                 required={false}
               />
             </div>
-             <div className="w-4/12 text-sm">
-              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">สถานะ</label>
+            <div className="w-4/12 text-sm">
+              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                สถานะ
+              </label>
               <select
-                id="StatusID-text"
-                name="StatusID-text"
+                id="StatusID"
+                name="StatusID"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-full rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
@@ -225,7 +228,6 @@ export default function DeviceTypePage() {
                 <option value="">ทั้งหมด</option>
                 <option value="0">ใช้งาน</option>
                 <option value="1">ปิด</option>
-
               </select>
             </div>
             <div className="w-2/12">
