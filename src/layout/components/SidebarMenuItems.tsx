@@ -40,22 +40,19 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
             <button
               onClick={() => handleSubmenuToggle(index, menuType)}
               disabled={nav.disabled}
-              className={`menu-item group  ${
-                openSubmenu?.type === menuType && openSubmenu?.index === index
-                  ? "menu-item-active"
-                  : "menu-item-inactive"
-              } cursor-pointer ${
-                !isExpanded && !isHovered
+              className={`menu-item group  ${openSubmenu?.type === menuType && openSubmenu?.index === index
+                ? "menu-item-active"
+                : "menu-item-inactive"
+                } cursor-pointer ${!isExpanded && !isHovered
                   ? "lg:justify-center"
                   : "lg:justify-start"
-              } ${nav.disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+                } ${nav.disabled ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               <span
-                className={` ${
-                  openSubmenu?.type === menuType && openSubmenu?.index === index
-                    ? "menu-item-icon-active"
-                    : "menu-item-icon-inactive"
-                }`}
+                className={` ${openSubmenu?.type === menuType && openSubmenu?.index === index
+                  ? "menu-item-icon-active"
+                  : "menu-item-icon-inactive"
+                  }`}
               >
                 {nav.icon}
               </span>
@@ -70,12 +67,11 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
                 <ChevronRightIcon
-                  className={`ml-auto w-5 h-5 transition-transform duration-200 absolute -right-[3px] ${
-                    openSubmenu?.type === menuType &&
+                  className={`ml-auto w-5 h-5 transition-transform duration-200 absolute -right-[3px] ${openSubmenu?.type === menuType &&
                     openSubmenu?.index === index
-                      ? "rotate-90 text-brand-500"
-                      : ""
-                  }`}
+                    ? "rotate-90 text-brand-500"
+                    : ""
+                    }`}
                 />
               )}
             </button>
@@ -83,16 +79,14 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
             nav.path && (
               <Link
                 href={nav.path}
-                className={`menu-item group ${
-                  isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"
-                } ${nav.disabled ? "opacity-50 pointer-events-none" : ""}`}
+                className={`menu-item group ${isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"
+                  } ${nav.disabled ? "opacity-50 pointer-events-none" : ""}`}
               >
                 <span
-                  className={`${
-                    isActive(nav.path)
-                      ? "menu-item-icon-active"
-                      : "menu-item-icon-inactive"
-                  }`}
+                  className={`${isActive(nav.path)
+                    ? "menu-item-icon-active"
+                    : "menu-item-icon-inactive"
+                    }`}
                 >
                   {nav.icon}
                 </span>
@@ -122,7 +116,7 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
                     : "0px",
               }}
             >
-              <ul className="mt-2 space-y-1 ml-6">
+              <ul className="mt-2 space-y-1 ml-2">
                 {nav.subItems.map((subItem) => (
                   <li key={subItem.name}>
                     {subItem.subItems ? (
@@ -135,7 +129,7 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
                             height={12}
                           />
                           <Tooltip content={subItem.name}>
-                            <span className="whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px] inline-block">
+                            <span className="whitespace-nowrap overflow-hidden text-ellipsis max-w-[195px] inline-block">
                               {subItem.name}
                             </span>
                           </Tooltip>
@@ -151,19 +145,17 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
                               />
                               <Link
                                 href={nestedItem.path}
-                                className={`menu-dropdown-item ${
-                                  isActive(nestedItem.path)
-                                    ? "menu-dropdown-item-active"
-                                    : "menu-dropdown-item-inactive"
-                                } ${
-                                  nestedItem.disabled
+                                className={`menu-dropdown-item gap-0 ${isActive(nestedItem.path)
+                                  ? "menu-dropdown-item-active"
+                                  : "menu-dropdown-item-inactive"
+                                  } ${nestedItem.disabled
                                     ? "opacity-50 pointer-events-none"
                                     : ""
-                                }`}
+                                  }`}
                               >
                                 <Tooltip content={nestedItem.name}>
                                   <span
-                                    className="whitespace-nowrap overflow-hidden text-ellipsis max-w-[185px] inline-block"
+                                    className="whitespace-nowrap overflow-hidden text-ellipsis max-w-[195px] inline-block"
                                     title={nestedItem.name}
                                   >
                                     {nestedItem.name}
@@ -172,22 +164,20 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
                                 <span className="flex items-center gap-1 ml-auto">
                                   {nestedItem.new && (
                                     <span
-                                      className={`ml-auto ${
-                                        isActive(nestedItem.path)
-                                          ? "menu-dropdown-badge-active"
-                                          : "menu-dropdown-badge-inactive"
-                                      } menu-dropdown-badge`}
+                                      className={`ml-auto ${isActive(nestedItem.path)
+                                        ? "menu-dropdown-badge-active"
+                                        : "menu-dropdown-badge-inactive"
+                                        } menu-dropdown-badge`}
                                     >
                                       new
                                     </span>
                                   )}
                                   {nestedItem.pro && (
                                     <span
-                                      className={`ml-auto ${
-                                        isActive(nestedItem.path)
-                                          ? "menu-dropdown-badge-active"
-                                          : "menu-dropdown-badge-inactive"
-                                      } menu-dropdown-badge`}
+                                      className={`ml-auto ${isActive(nestedItem.path)
+                                        ? "menu-dropdown-badge-active"
+                                        : "menu-dropdown-badge-inactive"
+                                        } menu-dropdown-badge`}
                                     >
                                       pro
                                     </span>
@@ -202,15 +192,13 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
                       <Tooltip content={subItem.name} side="top">
                         <Link
                           href={subItem.path}
-                          className={`menu-dropdown-item flex items-center w-full ${
-                            isActive(subItem.path)
-                              ? "menu-dropdown-item-active"
-                              : "menu-dropdown-item-inactive"
-                          } ${
-                            subItem.disabled
+                          className={`menu-dropdown-item flex gap-0 items-center w-full ${isActive(subItem.path)
+                            ? "menu-dropdown-item-active"
+                            : "menu-dropdown-item-inactive"
+                            } ${subItem.disabled
                               ? "opacity-50 pointer-events-none"
                               : ""
-                          }`}
+                            }`}
                         >
                           <FontAwesomeIcon
                             icon={faCaretRight}
@@ -218,28 +206,26 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
                             width={12}
                             height={12}
                           />
-                          <span className="inline-block whitespace-nowrap overflow-hidden text-ellipsis max-w-[180px] pl-2">
+                          <span className="inline-block whitespace-nowrap overflow-hidden text-ellipsis max-w-[195px] pl-2">
                             {subItem.name}
                           </span>
                           <span className="flex items-center gap-1 ml-auto flex-shrink-0">
                             {subItem.new && (
                               <span
-                                className={`ml-auto ${
-                                  isActive(subItem.path)
-                                    ? "menu-dropdown-badge-active"
-                                    : "menu-dropdown-badge-inactive"
-                                } menu-dropdown-badge`}
+                                className={`ml-auto ${isActive(subItem.path)
+                                  ? "menu-dropdown-badge-active"
+                                  : "menu-dropdown-badge-inactive"
+                                  } menu-dropdown-badge`}
                               >
                                 new
                               </span>
                             )}
                             {subItem.pro && (
                               <span
-                                className={`ml-auto ${
-                                  isActive(subItem.path)
-                                    ? "menu-dropdown-badge-active"
-                                    : "menu-dropdown-badge-inactive"
-                                } menu-dropdown-badge`}
+                                className={`ml-auto ${isActive(subItem.path)
+                                  ? "menu-dropdown-badge-active"
+                                  : "menu-dropdown-badge-inactive"
+                                  } menu-dropdown-badge`}
                               >
                                 pro
                               </span>
