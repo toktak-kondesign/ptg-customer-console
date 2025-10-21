@@ -460,7 +460,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                         <div
                                                             key={dayIndex}
                                                             className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center relative ${bgColor} ${textColor} ${cursorClass}`}
-                                                            onClick={() => onRemarkClick?.(v.name, score, dayIndex, v.id)}
+                                                            onClick={() => onRemarkClick?.(v.name, score, dayIndex, parseInt(v.number))}
                                                             title={score > 0 ? `คลิกเพื่อเพิ่ม remark วันที่ ${dayIndex + 1}` : ''}
                                                             data-clickable={score > 0 ? 'true' : 'false'}
                                                         >

@@ -61,7 +61,7 @@ export default function EvaluationScorePage() {
     };
 
     // ฟังก์ชันเปิด remark modal
-    const handleRemarkClick = (employeeName: string, score: number, dayIndex: number, vehicleId: number) => {
+    const handleRemarkClick = (employeeName: string, score: number, dayIndex: number, userId: number) => {
         if (score === 0) return; // ไม่ให้คลิกช่องที่ไม่มีคะแนน
 
         const [year, month] = (filters.month || '').split('-').map(Number);
@@ -77,7 +77,7 @@ export default function EvaluationScorePage() {
         if (apiData && apiData.length > 0) {
             for (const userGroup of apiData) {
                 for (const user of userGroup.users) {
-                    if (user.user_id === vehicleId && user.dailyScores) {
+                    if (user.user_id === userId && user.dailyScores) {
                         for (const dailyScore of user.dailyScores) {
                             const scoreDate = new Date(dailyScore.assigned_date);
                             const scoreDayIndex = scoreDate.getDate() - 1;
@@ -95,12 +95,6 @@ export default function EvaluationScorePage() {
                                             minute: '2-digit'
                                         }),
                                         savedBy: (() => {
-                                            console.log('Debug remark data:', {
-                                                create_by_firstName_th: remark.create_by_firstName_th,
-                                                create_by_lastName_th: remark.create_by_lastName_th,
-                                                create_by: remark.create_by
-                                            });
-
                                             if (remark.create_by_firstName_th && remark.create_by_lastName_th) {
                                                 return `${remark.create_by_firstName_th} ${remark.create_by_lastName_th}`;
                                             } else if (remark.create_by) {
@@ -125,7 +119,7 @@ export default function EvaluationScorePage() {
             score,
             dayNumber: dayIndex + 1,
             monthYear: filters.month || '',
-            vehicleId,
+            vehicleId: userId, // เก็บ userId ไว้ใน vehicleId field เพื่อไม่ต้องเปลี่ยน interface
             dayIndex
         });
         setRemarkText(''); // รีเซ็ต remark text
@@ -170,13 +164,11 @@ export default function EvaluationScorePage() {
 
             // เรียก API เพื่อบันทึก remark
             const remarkData = {
-                user_id: remarkModalData.vehicleId, // user_id ของพนักงานที่ถูกประเมิน
+                user_id: remarkModalData.vehicleId, // user_id ของพนักงานที่ถูกประเมิน (เก็บใน vehicleId field)
                 comment: remarkText.trim(),
                 comment_type: 1, // ประเภท comment (1 = monthly)
                 comment_date: commentDate
             };
-
-            console.log('Saving remark with data:', remarkData);
 
             const response = await callApi<{
                 status: boolean;
@@ -201,6 +193,7 @@ export default function EvaluationScorePage() {
                 setSavedRemarks(prev => [newRemark, ...prev]);
 
                 setRemarkText(''); // เคลียร์ช่องกรอก
+                await fetchData(filters);
             } else {
                 throw new Error(response.message || 'เกิดข้อผิดพลาดในการบันทึก');
             }
@@ -238,7 +231,6 @@ export default function EvaluationScorePage() {
     const fetchData = useCallback(async (searchFilters: any = {}) => {
         setLoading(true);
         try {
-            console.log("searchFilters", searchFilters);
             let month = searchFilters?.month ? searchFilters.month : searchFilters?.year ? searchFilters.year : '';
             const params = new URLSearchParams({
                 ...(month && { create_date: month }),
@@ -246,7 +238,6 @@ export default function EvaluationScorePage() {
                 ...(searchFilters.equipType_id && { equipType_id: searchFilters.equipType_id }),
                 ...(searchFilters.search && { search: searchFilters.search }),
             });
-            console.log("searchFilters params", params.toString());
             const response = await callApi<{
                 status: boolean;
                 message: string;
@@ -315,26 +306,14 @@ export default function EvaluationScorePage() {
                             const dailyScores = Array(dayCount).fill(0);
 
                             // แปลงข้อมูลจาก dailyScores เป็น dailyScores array
-                            console.log(`=== Processing user: ${user.fullName} ===`);
-                            console.log(`dailyScores:`, user.dailyScores);
-                            console.log(`dayCount: ${dayCount}`);
-                            console.log(`monthYear: ${filters.month}`);
 
                             user.dailyScores.forEach((dailyScore: any) => {
                                 try {
                                     const date = new Date(dailyScore.assigned_date);
                                     const dayIndex = date.getDate() - 1; // getDate() returns 1-31, so subtract 1 for 0-based index
 
-                                    console.log(`Date string: "${dailyScore.assigned_date}"`);
-                                    console.log(`Parsed date: ${date}`);
-                                    console.log(`getDate(): ${date.getDate()}`);
-                                    console.log(`DayIndex: ${dayIndex}`);
-                                    console.log(`Score: ${dailyScore.total_score}`);
-                                    console.log(`Range check: ${dayIndex >= 0 && dayIndex < dayCount ? 'PASS' : 'FAIL'}`);
-
                                     if (dayIndex >= 0 && dayIndex < dayCount) {
                                         dailyScores[dayIndex] = dailyScore.total_score || 0;
-                                        console.log(`✅ Set dailyScores[${dayIndex}] = ${dailyScore.total_score}`);
                                     } else {
                                         console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount - 1})`);
                                     }
@@ -342,9 +321,6 @@ export default function EvaluationScorePage() {
                                     console.warn('❌ Error parsing date:', dailyScore.assigned_date, error);
                                 }
                             });
-
-                            console.log(`Final dailyScores for ${user.fullName}:`, dailyScores);
-                            console.log(`Non-zero scores:`, dailyScores.filter((score, index) => score > 0).map((score, index) => `Day ${index + 1}: ${score}`));
 
                             // คำนวณ total score จากผลรวมของ dailyScores
                             const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
@@ -354,7 +330,7 @@ export default function EvaluationScorePage() {
                             const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
 
                             vehicles.push({
-                                id: parseInt(user.user_id) + index * 1000,
+                                id: parseInt(user.user_id),
                                 registration: user.empCode,
                                 number: user.user_id,
                                 name: user.fullName,
@@ -369,29 +345,18 @@ export default function EvaluationScorePage() {
                             const monthlyScores = Array(12).fill(0);
 
                             // แปลงข้อมูลจาก dailyScores เป็น monthlyScores
-                            console.log(`=== Processing user (Yearly): ${user.fullName} ===`);
-                            console.log(`dailyScores:`, user.dailyScores);
-
                             user.dailyScores.forEach((dailyScore: any) => {
                                 try {
                                     const date = new Date(dailyScore.assigned_date);
                                     const monthIndex = date.getMonth(); // 0-11
 
-                                    console.log(`Date string: "${dailyScore.assigned_date}"`);
-                                    console.log(`Parsed date: ${date}`);
-                                    console.log(`getMonth(): ${monthIndex}`);
-                                    console.log(`Score: ${dailyScore.total_score}`);
-
                                     if (monthIndex >= 0 && monthIndex < 12) {
                                         monthlyScores[monthIndex] += dailyScore.total_score || 0;
-                                        console.log(`✅ Add to monthlyScores[${monthIndex}] = ${dailyScore.total_score}`);
                                     }
                                 } catch (error) {
                                     console.warn('❌ Error parsing date:', dailyScore.assigned_date, error);
                                 }
                             });
-
-                            console.log(`Final monthlyScores for ${user.fullName}:`, monthlyScores);
 
                             // คำนวณ total score จากผลรวมของ monthlyScores
                             const totalScore = monthlyScores.reduce((sum, score) => sum + score, 0);
@@ -401,7 +366,7 @@ export default function EvaluationScorePage() {
                             const averageScore = workingMonths > 0 ? totalScore / workingMonths : 0;
 
                             vehicles.push({
-                                id: parseInt(user.user_id) + index * 1000,
+                                id: parseInt(user.user_id),
                                 registration: user.empCode,
                                 number: user.user_id,
                                 name: user.fullName,
@@ -446,7 +411,6 @@ export default function EvaluationScorePage() {
 
     const handleSearch = (newFilters: any) => {
         setFilters(newFilters);
-        console.log("newFilters 1", newFilters);
         if (newFilters.equipmentDetailValue) {
             try {
                 setEquipmentDetailValue({
@@ -464,7 +428,6 @@ export default function EvaluationScorePage() {
         }
         setHasSearched(true);
         setRefetchTrigger((prev) => prev + 1);
-        console.log("newFilters 2", newFilters);
         fetchData(newFilters);
     };
     return (
@@ -622,7 +585,7 @@ export default function EvaluationScorePage() {
                                                     <span className="text-xs text-gray-500">{remark.date}</span>
                                                     <span className="text-xs text-gray-500">{remark.savedBy}</span>
                                                 </div>
-                                                <div className="text-sm text-gray-800 break-words" style={{ fontSize: '12px' }}>{remark.text}</div>
+                                                <div className="text-sm text-gray-800 break-words" style={{ fontSize: '12px', whiteSpace: 'pre-wrap' }}>{remark.text}</div>
                                             </div>
                                         ))}
                                     </div>
