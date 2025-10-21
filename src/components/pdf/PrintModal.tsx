@@ -134,6 +134,12 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         const endDateBuddhist =
           endDate && endDate.isValid() ? endDate.add(543, 'year').format('DD/MM/YYYY') : '';
 
+        // ตรวจสอบว่าวันที่เริ่มต้นและสิ้นสุดต่างกันหรือไม่
+        let displayDate = startDateBuddhist;
+        if (endDate && endDate.isValid() && !endDate.isSame(startDate, 'day')) {
+          displayDate = `${startDateBuddhist} -\n${endDateBuddhist}`;
+        }
+
         // คำนวณเวลา
         const startTime = startDate.format('HH:mm');
         const endTime = endDate ? endDate.format('HH:mm') : '';
@@ -149,7 +155,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
         }
 
         return {
-          date: startDateBuddhist,
+          date: displayDate,
           time_range: timeRange,
           duration,
           solution_detail: item.suspend_remark || '',
