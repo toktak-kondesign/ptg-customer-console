@@ -50,8 +50,8 @@ function PageContent() {
     const [filters, setFilters] = useState<any>({
         status: status || '3,4,5,6,7,8,9,11,12,13',
         ...(staffId && { staff_id: staffId }),
-        ...(startDate && { create_date_start: `${startDate} 00:00:00` }),
-        ...(endDate && { create_date_end: `${endDate} 23:59:59` })
+        ...(startDate && { assigned_date_start: `${startDate} 00:00:00` }),
+        ...(endDate && { assigned_date_end: `${endDate} 23:59:59` })
     })
 
     dayjs.extend(buddhistEra);
@@ -273,8 +273,8 @@ function PageContent() {
                         ...(merged.status && { status: merged.status }),
                         ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
                         ...(merged.staff_id && { staff_id: merged.staff_id }),
-                        ...(merged.create_date_start && { create_date_start: merged.create_date_start }),
-                        ...(merged.create_date_end && { create_date_end: merged.create_date_end }),
+                        ...(merged.assigned_date_start && { assigned_date_start: merged.assigned_date_start }),
+                        ...(merged.assigned_date_end && { assigned_date_end: merged.assigned_date_end }),
                         ...(merged.company_id && { company_id: merged.company_id }),
                         ...(merged.part_id && { part_id: merged.part_id }),
                         ...(merged.department_id && { department_id: merged.department_id }),

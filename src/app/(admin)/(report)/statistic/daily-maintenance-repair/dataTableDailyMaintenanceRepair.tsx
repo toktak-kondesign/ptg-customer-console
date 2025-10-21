@@ -893,11 +893,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         // ใช้ service_assign_task.descriptions แทน solution_detail
                         let solutionDetail = '';
                         if (staff.service_assign_task && Array.isArray(staff.service_assign_task) && staff.service_assign_task.length > 0) {
-                            // ใช้ descriptions จาก service_assign_task และขั้นด้วย ,
+                            // ใช้ descriptions จาก service_assign_task และขั้นด้วย /
                             solutionDetail = staff.service_assign_task
                                 .map((task: any) => task.descriptions || '')
                                 .filter((desc: string) => desc.trim() !== '')
-                                .join(', ');
+                                .join(' / ');
                         } else {
                             // Fallback: ใช้ solution_detail จาก service_assign_list
                             solutionDetail = firstAssignment?.solution_detail || '';
@@ -1087,11 +1087,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         // ใช้ service_assign_task.descriptions แทน solution_detail
                         let solutionDetail = '';
                         if (staff.service_assign_task && Array.isArray(staff.service_assign_task) && staff.service_assign_task.length > 0) {
-                            // ใช้ descriptions จาก service_assign_task และขั้นด้วย ,
+                            // ใช้ descriptions จาก service_assign_task และขั้นด้วย /
                             solutionDetail = staff.service_assign_task
                                 .map((task: any) => task.descriptions || '')
                                 .filter((desc: string) => desc.trim() !== '')
-                                .join(', ');
+                                .join(' / ');
                         } else {
                             // Fallback: ใช้ solution_detail จาก service_assign_list
                             solutionDetail = firstAssignment?.solution_detail || '';
