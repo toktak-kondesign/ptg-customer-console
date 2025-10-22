@@ -204,6 +204,7 @@ const getMergeInfoForDate = (
     isEnd: boolean;
     spanDays: number;
     isInRange: boolean;
+    hasOverlap: boolean; // เพิ่มตัวแปรเช็คว่ามีการทับซ้อนหรือไม่
 } => {
     if (!serviceReqs || serviceReqs.length === 0) return {
         value: 0,
@@ -211,59 +212,110 @@ const getMergeInfoForDate = (
         isStart: false,
         isEnd: false,
         spanDays: 0,
-        isInRange: false
+        isInRange: false,
+        hasOverlap: false
     };
 
-    const targetServiceType = serviceType === "G" ? 2 : 5; // 2 = ซ่อม, 5 = PM
     const currentDateObj = new Date(currentDate);
     currentDateObj.setHours(0, 0, 0, 0);
 
-    // ตรวจสอบทุก serviceReq ที่มี serviceType_id เดียวกัน
+    let isInRange = false;
+    let isStart = false;
+    let isEnd = false;
+    let maxSpanDays = 0;
+    let totalValue = 0;
+    let showValue = false;
+    let rangesInCurrentDate: Array<{ start: Date; end: Date; isStart: boolean }> = [];
+
+    // ตรวจสอบทุก serviceReq
     for (const req of serviceReqs) {
-        if (req.serviceType_id === targetServiceType) {
-            const assignedDate = new Date(req.assigned_date);
-            const finishDate = new Date(req.finish_date);
+        const assignedDate = new Date(req.assigned_date);
+        const finishDate = new Date(req.finish_date);
 
-            // เปรียบเทียบแค่วัน ไม่ดูเวลา
-            assignedDate.setHours(0, 0, 0, 0);
-            finishDate.setHours(23, 59, 59, 999);
+        // เปรียบเทียบแค่วัน ไม่ดูเวลา
+        assignedDate.setHours(0, 0, 0, 0);
+        finishDate.setHours(23, 59, 59, 999);
 
-            // ถ้าวันที่อยู่ในช่วงใดช่วงหนึ่ง
-            if (currentDateObj >= assignedDate && currentDateObj <= finishDate) {
+        // ถ้าวันที่อยู่ในช่วงใดช่วงหนึ่ง
+        if (currentDateObj >= assignedDate && currentDateObj <= finishDate) {
+            let shouldProcess = false;
+            let minutes = 0;
+
+            // กำหนดค่าตาม serviceType
+            if (serviceType === "G") {
+                // แถว G: ใช้ total_minutes จาก serviceType_id = 2 (ซ่อม)
+                if (req.serviceType_id === 2) {
+                    minutes = req.total_minutes || 0;
+                    // แสดงเฉพาะถ้ามีค่ามากกว่า 0
+                    if (minutes > 0) {
+                        shouldProcess = true;
+                    }
+                }
+            } else if (serviceType === "Y") {
+                // แถว Y: ใช้ suspend_minutes จาก serviceType_id = 2 (ซ่อม)
+                if (req.serviceType_id === 2) {
+                    minutes = req.suspend_minutes || 0;
+                    // แสดงเฉพาะถ้า suspend_minutes มีค่ามากกว่า 0
+                    if (minutes > 0) {
+                        shouldProcess = true;
+                    }
+                }
+            } else if (serviceType === "PM") {
+                // แถว PM: ใช้ total_minutes_5 จาก serviceType_id = 5 (PM)
+                if (req.serviceType_id === 5) {
+                    minutes = req.total_minutes_5 || 0;
+                    // แสดงเฉพาะถ้ามีค่ามากกว่า 0
+                    if (minutes > 0) {
+                        shouldProcess = true;
+                    }
+                }
+            }
+
+            if (shouldProcess) {
+                isInRange = true;
+
                 // คำนวณจำนวนวันทั้งหมดในช่วง
                 const totalDaysInRange = Math.ceil((finishDate.getTime() - assignedDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+                maxSpanDays = Math.max(maxSpanDays, totalDaysInRange);
 
                 // ตรวจสอบว่าเป็นวันเริ่มต้นหรือไม่
-                const isStart = currentDateObj.getTime() === assignedDate.getTime();
+                const reqIsStart = currentDateObj.getTime() === assignedDate.getTime();
 
                 // ตรวจสอบว่าเป็นวันสิ้นสุดหรือไม่
-                const isEnd = currentDateObj.getTime() === finishDate.getTime();
+                const reqIsEnd = currentDateObj.getTime() === finishDate.getTime();
 
-                // คำนวณตำแหน่งกลาง
-                const middleDay = Math.floor(totalDaysInRange / 2);
-                const isMiddleDay = (dayIndex - Math.floor(assignedDate.getDate() - 1)) === middleDay;
+                // เก็บข้อมูลช่วงเวลาที่อยู่ในวันนี้
+                rangesInCurrentDate.push({
+                    start: assignedDate,
+                    end: finishDate,
+                    isStart: reqIsStart
+                });
 
-                const totalMinutes = serviceType === "G" ? req.total_minutes || 0 : req.total_minutes_5 || 0;
+                if (reqIsStart) {
+                    isStart = true;
+                    totalValue = minutes; // แสดงค่าของ request ที่เริ่มในวันนี้
+                    showValue = true;
+                }
 
-                return {
-                    value: totalMinutes,
-                    showValue: isMiddleDay,
-                    isStart,
-                    isEnd,
-                    spanDays: totalDaysInRange,
-                    isInRange: true
-                };
+                if (reqIsEnd) {
+                    isEnd = true;
+                }
             }
         }
     }
 
+    // ตรวจสอบว่ามีการทับซ้อนหรือไม่
+    // ถ้ามีมากกว่า 1 ช่วงในวันนี้ แสดงว่ามีการทับซ้อน
+    const hasOverlap = rangesInCurrentDate.length > 1;
+
     return {
-        value: 0,
-        showValue: false,
-        isStart: false,
-        isEnd: false,
-        spanDays: 0,
-        isInRange: false
+        value: totalValue,
+        showValue: showValue,
+        isStart,
+        isEnd,
+        spanDays: maxSpanDays,
+        isInRange,
+        hasOverlap
     };
 };
 
@@ -719,32 +771,51 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                         // ตรวจสอบข้อมูล Merge
                                                         const mergeInfo = getMergeInfoForDate(serviceReqs, currentDate, "G", i, dayCount);
 
-                                                        // ใช้ข้อมูลจาก mergeInfo หรือข้อมูลเดิม
-                                                        const displayValue = mergeInfo.showValue ? mergeInfo.value : m;
-                                                        const showValue = mergeInfo.showValue || m > 0;
+                                                        // ถ้ามี serviceReqs ให้ใช้ข้อมูลจาก mergeInfo เท่านั้น
+                                                        // ถ้าไม่มี serviceReqs ให้ใช้ข้อมูลเดิมจาก m
+                                                        const hasServiceReqs = serviceReqs && serviceReqs.length > 0;
+                                                        const displayValue = hasServiceReqs
+                                                            ? mergeInfo.value
+                                                            : (mergeInfo.showValue ? mergeInfo.value : m);
+                                                        const showValue = hasServiceReqs
+                                                            ? mergeInfo.showValue
+                                                            : (mergeInfo.showValue || m > 0);
                                                         const isInRange = mergeInfo.isInRange;
                                                         const isStart = mergeInfo.isStart;
                                                         const isEnd = mergeInfo.isEnd;
+                                                        const hasOverlap = mergeInfo.hasOverlap;
 
                                                         // กำหนด CSS classes สำหรับ Merge
-                                                        let mergeClasses = "";
+                                                        let mergeClasses = "border border-gray-300 ";
                                                         if (isInRange) {
-                                                            mergeClasses = "bg-green-600 text-white font-semibold";
-                                                            if (isStart) mergeClasses += " rounded-l-md";
-                                                            if (isEnd) mergeClasses += " rounded-r-md";
-                                                        } else if (showValue) {
-                                                            mergeClasses = "bg-green-600 text-white font-semibold rounded-md";
+                                                            mergeClasses += "bg-green-600 text-white font-semibold";
+                                                            // เปลี่ยนสี border ให้เป็นสีเดียวกับพื้นหลังเพื่อให้ดูเนียน
+                                                            mergeClasses += " !border-t-gray-300 !border-b-gray-300";
+
+                                                            // ถ้าเป็นจุดเริ่มต้นแต่มีการทับซ้อน ไม่ต้องแสดง border ซ้าย
+                                                            if (!isStart || hasOverlap) {
+                                                                mergeClasses += " !border-l-green-600";
+                                                            } else {
+                                                                mergeClasses += " !border-l-gray-300";
+                                                            }
+                                                            if (!isEnd) {
+                                                                mergeClasses += " !border-r-green-600";
+                                                            } else {
+                                                                mergeClasses += " !border-r-gray-300";
+                                                            }
+                                                        } else if (showValue && !hasServiceReqs) {
+                                                            // ถ้าไม่มี serviceReqs และมีค่า ให้แสดงพื้นหลังแบบเดิม
+                                                            mergeClasses += "bg-green-600 text-white font-semibold rounded-md";
                                                         }
 
                                                         return (
                                                             <div
                                                                 key={i}
                                                                 className={
-                                                                    "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
-                                                                    mergeClasses
+                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center"
                                                                 }
                                                             >
-                                                                {showValue ? formatNumThousand(displayValue) : displayValue}
+                                                                {showValue ? formatNumThousand(displayValue) : (isInRange ? "" : displayValue)}
                                                             </div>
                                                         );
                                                     })}
@@ -780,32 +851,51 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                         // ตรวจสอบข้อมูล Merge
                                                         const mergeInfo = getMergeInfoForDate(serviceReqs, currentDate, "Y", i, dayCount);
 
-                                                        // ใช้ข้อมูลจาก mergeInfo หรือข้อมูลเดิม
-                                                        const displayValue = mergeInfo.showValue ? mergeInfo.value : m;
-                                                        const showValue = mergeInfo.showValue || m > 0;
+                                                        // ถ้ามี serviceReqs ให้ใช้ข้อมูลจาก mergeInfo เท่านั้น
+                                                        // ถ้าไม่มี serviceReqs ให้ใช้ข้อมูลเดิมจาก m
+                                                        const hasServiceReqs = serviceReqs && serviceReqs.length > 0;
+                                                        const displayValue = hasServiceReqs
+                                                            ? mergeInfo.value
+                                                            : (mergeInfo.showValue ? mergeInfo.value : m);
+                                                        const showValue = hasServiceReqs
+                                                            ? mergeInfo.showValue
+                                                            : (mergeInfo.showValue || m > 0);
                                                         const isInRange = mergeInfo.isInRange;
                                                         const isStart = mergeInfo.isStart;
                                                         const isEnd = mergeInfo.isEnd;
+                                                        const hasOverlap = mergeInfo.hasOverlap;
 
                                                         // กำหนด CSS classes สำหรับ Merge
-                                                        let mergeClasses = "";
+                                                        let mergeClasses = "border border-gray-300 ";
                                                         if (isInRange) {
-                                                            mergeClasses = "bg-[#fdff00] font-semibold";
-                                                            if (isStart) mergeClasses += " rounded-l-md";
-                                                            if (isEnd) mergeClasses += " rounded-r-md";
-                                                        } else if (showValue) {
-                                                            mergeClasses = "bg-[#fdff00] font-semibold rounded-md";
+                                                            mergeClasses += "bg-[#fdff00] font-semibold";
+                                                            // เปลี่ยนสี border ให้เป็นสีเดียวกับพื้นหลังเพื่อให้ดูเนียน
+                                                            mergeClasses += " !border-t-gray-300 !border-b-gray-300";
+
+                                                            // ถ้าเป็นจุดเริ่มต้นแต่มีการทับซ้อน ไม่ต้องแสดง border ซ้าย
+                                                            if (!isStart || hasOverlap) {
+                                                                mergeClasses += " !border-l-[#fdff00]";
+                                                            } else {
+                                                                mergeClasses += " !border-l-gray-300";
+                                                            }
+                                                            if (!isEnd) {
+                                                                mergeClasses += " !border-r-[#fdff00]";
+                                                            } else {
+                                                                mergeClasses += " !border-r-gray-300";
+                                                            }
+                                                        } else if (showValue && !hasServiceReqs) {
+                                                            // ถ้าไม่มี serviceReqs และมีค่า ให้แสดงพื้นหลังแบบเดิม
+                                                            mergeClasses += "bg-[#fdff00] font-semibold rounded-md";
                                                         }
 
                                                         return (
                                                             <div
                                                                 key={i}
                                                                 className={
-                                                                    "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
-                                                                    mergeClasses
+                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center"
                                                                 }
                                                             >
-                                                                {showValue ? formatNumThousand(displayValue) : displayValue}
+                                                                {showValue ? formatNumThousand(displayValue) : (isInRange ? "" : displayValue)}
                                                             </div>
                                                         );
                                                     })}
@@ -842,32 +932,51 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                         // ตรวจสอบข้อมูล Merge
                                                         const mergeInfo = getMergeInfoForDate(serviceReqs, currentDate, "PM", i, dayCount);
 
-                                                        // ใช้ข้อมูลจาก mergeInfo หรือข้อมูลเดิม
-                                                        const displayValue = mergeInfo.showValue ? mergeInfo.value : m;
-                                                        const showValue = mergeInfo.showValue || m > 0;
+                                                        // ถ้ามี serviceReqs ให้ใช้ข้อมูลจาก mergeInfo เท่านั้น
+                                                        // ถ้าไม่มี serviceReqs ให้ใช้ข้อมูลเดิมจาก m
+                                                        const hasServiceReqs = serviceReqs && serviceReqs.length > 0;
+                                                        const displayValue = hasServiceReqs
+                                                            ? mergeInfo.value
+                                                            : (mergeInfo.showValue ? mergeInfo.value : m);
+                                                        const showValue = hasServiceReqs
+                                                            ? mergeInfo.showValue
+                                                            : (mergeInfo.showValue || m > 0);
                                                         const isInRange = mergeInfo.isInRange;
                                                         const isStart = mergeInfo.isStart;
                                                         const isEnd = mergeInfo.isEnd;
+                                                        const hasOverlap = mergeInfo.hasOverlap;
 
                                                         // กำหนด CSS classes สำหรับ Merge
-                                                        let mergeClasses = "";
+                                                        let mergeClasses = "border border-gray-300 ";
                                                         if (isInRange) {
-                                                            mergeClasses = "bg-[#808080] text-white font-semibold";
-                                                            if (isStart) mergeClasses += " rounded-l-md";
-                                                            if (isEnd) mergeClasses += " rounded-r-md";
-                                                        } else if (showValue) {
-                                                            mergeClasses = "bg-[#808080] text-white font-semibold rounded-md";
+                                                            mergeClasses += "bg-[#808080] text-white font-semibold";
+                                                            // เปลี่ยนสี border ให้เป็นสีเดียวกับพื้นหลังเพื่อให้ดูเนียน
+                                                            mergeClasses += " !border-t-gray-300 !border-b-gray-300";
+
+                                                            // ถ้าเป็นจุดเริ่มต้นแต่มีการทับซ้อน ไม่ต้องแสดง border ซ้าย
+                                                            if (!isStart || hasOverlap) {
+                                                                mergeClasses += " !border-l-[#808080]";
+                                                            } else {
+                                                                mergeClasses += " !border-l-gray-300";
+                                                            }
+                                                            if (!isEnd) {
+                                                                mergeClasses += " !border-r-[#808080]";
+                                                            } else {
+                                                                mergeClasses += " !border-r-gray-300";
+                                                            }
+                                                        } else if (showValue && !hasServiceReqs) {
+                                                            // ถ้าไม่มี serviceReqs และมีค่า ให้แสดงพื้นหลังแบบเดิม
+                                                            mergeClasses += "bg-[#808080] text-white font-semibold rounded-md";
                                                         }
 
                                                         return (
                                                             <div
                                                                 key={i}
                                                                 className={
-                                                                    "border border-gray-300 text-center text-xs p-1.5 flex items-center justify-center " +
-                                                                    mergeClasses
+                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center"
                                                                 }
                                                             >
-                                                                {showValue ? formatNumThousand(displayValue) : displayValue}
+                                                                {showValue ? formatNumThousand(displayValue) : (isInRange ? "" : displayValue)}
                                                             </div>
                                                         );
                                                     })}
