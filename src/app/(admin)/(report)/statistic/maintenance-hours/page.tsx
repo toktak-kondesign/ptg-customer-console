@@ -116,6 +116,23 @@ export default function MaintenanceHours() {
                             // Debug log
                             // console.log('Equipment:', equipment.Description, 'Days array:', days);
 
+                            // แปลง service_requests ให้เป็นรูปแบบ ServiceReq[]
+                            const serviceReqs = equipment.service_requests.map((req: any) => {
+                                // ดึงข้อมูลจาก serviceReq array ถ้ามี
+                                const serviceReqDetail = req.serviceReq?.[0];
+
+                                return {
+                                    serviceReq_id: serviceReqDetail?.serviceReq_id || `SR-${req.date}`,
+                                    serviceType_id: serviceReqDetail?.serviceType_id || 2, // 2 = ซ่อม, 5 = PM
+                                    assigned_date: serviceReqDetail?.assigned_date?.split(' ')[0] || req.assign_date?.split(' ')[0] || req.date,
+                                    finish_date: serviceReqDetail?.finish_date?.split(' ')[0] || req.finish_date?.split(' ')[0] || req.date,
+                                    total_minutes: req.total_minutes || 0,
+                                    total_minutes_5: req.total_minutes_5 || 0,
+                                    suspend_minutes: req.suspend_minutes || 0,
+                                    suspend_minutes_5: req.suspend_minutes_5 || 0,
+                                };
+                            });
+
                             return {
                                 id: equipment.EquipID,
                                 registration: equipment.xVehicleID_c, // ทะเบียนรถ/ทะเบียนเครื่องจักร
@@ -126,6 +143,7 @@ export default function MaintenanceHours() {
                                 dailyHours: dailyHours, // G ตามวันที่
                                 dailyHoursY: dailyHoursY, // Y ตามวันที่
                                 days: days, // API data structure for new format
+                                serviceReqs: serviceReqs, // เพิ่ม serviceReqs สำหรับการแสดงผลแบบ merge
                             };
                         })
                     };
@@ -302,6 +320,7 @@ export default function MaintenanceHours() {
                         gNote: vehicle.remarksG || vehicle.remarks || '',
                         yNote: vehicle.remarksY || '',
                         days: vehicle.days,
+                        serviceReqs: vehicle.serviceReqs, // ✅ เพิ่ม serviceReqs สำหรับ merge logic ใน Excel
                     };
                 }).filter((item: any) => {
                     // กรองแถวที่ไม่มีค่าเลย (0 ทั้งแถว G และ Y)
