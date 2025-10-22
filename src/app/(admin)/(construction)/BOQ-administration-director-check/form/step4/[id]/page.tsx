@@ -23,6 +23,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import TextArea from 'antd/es/input/TextArea';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -147,6 +148,9 @@ export default function BuildingNConstructionFormPage() {
     const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
     const [acceptTerms, setAcceptTerms] = useState(false);
+    const [acceptTermsEdit, setAcceptTermsEdit] = useState(false);
+    const [editReason, setEditReason] = useState('');
+    const editReasonRef = useRef<any>(null);
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
         name: 'John Doe',
         employeeId: '12345',
@@ -1199,6 +1203,40 @@ export default function BuildingNConstructionFormPage() {
     const handleCancel = () => {
         router.push('/approve-repair-request');
     };
+
+    // Handle checkbox approval - เลือกได้อย่างใดอย่างหนึ่ง และยกเลิกได้
+    const handleAcceptTermsEditChange = (value: boolean) => {
+        if (value) {
+            // ถ้าติ๊ก "ส่งกลับแก้ไข" -> ยกเลิก "ส่งอนุมัติ"
+            setAcceptTermsEdit(true);
+            setAcceptTerms(false);
+        } else {
+            // ถ้าคลิกซ้ำเพื่อยกเลิก
+            setAcceptTermsEdit(false);
+            setEditReason(''); // Clear เหตุผลเมื่อยกเลิก
+        }
+    };
+
+    const handleAcceptTermsChange = (value: boolean) => {
+        if (value) {
+            // ถ้าติ๊ก "ส่งอนุมัติ" -> ยกเลิก "ส่งกลับแก้ไข"
+            setAcceptTerms(true);
+            setAcceptTermsEdit(false);
+            setEditReason(''); // Clear เหตุผลเมื่อเลือกอนุมัติ
+        } else {
+            // ถ้าคลิกซ้ำเพื่อยกเลิก
+            setAcceptTerms(false);
+        }
+    };
+
+    // Focus TextArea เมื่อเลือก "ส่งกลับแก้ไข"
+    useEffect(() => {
+        if (acceptTermsEdit && editReasonRef.current) {
+            setTimeout(() => {
+                editReasonRef.current?.focus();
+            }, 100);
+        }
+    }, [acceptTermsEdit]);
 
     const handleAddProblem = () => {
         if (equipmentDetails) {
@@ -2672,28 +2710,55 @@ export default function BuildingNConstructionFormPage() {
                         */ }
 
                         {!isViewMode && (
+                            <>
+                                {acceptTermsEdit && (
+                                    <div className="mb-4 rounded-md border border-yellow-300 bg-yellow-50 p-4">
+                                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                                            เหตุผลในการส่งกลับแก้ไข <span className="text-red-500">*</span>
+                                        </label>
+                                        <TextArea
+                                            ref={editReasonRef}
+                                            value={editReason}
+                                            onChange={(e) => setEditReason(e.target.value)}
+                                            placeholder="กรุณาระบุเหตุผลในการส่งกลับแก้ไข BOQ..."
+                                            rows={4}
+                                            className="w-full rounded-md border border-gray-300 px-3 py-2"
+                                            required
+                                        />
+                                        {editReason.trim() === '' && acceptTermsEdit && (
+                                            <p className="mt-1 text-xs text-red-500">* กรุณาระบุเหตุผล</p>
+                                        )}
+                                    </div>
+                                )}
+                                
+                                <div className="flex justify-end space-x-4 border-t pt-6">
+                                    <Checkbox
+                                        checked={acceptTermsEdit}
+                                        onChange={handleAcceptTermsEditChange}
+                                        label="ส่งกลับแก้ไข BOQ"
+                                    />
+                                    <Checkbox
+                                        checked={acceptTerms}
+                                        onChange={handleAcceptTermsChange}
+                                        label="ส่งอนุมัติ BOQ"
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={acceptTermsEdit && editReason.trim() === ''}
+                                        className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {isEditMode ? 'บันทึก' : 'บันทึก'}
+                                    </button>
 
-                            <div className="flex justify-end space-x-4 border-t pt-6">
-                                <Checkbox
-                                    checked={acceptTerms}
-                                    onChange={setAcceptTerms}
-                                    label="ส่งอนุมัติ BOQ"
-                                />
-                                <button
-                                    type="submit"
-                                    className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-                                >
-                                    {isEditMode ? 'บันทึก' : 'บันทึก'}
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={handleCancel}
-                                    className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-                                >
-                                    ยกเลิก
-                                </button>
-                            </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleCancel}
+                                        className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                                    >
+                                        ยกเลิก
+                                    </button>
+                                </div>
+                            </>
                         )}
 
                         {/*  ติดตามสถานะงานซ่อม */}
