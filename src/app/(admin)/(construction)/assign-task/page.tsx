@@ -61,7 +61,7 @@ export default function AssignTaskPage() {
         </div>
       ),
       PCTechnician: '',
-      status: 'รอมอบหมายงาน',
+      status: 'รอวิศวกรบันทึก BOQ',
       engineer: '',
     },
     {

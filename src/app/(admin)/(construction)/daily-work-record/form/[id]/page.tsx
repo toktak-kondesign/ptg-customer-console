@@ -39,6 +39,8 @@ export default function DailyWorkRecordFormPage() {
     const [currentDetail, setCurrentDetail] = useState('');
     const [currentImages, setCurrentImages] = useState<File[]>([]);
     const [currentProgress, setCurrentProgress] = useState('0');
+    const [currentQuantity, setCurrentQuantity] = useState('');
+    const [currentUnit, setCurrentUnit] = useState('');
 
     // Mock data
     const projects = [
@@ -80,6 +82,24 @@ export default function DailyWorkRecordFormPage() {
         { value: 'partly_cloudy', label: 'มีเมฆเล็กน้อย', bgColor: 'bg-gray-400', textColor: 'text-white' },
         { value: 'light_rain', label: 'ฝนตกน้อย', bgColor: 'bg-blue-400', textColor: 'text-white' },
         { value: 'heavy_rain', label: 'ฝนตกหนัก', bgColor: 'bg-red-500', textColor: 'text-white' },
+    ];
+
+    const units = [
+        { id: '1', name: 'ตารางเมตร (ตร.ม.)', abbr: 'ตร.ม.', type: 'area' },
+        { id: '2', name: 'เมตร (ม.)', abbr: 'ม.', type: 'length' },
+        { id: '3', name: 'ลูกบาศก์เมตร (ลบ.ม.)', abbr: 'ลบ.ม.', type: 'volume' },
+        { id: '4', name: 'จุด', abbr: 'จุด', type: 'count' },
+        { id: '5', name: 'ชุด', abbr: 'ชุด', type: 'set' },
+        { id: '6', name: 'อัน', abbr: 'อัน', type: 'piece' },
+        { id: '7', name: 'แผ่น', abbr: 'แผ่น', type: 'piece' },
+        { id: '8', name: 'ต้น', abbr: 'ต้น', type: 'count' },
+        { id: '9', name: 'กิโลกรัม (กก.)', abbr: 'กก.', type: 'weight' },
+        { id: '10', name: 'ตัน', abbr: 'ตัน', type: 'weight' },
+        { id: '11', name: 'ลิตร (ล.)', abbr: 'ล.', type: 'volume' },
+        { id: '12', name: 'ถุง', abbr: 'ถุง', type: 'package' },
+        { id: '13', name: 'กระสอบ', abbr: 'กระสอบ', type: 'package' },
+        { id: '14', name: 'เส้น', abbr: 'เส้น', type: 'count' },
+        { id: '15', name: 'งาน', abbr: 'งาน', type: 'task' },
     ];
 
     // Helper functions
@@ -141,6 +161,8 @@ export default function DailyWorkRecordFormPage() {
         setCurrentDetail('');
         setCurrentImages([]);
         setCurrentProgress('0');
+        setCurrentQuantity('');
+        setCurrentUnit('');
     };
 
     const handleRemoveWorkItem = (itemId: string) => {
@@ -374,24 +396,55 @@ export default function DailyWorkRecordFormPage() {
 
                         <div className="space-y-4">
                             {/* เลือกหมวดงาน */}
-                            <div>
-                                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    หมวดการปฏิบัติงาน <span className="text-red-500">*</span>
-                                </label>
-                                <select
-                                    value={currentCategory}
-                                    onChange={(e) => setCurrentCategory(e.target.value)}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                                >
-                                    <option value="">-- เลือกหมวดงาน --</option>
-                                    {workCategories.map(category => (
-                                        <option key={category.id} value={category.id}>
-                                            {category.name} - {category.description}
-                                        </option>
-                                    ))}
-                                </select>
+                            <div className="grid grid-cols-[2fr_1fr_1fr] gap-4">
+                                <div className="">
+                                    <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        หมวดการปฏิบัติงาน <span className="text-red-500">*</span>
+                                    </label>
+                                    <select
+                                        value={currentCategory}
+                                        onChange={(e) => setCurrentCategory(e.target.value)}
+                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                                    >
+                                        <option value="">-- เลือกหมวดงาน --</option>
+                                        {workCategories.map(category => (
+                                            <option key={category.id} value={category.id}>
+                                                {category.name} - {category.description}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="">
+                                    <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        ปริมาณงานที่ทำได้จริง
+                                    </label>
+                                    <input
+                                        type="number"
+                                        value={currentQuantity}
+                                        onChange={(e) => setCurrentQuantity(e.target.value)}
+                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                                        placeholder="กรอกปริมาณงานที่ทำได้จริง"
+                                        min={0}
+                                    />
+                                </div>
+                                <div className="">
+                                    <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        หน่วย
+                                    </label>
+                                    <select
+                                        value={currentUnit}
+                                        onChange={(e) => setCurrentUnit(e.target.value)}
+                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                                    >
+                                        <option value="">-- เลือกหน่วย --</option>
+                                        {units.map(unit => (
+                                            <option key={unit.id} value={unit.id}>
+                                                {unit.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
-
                             {/* รายละเอียดการปฏิบัติงาน */}
                             <div>
                                 <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -402,7 +455,7 @@ export default function DailyWorkRecordFormPage() {
                                     onChange={(e) => setCurrentDetail(e.target.value)}
                                     rows={5}
                                     placeholder="ระบุรายละเอียดการปฏิบัติงาน, ข้อสังเกต, หรือหมายเหตุ..."
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
                                 />
                             </div>
 
@@ -464,7 +517,7 @@ export default function DailyWorkRecordFormPage() {
                                     multiple
                                     accept="image/*"
                                     onChange={handleImageUpload}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
                                 />
                                 {currentImages.length > 0 && (
                                     <div className="mt-3 grid grid-cols-4 gap-3">

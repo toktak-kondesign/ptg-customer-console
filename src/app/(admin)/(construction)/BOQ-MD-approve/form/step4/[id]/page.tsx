@@ -741,12 +741,7 @@ export default function BuildingNConstructionFormPage() {
         // Mock data for selected workers (ช่าง PTG)
         setChecked(0); // เลือกใช้คนงานของ PTG
         setSelectedOptions([
-            { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' },
-            { value: '2', label: 'นายธวัชชัย ทองสุข - ช่างไฟฟ้า' },
-            { value: '3', label: 'นายสำเริง ฉางวัง - ช่างประปา' },
-            { value: '4', label: 'นายสุดใจ บัวเดช - ช่างเชื่อม' },
-            { value: '5', label: 'นายสมรักษ์ แก้วอุดม - ช่างเชื่อม' },
-            { value: '6', label: 'นายบรรจบ รอดสีแสน - ช่างเชื่อม' },
+            { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }
         ]);
 
         // Mock data for documents (ส่วนที่ 2)
@@ -1965,7 +1960,7 @@ export default function BuildingNConstructionFormPage() {
                             <div className="py-4 mb-2 flex items-center space-x-4">
                                 <div className="mb-2 relative z-100 flex w-full">
                                     <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                                        {checked === 0 ? 'ช่างที่ปฏิบัติงาน:' : 'เลือกบริษัทผู้รับเหมา:'}
+                                        {checked === 0 ? 'พนักงานบริหารโครงการ:' : 'เลือกบริษัทผู้รับเหมา:'}
                                     </label>
 
                                     {!isMounted ? (
@@ -2659,6 +2654,15 @@ export default function BuildingNConstructionFormPage() {
                                     checked={checked === 2}
                                     onChange={() => setChecked(2)}
                                 />
+                                <Radio
+                                    label="ส่งกลับแก้ไข"
+                                    value="3"
+                                    id="3"
+                                    name="3"
+                                    checked={checked === 3}
+                                    onChange={() => setChecked(3)}
+                                />
+
                             </div>
 
                             <div className="flex items-center space-x-4">
