@@ -19,6 +19,7 @@ interface VehicleData {
     segmentsY?: { start: number; end: number; sum: number }[];
     segmentsG2?: { start: number; end: number; sum: number }[];
     totalY?: number;
+    totalY_PM?: number; // รวมงาน PM (นาที) สำหรับแถว Y
     totalG2?: number;
     // เพิ่มข้อมูล staff assignment สำหรับ tooltip
     staffData?: any;
@@ -289,15 +290,6 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         const staffSuspendHours = (staff.suspend_hours || 0) + (staff.suspend_hours_5 || 0);
                         const staffTotalHours5 = staff.total_hours_5 || 0;
 
-                        // ตัวอย่างการแสดงผล: 41 น. ที่ช่อง 08.00 และ 4 น. ที่ช่อง 08.00
-                        // สำหรับการทดสอบ ให้แสดงข้อมูลตัวอย่าง
-                        if (staffTotalHours > 0) {
-                            timeSlotsG[8] = 41; // แสดง 41 นาทีที่ช่อง 08.00
-                        }
-                        if (staffSuspendHours > 0) {
-                            timeSlotsY[8] = 4; // แสดง 4 นาทีที่ช่อง 08.00
-                        }
-
                         // กระจายข้อมูลใน timeSlots (ใช้ข้อมูลจาก staff โดยตรง)
                         if (staffTotalHours > 0) {
                             // ตรวจสอบการข้ามวัน
@@ -319,8 +311,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     let maxEndSlot = 0;
 
                                     for (const assignment of staff.service_assign_list) {
-                                        // ตรวจสอบ serviceType_id = 2 (งานซ่อม) และ work_time_repair > 0
-                                        if (assignment.serviceType_id === 2 && assignment.work_time_repair > 0) {
+                                        // ตรวจสอบ serviceType_id = 2 (งานซ่อม) และ work_time_total > 0
+                                        if (assignment.serviceType_id === 2 && assignment.work_time_total > 0) {
                                             // ใช้ assigned_date จริงแทน time_slot
                                             const assignedDate = new Date(assignment.assigned_date);
                                             const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
@@ -351,19 +343,17 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     }
                                 } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
                                     // กรณีที่ 2: วันเริ่ม = วันที่ฟิวเตอร์ แต่ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
-                                    // เริ่มจาก time_slot แล้วลากไปจนสุด
+                                    // เริ่มจากเวลาจริงของ assigned_date แล้วลากไปจนสุดวัน
                                     for (const assignment of staff.service_assign_list) {
-                                        const timeSlot = assignment.time_slot;
-                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
+                                        if (assignment.serviceType_id !== 2 || !assignment.assigned_date) continue;
+                                        const a = new Date(assignment.assigned_date);
+                                        const startMinutes = a.getHours() * 60 + a.getMinutes();
+                                        const slotIndex = Math.floor((startMinutes - DAY_START_MIN) / 60);
 
                                         // คำนวณเวลาที่เหลือในวันนั้น
-                                        const startHour = new Date(assignedDate!).getHours();
-                                        const startMin = new Date(assignedDate!).getMinutes();
-                                        const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
-                                        const actualMinutes = Math.min(staffTotalHours, remainingMinutes);
+                                        const remainingMinutes = (24 * 60) - startMinutes;
+                                        const actualMinutes = Math.min(toNum(assignment.work_time_total ?? staffTotalHours), remainingMinutes);
 
-                                        // เริ่มจาก time_slot แล้วลากไปจนสุด
                                         const startIndex = Math.max(0, Math.min(slotIndex, 23));
                                         for (let i = startIndex; i < 24; i++) {
                                             timeSlotsG[i] = actualMinutes;
@@ -371,34 +361,20 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                     }
                                 } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
                                     // กรณีที่ 3: วันเริ่ม ≠ วันที่ฟิวเตอร์ แต่ วันสิ้นสุด = วันที่ฟิวเตอร์
-                                    // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                    // แสดงตั้งแต่ 00:00 จนถึงเวลา finish_date จริงของวันนั้น
                                     for (const assignment of staff.service_assign_list) {
-                                        const timeSlot = assignment.time_slot;
-                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
-
-                                        // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
+                                        if (assignment.serviceType_id !== 2 || !assignment.finish_date) continue;
+                                        const f = new Date(assignment.finish_date);
+                                        const endMinutes = f.getHours() * 60 + f.getMinutes();
+                                        const slotIndex = Math.floor((endMinutes - DAY_START_MIN) / 60);
                                         for (let i = 0; i <= Math.min(slotIndex, 23); i++) {
                                             timeSlotsG[i] = staffTotalHours;
                                         }
                                     }
                                 } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
-                                    // กรณีที่ 4: วันเริ่ม ≠ วันที่ฟิวเตอร์ และ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
-                                    // แสดงเต็มวัน แต่ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
-                                    for (const assignment of staff.service_assign_list) {
-                                        const timeSlot = assignment.time_slot;
-                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
-
-                                        if (slotIndex > 23) {
-                                            // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
-                                            timeSlotsG[23] = staffTotalHours;
-                                        } else {
-                                            // แสดงเต็มวัน
-                                            for (let i = 0; i < 24; i++) {
-                                                timeSlotsG[i] = staffTotalHours;
-                                            }
-                                        }
+                                    // กรณีวันกลาง: แสดงเต็มวัน 24 ชั่วโมง
+                                    for (let i = 0; i < 24; i++) {
+                                        timeSlotsG[i] = staffTotalHours;
                                     }
                                 } else {
                                     // กรณีอื่นๆ ใช้ logic เดิม
@@ -645,138 +621,33 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         }
 
                         if (staffTotalHours5 > 0) {
-                            // ตรวจสอบการข้ามวัน
-                            if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
-                                const firstAssignment = staff.service_assign_list[0];
-                                const assignedDate = firstAssignment.assigned_date;
-                                const finishDate = firstAssignment.finish_date;
-
-                                // แปลงวันที่ฟิวเตอร์เป็นรูปแบบที่เปรียบเทียบได้
-                                const filterDateStr = filterDate ? new Date(filterDate).toISOString().split('T')[0] : null;
-                                const assignedDateOnly = assignedDate ? new Date(assignedDate).toISOString().split('T')[0] : null;
-                                const finishDateOnly = finishDate ? new Date(finishDate).toISOString().split('T')[0] : null;
-
-                                // เงื่อนไขการแสดงผลตามการข้ามวัน
-                                if (assignedDateOnly === filterDateStr && finishDateOnly === filterDateStr) {
-                                    // กรณีที่ 1: วันเริ่ม = วันที่ฟิวเตอร์ และ วันสิ้นสุด = วันที่ฟิวเตอร์
-                                    // คำนวณช่วงเวลารวมของทุก assignment
-                                    let minStartSlot = 47;
-                                    let maxEndSlot = 0;
+                            // วาดจากรายการ PM (serviceType_id = 5) โดยคำนวณ overlap กับวันฟิลเตอร์โดยตรง ไม่อิงรายการตัวแรก
+                            if (staff.service_assign_list && Array.isArray(staff.service_assign_list)) {
+                                const dayStart = filterDate ? new Date(filterDate) : null;
+                                if (dayStart) {
+                                    dayStart.setHours(0, 0, 0, 0);
+                                    const dayEnd = new Date(dayStart);
+                                    dayEnd.setDate(dayEnd.getDate() + 1);
 
                                     for (const assignment of staff.service_assign_list) {
-                                        // ตรวจสอบ serviceType_id = 5 (งาน PM) และ work_time_repair > 0
-                                        if (assignment.serviceType_id === 5 && assignment.work_time_repair > 0) {
-                                            // ใช้ assigned_date จริงแทน time_slot
-                                            const assignedDate = new Date(assignment.assigned_date);
-                                            const assignedTimeMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                            const startSlotIndex = Math.floor((assignedTimeMinutes - DAY_START_MIN) / 60);
+                                        if (assignment.serviceType_id !== 5 || !assignment.assigned_date || !assignment.finish_date) continue;
+                                        const a = new Date(assignment.assigned_date);
+                                        const f = new Date(assignment.finish_date);
+                                        const overlapStart = a > dayStart ? a : dayStart;
+                                        const overlapEnd = f < dayEnd ? f : dayEnd;
+                                        if (overlapEnd <= overlapStart) continue;
 
-                                            // คำนวณเวลาสิ้นสุดจาก finish_date จริง
-                                            const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
-                                            const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                            const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 60);
+                                        // นาทีตั้งแต่ต้นวันฟิลเตอร์ เพื่อจัด index ให้ถูกต้องแม้ overlapEnd อยู่เท่ากับ dayEnd (24:00)
+                                        const startDeltaMin = Math.max(0, Math.min(1440, Math.floor((overlapStart.getTime() - dayStart.getTime()) / 60000)));
+                                        const endDeltaMin = Math.max(0, Math.min(1440, Math.floor((overlapEnd.getTime() - dayStart.getTime()) / 60000)));
 
-                                            // คำนวณเวลาที่เหลือในวันนั้น (ไม่เกิน 1440 นาที)
-                                            const remainingMinutes = (24 * 60) - assignedTimeMinutes;
-                                            const actualMinutes = Math.min(assignment.work_time_repair, remainingMinutes);
-
-                                            // หาช่วงเวลารวม
-                                            minStartSlot = Math.min(minStartSlot, startSlotIndex);
-                                            maxEndSlot = Math.max(maxEndSlot, endSlotIndex);
-                                        }
-                                    }
-
-                                    // แสดงช่วงเวลารวม
-                                    const startIndex = Math.max(0, Math.min(minStartSlot, 23));
-                                    const endIndex = Math.max(startIndex, Math.min(maxEndSlot, 23));
-
-                                    // คำนวณเวลาที่เหลือในวันนั้น (ไม่เกิน 1440 นาที)
-                                    const remainingMinutes = (24 * 60) - (minStartSlot * 30);
-                                    const actualMinutes = Math.min(staffTotalHours5, remainingMinutes);
-
-                                    // ถ้า assigned_date อยู่นอกช่วงเวลาที่แสดง (slot > 47) ให้แสดงในช่องสุดท้าย
-                                    if (minStartSlot > 47) {
-                                        timeSlotsG2[47] = Math.min(actualMinutes, 1440);
-                                    } else {
-                                        for (let i = startIndex; i <= endIndex; i++) {
-                                            timeSlotsG2[i] = Math.min(actualMinutes, 1440);
-                                        }
-                                    }
-                                } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
-                                    // กรณีที่ 2: วันเริ่ม = วันที่ฟิวเตอร์ แต่ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
-                                    // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                    for (const assignment of staff.service_assign_list) {
-                                        const timeSlot = assignment.time_slot;
-                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
-
-                                        // คำนวณเวลาที่เหลือในวันนั้น
-                                        const startHour = new Date(assignedDate!).getHours();
-                                        const startMin = new Date(assignedDate!).getMinutes();
-                                        const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
-                                        const actualMinutes = Math.min(staffTotalHours5, remainingMinutes);
-
-                                        // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                        const startIndex = Math.max(0, Math.min(slotIndex, 23));
-                                        for (let i = startIndex; i < 24; i++) {
-                                            timeSlotsG2[i] = actualMinutes;
-                                        }
-                                    }
-                                } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
-                                    // กรณีที่ 3: วันเริ่ม ≠ วันที่ฟิวเตอร์ แต่ วันสิ้นสุด = วันที่ฟิวเตอร์
-                                    // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                    for (const assignment of staff.service_assign_list) {
-                                        const timeSlot = assignment.time_slot;
-                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
-
-                                        // คำนวณเวลาจาก 00:00 ถึง finish_date
-                                        const endHour = new Date(finishDate!).getHours();
-                                        const endMin = new Date(finishDate!).getMinutes();
-                                        const calculatedMinutes = endHour * 60 + endMin;
-                                        const actualMinutes = Math.min(staffTotalHours5, calculatedMinutes);
-
-                                        // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                        for (let i = 0; i <= Math.min(slotIndex, 23); i++) {
-                                            timeSlotsG2[i] = actualMinutes;
-                                        }
-                                    }
-                                } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
-                                    // กรณีที่ 4: วันเริ่ม ≠ วันที่ฟิวเตอร์ และ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
-                                    // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                    for (const assignment of staff.service_assign_list) {
-                                        const timeSlot = assignment.time_slot;
-                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
-
-                                        if (slotIndex > 47) {
-                                            // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
-                                            timeSlotsG2[47] = Math.min(staffTotalHours5, 1440);
-                                        } else {
-                                            // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                            const startIndex = Math.max(0, Math.min(slotIndex, 47));
-                                            for (let i = startIndex; i < 48; i++) {
-                                                timeSlotsG2[i] = Math.min(staffTotalHours5, 1440);
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    // กรณีอื่นๆ ใช้ logic เดิม
-                                    for (const assignment of staff.service_assign_list) {
-                                        const timeSlot = assignment.time_slot;
-                                        const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                        const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 60);
-
-                                        if (slotIndex >= 0 && slotIndex < 48 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
-                                            timeSlotsG2[slotIndex] = Math.min(staffTotalHours5, 1440);
-                                        } else {
-                                            timeSlotsG2[47] = Math.min(staffTotalHours5, 1440);
+                                        const startIdx = Math.max(0, Math.floor((startDeltaMin - DAY_START_MIN) / 60));
+                                        const endIdx = Math.max(startIdx, Math.min(23, Math.ceil((endDeltaMin - DAY_START_MIN) / 60) - 1));
+                                        for (let i = startIdx; i <= endIdx; i++) {
+                                            timeSlotsG2[i] = Math.min(staffTotalHours5, 1440); // เพียงให้มีค่าสร้าง segment
                                         }
                                     }
                                 }
-                            } else {
-                                // ถ้าไม่มี service_assign_list ให้กระจายในช่องแรก
-                                timeSlotsG2[0] = Math.min(staffTotalHours5, 1440);
                             }
                         }
 
@@ -827,18 +698,112 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             dayMinutes = Math.max(staffTotalHours, staffTotalHours5, staffSuspendHours);
                         }
 
-                        // แก้ไข segments สำหรับ Y ให้ใช้เวลาตามวันที่จริงของตัวเอง
+                        // คำนวณเวลาของ PM (G2) เฉพาะในวันฟิลเตอร์ (จำกัดไม่เกิน 1440 นาที)
+                        let dayMinutesG2 = 0;
+                        if (filterDateObj && staff.service_assign_list && Array.isArray(staff.service_assign_list)) {
+                            const startOfDay = new Date(filterDateObj);
+                            startOfDay.setHours(0, 0, 0, 0);
+                            const endOfDay = new Date(startOfDay);
+                            endOfDay.setDate(endOfDay.getDate() + 1);
+
+                            for (const assignment of staff.service_assign_list) {
+                                if (assignment.serviceType_id === 5 && assignment.assigned_date && assignment.finish_date) {
+                                    const a = new Date(assignment.assigned_date);
+                                    const f = new Date(assignment.finish_date);
+                                    const overlapStart = a > startOfDay ? a : startOfDay;
+                                    const overlapEnd = f < endOfDay ? f : endOfDay;
+                                    const minutes = Math.max(0, Math.floor((overlapEnd.getTime() - overlapStart.getTime()) / 60000));
+                                    dayMinutesG2 += minutes;
+                                }
+                            }
+                            dayMinutesG2 = Math.min(dayMinutesG2, 24 * 60);
+                        } else {
+                            dayMinutesG2 = Math.min(staffTotalHours5, 24 * 60);
+                        }
+
+                        // คำนวณเวลาของ Yellow (Suspend) ตามช่วง suspend ในวันฟิลเตอร์
+                        let dayMinutesY = 0;            // รวมทั้งหมด ใช้สำหรับวาดพื้นหลัง
+                        let dayMinutesYRepair = 0;       // แยกประเภทงานซ่อม (serviceType=2)
+                        let dayMinutesYPM = 0;           // แยกประเภทงาน PM (serviceType=5)
+                        if (filterDateObj && staff.serviceReq_assignSuspend && Array.isArray(staff.serviceReq_assignSuspend)) {
+                            const startOfDayY = new Date(filterDateObj);
+                            startOfDayY.setHours(0, 0, 0, 0);
+                            const endOfDayY = new Date(startOfDayY);
+                            endOfDayY.setDate(endOfDayY.getDate() + 1);
+
+                            // สร้าง map จาก serviceReqAssign_id -> serviceType_id ของ assignment
+                            const assignIdToType = new Map<string, number>();
+                            if (Array.isArray(staff.service_assign_list)) {
+                                for (const a of staff.service_assign_list) {
+                                    const key = (a as any).serviceReqAssign_id || (a as any).serviceReq_assign;
+                                    if (key) assignIdToType.set(String(key), Number((a as any).serviceType_id));
+                                }
+                            }
+
+                            // เก็บช่วงเวลาซ้อนสำหรับซ่อม/PM แล้ว merge ไม่ให้ซ้ำซ้อน
+                            const repairIntervals: Array<{ start: number; end: number }> = [];
+                            const pmIntervals: Array<{ start: number; end: number }> = [];
+
+                            for (const s of staff.serviceReq_assignSuspend) {
+                                const sStart = new Date(s.suspend_StartDate);
+                                const sEnd = new Date(s.suspend_EndDate);
+                                const overlapStart = sStart > startOfDayY ? sStart : startOfDayY;
+                                const overlapEnd = sEnd < endOfDayY ? sEnd : endOfDayY;
+                                if (overlapEnd <= overlapStart) continue;
+
+                                const type = assignIdToType.get(String((s as any).serviceReqAssign_id));
+                                const startMin = Math.max(0, Math.min(1440, Math.floor((overlapStart.getTime() - startOfDayY.getTime()) / 60000)));
+                                const endMin = Math.max(0, Math.min(1440, Math.floor((overlapEnd.getTime() - startOfDayY.getTime()) / 60000)));
+
+                                if (type === 5) {
+                                    pmIntervals.push({ start: startMin, end: endMin });
+                                } else {
+                                    repairIntervals.push({ start: startMin, end: endMin });
+                                }
+                            }
+
+                            function mergedMinutes(intervals: Array<{ start: number; end: number }>): number {
+                                if (intervals.length === 0) return 0;
+                                const sorted = intervals.sort((a, b) => a.start - b.start);
+                                let total = 0;
+                                let curStart = sorted[0].start;
+                                let curEnd = sorted[0].end;
+                                for (let i = 1; i < sorted.length; i++) {
+                                    const iv = sorted[i];
+                                    if (iv.start <= curEnd) {
+                                        curEnd = Math.max(curEnd, iv.end);
+                                    } else {
+                                        total += curEnd - curStart;
+                                        curStart = iv.start;
+                                        curEnd = iv.end;
+                                    }
+                                }
+                                total += curEnd - curStart;
+                                return Math.max(0, Math.min(total, 1440));
+                            }
+
+                            dayMinutesYRepair = mergedMinutes(repairIntervals);
+                            dayMinutesYPM = mergedMinutes(pmIntervals);
+                            // รวมทั้งหมดสำหรับแถบพื้นหลัง (union ของสองชุด)
+                            dayMinutesY = mergedMinutes([...repairIntervals, ...pmIntervals]);
+                        } else if (staffSuspendHours > 0) {
+                            // ไม่มีข้อมูล suspend รายการ แต่มีชั่วโมงรวม -> จำกัดไม่เกินทั้งวัน
+                            dayMinutesY = Math.min(staffSuspendHours, 24 * 60);
+                            dayMinutesYRepair = dayMinutesY;
+                            dayMinutesYPM = Math.min((staff as any).suspend_hours_5 || 0, 24 * 60);
+                        }
+
+                        // แก้ไข segments สำหรับ Y ให้ใช้เวลาตามวันที่จริงของตัวเอง (จาก suspend overlap)
                         if (staffSuspendHours > 0 && segsY.length > 0) {
-                            // ใช้ staffSuspendHours โดยตรง (ไม่ต้องคำนวณจาก assigned_date/finish_date)
                             segsY.forEach(seg => {
-                                seg.sum = staffSuspendHours; // ใช้ staffSuspendHours โดยตรง
+                                seg.sum = dayMinutesY;
                             });
                         }
 
                         if (staffTotalHours5 > 0 && segsG2.length > 0) {
-                            // ใช้ staffTotalHours5 โดยตรง (ไม่ต้องคำนวณจาก assigned_date/finish_date)
+                            // ใช้เวลาของวันนั้นจริงสำหรับ PM (G2)
                             segsG2.forEach(seg => {
-                                seg.sum = staffTotalHours5; // ใช้ staffTotalHours5 โดยตรง
+                                seg.sum = dayMinutesG2;
                             });
                         }
 
@@ -852,42 +817,16 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         // คำนวณ total สำหรับแต่ละแถว (ใช้เวลาที่แสดงในวันนั้นจริงๆ)
                         const totalG = Math.min(staffTotalHours, dayMinutes); // G (เขียว) - จำกัดไม่เกินเวลาที่แสดงในวันนั้น
 
-                        // คำนวณ totalY แยกต่างหาก
-                        let totalY = 0;
-                        if (staffSuspendHours > 0) {
-                            let dayMinutesY = 0;
-                            if (assignedDate && finishDate && filterDateObj) {
-                                const assignedDateOnly = assignedDate.toISOString().split('T')[0];
-                                const finishDateOnly = finishDate.toISOString().split('T')[0];
-                                const filterDateOnly = filterDateObj.toISOString().split('T')[0];
+                        // คอลัมน์รวมของแถว Y ต่อวัน:
+                        //  - รวมงานซ่อม (นาที) = นาทีซ้อนทับของ suspend ประเภทซ่อม (serviceType_id=2) ในวันนั้น, ไม่เกิน 1440
+                        //  - รวมงาน PM (นาที)  = นาทีซ้อนทับของ suspend ประเภท PM (serviceType_id=5) ในวันนั้น, ไม่เกิน 1440
+                        let totalY = Math.min(dayMinutesYRepair, 24 * 60);
+                        let totalY_PM = Math.min(dayMinutesYPM, 24 * 60);
 
-                                if (filterDateOnly === assignedDateOnly && filterDateOnly === finishDateOnly) {
-                                    const startMinutes = assignedDate.getHours() * 60 + assignedDate.getMinutes();
-                                    const endMinutes = finishDate.getHours() * 60 + finishDate.getMinutes();
-                                    dayMinutesY = endMinutes - startMinutes;
-                                } else if (filterDateOnly === assignedDateOnly) {
-                                    const startHour = assignedDate.getHours();
-                                    const startMin = assignedDate.getMinutes();
-                                    const remainingMinutes = (24 * 60) - (startHour * 60 + startMin);
-                                    dayMinutesY = Math.min(staffSuspendHours, remainingMinutes);
-                                } else if (filterDateOnly === finishDateOnly) {
-                                    const endHour = finishDate.getHours();
-                                    const endMin = finishDate.getMinutes();
-                                    dayMinutesY = endHour * 60 + endMin;
-                                } else if (filterDateOnly > assignedDateOnly && filterDateOnly < finishDateOnly) {
-                                    dayMinutesY = 24 * 60;
-                                }
-                            } else {
-                                dayMinutesY = staffSuspendHours;
-                            }
-                            totalY = Math.min(staffSuspendHours, dayMinutesY);
-                        }
-
-                        // คำนวณ totalG2 แยกต่างหาก
+                        // คำนวณ totalG2 ของวันนั้น (จำกัดไม่เกิน 1440 นาที)
                         let totalG2 = 0;
                         if (staffTotalHours5 > 0) {
-                            // ใช้ staffTotalHours5 โดยตรง (ไม่ต้องคำนวณจาก assigned_date/finish_date)
-                            totalG2 = staffTotalHours5;
+                            totalG2 = dayMinutesG2;
                         }
 
                         // ใช้ service_assign_task.descriptions แทน solution_detail
@@ -918,6 +857,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             segmentsY: segsY,
                             segmentsG2: segsG2,
                             totalY: totalY,
+                            totalY_PM: totalY_PM,
                             totalG2: totalG2,
                             // เพิ่มข้อมูล staff assignment สำหรับ tooltip
                             staffData: staff,
@@ -1207,7 +1147,15 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
     function calculateTimeRange(seg: { start: number; end: number; sum: number }, timeSlotMode: '30-slots' | '2-slots', segType: 'G' | 'Y' | 'G2', vehicleData?: any): { startTime: string; endTime: string } {
         // ถ้ามีข้อมูลจริงจาก vehicleData ให้ใช้ข้อมูลนั้น
         if (vehicleData && vehicleData.service_assign_list && vehicleData.service_assign_list.length > 0) {
-            const firstAssignment = vehicleData.service_assign_list[0];
+            // เลือก assignment ให้ตรงกับสี
+            let selectedAssignment = vehicleData.service_assign_list[0];
+            if (segType === 'G2') {
+                const pm = vehicleData.service_assign_list.find((it: any) => it.serviceType_id === 5 && it.assigned_date && it.finish_date);
+                if (pm) selectedAssignment = pm;
+            } else if (segType === 'G') {
+                const repair = vehicleData.service_assign_list.find((it: any) => it.serviceType_id === 2 && it.assigned_date && it.finish_date);
+                if (repair) selectedAssignment = repair;
+            }
 
             if (segType === 'Y' && vehicleData.serviceReq_assignSuspend && vehicleData.serviceReq_assignSuspend.length > 0) {
                 // Y (เหลือง): ใช้ suspend_StartDate และ suspend_EndDate จาก serviceReq_assignSuspend
@@ -1219,10 +1167,10 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                 const startTime = `${startDateStr} ${startDate.getHours().toString().padStart(2, '0')}.${startDate.getMinutes().toString().padStart(2, '0')}`;
                 const endTime = `${endDateStr} ${endDate.getHours().toString().padStart(2, '0')}.${endDate.getMinutes().toString().padStart(2, '0')}`;
                 return { startTime, endTime };
-            } else if ((segType === 'G' || segType === 'G2') && firstAssignment.assigned_date && firstAssignment.finish_date) {
+            } else if ((segType === 'G' || segType === 'G2') && selectedAssignment.assigned_date && selectedAssignment.finish_date) {
                 // G (เขียว) หรือ G2 (เทา): ใช้ assigned_date และ finish_date
-                const startDate = new Date(firstAssignment.assigned_date);
-                const endDate = new Date(firstAssignment.finish_date);
+                const startDate = new Date(selectedAssignment.assigned_date);
+                const endDate = new Date(selectedAssignment.finish_date);
                 const startDateStr = startDate.toLocaleDateString('th-TH');
                 const endDateStr = endDate.toLocaleDateString('th-TH');
                 const startTime = `${startDateStr} ${startDate.getHours().toString().padStart(2, '0')}.${startDate.getMinutes().toString().padStart(2, '0')}`;
@@ -1526,9 +1474,6 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             style={{ gridColumn: `8 / ${14 + TOTAL_SLOTS}`, gridRow: '1 / 2' }}
                         >
                             ระบุแถบสีที่กำหนด
-                            &nbsp;<span style={{ color: '#bfbfbf' }}>
-                                (ชั่วโมงที่ 1 เริ่มที่เวลา 07.00 น.)
-                            </span>
                         </div>
 
                         {/* แถว 2: หัวเวลาหลัก (สำหรับโหมด 2-slots) */}
@@ -1668,7 +1613,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         // ใช้ข้อมูลจาก vehicle object ที่มีอยู่แล้ว
                                         const segsY = v.segmentsY || [];
                                         const segsG2 = v.segmentsG2 || [];
-                                        const totalY = v.totalY || 0;
+                                        const totalY = v.totalY || 0; // รวมงานซ่อม (นาที) ของแถว Y = suspend_hours
+                                        const totalY_PM = (v as any).totalY_PM || 0; // รวมงาน PM (นาที) ของแถว Y = suspend_hours_5
                                         const totalG2 = v.totalG2 || 0;
 
                                         return (
@@ -1882,9 +1828,9 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     {formatNumThousand(totalY)}
                                                 </div>
 
-                                                {/* รวมงาน PM (นาที) - แสดงค่าจริง */}
+                                                {/* รวมงาน PM (นาที) - แสดงค่าจริง (Y ใช้ suspend_hours_5) */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold text-black" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem', backgroundColor: '#fdff00' }}>
-                                                    0
+                                                    {formatNumThousand(totalY_PM)}
                                                 </div>
 
                                                 {/* รวม */}
