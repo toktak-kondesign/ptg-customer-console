@@ -8,7 +8,7 @@ import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
 // import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';

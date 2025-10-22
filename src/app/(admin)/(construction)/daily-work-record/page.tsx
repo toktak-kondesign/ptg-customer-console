@@ -1,18 +1,21 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
 import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { FaPaperclip } from 'react-icons/fa';
 
 export default function RepairBuildingConstructPage() {
   console.log('RepairBuildingConstructPage rendered');
+  
+  const router = useRouter();
 
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
@@ -24,7 +27,7 @@ export default function RepairBuildingConstructPage() {
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState('');
 
-  // Form states for Add Work Modal
+  // Form states for Add Work Modal  
   const [selectedProject, setSelectedProject] = useState('');
   const [selectedWeather, setSelectedWeather] = useState('');
   const [selectedWorkers, setSelectedWorkers] = useState<number[]>([]);
@@ -99,15 +102,9 @@ export default function RepairBuildingConstructPage() {
     console.log('🔥 handleSaveed called with ID:', id);
 
     try {
-      // Decrypt ID if it's encrypted
-      const decryptedId = typeof id === 'string' ? decryptId(id) : id;
-      console.log('🔓 Decrypted ID:', decryptedId);
-
-      setCurrentEditId(decryptedId);
-      setWorkRecordMode('update');
-      setIsOpenAddWork(true);
-
-      console.log('✅ HANDLE EDIT CLICKED :::', { originalId: id, decryptedId, isOpenAddWork: true });
+      // ID is already encrypted from TableActions, use it directly for navigation
+      console.log('✅ Navigating to form with encrypted ID:', id);
+      router.push(`/daily-work-record/form/${id}`);
     } catch (error) {
       console.error('❌ Error in handleSaveed:', error);
     }
@@ -143,11 +140,6 @@ export default function RepairBuildingConstructPage() {
       if (workRecordMode === 'update' && currentEditId !== null) {
         try {
           console.log('Fetching data for ID:', currentEditId);
-
-          // TODO: Replace with actual API call
-          // const response = await fetch(`/api/daily-work-record/${currentEditId}`);
-          // const data = await response.json();
-
           // Mock data - Replace with actual API response
           const mockData = {
             id: currentEditId,
@@ -159,12 +151,9 @@ export default function RepairBuildingConstructPage() {
             images: []
           };
 
-          // Set form data with fetched values
           setSelectedProject(mockData.projectId);
           setSelectedWeather(mockData.weather);
           setSelectedWorkers(mockData.workers);
-          // Add more state updates as needed
-
           console.log('Fetched work record data:', mockData);
         } catch (error) {
           console.error('Error fetching work record data:', error);
