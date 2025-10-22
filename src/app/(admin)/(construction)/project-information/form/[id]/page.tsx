@@ -130,7 +130,7 @@ export default function UserGroupFormPage() {
             </div>
             <div className="flex items-center gap-4">
               <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                อยู่ภายใต้โครงการ :<span className="text-red-500"> *</span>
+                อยู่ภายใต้โครงการ :
               </label>
               <div className="w-10/12 md:w-10/12">
                 <SearchableSelect

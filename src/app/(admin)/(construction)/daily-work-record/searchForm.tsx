@@ -121,7 +121,7 @@ export default function SearchForm() {
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
               htmlFor="startDate"
             >
-              วันที่ปฏบัติงาน
+              วันที่ปฏิบัติงาน
             </label>
             <div className="relative">
               <input
