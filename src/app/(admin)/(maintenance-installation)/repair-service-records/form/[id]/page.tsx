@@ -278,10 +278,17 @@ export default function UserGroupFormPage() {
   }, [equipmentDetail]);
 
   const callApiActualMileage = async () => {
-    if (!equipmentDetail?.option?.xVehicleID_c) return;
-    console.log("EQUIPMENT DETAIL 👷",equipmentDetail);
+    const carRegister = equipmentDetail?.option?.xVehicleID_c;
+
+    // ไม่เรียก API ถ้า xVehicleID_c เป็น null, undefined, หรือ empty string
+    if (!carRegister || carRegister.trim() === "") {
+      console.log("Skip API call: xVehicleID_c is empty");
+      return;
+    }
+
+    console.log("EQUIPMENT DETAIL 👷", equipmentDetail);
     const body = {
-      carRegister: equipmentDetail?.option.xVehicleID_c,
+      carRegister: carRegister,
     };
     try {
       // เรียกผ่าน backend proxy แทนการเรียก external API โดยตรง เพื่อหลีกเลี่ยงปัญหา CORS
@@ -1156,7 +1163,7 @@ export default function UserGroupFormPage() {
                             </td>
                             <td className="border p-2 max-w-xs overflow-x-auto break-words whitespace-pre-line">
                               {problem.FileData &&
-                              problem.FileData.length > 0 ? (
+                                problem.FileData.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {problem.FileData.map((file, fileIndex) => {
                                     const isFileObject =
