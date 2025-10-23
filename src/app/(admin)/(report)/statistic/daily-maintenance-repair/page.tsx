@@ -9,6 +9,8 @@ import HorizontalScroller from "./HorizontalScroller";
 import DataTableEvaluationScore from "../evaluation-score/dataTableEvaluationScore";
 import DataTableDailyMaintenanceRepair from "./dataTableDailyMaintenanceRepair";
 import { downloadDailyMaintenanceRepairExcel, transformApiDataForDownload } from "./downloadReport";
+import React from "react";
+import TicketDetailsInlineModal from "@/components/modals/TicketDetailsInlineModal";
 
 // API Response interfaces
 interface ServiceAssignment {
@@ -573,6 +575,21 @@ export default function DailyMaintenanceRepair() {
     };
 
 
+    const [ticketModalOpen, setTicketModalOpen] = useState(false);
+    const [ticketNo, setTicketNo] = useState<string | undefined>(undefined);
+
+    React.useEffect(() => {
+        const handler = (e: any) => {
+            const t = e?.detail?.ticket as string | undefined;
+            if (t) {
+                setTicketNo(t);
+                setTicketModalOpen(true);
+            }
+        };
+        window.addEventListener('open-ticket-modal', handler as any);
+        return () => window.removeEventListener('open-ticket-modal', handler as any);
+    }, []);
+
     return (
         <div className="p-4">
             <PageBreadCrumb
@@ -583,6 +600,20 @@ export default function DailyMaintenanceRepair() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <SearchForm onSearch={handleSearch} onClear={handleClear} />
                 <div className="overflow-x-auto mt-4">
+
+                    {/* Inline modal (API) - ใช้แทน iframe ถ้าต้องการตัดส่วน UI อื่นทิ้งทั้งหมด */}
+                    <TicketDetailsInlineModal
+                        open={ticketModalOpen}
+                        onClose={() => setTicketModalOpen(false)}
+                        ticketNo={ticketNo}
+                    />
+
+                    {/* iframe modal (สำรอง) */}
+                    {/* <TicketDetailsModal
+                        open={ticketModalOpen}
+                        onClose={() => setTicketModalOpen(false)}
+                        ticketNo={ticketNo}
+                    /> */}
 
                     <div className="flex justify-between mt-2 mb-4">
                         <div className="flex items-center gap-2">

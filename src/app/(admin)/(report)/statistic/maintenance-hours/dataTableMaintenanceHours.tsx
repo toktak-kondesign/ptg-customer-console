@@ -392,6 +392,30 @@ export function getCellValue(day: DayStat, mode: "G" | "Y"): number {
     }
 }
 
+// ----- Duration formatter (นาที -> ไทย) -----
+// 1) "... น." (< 60 นาที)
+// 2) "... ชม. ... น." (>= 60 นาที but < 24 ชม.)
+// 3) "... วัน ... ชม. ... น." (>= 24 ชม.)
+function formatThaiDuration(totalMinutes: number): string {
+    const minutes = Math.max(0, Math.floor(totalMinutes || 0));
+    const days = Math.floor(minutes / (24 * 60));
+    const remainderAfterDays = minutes % (24 * 60);
+    const hours = Math.floor(remainderAfterDays / 60);
+    const mins = remainderAfterDays % 60;
+
+    if (minutes <= 0) return '0';
+    if (days > 0) {
+        if (hours === 0 && mins === 0) return `${days} วัน`;
+        if (mins === 0) return `${days} วัน ${hours} ชม.`;
+        return `${days} วัน ${hours} ชม. ${mins} น.`;
+    }
+    if (hours > 0) {
+        if (mins === 0) return `${hours} ชม.`;
+        return `${hours} ชม. ${mins} น.`;
+    }
+    return `${mins} น.`;
+}
+
 /** ยอดรวมประจำแถว (คอลัมน์สรุปด้านขวา) */
 export function getRowTotals(days: DayStat[], mode: "G" | "Y") {
     if (mode === "G") {
@@ -562,7 +586,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
         }
 
         // วัดความกว้างของข้อความสรุป
-        tempElement.textContent = 'สรุปเวลารวม (นาที)';
+        tempElement.textContent = 'สรุปเวลารวม';
         maxWidth = Math.max(maxWidth, tempElement.scrollWidth);
 
         document.body.removeChild(tempElement);
@@ -601,7 +625,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                         <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 sticky bg-gray-100 z-10" style={{ left: 'calc(48px + 192px + var(--no-column-width, 120px))' }}>สี</div>
 
                         <div className="border border-gray-300 border-r-0 text-center font-bold text-sm p-2 flex items-center justify-center">
-                            ระบุชั่วโมงการซ่อม/บำรุงรักษา (นาที)
+                            ระบุชั่วโมงการซ่อม/บำรุงรักษา
                         </div>
                         {/* <div className="border border-gray-300 border-l-0 col-span-2"></div>
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap">
@@ -639,10 +663,10 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
 
                         {/* แถวล่าง: 2 คอลัมน์สรุป G */}
                         <div className="border border-gray-300 border-l-0 border-r-0 text-center font-bold text-xs md:text-sm px-6 py-1.5 flex items-center justify-center whitespace-nowrap">
-                            รวมงานซ่อม (นาที)
+                            รวมงานซ่อม
                         </div>
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-6 py-1.5 flex items-center justify-center whitespace-nowrap">
-                            รวมงาน PM (นาที)
+                            รวมงาน PM
                         </div>
                     </div>
 
@@ -815,19 +839,21 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                                     mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center"
                                                                 }
                                                             >
-                                                                {showValue ? formatNumThousand(displayValue) : (isInRange ? "" : displayValue)}
+                                                                {showValue
+                                                                    ? formatThaiDuration(displayValue)
+                                                                    : (isInRange ? "" : (displayValue > 0 ? formatThaiDuration(displayValue) : 0))}
                                                             </div>
                                                         );
                                                     })}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumThousand(gSum.sumRepair)}
+                                                    {gSum.sumRepair > 0 ? formatThaiDuration(gSum.sumRepair) : 0}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumber(0)}
+                                                    0
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-bold flex items-center justify-center bg-gray-200">
-                                                    {formatNumThousand(gSum.sumRepair)}
+                                                    {gSum.sumRepair > 0 ? formatThaiDuration(gSum.sumRepair) : 0}
                                                 </div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkG}</div>
 
@@ -895,20 +921,22 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                                     mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center"
                                                                 }
                                                             >
-                                                                {showValue ? formatNumThousand(displayValue) : (isInRange ? "" : displayValue)}
+                                                                {showValue
+                                                                    ? formatThaiDuration(displayValue)
+                                                                    : (isInRange ? "" : (displayValue > 0 ? formatThaiDuration(displayValue) : 0))}
                                                             </div>
                                                         );
                                                     })}
                                                 </div>
 
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumThousand(ySum.sumRepair)}
+                                                    {ySum.sumRepair > 0 ? formatThaiDuration(ySum.sumRepair) : 0}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumThousand(ySum.sumPM)}
+                                                    {ySum.sumPM > 0 ? formatThaiDuration(ySum.sumPM) : 0}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-bold flex items-center justify-center bg-gray-200">
-                                                    {formatNumThousand(ySum.sumRepair + ySum.sumPM)}
+                                                    {ySum.sumRepair + ySum.sumPM > 0 ? formatThaiDuration(ySum.sumRepair + ySum.sumPM) : 0}
                                                 </div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkY}</div>
 
@@ -976,20 +1004,22 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                                     mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center"
                                                                 }
                                                             >
-                                                                {showValue ? formatNumThousand(displayValue) : (isInRange ? "" : displayValue)}
+                                                                {showValue
+                                                                    ? formatThaiDuration(displayValue)
+                                                                    : (isInRange ? "" : (displayValue > 0 ? formatThaiDuration(displayValue) : 0))}
                                                             </div>
                                                         );
                                                     })}
                                                 </div>
 
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumber(0)}
+                                                    0
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-semibold flex items-center justify-center">
-                                                    {formatNumThousand(gSum.sumPM)}
+                                                    {gSum.sumPM > 0 ? formatThaiDuration(gSum.sumPM) : 0}
                                                 </div>
                                                 <div className="border border-gray-300 text-center text-sm p-2 font-bold flex items-center justify-center bg-gray-200">
-                                                    {formatNumThousand(gSum.sumPM)}
+                                                    {gSum.sumPM > 0 ? formatThaiDuration(gSum.sumPM) : 0}
                                                 </div>
                                                 <div className="border border-gray-300 text-sm p-2">{remarkG}</div>
                                             </div>
@@ -1009,7 +1039,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                     >
                                         {/* left merged */}
                                         <div className="border border-gray-300 text-sm p-2 font-bold flex items-center justify-center col-span-3 row-span-3 sticky left-0 bg-gray-50 z-10" data-no-column>
-                                            สรุปเวลารวม (นาที)
+                                            สรุปเวลารวม
                                         </div>
 
                                         {/* G totals */}
@@ -1019,19 +1049,19 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                         <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
                                             {totals.dailyTotalsG.map((m: number, i: number) => (
                                                 <div key={i} className="border border-gray-300 text-center text-xs p-1.5 font-bold flex items-center justify-center">
-                                                    {m === 0 ? 0 : formatNumThousand(m)}
+                                                    {m === 0 ? 0 : formatThaiDuration(m)}
                                                 </div>
                                             ))}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#008001] text-white font-bold flex items-center justify-center">
-                                            {formatNumThousand(totals.totalRepair)}
+                                            {totals.totalRepair > 0 ? formatThaiDuration(totals.totalRepair) : 0}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#808080] text-white font-bold flex items-center justify-center">
                                             {formatNumber(0)}
                                         </div>
 
                                         <div className="border border-gray-300 text-center text-sm p-2 font-bold bg-gray-200">
-                                            {formatNumThousand(totals.totalRepair)}
+                                            {totals.totalRepair > 0 ? formatThaiDuration(totals.totalRepair) : 0}
                                         </div>
 
 
@@ -1049,19 +1079,19 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                         "border border-gray-300 text-center text-xs p-1.5 font-bold flex items-center justify-center"
                                                     }
                                                 >
-                                                    {m === 0 ? 0 : formatNumThousand(m)}
+                                                    {m === 0 ? 0 : formatThaiDuration(m)}
                                                 </div>
                                             ))}
                                         </div>
                                         {/* รวมงานซ่อม/PM ของ Y */}
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center">
-                                            {formatNumThousand(totals.totalRepairY)}
+                                            {totals.totalRepairY > 0 ? formatThaiDuration(totals.totalRepairY) : 0}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#fdff00] font-bold flex items-center justify-center">
-                                            {formatNumThousand(totals.totalPMY)}
+                                            {totals.totalPMY > 0 ? formatThaiDuration(totals.totalPMY) : 0}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 font-bold bg-gray-200">
-                                            {formatNumThousand(totals.totalRepairY + totals.totalPMY)}
+                                            {totals.totalRepairY + totals.totalPMY > 0 ? formatThaiDuration(totals.totalRepairY + totals.totalPMY) : 0}
                                         </div>
                                         <div className="border border-gray-300 text-sm p-2 font-bold" />
 
@@ -1072,7 +1102,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                         <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${dayCount}, minmax(var(--day-column-min-width, 5ch), 1fr))` }}>
                                             {totals.dailyTotalsGPM.map((m: number, i: number) => (
                                                 <div key={i} className="border border-gray-300 text-center text-xs p-1.5 font-bold flex items-center justify-center">
-                                                    {m === 0 ? 0 : formatNumThousand(m)}
+                                                    {m === 0 ? 0 : formatThaiDuration(m)}
                                                 </div>
                                             ))}
                                         </div>
@@ -1080,10 +1110,10 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                             {formatNumber(0)}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 bg-[#808080] text-white font-bold flex items-center justify-center">
-                                            {formatNumThousand(totals.totalPM)}
+                                            {totals.totalPM > 0 ? formatThaiDuration(totals.totalPM) : 0}
                                         </div>
                                         <div className="border border-gray-300 text-center text-sm p-2 font-bold bg-gray-200">
-                                            {formatNumThousand(totals.totalPM)}
+                                            {totals.totalPM > 0 ? formatThaiDuration(totals.totalPM) : 0}
                                         </div>
                                         <div className="border border-gray-300 text-sm p-2 font-bold" />
                                     </div>

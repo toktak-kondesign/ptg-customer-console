@@ -1143,6 +1143,11 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
         }
     }
 
+    // แสดงผลรวม: ถ้าไม่มีค่าให้เป็น '0'
+    function formatTotalDisplay(minutes: number): string {
+        return minutes > 0 ? formatMinutesToHours(minutes) : '0';
+    }
+
     // ฟังก์ชันคำนวณเวลาเริ่มต้นและสิ้นสุดสำหรับ tooltip
     function calculateTimeRange(seg: { start: number; end: number; sum: number }, timeSlotMode: '30-slots' | '2-slots', segType: 'G' | 'Y' | 'G2', vehicleData?: any): { startTime: string; endTime: string } {
         // ถ้ามีข้อมูลจริงจาก vehicleData ให้ใช้ข้อมูลนั้น
@@ -1204,6 +1209,19 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
             return { startTime, endTime };
         }
+    }
+
+    // ดึง ticket_no_assign จากข้อมูล staffData ตามประเภทช่วง (G=ซ่อม, G2=PM, Y=ซ่อม)
+    function getTicketNoAssignment(vehicleData?: any, segType?: 'G' | 'Y' | 'G2'): string {
+        if (!vehicleData || !Array.isArray(vehicleData.service_assign_list)) return '';
+        const targetType = segType === 'G2' ? 5 : 2; // G/G2 mapping to serviceType_id
+        const found = vehicleData.service_assign_list.find((it: any) => it.serviceType_id === targetType && (it.ticket_no_assign || it.ticket_no));
+        if (found && (found.ticket_no_assign || found.ticket_no)) {
+            return found.ticket_no_assign || found.ticket_no || '';
+        }
+        // fallback ใช้ตัวแรกที่มี ticket ใน list
+        const firstWithTicket = vehicleData.service_assign_list.find((it: any) => it.ticket_no_assign || it.ticket_no);
+        return firstWithTicket?.ticket_no_assign || firstWithTicket?.ticket_no || '';
     }
 
     // ฟังก์ชันคำนวณการข้ามวันและแบ่งตามวันที่
@@ -1407,6 +1425,21 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
         document.addEventListener('mouseenter', handleMouseEnter, true);
         document.addEventListener('mouseleave', handleMouseLeave, true);
+        document.addEventListener('click', (e: any) => {
+            const el = e.target as HTMLElement;
+            if (!el) return;
+            // ใช้ closest เพื่อรองรับคลิกภายในแท่งสี
+            const trigger = el.closest('.tooltip-trigger') as HTMLElement | null;
+            if (trigger) {
+                const tooltipText = trigger.getAttribute('data-tooltip') || '';
+                const match = tooltipText.match(/Ticket\s*:\s*(.+)/);
+                const ticket = match ? match[1].split('\n')[0].trim() : '';
+                if (ticket) {
+                    // เปิด modal ภายใน component
+                    (window as any).openTicketModal?.(ticket);
+                }
+            }
+        }, true);
 
         return () => {
             document.removeEventListener('mouseenter', handleMouseEnter, true);
@@ -1435,7 +1468,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             gridTemplateRows: '48px 36px 36px',
                             // ที่ | ทะเบียน | No. | ชื่อ | แผนก | ลักษณะงาน | สี | ช่วงเวลา | OT | รวมงานซ่อม | รวมงาน PM | รวม | หมายเหตุ
                             gridTemplateColumns:
-                                `60px 220px 200px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
+                                `60px 220px 200px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 100px 120px`,
                         }}
                     >
                         {/* คงคอลัมน์หลักให้กิน 3 แถวเต็ม */}
@@ -1538,13 +1571,13 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         {/* รวมงานซ่อม (merge แถว 2–3) */}
                         <div className="border border-gray-300 font-bold text-sm p-2 flex items-center justify-center bg-[#f2f2f2] whitespace-nowrap"
                             style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '2 / 4' }}>
-                            รวมงานซ่อม (นาที)
+                            รวมงานซ่อม
                         </div>
 
                         {/* รวมงาน PM (merge แถว 2–3) */}
                         <div className="border border-gray-300 font-bold text-sm p-2 flex items-center justify-center bg-[#f2f2f2] whitespace-nowrap"
                             style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '2 / 4' }}>
-                            รวมงาน PM (นาที)
+                            รวมงาน PM
                         </div>
 
                         {/* รวม: หัวบนแถว 2 + ค่ารวม 540 แนวตั้งแถวล่าง */}
@@ -1552,9 +1585,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '2 / 3' }}>รวม</div>
                         <div className="border border-gray-300 bg-[#f2f2f2] flex items-center justify-center"
                             style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '3 / 4' }}>
-                            <span className="text-xs font-bold select-none">
-                                {formatNumThousand(TOTAL_SLOTS * SLOT_MIN)}
-                            </span>
+                            <span className="text-xs font-bold select-none">24 ชม.</span>
                         </div>
 
                         {/* หมายเหตุ ครอบ 3 แถว */}
@@ -1586,7 +1617,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         className="grid"
                                         style={{
                                             gridTemplateColumns:
-                                                `60px 220px 200px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
+                                                `60px 220px 200px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 100px 120px`,
                                         }}
                                     >
                                         <div
@@ -1624,7 +1655,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                 style={{
                                                     gridTemplateRows: 'auto auto auto',
                                                     gridTemplateColumns:
-                                                        `60px 220px 200px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 60px 120px`,
+                                                        `60px 220px 200px 160px 140px 280px 80px repeat(${TOTAL_SLOTS}, ${TIME_W}px) 60px 120px 120px 100px 120px`,
                                                 }}
                                             >
                                                 {/* ซ้ายรวมสามแถว */}
@@ -1706,6 +1737,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     // หาข้อมูล staff assignment ที่เกี่ยวข้อง
                                                     const staffData = (v as any).staffData || null;
                                                     const timeRange = calculateTimeRange(seg, timeSlotMode, 'G', staffData);
+                                                    const ticketNo = getTicketNoAssignment(staffData, 'G');
 
                                                     return (
                                                         <div
@@ -1717,7 +1749,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                                 margin: '2px 1px'
                                                             }}
                                                             className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-white bg-green-600 rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-green-700 transition-colors duration-200 relative group tooltip-trigger"
-                                                            data-tooltip={`เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
+                                                            data-tooltip={`${ticketNo ? `Ticket : ${ticketNo}\n` : ''}เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
                                                         >
                                                             {displayText}
                                                         </div>
@@ -1727,9 +1759,9 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                 {/* OT (ปล่อยว่าง/หรือโชว์จากข้อมูลจริงถ้ามี) */}
                                                 <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem' }}></div>
 
-                                                {/* รวมงานซ่อม (นาที) - แสดงค่าจริง */}
+                                                {/* รวมงานซ่อม (รูปแบบเวลา/ศูนย์เป็น 0) */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold text-white" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem', backgroundColor: '#00a63d' }}>
-                                                    {formatNumThousand(total)}
+                                                    {formatTotalDisplay(total)}
                                                 </div>
 
                                                 {/* รวมงาน PM (นาที) - แสดงค่าจริง */}
@@ -1739,7 +1771,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
                                                 {/* รวม */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '1', minHeight: '2.5rem', backgroundColor: '#e4e7ec' }}>
-                                                    {formatNumThousand(total)}
+                                                    {formatTotalDisplay(total)}
                                                 </div>
 
                                                 {/* หมายเหตุ */}
@@ -1802,6 +1834,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     // หาข้อมูล staff assignment ที่เกี่ยวข้อง
                                                     const staffData = (v as any).staffData || null;
                                                     const timeRange = calculateTimeRange(seg, timeSlotMode, 'Y', staffData);
+                                                    const ticketNo = getTicketNoAssignment(staffData, 'Y');
 
                                                     return (
                                                         <div
@@ -1813,7 +1846,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                                 margin: '2px 1px'
                                                             }}
                                                             className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-black bg-[#fdff00] rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-yellow-300 transition-colors duration-200 relative group tooltip-trigger"
-                                                            data-tooltip={`เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
+                                                            data-tooltip={`${ticketNo ? `Ticket : ${ticketNo}\n` : ''}เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
                                                         >
                                                             {displayText}
                                                         </div>
@@ -1823,19 +1856,19 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                 {/* OT (ปล่อยว่าง/หรือโชว์จากข้อมูลจริงถ้ามี) */}
                                                 <div className="border border-gray-300 flex items-center justify-center" style={{ gridColumn: `${8 + TOTAL_SLOTS} / ${9 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem' }}></div>
 
-                                                {/* รวมงานซ่อม (นาที) - แสดงค่าจริง */}
+                                                {/* รวมงานซ่อม (รูปแบบเวลา/ศูนย์เป็น 0) */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold text-black" style={{ gridColumn: `${9 + TOTAL_SLOTS} / ${10 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem', backgroundColor: '#fdff00' }}>
-                                                    {formatNumThousand(totalY)}
+                                                    {formatTotalDisplay(totalY)}
                                                 </div>
 
-                                                {/* รวมงาน PM (นาที) - แสดงค่าจริง (Y ใช้ suspend_hours_5) */}
+                                                {/* รวมงาน PM (รูปแบบเวลา/ศูนย์เป็น 0) */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold text-black" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem', backgroundColor: '#fdff00' }}>
-                                                    {formatNumThousand(totalY_PM)}
+                                                    {formatTotalDisplay(totalY_PM)}
                                                 </div>
 
                                                 {/* รวม */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '2', minHeight: '2.5rem', backgroundColor: '#e4e7ec' }}>
-                                                    {formatNumThousand(totalY)}
+                                                    {formatTotalDisplay(totalY)}
                                                 </div>
 
                                                 {/* หมายเหตุ */}
@@ -1898,6 +1931,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     // หาข้อมูล staff assignment ที่เกี่ยวข้อง
                                                     const staffData = (v as any).staffData || null;
                                                     const timeRange = calculateTimeRange(seg, timeSlotMode, 'G2', staffData);
+                                                    const ticketNo = getTicketNoAssignment(staffData, 'G2');
 
                                                     return (
                                                         <div
@@ -1909,7 +1943,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                                 margin: '2px 1px'
                                                             }}
                                                             className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-white bg-[#808080] rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-gray-600 transition-colors duration-200 relative group tooltip-trigger"
-                                                            data-tooltip={`เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
+                                                            data-tooltip={`${ticketNo ? `Ticket : ${ticketNo}\n` : ''}เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
                                                         >
                                                             {displayText}
                                                         </div>
@@ -1924,14 +1958,14 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                     0
                                                 </div>
 
-                                                {/* รวมงาน PM (นาที) - แสดงค่าจริง */}
+                                                {/* รวมงาน PM (รูปแบบเวลา/ศูนย์เป็น 0) */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold text-white" style={{ gridColumn: `${10 + TOTAL_SLOTS} / ${11 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem', backgroundColor: '#808080' }}>
-                                                    {formatNumThousand(totalG2)}
+                                                    {formatTotalDisplay(totalG2)}
                                                 </div>
 
                                                 {/* รวม */}
                                                 <div className="border border-gray-300 flex items-center justify-center font-bold" style={{ gridColumn: `${11 + TOTAL_SLOTS} / ${12 + TOTAL_SLOTS}`, gridRow: '3', minHeight: '2.5rem', backgroundColor: '#e4e7ec' }}>
-                                                    {formatNumThousand(totalG2)}
+                                                    {formatTotalDisplay(totalG2)}
                                                 </div>
 
                                                 {/* หมายเหตุ */}
@@ -1949,6 +1983,14 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     )}
                 </div>
             </div>
+            {/* simple bridge to dispatch event (no-op if not used) */}
+            <script
+                dangerouslySetInnerHTML={{
+                    __html: `window.openTicketModal = function(ticket){
+                        try{const evt = new CustomEvent('open-ticket-modal', { detail: { ticket } }); window.dispatchEvent(evt);}catch(e){/* noop */}
+                    };`
+                }}
+            />
         </div>
     );
 };

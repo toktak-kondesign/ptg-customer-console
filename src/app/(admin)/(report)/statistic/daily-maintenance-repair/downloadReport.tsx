@@ -803,7 +803,7 @@ export async function downloadDailyMaintenanceRepairExcel(
         columnWidths.push({ key: allColumns[31], width: 8 });  // OT (AF)
         columnWidths.push({ key: allColumns[32], width: 15 }); // รวมงานซ่อม (AG)
         columnWidths.push({ key: allColumns[33], width: 15 }); // รวมงาน PM (AH)
-        columnWidths.push({ key: allColumns[34], width: 8 });  // รวม (AI)
+        columnWidths.push({ key: allColumns[34], width: 12 }); // รวม (AI) - กว้างขึ้นให้พอดีกับรูปแบบเวลา
         columnWidths.push({ key: allColumns[35], width: 20 }); // หมายเหตุ (AJ)
 
         ws.columns = columnWidths;
@@ -1132,7 +1132,7 @@ export async function downloadDailyMaintenanceRepairExcel(
         // รวมงานซ่อม - หลัง OT = คอลัมน์ที่ 32 (AG)
         const repairCol = allColumns[32]; // AG
         safeMergeCells(ws, `${repairCol}5:${repairCol}6`);
-        ws.getCell(`${repairCol}5`).value = 'รวมงานซ่อม (นาที)';
+        ws.getCell(`${repairCol}5`).value = 'รวมงานซ่อม';
         ws.getCell(`${repairCol}5`).font = { bold: true };
         ws.getCell(`${repairCol}5`).alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell(`${repairCol}5`).fill = {
@@ -1150,7 +1150,7 @@ export async function downloadDailyMaintenanceRepairExcel(
         // รวมงาน PM - หลังรวมงานซ่อม = คอลัมน์ที่ 33 (AH)
         const pmCol = allColumns[33]; // AH
         safeMergeCells(ws, `${pmCol}5:${pmCol}6`);
-        ws.getCell(`${pmCol}5`).value = 'รวมงาน PM (นาที)';
+        ws.getCell(`${pmCol}5`).value = 'รวมงาน PM';
         ws.getCell(`${pmCol}5`).font = { bold: true };
         ws.getCell(`${pmCol}5`).alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell(`${pmCol}5`).fill = {
@@ -1183,8 +1183,8 @@ export async function downloadDailyMaintenanceRepairExcel(
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        // เพิ่มเลข 1440 ใต้หัวตาราง "รวม" เหมือนหน้าบ้าน
-        ws.getCell(`${totalCol}6`).value = formatNumThousand(1440);
+        // เพิ่มข้อความ "24 ชม." ใต้หัวตาราง "รวม" ให้ตรงกับหน้าบ้าน
+        ws.getCell(`${totalCol}6`).value = '24 ชม.';
         ws.getCell(`${totalCol}6`).font = { bold: true };
         ws.getCell(`${totalCol}6`).alignment = { horizontal: 'center', vertical: 'middle' };
         ws.getCell(`${totalCol}6`).fill = {
@@ -1391,13 +1391,13 @@ export async function downloadDailyMaintenanceRepairExcel(
                 ws.getRow(rowIndex); // สร้าง row
 
                 ws.getCell(`${otCol}${rowIndex}`).value = ''; // OT
-                ws.getCell(`${repairCol}${rowIndex}`).value = formatNumThousand(total); // รวมงานซ่อม - แสดงในรูปแบบ "X ชม. Y น."
+                ws.getCell(`${repairCol}${rowIndex}`).value = total > 0 ? formatMinutesToHours(total) : '0'; // รวมงานซ่อม
                 ws.getCell(`${repairCol}${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00A63D' } }; // สีเขียว
                 ws.getCell(`${repairCol}${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา สีขาว
-                ws.getCell(`${pmCol}${rowIndex}`).value = 0; // รวมงาน PM - แสดง 0 สำหรับแถว G (เขียว)
+                ws.getCell(`${pmCol}${rowIndex}`).value = '0'; // รวมงาน PM (G แสดง 0)
                 ws.getCell(`${pmCol}${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } }; // สีเทา
                 ws.getCell(`${pmCol}${rowIndex}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา สีขาว
-                ws.getCell(`${totalCol}${rowIndex}`).value = formatNumThousand(total); // รวม - แสดงตัวเลขธรรมดา
+                ws.getCell(`${totalCol}${rowIndex}`).value = total > 0 ? formatMinutesToHours(total) : '0'; // รวม
                 ws.getCell(`${totalCol}${rowIndex}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
                 ws.getCell(`${totalCol}${rowIndex}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา
                 ws.getCell(`${remarksCol}${rowIndex}`).value = ''; // หมายเหตุ
@@ -1463,13 +1463,13 @@ export async function downloadDailyMaintenanceRepairExcel(
 
                 // Summary columns สำหรับแถวที่ 2 (Y)
                 ws.getCell(`${otCol}${rowIndex + 1}`).value = ''; // OT
-                ws.getCell(`${repairCol}${rowIndex + 1}`).value = formatNumThousand(vehicle.totalY || 0); // รวมงานซ่อม - แสดงตัวเลขธรรมดา
+                ws.getCell(`${repairCol}${rowIndex + 1}`).value = (vehicle.totalY || 0) > 0 ? formatMinutesToHours(vehicle.totalY || 0) : '0'; // รวมงานซ่อม
                 ws.getCell(`${repairCol}${rowIndex + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEFF00' } }; // สีเหลือง
                 ws.getCell(`${repairCol}${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา สีดำ
-                ws.getCell(`${pmCol}${rowIndex + 1}`).value = formatNumThousand((vehicle as any).totalY_PM || 0); // รวมงาน PM สำหรับ Y
+                ws.getCell(`${pmCol}${rowIndex + 1}`).value = ((vehicle as any).totalY_PM || 0) > 0 ? formatMinutesToHours((vehicle as any).totalY_PM || 0) : '0'; // รวมงาน PM สำหรับ Y
                 ws.getCell(`${pmCol}${rowIndex + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEFF00' } }; // สีเหลือง
                 ws.getCell(`${pmCol}${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา สีดำ
-                ws.getCell(`${totalCol}${rowIndex + 1}`).value = formatNumThousand(vehicle.totalY || 0); // รวม - แสดงตัวเลขธรรมดา
+                ws.getCell(`${totalCol}${rowIndex + 1}`).value = (vehicle.totalY || 0) > 0 ? formatMinutesToHours(vehicle.totalY || 0) : '0'; // รวม
                 ws.getCell(`${totalCol}${rowIndex + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
                 ws.getCell(`${totalCol}${rowIndex + 1}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา, ตัวอักษรดำ
                 ws.getCell(`${remarksCol}${rowIndex + 1}`).value = ''; // หมายเหตุ
@@ -1535,13 +1535,13 @@ export async function downloadDailyMaintenanceRepairExcel(
 
                 // Summary columns สำหรับแถวที่ 3 (G)
                 ws.getCell(`${otCol}${rowIndex + 2}`).value = ''; // OT
-                ws.getCell(`${repairCol}${rowIndex + 2}`).value = 0; // รวมงานซ่อม - แสดงค่าจริง
+                ws.getCell(`${repairCol}${rowIndex + 2}`).value = '0'; // รวมงานซ่อม (G2 แสดง 0)
                 ws.getCell(`${repairCol}${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } }; // สีเทา
                 ws.getCell(`${repairCol}${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา สีขาว
-                ws.getCell(`${pmCol}${rowIndex + 2}`).value = formatNumThousand(vehicle.totalG2 || 0); // รวมงาน PM - แสดงตัวเลขธรรมดา
+                ws.getCell(`${pmCol}${rowIndex + 2}`).value = (vehicle.totalG2 || 0) > 0 ? formatMinutesToHours(vehicle.totalG2 || 0) : '0'; // รวมงาน PM
                 ws.getCell(`${pmCol}${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } }; // สีเทา
                 ws.getCell(`${pmCol}${rowIndex + 2}`).font = { bold: true, color: { argb: 'FFFFFFFF' } }; // ตัวหนา สีขาว
-                ws.getCell(`${totalCol}${rowIndex + 2}`).value = formatNumThousand(vehicle.totalG2 || 0); // รวม - แสดงตัวเลขธรรมดา
+                ws.getCell(`${totalCol}${rowIndex + 2}`).value = (vehicle.totalG2 || 0) > 0 ? formatMinutesToHours(vehicle.totalG2 || 0) : '0'; // รวม
                 ws.getCell(`${totalCol}${rowIndex + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE4E7EC' } }; // สี #e4e7ec
                 ws.getCell(`${totalCol}${rowIndex + 2}`).font = { bold: true, color: { argb: 'FF000000' } }; // ตัวหนา
                 ws.getCell(`${remarksCol}${rowIndex + 2}`).value = ''; // หมายเหตุ
