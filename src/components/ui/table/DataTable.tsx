@@ -9,6 +9,7 @@ export interface Column {
   align?: "left" | "center" | "right";
   nowrap?: boolean;
   width?: string;
+  minWidth?: string;
   sortable?: boolean;
   renderCell?: (value: string | number, row: RowData) => React.ReactNode;
 }
@@ -74,6 +75,7 @@ const DataTable: React.FC<DataTableProps> = ({
   const colIds = columns.map((col) => ({
     id: col.id,
     width: col.width || "auto",
+    minWidth: col.minWidth,
   }));
   const pathname = usePathname();
   const stateKey = `datatable_${id}_${(pathname || "").replace(
@@ -237,7 +239,10 @@ const DataTable: React.FC<DataTableProps> = ({
             <col
               key={col.id}
               data-dt-column={col.id}
-              style={{ width: col.width }}
+              style={{ 
+                width: col.width,
+                ...(col.minWidth && { minWidth: col.minWidth })
+              }}
             />
           ))}
         </colgroup>

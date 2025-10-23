@@ -49,6 +49,7 @@ export default function RepairBuildingConstructPage() {
           </Tooltip>
         </div>
       ),
+      repair_location: 'อาคารโรงโม่ 3 นาพรุ',
       status: 'รออนุมัติเปิดใบแจ้งซ่อม',
     },
   ];
@@ -234,6 +235,13 @@ export default function RepairBuildingConstructPage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
+              },
+              {
+                id: 'repair_location',
+                label: 'สถานที่',
+                align: 'center',
+                sortable: true,
+                width: '200px',
               },
               {
                 id: 'status',

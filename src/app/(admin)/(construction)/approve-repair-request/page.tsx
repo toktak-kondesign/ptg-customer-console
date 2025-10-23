@@ -44,6 +44,7 @@ export default function RepairRequestApprovePage() {
           </Tooltip>
         </div>
       ),
+      repair_location: 'อาคารโรงโม่ 3 นาพรุ',
       approver: '',
       status: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
     },
@@ -148,6 +149,13 @@ export default function RepairRequestApprovePage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
+              },
+              {
+                id: 'repair_location',
+                label: 'สถานที่',
+                align: 'center',
+                sortable: true,
+                minWidth: '200px',
               },
               {
                 id: 'approver',
