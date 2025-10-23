@@ -658,29 +658,32 @@ export default function ExternalRepairListPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (_, row) => (
-                  <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
-                    <a
-                      href={`/external-repair-list/form/${row.serviceReq_id}?mode=view&type=external&no=${row.ticket_no_assign}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        textDecoration: 'underline',
-                        color: '#0070f3',
-                        display: 'inline-block',
-                        lineHeight: '1.2',
-                        margin: 0,
-                        padding: 0,
-                      }}
-                    >
-                      {row.ticket_no ?? '-'}
-                    </a>
-                    <br />
-                    <span style={{ color: '#0070f3', lineHeight: '1.2', display: 'inline-block', margin: 0, padding: 0 }}>
-                      {row.ticket_no_assign ?? ''}
-                    </span>
-                  </div>
-                )
+                renderCell: (_, row) => {
+                  const typeIs = Array.isArray(row.supplier_list) && row.supplier_list.length > 0 ? 'external' : 'internal';
+                  return (
+                    <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
+                      <a
+                        href={`/external-repair-list/form/${row.serviceReq_id}?mode=view&type=${typeIs}&no=${row.ticket_no_assign}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          textDecoration: 'underline',
+                          color: '#0070f3',
+                          display: 'inline-block',
+                          lineHeight: '1.2',
+                          margin: 0,
+                          padding: 0,
+                        }}
+                      >
+                        {row.ticket_no ?? '-'}
+                      </a>
+                      <br />
+                      <span style={{ color: '#0070f3', lineHeight: '1.2', display: 'inline-block', margin: 0, padding: 0 }}>
+                        {row.ticket_no_assign ?? ''}
+                      </span>
+                    </div>
+                  );
+                },
               },
               {
                 id: 'create_date',
