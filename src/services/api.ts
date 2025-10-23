@@ -19,23 +19,26 @@ import Cookies from "js-cookie";
 //export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 // ตรวจสอบโดเมนแทน environment variable
-const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || 'kdsdev.ptgpms.com';
-const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || 'ptgpms.com';
+const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com";
+const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com";
 
-  const logger = {
+const logger = {
   log: (message: string, ...args: any[]) => {
     // ตรวจสอบว่าเป็น production หรือไม่ แล้วจึงแสดง log
-    if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_DEBUG === 'true') {
+    if (
+      process.env.NODE_ENV !== "production" ||
+      process.env.NEXT_PUBLIC_DEBUG === "true"
+    ) {
       console.log(message, ...args);
     }
-  }
+  },
 };
 const getApiBaseUrl = () => {
   // ตรวจสอบว่าอยู่ใน client-side หรือไม่
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     const hostname = window.location.hostname;
-    
-    if (hostname === 'localhost' || hostname.includes('127.0.0.1')) {
+
+    if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
       return `https://www.${DOMAIN_DEV}/api/`;
     } else if (hostname.includes(DOMAIN_DEV)) {
       return `https://www.${DOMAIN_DEV}/api/`;
@@ -45,20 +48,73 @@ const getApiBaseUrl = () => {
   } else {
     // กรณีอยู่ใน server-side
 
+    // ใช้งาน
+    logger.log("is dev", process.env.NEXT_PUBLIC_ENV);
 
-// ใช้งาน
-logger.log('is dev', process.env.NEXT_PUBLIC_ENV);
-
-    return process.env.NEXT_PUBLIC_ENV === 'development' 
-    ? `https://www.${DOMAIN_DEV}/api/`
-    : `https://www.${DOMAIN_PROD}/api/`;
+    return process.env.NEXT_PUBLIC_ENV === "development"
+      ? `https://www.${DOMAIN_DEV}/api/`
+      : `https://www.${DOMAIN_PROD}/api/`;
   }
 };
 
+const getPtgPmsApiBaseUrl = () => {
+  // ตรวจสอบว่าอยู่ใน client-side หรือไม่
+  if (typeof window !== "undefined") {
+    const hostname = window.location.hostname;
+
+    if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+      return process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV;
+    } else if (hostname.includes(DOMAIN_DEV)) {
+      return process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV;
+    } else {
+      return process.env.NEXT_PUBLIC_API_PTGPMSAPI_PROD;
+    }
+  } else {
+    // กรณีอยู่ใน server-side
+
+    // ใช้งาน
+    logger.log("is dev", process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV);
+
+    return process.env.NEXT_PUBLIC_ENV === "development"
+      ? process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV
+      : process.env.NEXT_PUBLIC_API_PTGPMSAPI_PROD;
+  }
+};
+
+const getPtgPmsToken = () => {
+  // ตรวจสอบว่าอยู่ใน client-side หรือไม่
+  if (typeof window !== "undefined") {
+    const hostname = window.location.hostname;
+
+    if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+      return process.env.NEXT_PUBLIC_API_TOKEN_PTGPMSAPI_DEV;
+    } else if (hostname.includes(DOMAIN_DEV)) {
+      return process.env.NEXT_PUBLIC_API_TOKEN_PTGPMSAPI_DEV;
+    } else {
+      return process.env.NEXT_PUBLIC_API_TOKEN_PTGPMSAPI_PROD;
+    }
+  } else {
+    // กรณีอยู่ใน server-side
+
+    // ใช้งาน
+    logger.log("is dev", process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV);
+
+    return process.env.NEXT_PUBLIC_ENV === "development"
+      ? process.env.NEXT_PUBLIC_API_TOKEN_PTGPMSAPI_DEV
+      : process.env.NEXT_PUBLIC_API_TOKEN_PTGPMSAPI_PROD;
+  }
+};
+
+export const API_PTG_PMS_API_TOKEN: string | undefined = getPtgPmsToken();
+
+export const API_PTG_PMS_API_BASE_URL: string | undefined =
+  getPtgPmsApiBaseUrl();
+
 // ใช้งาน
+
 const API_BASE_URL: string = getApiBaseUrl();
 export { API_BASE_URL };
-  
+
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000, // 30 seconds timeout
@@ -97,9 +153,11 @@ api.interceptors.response.use(
     const originalRequest = error.config as CustomAxiosRequestConfig;
 
     // Handle timeout errors
-    if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
-      console.error('Request timeout:', error.config?.url);
-      return Promise.reject(new Error('การเชื่อมต่อหมดเวลา กรุณาลองใหม่อีกครั้ง'));
+    if (error.code === "ECONNABORTED" || error.message.includes("timeout")) {
+      console.error("Request timeout:", error.config?.url);
+      return Promise.reject(
+        new Error("การเชื่อมต่อหมดเวลา กรุณาลองใหม่อีกครั้ง")
+      );
     }
 
     if (error.response?.status === 401 && !originalRequest?._retry) {
@@ -107,58 +165,62 @@ api.interceptors.response.use(
 
       // Prevent concurrent refresh attempts
       if (isRefreshing) {
-        console.log('Already refreshing, queuing request...');
+        console.log("Already refreshing, queuing request...");
         return Promise.reject(error);
       }
 
       isRefreshing = true;
       const refreshToken = getRefreshToken();
 
-      console.log('Access token invalid, attempting refresh...');
-      
+      console.log("Access token invalid, attempting refresh...");
+
       if (refreshToken) {
         try {
           const refreshResponse = await axios.post<{
             access_token: string;
             refresh_token: string;
-          }>(`${API_BASE_URL}/v1/auth/refresh`, {
-            refresh_token: refreshToken,
-          }, {
-            timeout: 10000 // 10 second timeout for refresh
-          }); 
+          }>(
+            `${API_BASE_URL}/v1/auth/refresh`,
+            {
+              refresh_token: refreshToken,
+            },
+            {
+              timeout: 10000, // 10 second timeout for refresh
+            }
+          );
 
           const newAccessToken = refreshResponse.data.access_token;
           const newRefreshToken = refreshResponse.data.refresh_token;
-          
+
           if (!newAccessToken || !newRefreshToken) {
-            throw new Error('Invalid refresh response');
+            throw new Error("Invalid refresh response");
           }
 
           setAccessToken(newAccessToken);
           setRefreshToken(newRefreshToken);
 
           // Update cookies as well for middleware validation
-          if (typeof window !== 'undefined') {
+          if (typeof window !== "undefined") {
             const domain = window.location.hostname;
-            Cookies.set('accessToken', newAccessToken, {
+            Cookies.set("accessToken", newAccessToken, {
               expires: 7,
-              domain: domain === 'localhost' ? undefined : domain
+              domain: domain === "localhost" ? undefined : domain,
             });
-            Cookies.set('refreshToken', newRefreshToken, {
+            Cookies.set("refreshToken", newRefreshToken, {
               expires: 7,
-              domain: domain === 'localhost' ? undefined : domain
+              domain: domain === "localhost" ? undefined : domain,
             });
           }
 
           if (originalRequest.headers) {
             originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           }
-          
-          console.log('Token refreshed successfully via interceptor');
+
+          console.log("Token refreshed successfully via interceptor");
           isRefreshing = false;
           return api(originalRequest);
         } catch (refreshError: any) {
-          console.error('Refresh failed in interceptor:', refreshError);
+          console.error("Refresh failed in interceptor:", refreshError);
           isRefreshing = false;
           clearAllTokens();
           if (typeof window !== "undefined") {

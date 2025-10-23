@@ -8,7 +8,11 @@ import { formatDateTime } from "@/utils/dateUtils"; // นำเข้าฟั�
 import TableActions from "@/components/ui/table/TableActions";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import Datepicker from "@/components/form/Datepicker";
-import callApi, { API_BASE_URL } from "@/services/api";
+import callApi, {
+  API_BASE_URL,
+  API_PTG_PMS_API_BASE_URL,
+  API_PTG_PMS_API_TOKEN,
+} from "@/services/api";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/auth/AuthContext";
 import AsyncSelect from "react-select/async";
@@ -16,6 +20,8 @@ import { SingleValue } from "react-select";
 import TextArea from "@/components/form/input/TextArea";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 import Input from "@/components/form/input/InputField";
+import axios from "axios";
+
 interface ServiceReqData {
   running_no: number;
   serviceReq_id: string;
@@ -268,6 +274,47 @@ export default function UserGroupFormPage() {
   // Handle cancel
   const handleCancel = () => {
     router.push("/repair-service-records");
+  };
+
+  useEffect(() => {
+    callApiActualMileage();
+  }, [equipmentDetail]);
+
+  const callApiActualMileage = async () => {
+    if (!equipmentDetail?.option?.xVehicleID_c) return;
+    console.log("EQUIPMENT DETAIL 👷",equipmentDetail);
+    const body = {
+      carRegister: equipmentDetail?.option.xVehicleID_c,
+    };
+    try {
+      const res = await axios.post<any>(
+        `${API_PTG_PMS_API_BASE_URL}/v1/equip/meterLogs`,
+        body,
+        {
+          headers: {
+            Authorization: `Bearer ${API_PTG_PMS_API_TOKEN}`, // แนบ token
+          },
+        }
+      );
+
+      console.log("CALL API ACTUAL MILEAGE :: 🛻 ::", res.data);
+      const ok =
+        res.status >= 200 && res.status < 300 && res.data?.status === "success";
+
+      if (!ok) {
+        const apiMsg = res.data?.message ?? "Unknown API error";
+        throw new Error(`Request failed: HTTP ${res.status} / ${apiMsg}`);
+      }
+
+      const logs = res.data?.results?.meterLogs;
+      const hasLogs = Array.isArray(logs) && logs.length > 0;
+
+      const meterInput = hasLogs ? logs[0].meterInput : ""; // <— ได้ค่า หรือ null ถ้าไม่มีข้อมูล
+      console.log("meterInput:", meterInput);
+      setActualMileage(meterInput);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const getNextRunningNo = () => {
