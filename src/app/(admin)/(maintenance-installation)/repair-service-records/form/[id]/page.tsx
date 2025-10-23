@@ -10,8 +10,6 @@ import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import Datepicker from "@/components/form/Datepicker";
 import callApi, {
   API_BASE_URL,
-  API_PTG_PMS_API_BASE_URL,
-  API_PTG_PMS_API_TOKEN,
 } from "@/services/api";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/auth/AuthContext";
@@ -20,7 +18,6 @@ import { SingleValue } from "react-select";
 import TextArea from "@/components/form/input/TextArea";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 import Input from "@/components/form/input/InputField";
-import axios from "axios";
 
 interface ServiceReqData {
   running_no: number;
@@ -287,26 +284,22 @@ export default function UserGroupFormPage() {
       carRegister: equipmentDetail?.option.xVehicleID_c,
     };
     try {
-      const res = await axios.post<any>(
-        `${API_PTG_PMS_API_BASE_URL}/v1/equip/meterLogs`,
-        body,
-        {
-          headers: {
-            Authorization: `Bearer ${API_PTG_PMS_API_TOKEN}`, // แนบ token
-          },
-        }
+      // เรียกผ่าน backend proxy แทนการเรียก external API โดยตรง เพื่อหลีกเลี่ยงปัญหา CORS
+      const res = await callApi<any>(
+        "v1/equip/meterLogs",
+        "POST",
+        body
       );
 
-      console.log("CALL API ACTUAL MILEAGE :: 🛻 ::", res.data);
-      const ok =
-        res.status >= 200 && res.status < 300 && res.data?.status === "success";
+      console.log("CALL API ACTUAL MILEAGE :: 🛻 ::", res);
+      const ok = res?.status === "success";
 
       if (!ok) {
-        const apiMsg = res.data?.message ?? "Unknown API error";
-        throw new Error(`Request failed: HTTP ${res.status} / ${apiMsg}`);
+        const apiMsg = res?.message ?? "Unknown API error";
+        throw new Error(`Request failed: ${apiMsg}`);
       }
 
-      const logs = res.data?.results?.meterLogs;
+      const logs = res?.results?.meterLogs;
       const hasLogs = Array.isArray(logs) && logs.length > 0;
 
       const meterInput = hasLogs ? logs[0].meterInput : ""; // <— ได้ค่า หรือ null ถ้าไม่มีข้อมูล
