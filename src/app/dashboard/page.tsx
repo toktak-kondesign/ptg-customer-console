@@ -7,6 +7,7 @@ import Highcharts from 'highcharts';
 import HighchartsReact from 'highcharts-react-official';
 import { useEffect, useState, useCallback } from 'react';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { formatNumThousand } from '@/utils/numberUtils';
 
 type MetricCardProps = {
   title: string;
@@ -500,7 +501,7 @@ export default function Dashboard() {
                 <MetricCard
                   key={idx}
                   title={item.title}
-                  count={item.count}
+                  count={formatNumThousand(item.count || 0)}
                   color={item.color}
                   urlLink={item.urlLink}
                   status={item.status || ''}
