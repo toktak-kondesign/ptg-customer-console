@@ -3,12 +3,14 @@
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import SearchForm from "./searchForm";
 import { useCallback, useState } from "react";
+import React from "react";
 import callApi from "@/services/api";
 import DataTableMaintenanceHours from "./dataTableMaintenanceHours";
 import FitToWidth from "./FitToWidth";
 import HorizontalScroller from "./HorizontalScroller";
 import { downloadExcel, MaintenanceSection } from "./downloadReport";
 import dayjs from "dayjs";
+import TicketDetailsInlineModal from "@/components/modals/TicketDetailsInlineModal";
 
 export default function MaintenanceHours() {
     const [mode, setMode] = useState<"scroll" | "fit">("fit");
@@ -18,7 +20,21 @@ export default function MaintenanceHours() {
     const [totalCount, setTotalCount] = useState<number>(0);
     const [refetchTrigger, setRefetchTrigger] = useState(0);
     const [equipmentDetailValue, setEquipmentDetailValue] = useState<any>(null);
+    const [ticketModalOpen, setTicketModalOpen] = useState(false);
+    const [ticketNo, setTicketNo] = useState<string | undefined>(undefined);
 
+    // Event listener สำหรับเปิด ticket modal
+    React.useEffect(() => {
+        const handler = (e: any) => {
+            const t = e?.detail?.ticket as string | undefined;
+            if (t) {
+                setTicketNo(t);
+                setTicketModalOpen(true);
+            }
+        };
+        window.addEventListener('open-ticket-modal', handler as any);
+        return () => window.removeEventListener('open-ticket-modal', handler as any);
+    }, []);
 
     const fetchData = useCallback(async (searchFilters: any = {}) => {
         setLoading(true);
@@ -124,8 +140,11 @@ export default function MaintenanceHours() {
                                 return {
                                     serviceReq_id: serviceReqDetail?.serviceReq_id || `SR-${req.date}`,
                                     serviceType_id: serviceReqDetail?.serviceType_id || 2, // 2 = ซ่อม, 5 = PM
-                                    assigned_date: serviceReqDetail?.assigned_date?.split(' ')[0] || req.assign_date?.split(' ')[0] || req.date,
-                                    finish_date: serviceReqDetail?.finish_date?.split(' ')[0] || req.finish_date?.split(' ')[0] || req.date,
+                                    assigned_date: serviceReqDetail?.assigned_date || req.assign_date || req.date,
+                                    finish_date: serviceReqDetail?.finish_date || req.finish_date || req.date,
+                                    ticket_no_assign: serviceReqDetail?.ticket_no_assign || serviceReqDetail?.serviceReq_id || `SR-${req.date}`,
+                                    time_start: serviceReqDetail?.assigned_date || req.assign_date || req.date,
+                                    time_end: serviceReqDetail?.finish_date || req.finish_date || req.date,
                                     total_minutes: req.total_minutes || 0,
                                     total_minutes_5: req.total_minutes_5 || 0,
                                     suspend_minutes: req.suspend_minutes || 0,
@@ -207,18 +226,12 @@ export default function MaintenanceHours() {
                     console.error('Error parsing user data:', error);
                 }
             }
-
-            // แปลงข้อมูลให้ตรงกับ format ที่ต้องการ
-            console.log('Raw data for Excel:', data);
-
             // ตรวจสอบว่าข้อมูลมีโครงสร้างที่ถูกต้องหรือไม่
             if (!Array.isArray(data) || data.length === 0) {
                 throw new Error('ไม่มีข้อมูลให้ประมวลผล');
             }
 
             const sections: MaintenanceSection[] = data.map((section: any) => {
-                console.log('Processing section:', section);
-
                 // ตรวจสอบว่ามี vehicles หรือไม่
                 if (!section.vehicles || !Array.isArray(section.vehicles)) {
                     console.warn('Section has no vehicles:', section);
@@ -229,7 +242,6 @@ export default function MaintenanceHours() {
                 }
 
                 const maintenanceData = section.vehicles.map((vehicle: any) => {
-                    console.log('Processing vehicle:', vehicle);
 
                     // สร้างข้อมูล G row และ Y row ตามการคำนวณใหม่
                     const gDailyMinutes: { [key: string]: number } = {};
@@ -347,7 +359,6 @@ export default function MaintenanceHours() {
             const monthName = monthNames[parseInt(month) - 1] || 'ไม่ระบุ';
             const thaiYear = (parseInt(year) + 543).toString();
 
-            console.log('Final sections for Excel:', sections);
             await downloadExcel(
                 sections,
                 { month: monthName, year: thaiYear, monthYear: monthYear },
@@ -371,6 +382,13 @@ export default function MaintenanceHours() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <SearchForm onSearch={handleSearch} />
                 <div className="overflow-x-auto mt-4">
+
+                    {/* Ticket Details Modal */}
+                    <TicketDetailsInlineModal
+                        open={ticketModalOpen}
+                        onClose={() => setTicketModalOpen(false)}
+                        ticketNo={ticketNo}
+                    />
                     <div className="flex justify-between mt-2 mb-4">
                         <div className="flex items-center gap-2">
                             <div className="flex items-center gap-1">
