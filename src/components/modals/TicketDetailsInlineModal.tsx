@@ -34,6 +34,8 @@ type AssignRecord = {
     carry_out_repairs?: string;
     expenses?: number | string;
     reqClose_date?: string;
+    is_retroact?: number;
+    serviceType_id?: string;
     serviceReq_assignList?: Array<{
         serviceReq_assignList_id?: string;
         xVehicleID_c?: string;
@@ -214,6 +216,7 @@ const TicketDetailsInlineModal: React.FC<TicketDetailsInlineModalProps> = ({ ope
                                     <div className="text-sm">
                                         <span className="font-semibold">ใบแจ้งซ่อมเลขที่:</span>
                                         &nbsp;{data.ticket_no_assign || data.ticket_no || '-'}
+                                        {data.is_retroact === 1 ? ' [แจ้งซ่อมย้อนหลัง]' : ''}
                                     </div>
                                 </div>
 
@@ -223,13 +226,13 @@ const TicketDetailsInlineModal: React.FC<TicketDetailsInlineModalProps> = ({ ope
                                         <div>
                                             <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม :</label>
                                             <div className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50">
-                                                {String(data.create_date || data.serviceReq_date || '-').split(' ')[0]}
+                                                {data.create_date || data.serviceReq_date || '-'}
                                             </div>
                                         </div>
                                         <div>
                                             <label className="mb-1 block text-sm font-medium">วันที่ต้องการเข้ารับบริการ :</label>
                                             <div className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50">
-                                                {data.estimate_date || '-'}
+                                                {String(data.serviceReq_date || data.estimate_date || '-').split(' ')[0]}
                                             </div>
                                         </div>
                                     </div>
@@ -341,30 +344,54 @@ const TicketDetailsInlineModal: React.FC<TicketDetailsInlineModalProps> = ({ ope
 
                                 {/* Responsible card */}
                                 <div className="rounded-md border p-4">
-                                    <h2 className="mb-4 text-lg font-semibold">ผู้รับผิดชอบ</h2>
+                                    <h2 className="mb-4 text-lg font-semibold">
+                                        {data.serviceType_id === '8' ? 'ข้อมูลการดำเนินงาน' : 'ผู้รับผิดชอบ'}
+                                    </h2>
                                     <div className="space-y-4 text-sm">
-                                        <div>
-                                            <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบ:</label>
-                                            <div className="flex flex-wrap gap-2 rounded-md border border-gray-300 bg-gray-50 p-2 min-h-[40px]">
-                                                {Array.isArray(data.staff_list) && data.staff_list.length > 0 && (
-                                                    data.staff_list.map((s, idx) => (
-                                                        <span key={s.running_no ?? idx} className="inline-flex items-center rounded bg-gray-200 px-2 py-1 text-xs">
-                                                            {`${s.firstName_th ?? ''} ${s.lastName_th ?? ''}`.trim() || '-'}
-                                                        </span>
-                                                    ))
-                                                )}
-                                                {Array.isArray(data.supplier_list) && data.supplier_list.length > 0 && (
-                                                    data.supplier_list.map((v, idx) => (
-                                                        <span key={v.running_no ?? idx} className="inline-flex items-center rounded bg-gray-200 px-2 py-1 text-xs">
-                                                            {`[${v.supplier_code ?? '—'}] ${v.supplier_name ?? ''}`.trim()}
-                                                        </span>
-                                                    ))
-                                                )}
-                                                {!((Array.isArray(data.staff_list) && data.staff_list.length) || (Array.isArray(data.supplier_list) && data.supplier_list.length)) && (
-                                                    <span className="text-gray-500">ไม่พบข้อมูล</span>
-                                                )}
+                                        {/* สำหรับซ่อมภายนอก แสดงบริษัท/ร้านซ่อม */}
+                                        {data.serviceType_id === '8' && (
+                                            <div className="mb-2 md:col-span-2">
+                                                <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
+                                                <div className="flex flex-wrap gap-2 rounded-md border border-gray-300 bg-gray-50 p-2 min-h-[40px]">
+                                                    {Array.isArray(data.supplier_list) && data.supplier_list.length > 0 && (
+                                                        data.supplier_list.map((v, idx) => (
+                                                            <span key={v.running_no ?? idx} className="inline-flex items-center rounded bg-gray-200 px-2 py-1 text-xs">
+                                                                {`[${v.supplier_code ?? '—'}] ${v.supplier_name ?? ''}`.trim()}
+                                                            </span>
+                                                        ))
+                                                    )}
+                                                    {(!Array.isArray(data.supplier_list) || data.supplier_list.length === 0) && (
+                                                        <span className="text-gray-500">ไม่พบข้อมูล</span>
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
+                                        )}
+
+                                        {/* สำหรับซ่อมภายใน แสดงผู้รับผิดชอบ */}
+                                        {data.serviceType_id !== '8' && (
+                                            <div>
+                                                <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบ:</label>
+                                                <div className="flex flex-wrap gap-2 rounded-md border border-gray-300 bg-gray-50 p-2 min-h-[40px]">
+                                                    {Array.isArray(data.staff_list) && data.staff_list.length > 0 && (
+                                                        data.staff_list.map((s, idx) => (
+                                                            <span key={s.running_no ?? idx} className="inline-flex items-center rounded bg-gray-200 px-2 py-1 text-xs">
+                                                                {`${s.firstName_th ?? ''} ${s.lastName_th ?? ''}`.trim() || '-'}
+                                                            </span>
+                                                        ))
+                                                    )}
+                                                    {Array.isArray(data.supplier_list) && data.supplier_list.length > 0 && (
+                                                        data.supplier_list.map((v, idx) => (
+                                                            <span key={v.running_no ?? idx} className="inline-flex items-center rounded bg-gray-200 px-2 py-1 text-xs">
+                                                                {`[${v.supplier_code ?? '—'}] ${v.supplier_name ?? ''}`.trim()}
+                                                            </span>
+                                                        ))
+                                                    )}
+                                                    {!((Array.isArray(data.staff_list) && data.staff_list.length) || (Array.isArray(data.supplier_list) && data.supplier_list.length)) && (
+                                                        <span className="text-gray-500">ไม่พบข้อมูล</span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
 
                                         <div className="md:col-span-2">
                                             <label className="mb-1 block text-sm font-medium">การวินิจฉัย <span className="text-red-500">*</span></label>
@@ -477,25 +504,6 @@ const TicketDetailsInlineModal: React.FC<TicketDetailsInlineModalProps> = ({ ope
                                         </div>
                                     </div>
                                 )}
-
-                                {/* Activity log (compact) */}
-                                {/* {logs.length > 0 && (
-                                    <div className="rounded-md border p-4">
-                                        <h3 className="mb-4 text-lg font-semibold">ติดตามสถานะแจ้งซ่อม</h3>
-                                        <ul className="space-y-3 text-sm">
-                                            {logs.map((log, i) => (
-                                                <li key={i} className="border rounded p-2">
-                                                    <div className="flex items-center justify-between">
-                                                        <div className="font-medium text-blue-600">{log.log_title}</div>
-                                                        <div className="text-gray-500">{dayjs(log.log_date).format('DD/MM/YYYY HH:mm')}</div>
-                                                    </div>
-                                                    {log.log_by_name && <div className="text-gray-500">โดย: {log.log_by_name}</div>}
-                                                    {log.log_description && <div className="mt-1 whitespace-pre-line">{log.log_description}</div>}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                )} */}
                             </div>
                         )}
                     </div>
