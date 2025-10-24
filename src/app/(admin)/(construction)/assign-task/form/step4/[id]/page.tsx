@@ -716,7 +716,7 @@ export default function BuildingNConstructionFormPage() {
     }, [isViewMode]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
-    const [buildingType, setBuildingType] = useState<string>('');
+    const [buildingType, setBuildingType] = useState<string>('work-in-progress');
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
     const [workDays, setWorkDays] = useState<string>('');
@@ -1313,7 +1313,7 @@ export default function BuildingNConstructionFormPage() {
                                             options={buildingTypeOptions}
                                             value={buildingType}
                                             onChange={(value) => setBuildingType(value)}
-                                            disabled={isViewMode}
+                                            disabled={true}
                                         />
                                     </div>
                                 </div>

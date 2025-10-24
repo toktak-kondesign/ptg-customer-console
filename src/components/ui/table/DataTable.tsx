@@ -7,6 +7,7 @@ export interface Column {
   id: string;
   label: string;
   align?: "left" | "center" | "right";
+  verticalAlign?: "top" | "middle" | "bottom";
   nowrap?: boolean;
   width?: string;
   minWidth?: string;
@@ -322,6 +323,9 @@ const DataTable: React.FC<DataTableProps> = ({
                       className={`text-${column.align || "center"} ${
                         column.id === "id" ? "dt-type-numeric sorting_1" : ""
                       }`}
+                      style={{
+                        verticalAlign: column.verticalAlign || "middle",
+                      }}
                       {...(column.nowrap ? { nowrap: "" } : {})}
                     >
                       {column.renderCell

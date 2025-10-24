@@ -60,7 +60,6 @@ export default function AssignTaskPage() {
           </Tooltip>
         </div>
       ),
-      PCTechnician: '',
       status: 'รอวิศวกรบันทึก BOQ',
       engineer: '',
     },
@@ -164,11 +163,12 @@ export default function AssignTaskPage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, verticalAlign: 'top' },
               {
                 id: 'service_no',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
+                verticalAlign: 'top',
                 nowrap: true,
                 sortable: true,
               },
@@ -176,6 +176,7 @@ export default function AssignTaskPage() {
                 id: 'service_date',
                 label: 'วันที่แจ้งซ่อม',
                 align: 'left',
+                verticalAlign: 'top',
                 nowrap: true,
                 sortable: true,
               },
@@ -183,8 +184,8 @@ export default function AssignTaskPage() {
                 id: 'service_contact',
                 label: 'ผู้ขอรับบริการ',
                 align: 'left',
+                verticalAlign: 'top',
                 nowrap: true,
-                sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
@@ -192,14 +193,6 @@ export default function AssignTaskPage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
-              },
-              {
-                id: 'PCTechnician',
-                label: 'ช่างซ่อม',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
                 id: 'status',
@@ -302,8 +295,8 @@ export default function AssignTaskPage() {
                   <span className="text-gray-600 dark:text-gray-400">{selectedTask.service_date}</span>
                 </div>
                 <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">โครงการ : </span>
-                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.project_no} {selectedTask.project_name}</span>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">เลขที่อุปกรณ์ : </span>
+                  <span className="text-gray-600 dark:text-gray-400">MT630601124 | อาคารโรงโม่ 3</span>
                 </div>
                 <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
                   <div className="font-semibold text-gray-700 dark:text-gray-300 mb-2">ผู้ขอรับบริการ :</div>

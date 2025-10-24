@@ -1344,6 +1344,67 @@ export default function BuildingNConstructionFormPage() {
                                             <span className="ml-2 text-sm text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
                                         </div>
                                     </div>
+
+                                    {/* รายละเอียดของปัญหาที่แจ้งซ่อม */}
+                                    <div className="mt-4">
+                                        <h3 className="text-sm font-bold text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
+                                        <div className="space-y-2">
+                                            <div className="flex items-start gap-4">
+                                                <div className="flex items-center min-w-[400px]">
+                                                    <input
+                                                        type="checkbox"
+                                                        id="type-boq"
+                                                        disabled={true}
+                                                        checked={newProblem.type === 'boq'}
+                                                        onChange={(e) => handleTypeChange(e, 'boq')}
+                                                        className="h-4 w-4 rounded border-gray-300"
+                                                    />
+                                                    <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                        งานโครงสร้าง
+                                                    </label>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-start gap-4">
+                                                <div className="flex items-center min-w-[400px]">
+                                                    <input
+                                                        type="checkbox"
+                                                        id="type-electric"
+                                                        disabled={true}
+                                                        checked={newProblem.type === 'electric'}
+                                                        onChange={(e) => handleTypeChange(e, 'electric')}
+                                                        className="h-4 w-4 rounded border-gray-300"
+                                                    />
+                                                    <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                        งานไฟฟ้า
+                                                    </label>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-start gap-4">
+                                                <div className="flex items-center min-w-[400px]">
+                                                    <input
+                                                        type="checkbox"
+                                                        id="type-water"
+                                                        disabled={true}
+                                                        checked={newProblem.type === 'water'}
+                                                        onChange={(e) => handleTypeChange(e, 'water')}
+                                                        className="h-4 w-4 rounded border-gray-300"
+                                                    />
+                                                    <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                        งานระบบประปา
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="mt-1 p-3 bg-gray-50 rounded-md border border-gray-200 min-h-[100px]">
+                                            <p className="text-sm text-gray-900 whitespace-pre-wrap">
+                                                {newProblem.additionalDetails ||
+                                                    <span className="text-gray-400 italic">ไม่มีรายละเอียดเพิ่มเติม</span>}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    {/* รายละเอียดของปัญหาที่แจ้งซ่อม */}
                                 </div>
 
                                 {/* ฝั่งขวา: ประมาณการระยะเวลาทำงาน */}
@@ -1422,67 +1483,90 @@ export default function BuildingNConstructionFormPage() {
                                             />
                                         </div>
                                     </div>
+
+                                    {/* ระยะเวลาการทำงานจริง */}
+                                    <div className="py-2 px-2 mt-4 bg-[#f0efed] rounded-sm">
+                                        <div className="mb-2 border-b pb-1">
+                                            <span className="text-sm font-bold text-orange-500">ระยะเวลาตามจริง</span>
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-700">เริ่มวันที่</label>
+                                                <div className="relative mt-1">
+                                                    <input
+                                                        type="text"
+                                                        ref={startDateRef}
+                                                        value={startDate}
+                                                        onClick={() => !isViewMode && openCalendar('start')}
+                                                        placeholder={isViewMode ? '01/10/2568' : 'วัน/เดือน/ปี'}
+                                                        readOnly
+                                                        disabled={isViewMode}
+                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
+                                                    />
+                                                    <div
+                                                        className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                                        onClick={() => openCalendar('start')}
+                                                    >
+                                                        <svg
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                            width="16"
+                                                            height="16"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 16 16"
+                                                        >
+                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                        </svg>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-700">สิ้นสุดวันที่</label>
+                                                <div className="relative mt-1">
+                                                    <input
+                                                        type="text"
+                                                        ref={endDateRef}
+                                                        value={endDate}
+                                                        onClick={() => !isViewMode && openCalendar('end')}
+                                                        placeholder={isViewMode ? '30/10/2568' : 'วัน/เดือน/ปี'}
+                                                        readOnly
+                                                        disabled={isViewMode}
+                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
+                                                    />
+                                                    <div
+                                                        className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                                        onClick={() => openCalendar('end')}
+                                                    >
+                                                        <svg
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                            width="16"
+                                                            height="16"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 16 16"
+                                                        >
+                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                        </svg>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
+                                                <input
+                                                    type="number"
+                                                    value={isViewMode ? '30' : workDays}
+                                                    readOnly
+                                                    disabled={isViewMode}
+                                                    onChange={(e) => setWorkDays(e.target.value)}
+                                                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {/* ระยะเวลาการทำงานจริง */}
+
                                 </div>
                             </div>
 
-                            <div className="mt-4">
-                                <h3 className="text-sm font-bold text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
-                                <div className="space-y-2">
-                                    <div className="flex items-start gap-4">
-                                        <div className="flex items-center min-w-[400px]">
-                                            <input
-                                                type="checkbox"
-                                                id="type-boq"
-                                                disabled={true}
-                                                checked={newProblem.type === 'boq'}
-                                                onChange={(e) => handleTypeChange(e, 'boq')}
-                                                className="h-4 w-4 rounded border-gray-300"
-                                            />
-                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                งานโครงสร้าง
-                                            </label>
-                                        </div>
-                                    </div>
 
-                                    <div className="flex items-start gap-4">
-                                        <div className="flex items-center min-w-[400px]">
-                                            <input
-                                                type="checkbox"
-                                                id="type-electric"
-                                                disabled={true}
-                                                checked={newProblem.type === 'electric'}
-                                                onChange={(e) => handleTypeChange(e, 'electric')}
-                                                className="h-4 w-4 rounded border-gray-300"
-                                            />
-                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                งานไฟฟ้า
-                                            </label>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-start gap-4">
-                                        <div className="flex items-center min-w-[400px]">
-                                            <input
-                                                type="checkbox"
-                                                id="type-water"
-                                                disabled={true}
-                                                checked={newProblem.type === 'water'}
-                                                onChange={(e) => handleTypeChange(e, 'water')}
-                                                className="h-4 w-4 rounded border-gray-300"
-                                            />
-                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                งานระบบประปา
-                                            </label>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="mt-1 p-3 bg-gray-50 rounded-md border border-gray-200 min-h-[100px]">
-                                    <p className="text-sm text-gray-900 whitespace-pre-wrap">
-                                        {newProblem.additionalDetails ||
-                                            <span className="text-gray-400 italic">ไม่มีรายละเอียดเพิ่มเติม</span>}
-                                    </p>
-                                </div>
-                            </div>
 
                             <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
                             <div className="mt-4">
@@ -1748,7 +1832,7 @@ export default function BuildingNConstructionFormPage() {
                                 <span className="text-sm font-bold text-gray-700">ผู้ควบคุมงาน :</span>
                                 <span className="ml-2 text-sm text-gray-900"> นายวิศกร ช่างทดสอบ</span>
                             </div>
-                            <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
+                            {/* <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
                                 <Checkbox
                                     label="ใช้คนงานของ PTG"
                                     id="usePTGWorkers"
@@ -1766,7 +1850,7 @@ export default function BuildingNConstructionFormPage() {
                                     disabled={isViewMode}
                                 />
 
-                            </div>
+                            </div> */}
 
                             <div className="py-4 mb-2 flex items-center space-x-4">
                                 <div className="flex mb-2 relative z-100 grid-cols-2 gap-2 w-full justify-items-start">
@@ -2202,6 +2286,7 @@ export default function BuildingNConstructionFormPage() {
                                             <h4 className="mt-4 mb-4 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
                                             {/* Image Gallery */}
                                             <div className="mt-6">
+                                                <h5 className="text-md font-semibold mb-3">สภาพอากาศ : <span className="bg-yellow-300 rounded px-3 py-1">แจ่มใส</span></h5>
                                                 <h5 className="text-md font-semibold mb-3">รูปภาพก่อนการปฏิบัติงาน</h5>
                                                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                                                     {dailyWorkImages.map((image, index) => (

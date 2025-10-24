@@ -166,7 +166,7 @@ export default function UserGroupFormPage() {
             </div>
             <div className="flex items-center gap-7">
               <label htmlFor="province" className="w-2/12 md:w-2/12 text-sm font-medium">
-                จังหวัด :<span className="text-red-500"> *</span>
+                จังหวัด :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <Select
@@ -183,7 +183,7 @@ export default function UserGroupFormPage() {
               </div>
 
               <label htmlFor="district" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
-                อำเภอ :<span className="text-red-500"> *</span>
+                อำเภอ :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <Select
@@ -201,7 +201,7 @@ export default function UserGroupFormPage() {
             </div>
             <div className="flex items-center gap-7">
               <label htmlFor="subdistrict" className="w-2/12 md:w-2/12 text-sm font-medium">
-                ตำบล :<span className="text-red-500"> *</span>
+                ตำบล :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <Select
@@ -221,7 +221,7 @@ export default function UserGroupFormPage() {
                 htmlFor="subdistrict"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
-                รหัสไปรษณีย์ :<span className="text-red-500"> *</span>
+                รหัสไปรษณีย์ :
               </label>
               <div className="w-4/12 md:w-4/12">
                 <input
