@@ -273,9 +273,12 @@ export default function UserGroupFormPage() {
     router.push("/repair-service-records");
   };
 
-  useEffect(() => {
-    callApiActualMileage();
-  }, [equipmentDetail]);
+
+  /* ปิดการเรียกใช้งาน API เลขไมล์ชั่วคราว รอทำ Job update*/
+
+  // useEffect(() => {
+  //   callApiActualMileage();
+  // }, [equipmentDetail]);
 
   const callApiActualMileage = async () => {
     const carRegister = equipmentDetail?.option?.xVehicleID_c;
