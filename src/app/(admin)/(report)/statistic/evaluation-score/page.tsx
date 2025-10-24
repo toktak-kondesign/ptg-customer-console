@@ -113,6 +113,9 @@ export default function EvaluationScorePage() {
             }
         }
 
+        console.log('apiData', apiData);
+
+
         setRemarkModalData({
             employeeName,
             date: formattedDate,
@@ -120,7 +123,7 @@ export default function EvaluationScorePage() {
             dayNumber: dayIndex + 1,
             monthYear: filters.month || '',
             vehicleId: userId, // เก็บ userId ไว้ใน vehicleId field เพื่อไม่ต้องเปลี่ยน interface
-            dayIndex
+            dayIndex,
         });
         setRemarkText(''); // รีเซ็ต remark text
         setSavedRemarks(existingRemarks); // ตั้งค่า remark ที่มีอยู่แล้ว
@@ -543,6 +546,26 @@ export default function EvaluationScorePage() {
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                                 </svg>
                             </button>
+                        </div>
+                        <div className="p-4 border-b border-gray-200 bg-gray-50" style={{ fontSize: '12px' }}>
+                            <div className="grid grid-cols-1 gap-1">
+                                <div className="flex items-center">
+                                    <span className="text-gray-600 font-medium min-w-[120px]">พนักงาน :</span>
+                                    <span className="text-gray-900 font-semibold">{remarkModalData.employeeName}</span>
+                                </div>
+                                <div className="flex items-center">
+                                    <span className="text-gray-600 font-medium min-w-[120px]">วันที่ :</span>
+                                    <span className="text-gray-900 font-semibold">{remarkModalData.date}</span>
+                                </div>
+                                <div className="flex items-center">
+                                    <span className="text-gray-600 font-medium min-w-[120px]">รายการซ่อมจำนวน :</span>
+                                    <span className="text-gray-900 font-semibold">{remarkModalData.score} งาน</span>
+                                </div>
+                                {/* <div className="flex items-center">
+                                    <span className="text-gray-600 font-medium min-w-[120px]">เลขที่แจ้งซ่อม :</span>
+                                    <span className="text-gray-900 font-semibold">{remarkModalData.vehicleId}</span>
+                                </div> */}
+                            </div>
                         </div>
 
                         {/* Content */}
