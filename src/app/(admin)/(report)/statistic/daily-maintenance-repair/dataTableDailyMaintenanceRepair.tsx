@@ -1432,11 +1432,22 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
             const trigger = el.closest('.tooltip-trigger') as HTMLElement | null;
             if (trigger) {
                 const tooltipText = trigger.getAttribute('data-tooltip') || '';
+                console.log('Tooltip text:', tooltipText);
                 const match = tooltipText.match(/Ticket\s*:\s*(.+)/);
                 const ticket = match ? match[1].split('\n')[0].trim() : '';
+                console.log('Extracted ticket:', ticket);
                 if (ticket) {
-                    // เปิด modal ภายใน component
-                    (window as any).openTicketModal?.(ticket);
+                    // เปิด modal โดยใช้ CustomEvent
+                    try {
+                        console.log('Dispatching open-ticket-modal event with ticket:', ticket);
+                        const evt = new CustomEvent('open-ticket-modal', {
+                            detail: { ticket }
+                        });
+                        window.dispatchEvent(evt);
+                        console.log('Event dispatched successfully');
+                    } catch (error) {
+                        console.error('Error dispatching open-ticket-modal event:', error);
+                    }
                 }
             }
         }, true);
@@ -1748,7 +1759,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                                 minHeight: '2.5rem',
                                                                 margin: '2px 1px'
                                                             }}
-                                                            className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-white bg-green-600 rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-green-700 transition-colors duration-200 relative group tooltip-trigger"
+                                                            className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-white bg-green-600 rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-green-700 transition-colors duration-200 relative group tooltip-trigger cursor-pointer"
                                                             data-tooltip={`${ticketNo ? `Ticket : ${ticketNo}\n` : ''}เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
                                                         >
                                                             {displayText}
@@ -1845,7 +1856,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                                 minHeight: '2.5rem',
                                                                 margin: '2px 1px'
                                                             }}
-                                                            className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-black bg-[#fdff00] rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-yellow-300 transition-colors duration-200 relative group tooltip-trigger"
+                                                            className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-black bg-[#fdff00] rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-yellow-300 transition-colors duration-200 relative group tooltip-trigger cursor-pointer"
                                                             data-tooltip={`${ticketNo ? `Ticket : ${ticketNo}\n` : ''}เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
                                                         >
                                                             {displayText}
@@ -1942,7 +1953,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                                 minHeight: '2.5rem',
                                                                 margin: '2px 1px'
                                                             }}
-                                                            className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-white bg-[#808080] rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-gray-600 transition-colors duration-200 relative group tooltip-trigger"
+                                                            className="z-10 pointer-events-auto select-none flex items-center justify-center font-bold text-white bg-[#808080] rounded-[2px] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] hover:bg-gray-600 transition-colors duration-200 relative group tooltip-trigger cursor-pointer"
                                                             data-tooltip={`${ticketNo ? `Ticket : ${ticketNo}\n` : ''}เริ่ม : ${timeRange.startTime}\nสิ้นสุด : ${timeRange.endTime}`}
                                                         >
                                                             {displayText}
@@ -1983,14 +1994,6 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                     )}
                 </div>
             </div>
-            {/* simple bridge to dispatch event (no-op if not used) */}
-            <script
-                dangerouslySetInnerHTML={{
-                    __html: `window.openTicketModal = function(ticket){
-                        try{const evt = new CustomEvent('open-ticket-modal', { detail: { ticket } }); window.dispatchEvent(evt);}catch(e){/* noop */}
-                    };`
-                }}
-            />
         </div>
     );
 };

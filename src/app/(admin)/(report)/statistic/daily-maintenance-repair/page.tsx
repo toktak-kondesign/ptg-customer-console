@@ -580,10 +580,13 @@ export default function DailyMaintenanceRepair() {
 
     React.useEffect(() => {
         const handler = (e: any) => {
+            console.log('Received open-ticket-modal event:', e);
             const t = e?.detail?.ticket as string | undefined;
+            console.log('Ticket from event:', t);
             if (t) {
                 setTicketNo(t);
                 setTicketModalOpen(true);
+                console.log('Modal should open now');
             }
         };
         window.addEventListener('open-ticket-modal', handler as any);
