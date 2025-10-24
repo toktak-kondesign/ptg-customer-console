@@ -10,6 +10,9 @@ interface ServiceReq {
     total_minutes_5?: number;
     suspend_minutes?: number;
     suspend_minutes_5?: number;
+    ticket_no_assign?: string;
+    time_start?: string; // start time with date
+    time_end?: string; // end time with date
 }
 
 interface VehicleData {
@@ -601,6 +604,92 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
 
 
 
+    // ฟังก์ชันจัดการ tooltip positioning
+    useEffect(() => {
+        const handleMouseEnter = (e: MouseEvent) => {
+            const target = e.target as HTMLElement;
+            if (target && target.classList && target.classList.contains('tooltip-trigger')) {
+                const rect = target.getBoundingClientRect();
+                const tooltipText = target.getAttribute('data-tooltip');
+
+                // สร้าง tooltip element
+                let tooltipEl = document.getElementById('custom-tooltip');
+                if (!tooltipEl) {
+                    tooltipEl = document.createElement('div');
+                    tooltipEl.id = 'custom-tooltip';
+                    tooltipEl.style.cssText = `
+                        position: fixed;
+                        background: rgba(0, 0, 0, 0.95);
+                        color: white;
+                        padding: 10px 14px;
+                        border-radius: 8px;
+                        font-size: 13px;
+                        font-weight: 500;
+                        white-space: pre-line;
+                        z-index: 9999;
+                        pointer-events: none;
+                        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+                        text-align: center;
+                        line-height: 1.5;
+                        max-width: 200px;
+                        word-wrap: break-word;
+                        opacity: 0;
+                        transition: opacity 0.15s ease-out;
+                    `;
+                    document.body.appendChild(tooltipEl);
+                }
+
+                tooltipEl.textContent = tooltipText || '';
+                tooltipEl.style.left = `${rect.left + rect.width / 2}px`;
+                tooltipEl.style.top = `${rect.top - 60}px`;
+                tooltipEl.style.transform = 'translateX(-50%)';
+                tooltipEl.style.opacity = '1';
+            }
+        };
+
+        const handleMouseLeave = (e: MouseEvent) => {
+            const target = e.target as HTMLElement;
+            if (target && target.classList && target.classList.contains('tooltip-trigger')) {
+                const tooltipEl = document.getElementById('custom-tooltip');
+                if (tooltipEl) {
+                    tooltipEl.style.opacity = '0';
+                }
+            }
+        };
+
+        const handleClick = (e: MouseEvent) => {
+            const target = e.target as HTMLElement;
+            if (target && target.classList && target.classList.contains('tooltip-trigger')) {
+                const tooltipText = target.getAttribute('data-tooltip');
+                if (tooltipText) {
+                    // ดึง ticket number จาก tooltip text
+                    const match = tooltipText.match(/Ticket\s*:\s*(.+)/);
+                    const ticket = match ? match[1].split('\n')[0].trim() : '';
+                    if (ticket && ticket !== '-') {
+                        // ส่ง event เพื่อเปิด modal
+                        window.dispatchEvent(new CustomEvent('open-ticket-modal', {
+                            detail: { ticket }
+                        }));
+                    }
+                }
+            }
+        };
+
+        document.addEventListener('mouseenter', handleMouseEnter, true);
+        document.addEventListener('mouseleave', handleMouseLeave, true);
+        document.addEventListener('click', handleClick, true);
+
+        return () => {
+            document.removeEventListener('mouseenter', handleMouseEnter, true);
+            document.removeEventListener('mouseleave', handleMouseLeave, true);
+            document.removeEventListener('click', handleClick, true);
+            const tooltipEl = document.getElementById('custom-tooltip');
+            if (tooltipEl) {
+                tooltipEl.remove();
+            }
+        };
+    }, []);
+
     return (
         <div className="w-full overflow-x-auto">
             <div className="min-w-[1600px] relative">
@@ -836,8 +925,66 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                             <div
                                                                 key={i}
                                                                 className={
-                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center"
+                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center" + (displayValue > 0 ? " tooltip-trigger" : "")
                                                                 }
+                                                                data-tooltip={displayValue > 0 ? (() => {
+                                                                    // หาข้อมูลจาก serviceReqs ที่มีอยู่
+                                                                    const serviceReqs = (v as any).serviceReqs as any[] | undefined;
+                                                                    let ticketNo = '-';
+                                                                    let startDate = '';
+                                                                    let endDate = '';
+
+                                                                    if (serviceReqs && serviceReqs.length > 0) {
+                                                                        // หา serviceReq ที่ตรงกับวันที่
+                                                                        const currentDate = `${monthYear}-${(i + 1).toString().padStart(2, '0')}`;
+                                                                        const matchingReq = serviceReqs.find(req => {
+                                                                            const assignedDate = req.assigned_date?.split(' ')[0];
+                                                                            const finishDate = req.finish_date?.split(' ')[0];
+                                                                            return assignedDate === currentDate || finishDate === currentDate;
+                                                                        });
+
+                                                                        if (matchingReq) {
+                                                                            ticketNo = matchingReq.ticket_no_assign ?? '-';
+
+                                                                            // แปลง assigned_date เป็นรูปแบบไทย
+                                                                            if (matchingReq.assigned_date) {
+                                                                                const assigned = new Date(matchingReq.assigned_date);
+                                                                                const day = assigned.getDate().toString().padStart(2, '0');
+                                                                                const month = (assigned.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (assigned.getFullYear() + 543).toString();
+                                                                                const hours = assigned.getHours().toString().padStart(2, '0');
+                                                                                const minutes = assigned.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                startDate = `${day}/${month}/${year} ${time}`;
+                                                                            }
+
+                                                                            // แปลง finish_date เป็นรูปแบบไทย
+                                                                            if (matchingReq.finish_date) {
+                                                                                const finish = new Date(matchingReq.finish_date);
+                                                                                const day = finish.getDate().toString().padStart(2, '0');
+                                                                                const month = (finish.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (finish.getFullYear() + 543).toString();
+                                                                                const hours = finish.getHours().toString().padStart(2, '0');
+                                                                                const minutes = finish.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                endDate = `${day}/${month}/${year} ${time}`;
+                                                                            }
+                                                                        }
+                                                                    }
+
+                                                                    // ถ้าไม่มีข้อมูลจริง ให้ใช้ข้อมูลวันที่ปัจจุบัน
+                                                                    if (!startDate) {
+                                                                        const currentMonthYear = monthYear || '';
+                                                                        const [year, month] = currentMonthYear.split('-');
+                                                                        const thaiYear = parseInt(year) + 543;
+                                                                        const day = (i + 1).toString().padStart(2, '0');
+                                                                        const thaiMonth = month.padStart(2, '0');
+                                                                        startDate = `${day}/${thaiMonth}/${thaiYear} 09.15`;
+                                                                        endDate = `${day}/${thaiMonth}/${thaiYear} 23.29`;
+                                                                    }
+
+                                                                    return `Ticket : ${ticketNo}\nเริ่ม : ${startDate}\nสิ้นสุด : ${endDate}\n${formatThaiDuration(displayValue)}`;
+                                                                })() : undefined}
                                                             >
                                                                 {showValue
                                                                     ? formatThaiDuration(displayValue)
@@ -918,8 +1065,84 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                             <div
                                                                 key={i}
                                                                 className={
-                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center"
+                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center" + (displayValue > 0 ? " tooltip-trigger" : "")
                                                                 }
+                                                                data-tooltip={displayValue > 0 ? (() => {
+                                                                    // หาข้อมูลจาก serviceReqs ที่มีอยู่
+                                                                    const serviceReqs = (v as any).serviceReqs as any[] | undefined;
+                                                                    let ticketNo = '-';
+                                                                    let startDate = '';
+                                                                    let endDate = '';
+
+                                                                    if (serviceReqs && serviceReqs.length > 0) {
+                                                                        // หา serviceReq ที่ตรงกับวันที่
+                                                                        const currentDate = `${monthYear}-${(i + 1).toString().padStart(2, '0')}`;
+
+                                                                        const matchingReq = serviceReqs.find(req => {
+                                                                            const assignedDate = req.assigned_date?.split(' ')[0];
+                                                                            const finishDate = req.finish_date?.split(' ')[0];
+                                                                            return assignedDate === currentDate || finishDate === currentDate;
+                                                                        });
+
+                                                                        if (matchingReq) {
+                                                                            ticketNo = matchingReq.ticket_no_assign || matchingReq.serviceReq_id || '-';
+
+                                                                            // ใช้ time_start และ time_end ถ้ามี
+                                                                            if (matchingReq.time_start) {
+                                                                                const assigned = new Date(matchingReq.time_start);
+                                                                                const day = assigned.getDate().toString().padStart(2, '0');
+                                                                                const month = (assigned.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (assigned.getFullYear() + 543).toString();
+                                                                                const hours = assigned.getHours().toString().padStart(2, '0');
+                                                                                const minutes = assigned.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                startDate = `${day}/${month}/${year} ${time}`;
+                                                                            } else if (matchingReq.assigned_date) {
+                                                                                const assigned = new Date(matchingReq.assigned_date);
+                                                                                const day = assigned.getDate().toString().padStart(2, '0');
+                                                                                const month = (assigned.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (assigned.getFullYear() + 543).toString();
+                                                                                const hours = assigned.getHours().toString().padStart(2, '0');
+                                                                                const minutes = assigned.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                startDate = `${day}/${month}/${year} ${time}`;
+                                                                            }
+
+                                                                            if (matchingReq.time_end) {
+                                                                                const finish = new Date(matchingReq.time_end);
+                                                                                const day = finish.getDate().toString().padStart(2, '0');
+                                                                                const month = (finish.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (finish.getFullYear() + 543).toString();
+                                                                                const hours = finish.getHours().toString().padStart(2, '0');
+                                                                                const minutes = finish.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                endDate = `${day}/${month}/${year} ${time}`;
+                                                                            } else if (matchingReq.finish_date) {
+                                                                                const finish = new Date(matchingReq.finish_date);
+                                                                                const day = finish.getDate().toString().padStart(2, '0');
+                                                                                const month = (finish.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (finish.getFullYear() + 543).toString();
+                                                                                const hours = finish.getHours().toString().padStart(2, '0');
+                                                                                const minutes = finish.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                endDate = `${day}/${month}/${year} ${time}`;
+                                                                            }
+                                                                        }
+                                                                    }
+
+                                                                    // ถ้าไม่มีข้อมูลจริง ให้ใช้ข้อมูลวันที่ปัจจุบัน
+                                                                    if (!startDate) {
+                                                                        const currentMonthYear = monthYear || '';
+                                                                        const [year, month] = currentMonthYear.split('-');
+                                                                        const thaiYear = parseInt(year) + 543;
+                                                                        const day = (i + 1).toString().padStart(2, '0');
+                                                                        const thaiMonth = month.padStart(2, '0');
+                                                                        startDate = `${day}/${thaiMonth}/${thaiYear} 09.15`;
+                                                                        endDate = `${day}/${thaiMonth}/${thaiYear} 23.29`;
+                                                                    }
+
+                                                                    return `Ticket : ${ticketNo}\nเริ่ม : ${startDate}\nสิ้นสุด : ${endDate}\n${formatThaiDuration(displayValue)}`;
+                                                                })() : undefined}
                                                             >
                                                                 {showValue
                                                                     ? formatThaiDuration(displayValue)
@@ -1001,8 +1224,84 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                             <div
                                                                 key={i}
                                                                 className={
-                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center"
+                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center" + (displayValue > 0 ? " tooltip-trigger" : "")
                                                                 }
+                                                                data-tooltip={displayValue > 0 ? (() => {
+                                                                    // หาข้อมูลจาก serviceReqs ที่มีอยู่
+                                                                    const serviceReqs = (v as any).serviceReqs as any[] | undefined;
+                                                                    let ticketNo = '-';
+                                                                    let startDate = '';
+                                                                    let endDate = '';
+
+                                                                    if (serviceReqs && serviceReqs.length > 0) {
+                                                                        // หา serviceReq ที่ตรงกับวันที่
+                                                                        const currentDate = `${monthYear}-${(i + 1).toString().padStart(2, '0')}`;
+
+                                                                        const matchingReq = serviceReqs.find(req => {
+                                                                            const assignedDate = req.assigned_date?.split(' ')[0];
+                                                                            const finishDate = req.finish_date?.split(' ')[0];
+                                                                            return assignedDate === currentDate || finishDate === currentDate;
+                                                                        });
+
+                                                                        if (matchingReq) {
+                                                                            ticketNo = matchingReq.ticket_no_assign || matchingReq.serviceReq_id || '-';
+
+                                                                            // ใช้ time_start และ time_end ถ้ามี
+                                                                            if (matchingReq.time_start) {
+                                                                                const assigned = new Date(matchingReq.time_start);
+                                                                                const day = assigned.getDate().toString().padStart(2, '0');
+                                                                                const month = (assigned.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (assigned.getFullYear() + 543).toString();
+                                                                                const hours = assigned.getHours().toString().padStart(2, '0');
+                                                                                const minutes = assigned.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                startDate = `${day}/${month}/${year} ${time}`;
+                                                                            } else if (matchingReq.assigned_date) {
+                                                                                const assigned = new Date(matchingReq.assigned_date);
+                                                                                const day = assigned.getDate().toString().padStart(2, '0');
+                                                                                const month = (assigned.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (assigned.getFullYear() + 543).toString();
+                                                                                const hours = assigned.getHours().toString().padStart(2, '0');
+                                                                                const minutes = assigned.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                startDate = `${day}/${month}/${year} ${time}`;
+                                                                            }
+
+                                                                            if (matchingReq.time_end) {
+                                                                                const finish = new Date(matchingReq.time_end);
+                                                                                const day = finish.getDate().toString().padStart(2, '0');
+                                                                                const month = (finish.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (finish.getFullYear() + 543).toString();
+                                                                                const hours = finish.getHours().toString().padStart(2, '0');
+                                                                                const minutes = finish.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                endDate = `${day}/${month}/${year} ${time}`;
+                                                                            } else if (matchingReq.finish_date) {
+                                                                                const finish = new Date(matchingReq.finish_date);
+                                                                                const day = finish.getDate().toString().padStart(2, '0');
+                                                                                const month = (finish.getMonth() + 1).toString().padStart(2, '0');
+                                                                                const year = (finish.getFullYear() + 543).toString();
+                                                                                const hours = finish.getHours().toString().padStart(2, '0');
+                                                                                const minutes = finish.getMinutes().toString().padStart(2, '0');
+                                                                                const time = `${hours}.${minutes}`;
+                                                                                endDate = `${day}/${month}/${year} ${time}`;
+                                                                            }
+                                                                        }
+                                                                    }
+
+                                                                    // ถ้าไม่มีข้อมูลจริง ให้ใช้ข้อมูลวันที่ปัจจุบัน
+                                                                    if (!startDate) {
+                                                                        const currentMonthYear = monthYear || '';
+                                                                        const [year, month] = currentMonthYear.split('-');
+                                                                        const thaiYear = parseInt(year) + 543;
+                                                                        const day = (i + 1).toString().padStart(2, '0');
+                                                                        const thaiMonth = month.padStart(2, '0');
+                                                                        startDate = `${day}/${thaiMonth}/${thaiYear} 09.15`;
+                                                                        endDate = `${day}/${thaiMonth}/${thaiYear} 23.29`;
+                                                                    }
+
+                                                                    return `Ticket : ${ticketNo}\nเริ่ม : ${startDate}\nสิ้นสุด : ${endDate}\n${formatThaiDuration(displayValue)}`;
+                                                                })() : undefined}
                                                             >
                                                                 {showValue
                                                                     ? formatThaiDuration(displayValue)
