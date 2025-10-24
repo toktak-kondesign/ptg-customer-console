@@ -248,8 +248,10 @@ export default function BuildingNConstructionFormPage() {
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
-        { value: 'PTG-M', label: 'PTG-M' },
-        { value: 'PTG-MD', label: 'PTG-MD' },
+        { value: 'work-in-progress', label: 'รออนุมัติโครงการ' },
+        { value: 'in-progress', label: 'อยู่ระหว่างดำเนินการ' },
+        { value: 'completed', label: 'แล้วเสร็จ' },
+        { value: 'cancelled', label: 'ยกเลิก' },
     ];
 
     // ข้อมูล options สำหรับ โครงการ
@@ -719,7 +721,7 @@ export default function BuildingNConstructionFormPage() {
     }, [isViewMode]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
-    const [buildingType, setBuildingType] = useState<string>('PTG-M');
+    const [buildingType, setBuildingType] = useState<string>('work-in-progress');
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
     const [workDays, setWorkDays] = useState<string>('');
@@ -1318,7 +1320,7 @@ export default function BuildingNConstructionFormPage() {
 
                                 </div>
                                 <div className="py-1">
-                                    <span className="text-sm font-bold text-gray-700">ประเภท:</span>
+                                    <span className="text-sm font-bold text-gray-700">สถานะโครงการ:</span>
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
                                         <Select2
                                             options={buildingTypeOptions}

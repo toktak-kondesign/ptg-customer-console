@@ -26,7 +26,6 @@ export default function AssignTaskPage() {
       price: '10,000',
       price_real: '11,000',
       difference: '1000<br/>10%',
-      company: 'xxxxxxxxxxx',
       place: 'xxxxxxxxxxx',
       contractor: 'xxxxxxxxxxx',
       plan: '10 วัน',
@@ -134,13 +133,6 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-              },
-              {
-                id: 'company',
-                label: 'บริษัท',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
               },
               {
                 id: 'contractor',

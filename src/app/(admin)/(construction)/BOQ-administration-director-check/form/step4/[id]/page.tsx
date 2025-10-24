@@ -263,10 +263,11 @@ export default function BuildingNConstructionFormPage() {
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
-        { value: 'PTG-M', label: 'PTG-M' },
-        { value: 'PTG-MD', label: 'PTG-MD' },
+        { value: 'work-in-progress', label: 'รออนุมัติโครงการ' },
+        { value: 'in-progress', label: 'อยู่ระหว่างดำเนินการ' },
+        { value: 'completed', label: 'แล้วเสร็จ' },
+        { value: 'cancelled', label: 'ยกเลิก' },
     ];
-
     // ข้อมูล options สำหรับ โครงการ
     const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
         { value: 'PTG6612-00003', label: 'PTG6612-00003, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
@@ -800,7 +801,7 @@ export default function BuildingNConstructionFormPage() {
     }, [isViewMode]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
-    const [buildingType, setBuildingType] = useState<string>('PTG-M');
+    const [buildingType, setBuildingType] = useState<string>('work-in-progress');
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
     const [workDays, setWorkDays] = useState<string>('');
@@ -1400,7 +1401,7 @@ export default function BuildingNConstructionFormPage() {
 
                                 </div>
                                 <div className="py-1">
-                                    <span className="text-sm font-bold text-gray-700">ประเภท:</span>
+                                    <span className="text-sm font-bold text-gray-700">สถานะโครงการ:</span>
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
                                         <Select2
                                             options={buildingTypeOptions}
@@ -1410,6 +1411,7 @@ export default function BuildingNConstructionFormPage() {
                                         />
                                     </div>
                                 </div>
+
                             </div>
 
                             {/* Grid 2 columns: โครงการ และ ประมาณการระยะเวลาทำงาน */}
@@ -1516,6 +1518,18 @@ export default function BuildingNConstructionFormPage() {
 
                                 {/* ฝั่งขวา: ประมาณการระยะเวลาทำงาน */}
                                 <div>
+                                    {(buildingType == 'completed' || buildingType == 'cancelled') && (
+                                        <div className="py-2 -mt-2 mb-2 bg-gray-50 items-center gap-2">
+                                            <span className="text-xs font-medium text-gray-700">บันทึกข้อความ :</span>
+                                            <div className="flex-1 min-w-[250px]">
+                                                <textarea
+                                                    placeholder="ระบุข้อความที่ต้องการบันทึกโน๊ต"
+                                                    rows={4}
+                                                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                                                ></textarea>
+                                            </div>
+                                        </div>
+                                    )}
                                     <div className="mb-2 border-b pb-1">
                                         <span className="text-sm font-bold text-gray-700">ประมาณการระยะเวลาทำงาน</span>
                                     </div>
@@ -2730,7 +2744,7 @@ export default function BuildingNConstructionFormPage() {
                                         )}
                                     </div>
                                 )}
-                                
+
                                 <div className="flex justify-end space-x-4 border-t pt-6">
                                     <Checkbox
                                         checked={acceptTermsEdit}
@@ -2895,55 +2909,57 @@ export default function BuildingNConstructionFormPage() {
             }
 
             {/* Lightbox for Daily Work Images */}
-            {isLightboxOpen && typeof document !== 'undefined' && createPortal(
-                <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black bg-opacity-90">
-                    {/* Close button */}
-                    <button
-                        onClick={closeLightbox}
-                        className="absolute top-4 right-4 text-white text-4xl hover:text-gray-300 z-10"
-                        aria-label="Close"
-                    >
-                        ×
-                    </button>
+            {
+                isLightboxOpen && typeof document !== 'undefined' && createPortal(
+                    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black bg-opacity-90">
+                        {/* Close button */}
+                        <button
+                            onClick={closeLightbox}
+                            className="absolute top-4 right-4 text-white text-4xl hover:text-gray-300 z-10"
+                            aria-label="Close"
+                        >
+                            ×
+                        </button>
 
-                    {/* Previous button */}
-                    <button
-                        onClick={prevImage}
-                        className="absolute left-4 text-white text-6xl hover:text-gray-300 z-10"
-                        aria-label="Previous"
-                    >
-                        ‹
-                    </button>
+                        {/* Previous button */}
+                        <button
+                            onClick={prevImage}
+                            className="absolute left-4 text-white text-6xl hover:text-gray-300 z-10"
+                            aria-label="Previous"
+                        >
+                            ‹
+                        </button>
 
-                    {/* Image */}
-                    <div className="relative max-w-7xl max-h-screen p-4">
-                        <img
-                            src={dailyWorkImages[currentImageIndex]}
-                            alt={`รูปภาพงานประจำวัน ${currentImageIndex + 1}`}
-                            className="max-w-full max-h-[90vh] object-contain"
-                        />
-                        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-white text-lg bg-black bg-opacity-50 px-4 py-2 rounded">
-                            {currentImageIndex + 1} / {dailyWorkImages.length}
+                        {/* Image */}
+                        <div className="relative max-w-7xl max-h-screen p-4">
+                            <img
+                                src={dailyWorkImages[currentImageIndex]}
+                                alt={`รูปภาพงานประจำวัน ${currentImageIndex + 1}`}
+                                className="max-w-full max-h-[90vh] object-contain"
+                            />
+                            <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-white text-lg bg-black bg-opacity-50 px-4 py-2 rounded">
+                                {currentImageIndex + 1} / {dailyWorkImages.length}
+                            </div>
                         </div>
-                    </div>
 
-                    {/* Next button */}
-                    <button
-                        onClick={nextImage}
-                        className="absolute right-4 text-white text-6xl hover:text-gray-300 z-10"
-                        aria-label="Next"
-                    >
-                        ›
-                    </button>
+                        {/* Next button */}
+                        <button
+                            onClick={nextImage}
+                            className="absolute right-4 text-white text-6xl hover:text-gray-300 z-10"
+                            aria-label="Next"
+                        >
+                            ›
+                        </button>
 
-                    {/* Keyboard navigation hint */}
-                    <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-sm opacity-50">
-                        กดลูกศร ← → เพื่อเปลี่ยนภาพ | กด ESC เพื่อปิด
-                    </div>
-                </div>,
-                document.body
-            )}
-        </div>
+                        {/* Keyboard navigation hint */}
+                        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-sm opacity-50">
+                            กดลูกศร ← → เพื่อเปลี่ยนภาพ | กด ESC เพื่อปิด
+                        </div>
+                    </div>,
+                    document.body
+                )
+            }
+        </div >
     );
 }
 

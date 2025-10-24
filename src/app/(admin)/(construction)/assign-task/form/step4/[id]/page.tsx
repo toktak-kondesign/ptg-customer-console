@@ -242,9 +242,12 @@ export default function BuildingNConstructionFormPage() {
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
-        { value: 'PTG-M', label: 'PTG-M' },
-        { value: 'PTG-MD', label: 'PTG-MD' },
+        { value: 'work-in-progress', label: 'รออนุมัติโครงการ' },
+        { value: 'in-progress', label: 'อยู่ระหว่างดำเนินการ' },
+        { value: 'completed', label: 'แล้วเสร็จ' },
+        { value: 'cancelled', label: 'ยกเลิก' },
     ];
+
 
     // ข้อมูล options สำหรับ โครงการ
     const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
@@ -393,6 +396,7 @@ export default function BuildingNConstructionFormPage() {
             })
         );
     };
+
 
     // ลบ Parent Item (พร้อม Children)
     const handleDeleteParentItem = (itemId: string) => {
@@ -799,6 +803,14 @@ export default function BuildingNConstructionFormPage() {
         }
     }, [isEditMode, id]);
 
+    // Handle problem type change
+    // Handle problem type change
+    const handleTypeChange = (e: React.ChangeEvent<HTMLInputElement>, type: string) => {
+        setNewProblem(prev => ({
+            ...prev,
+            type: type
+        }));
+    };
     // Format date as Buddhist Era (BE)
     const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
         if (!date) return '';
@@ -1295,7 +1307,7 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
 
                                 <div className="py-1">
-                                    <span className="text-sm font-bold text-gray-700">ประเภท:</span>
+                                    <span className="text-sm font-bold text-gray-700">สถานะโครงการ:</span>
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
                                         <Select2
                                             options={buildingTypeOptions}
@@ -1312,8 +1324,8 @@ export default function BuildingNConstructionFormPage() {
                                 {/* ฝั่งซ้าย: โครงการ */}
                                 <div>
                                     <div className="py-1">
-                                        <span className="text-sm font-bold text-gray-700">โครงการ:</span>
-                                        <div className="mt-1">
+                                        <span className="text-sm font-bold text-gray-700">โครงการ: - </span>
+                                        {/* <div className="mt-1">
                                             <span className="text-sm text-amber-500">
                                                 [{selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}]
                                             </span>
@@ -1322,15 +1334,15 @@ export default function BuildingNConstructionFormPage() {
                                                     projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
                                                     : '-'}
                                             </span>
-                                        </div>
+                                        </div> */}
                                     </div>
 
-                                    <div className="py-1">
+                                    {/* <div className="py-1">
                                         <div className="px-2 py-2 bg-green-50 border border-green-200">
                                             <span className="text-sm font-bold text-gray-700">บริษัท:</span>
                                             <span className="ml-2 text-sm text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
                                         </div>
-                                    </div>
+                                    </div> */}
                                 </div>
 
                                 {/* ฝั่งขวา: ประมาณการระยะเวลาทำงาน */}
@@ -1346,7 +1358,7 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={startDateRef}
                                                     value={startDate}
-                                                    readOnly
+                                                    readOnly={isViewMode}
                                                     onClick={() => !isViewMode && openCalendar('start')}
                                                     placeholder={isViewMode ? '01/10/2568' : 'วัน/เดือน/ปี'}
                                                     disabled={isViewMode}
@@ -1375,7 +1387,7 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={endDateRef}
                                                     value={endDate}
-                                                    readOnly
+                                                    readOnly={isViewMode}
                                                     onClick={() => !isViewMode && openCalendar('end')}
                                                     placeholder={isViewMode ? '30/10/2568' : 'วัน/เดือน/ปี'}
                                                     disabled={isViewMode}
@@ -1414,6 +1426,55 @@ export default function BuildingNConstructionFormPage() {
 
                             <div className="mt-4">
                                 <h3 className="text-sm font-bold text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
+                                <div className="space-y-2">
+                                    <div className="flex items-start gap-4">
+                                        <div className="flex items-center min-w-[400px]">
+                                            <input
+                                                type="checkbox"
+                                                id="type-boq"
+                                                disabled={false}
+                                                checked={newProblem.type === 'boq'}
+                                                onChange={(e) => handleTypeChange(e, 'boq')}
+                                                className="h-4 w-4 rounded border-gray-300"
+                                            />
+                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                งานโครงสร้าง
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start gap-4">
+                                        <div className="flex items-center min-w-[400px]">
+                                            <input
+                                                type="checkbox"
+                                                id="type-electric"
+                                                disabled={false}
+                                                checked={newProblem.type === 'electric'}
+                                                onChange={(e) => handleTypeChange(e, 'electric')}
+                                                className="h-4 w-4 rounded border-gray-300"
+                                            />
+                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                งานไฟฟ้า
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start gap-4">
+                                        <div className="flex items-center min-w-[400px]">
+                                            <input
+                                                type="checkbox"
+                                                id="type-water"
+                                                disabled={false}
+                                                checked={newProblem.type === 'water'}
+                                                onChange={(e) => handleTypeChange(e, 'water')}
+                                                className="h-4 w-4 rounded border-gray-300"
+                                            />
+                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                งานระบบประปา
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div className="mt-1 p-3 bg-gray-50 rounded-md border border-gray-200 min-h-[100px]">
                                     <p className="text-sm text-gray-900 whitespace-pre-wrap">
                                         {newProblem.additionalDetails ||
@@ -1686,7 +1747,7 @@ export default function BuildingNConstructionFormPage() {
                                 <span className="text-sm font-bold text-gray-700">ผู้ควบคุมงาน :</span>
                                 <span className="ml-2 text-sm text-gray-900"> นายวิศกร ช่างทดสอบ</span>
                             </div>
-                            <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
+                            {/* <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
                                 <Checkbox
                                     label="ใช้คนงานของ PTG"
                                     id="usePTGWorkers"
@@ -1704,7 +1765,7 @@ export default function BuildingNConstructionFormPage() {
                                     disabled={isViewMode}
                                 />
 
-                            </div>
+                            </div> */}
 
                             <div className="py-4 mb-2 flex items-center space-x-4">
                                 <div className="flex mb-2 relative z-100 grid-cols-2 gap-2 w-full justify-items-start">

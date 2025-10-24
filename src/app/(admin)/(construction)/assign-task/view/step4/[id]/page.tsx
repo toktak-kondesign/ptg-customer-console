@@ -245,8 +245,10 @@ export default function BuildingNConstructionFormPage() {
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
-        { value: 'PTG-M', label: 'PTG-M' },
-        { value: 'PTG-MD', label: 'PTG-MD' },
+        { value: 'work-in-progress', label: 'รออนุมัติโครงการ' },
+        { value: 'in-progress', label: 'อยู่ระหว่างดำเนินการ' },
+        { value: 'completed', label: 'แล้วเสร็จ' },
+        { value: 'cancelled', label: 'ยกเลิก' },
     ];
 
     // ข้อมูล options สำหรับ โครงการ
@@ -715,7 +717,7 @@ export default function BuildingNConstructionFormPage() {
     }, [isViewMode]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
-    const [buildingType, setBuildingType] = useState<string>('');
+    const [buildingType, setBuildingType] = useState<string>('work-in-progress');
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
     const [workDays, setWorkDays] = useState<string>('');
@@ -734,6 +736,7 @@ export default function BuildingNConstructionFormPage() {
         equipment: null,
         description: '',
         additionalDetails: '',
+        type: 'boq',
     });
     const attachedFiles = [
         { name: 'แบบแปลนก่อสร้าง_1.pdf', path: "" },
@@ -884,6 +887,13 @@ export default function BuildingNConstructionFormPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isViewMode]);
 
+    // Handle problem type change
+    const handleTypeChange = (e: React.ChangeEvent<HTMLInputElement>, type: string) => {
+        setNewProblem(prev => ({
+            ...prev,
+            type: type
+        }));
+    };
     // Load mock daily work data
     const loadDailyWorkData = useCallback(() => {
         const mockData = [
@@ -1298,7 +1308,7 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
 
                                 <div className="py-1">
-                                    <span className="text-sm font-bold text-gray-700">ประเภท:</span>
+                                    <span className="text-sm font-bold text-gray-700">สถานะโครงการ:</span>
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
                                         <Select2
                                             options={buildingTypeOptions}
@@ -1417,6 +1427,55 @@ export default function BuildingNConstructionFormPage() {
 
                             <div className="mt-4">
                                 <h3 className="text-sm font-bold text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
+                                <div className="space-y-2">
+                                    <div className="flex items-start gap-4">
+                                        <div className="flex items-center min-w-[400px]">
+                                            <input
+                                                type="checkbox"
+                                                id="type-boq"
+                                                disabled={true}
+                                                checked={newProblem.type === 'boq'}
+                                                onChange={(e) => handleTypeChange(e, 'boq')}
+                                                className="h-4 w-4 rounded border-gray-300"
+                                            />
+                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                งานโครงสร้าง
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start gap-4">
+                                        <div className="flex items-center min-w-[400px]">
+                                            <input
+                                                type="checkbox"
+                                                id="type-electric"
+                                                disabled={true}
+                                                checked={newProblem.type === 'electric'}
+                                                onChange={(e) => handleTypeChange(e, 'electric')}
+                                                className="h-4 w-4 rounded border-gray-300"
+                                            />
+                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                งานไฟฟ้า
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start gap-4">
+                                        <div className="flex items-center min-w-[400px]">
+                                            <input
+                                                type="checkbox"
+                                                id="type-water"
+                                                disabled={true}
+                                                checked={newProblem.type === 'water'}
+                                                onChange={(e) => handleTypeChange(e, 'water')}
+                                                className="h-4 w-4 rounded border-gray-300"
+                                            />
+                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                งานระบบประปา
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div className="mt-1 p-3 bg-gray-50 rounded-md border border-gray-200 min-h-[100px]">
                                     <p className="text-sm text-gray-900 whitespace-pre-wrap">
                                         {newProblem.additionalDetails ||

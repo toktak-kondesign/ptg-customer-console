@@ -108,7 +108,7 @@ export default function SearchForm() {
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
           <div>
             <Label>ค้นหา</Label>
             <Input
@@ -149,9 +149,18 @@ export default function SearchForm() {
               onChange={(value) => setStatusFilter(value)}
             />
           </div>
+          <div>
+            <Label>ผู้คววบคุมงาน</Label>
+            <Input
+              placeholder="ระบุผู้ควบคุมงาน"
+              type="text"
+              value={searchTerm || ''}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-4">
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
@@ -231,11 +240,31 @@ export default function SearchForm() {
               <DatePickerCalendar onSelect={handleDateSelect} />
             </div>
           )}
-          <div className="flex items-center justify-end pt-4">
+
+          <div>
+            <Label>ราคาประมาณการ</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                placeholder="เริ่มต้น"
+                type="text"
+                value={searchTerm || ''}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-1/2 me-2 !h-10"
+              />
+              <Input
+                placeholder="สิ้นสุด"
+                type="text"
+                value={searchTerm || ''}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-1/2 !h-10"
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-end pt-6">
             <button
               type="button"
               id="search"
-              className="flex w-4/12 primary-root text-white px-6 py-2 me-2 rounded-md hover:bg-blue-600 transition"
+              className="flex w-1/2 primary-root text-white px-4 py-2 me-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -256,7 +285,7 @@ export default function SearchForm() {
             <button
               type="button"
               onClick={handleResetForm}
-              className="flex items-center justify-center gap-2 w-4/12 bg-orange-500 text-white px-1 py-2 rounded-md hover:bg-orange-600 transition"
+              className="flex items-center justify-center gap-2 w-1/2 bg-orange-500 text-white px-1 py-2 rounded-md hover:bg-orange-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -276,8 +305,8 @@ export default function SearchForm() {
             </button>
           </div>
         </div>
-      </form>
-    </div>
+      </form >
+    </div >
   );
 }
 
