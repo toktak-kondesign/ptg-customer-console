@@ -1935,7 +1935,7 @@ export default function BuildingNConstructionFormPage() {
                                             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
                                             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
 
-                                            <th colSpan={!isViewMode ? 6 : 7} className="border border-gray-300 px-2 py-2 text-center bg-green-100">
+                                            <th colSpan={!isViewMode ? 7 : 6} className="border border-gray-300 px-2 py-2 text-center bg-green-100">
                                                 A: ประมาณการมูลค่าโครงการขอเสนออนุมัติ
                                             </th>
                                         </tr>
@@ -1944,8 +1944,8 @@ export default function BuildingNConstructionFormPage() {
                                             <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-green-50">
                                                 ราคาค่าแรง
                                             </th>
-                                            <th colSpan={!isViewMode ? 2 : 0} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">ผลรวมทั้งสิ้น</th>
-                                            <th colSpan={2} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
+                                            <th rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">ผลรวมทั้งสิ้น</th>
+                                            <th colSpan={!isViewMode ? 2 : 0} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
                                         </tr>
 
                                         <tr className="bg-gray-50 text-[10px]">
@@ -1974,8 +1974,9 @@ export default function BuildingNConstructionFormPage() {
                                                     <td className="border border-gray-300 px-2 py-2 text-right font-semibold  bg-cyan-100">
                                                         {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                     </td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100"></td>
                                                     {!isViewMode && (
-                                                        <td className=" w-[16px] px-1 py-2 text-right  bg-cyan-100">
+                                                        <td className=" w-[16px] px-1 py-2 text-right  !bg-cyan-100">
                                                             <div className="flex items-center gap-2 justify-end">
                                                                 <button
                                                                     type="button"
@@ -1996,7 +1997,7 @@ export default function BuildingNConstructionFormPage() {
                                                             </div>
                                                         </td>
                                                     )}
-                                                    <td className="border border-gray-300 px-2 py-2 text-center !bg-cyan-100"></td>
+
                                                 </tr>
 
                                                 {/* Child Rows with Grandchildren */}
@@ -2022,8 +2023,8 @@ export default function BuildingNConstructionFormPage() {
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
                                                                 {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
-
                                                             <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                                            <td className="border border-gray-300 px-2 py-2 text-center whitespace-nowrap">{child.description}</td>
                                                             {!isViewMode && (
                                                                 <td className="w-[16px] px-1 py-1 text-right">
                                                                     <button
@@ -2036,7 +2037,7 @@ export default function BuildingNConstructionFormPage() {
                                                                     </button>
                                                                 </td>
                                                             )}
-                                                            <td className="border border-gray-300 px-2 py-2 text-center">{child.description}</td>
+
                                                         </tr>
 
                                                         {/* Grandchild Rows (Level 3) */}
@@ -2063,8 +2064,8 @@ export default function BuildingNConstructionFormPage() {
                                                                 <td className="border border-gray-300 px-2 py-1 text-right">
                                                                     {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                 </td>
-
                                                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
                                                                 {!isViewMode && (
                                                                     <td className="w-[16px] px-1 py-1 text-right">
                                                                         <button
@@ -2077,7 +2078,7 @@ export default function BuildingNConstructionFormPage() {
                                                                         </button>
                                                                     </td>
                                                                 )}
-                                                                <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
+
                                                             </tr>
                                                         ))}
 
@@ -2170,6 +2171,7 @@ export default function BuildingNConstructionFormPage() {
                                             <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
                                                 {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </td>
+                                            <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
                                             <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
                                         </tr>
                                     </tbody>
