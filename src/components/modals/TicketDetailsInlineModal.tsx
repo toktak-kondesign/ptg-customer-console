@@ -79,9 +79,22 @@ const TicketDetailsInlineModal: React.FC<TicketDetailsInlineModalProps> = ({ ope
     const [loading, setLoading] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
     const [data, setData] = React.useState<AssignRecord | null>(null);
+    const [userData, setUserData] = React.useState<any>(null);
     const [logs, setLogs] = React.useState<Array<{ log_date: string; log_title: string; log_by_name?: string; log_description?: string }>>([]);
     const [workNotes, setWorkNotes] = React.useState<WorkNote[]>([]);
     const [suspensions, setSuspensions] = React.useState<SuspensionItem[]>([]);
+
+    const fetchUserData = async (user_id: string) => {
+        try {
+            const responseEditData = await callApi<any>(
+                `${API_BASE_URL}/v1/users/view-by-running-no/${user_id}`,
+                'GET',
+            );
+            setUserData(responseEditData);
+        } catch (error) {
+            console.error('Error loading user data:', error);
+        }
+    };
 
     React.useEffect(() => {
         if (!open || !ticketNo) return;
@@ -94,7 +107,13 @@ const TicketDetailsInlineModal: React.FC<TicketDetailsInlineModalProps> = ({ ope
                 const res = await callApi<any>(`${API_BASE_URL}/v1/repair-service-assign-records/list?ticket_no_assign=${encodeURIComponent(ticketNo)}`, 'GET');
                 const list = Array.isArray(res?.data) ? res.data : [];
                 const row = list?.find((it: any) => it?.ticket_no_assign === ticketNo) || list?.[0] || null;
+
                 if (!cancelled) setData(row);
+
+                // Fetch user data if create_by exists
+                if (row?.create_by) {
+                    fetchUserData(row.create_by);
+                }
                 if (row?.ticket_no) {
                     try {
                         const track = await callApi<any>(`${API_BASE_URL}/v1/track-repair-status/view/${row.ticket_no}`, 'GET');
@@ -258,7 +277,7 @@ const TicketDetailsInlineModal: React.FC<TicketDetailsInlineModalProps> = ({ ope
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium mb-1">บริษัท:</label>
-                                            <div className="border rounded px-3 py-2 text-sm bg-gray-50">{data.company_name || '-'}</div>
+                                            <div className="border rounded px-3 py-2 text-sm bg-gray-50">{userData?.company_name || data.company_name || '-'}</div>
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium mb-1">ฝ่าย:</label>

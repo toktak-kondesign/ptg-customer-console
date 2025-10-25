@@ -6,6 +6,7 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import DataTable from "@/components/ui/table/DataTableApi";
 import { downloadExcel } from './downloadReport';
 import { formatNumThousand } from '@/utils/numberUtils';
+import { formatMinutesToThaiTime } from '@/utils/timeFormatUtils';
 
 export default function RepairHistoryByEquipment() {
     const [filters, setFilters] = useState<any>({});
@@ -230,7 +231,7 @@ export default function RepairHistoryByEquipment() {
                             },
                             {
                                 id: "time_group",
-                                label: "เวลา (นาที)",
+                                label: "เวลา",
                                 children: [
                                     {
                                         id: "time_r",
@@ -246,7 +247,7 @@ export default function RepairHistoryByEquipment() {
                                                 if (timeValue && timeValue !== '-') {
                                                     const numValue = parseFloat(String(timeValue).replace(',', ''));
                                                     if (!isNaN(numValue) && numValue > 0) {
-                                                        value = formatNumThousand(numValue);
+                                                        value = formatMinutesToThaiTime(numValue);
                                                     } else {
                                                         value = timeValue;
                                                     }
@@ -276,7 +277,7 @@ export default function RepairHistoryByEquipment() {
                                                 if (timeValue && timeValue !== '-') {
                                                     const numValue = parseFloat(String(timeValue).replace(',', ''));
                                                     if (!isNaN(numValue) && numValue > 0) {
-                                                        value = formatNumThousand(numValue);
+                                                        value = formatMinutesToThaiTime(numValue);
                                                     } else {
                                                         value = timeValue;
                                                     }
@@ -303,7 +304,7 @@ export default function RepairHistoryByEquipment() {
                                             let value = '-';
                                             const suspendMinutes = parseFloat(String(row.total_suspend_minutes).replace(',', ''));
                                             if (!isNaN(suspendMinutes) && suspendMinutes > 0) {
-                                                value = formatNumThousand(suspendMinutes);
+                                                value = formatMinutesToThaiTime(suspendMinutes);
                                             }
                                             return (
                                                 <div style={{ minWidth: 100, maxWidth: 120, width: 120, textAlign: 'center' }}

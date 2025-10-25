@@ -21,6 +21,8 @@ interface RemarkModalData {
     monthYear: string;
     vehicleId: number;
     dayIndex: number;
+    totalTasks: number;
+    ticketAssigns: any[];
 }
 
 export default function EvaluationScorePage() {
@@ -72,8 +74,11 @@ export default function EvaluationScorePage() {
             day: 'numeric'
         });
 
-        // หาข้อมูล remark ที่มีอยู่แล้วจาก API data
+        // หาข้อมูล remark และ task data ที่มีอยู่แล้วจาก API data
         let existingRemarks: any[] = [];
+        let totalTasks = 0;
+        let ticketAssigns: string[] = [];
+
         if (apiData && apiData.length > 0) {
             for (const userGroup of apiData) {
                 for (const user of userGroup.users) {
@@ -81,29 +86,36 @@ export default function EvaluationScorePage() {
                         for (const dailyScore of user.dailyScores) {
                             const scoreDate = new Date(dailyScore.assigned_date);
                             const scoreDayIndex = scoreDate.getDate() - 1;
-                            if (scoreDayIndex === dayIndex && dailyScore.remark && dailyScore.remark.length > 0) {
-                                existingRemarks = dailyScore.remark
-                                    .sort((a: any, b: any) => new Date(b.create_date).getTime() - new Date(a.create_date).getTime()) // เรียงตาม create_date จากใหม่ไปเก่า
-                                    .map((remark: any) => ({
-                                        id: remark.id.toString(),
-                                        text: remark.comment,
-                                        date: new Date(remark.create_date).toLocaleDateString('th-TH', {
-                                            year: 'numeric',
-                                            month: 'short',
-                                            day: 'numeric',
-                                            hour: '2-digit',
-                                            minute: '2-digit'
-                                        }),
-                                        savedBy: (() => {
-                                            if (remark.create_by_firstName_th && remark.create_by_lastName_th) {
-                                                return `${remark.create_by_firstName_th} ${remark.create_by_lastName_th}`;
-                                            } else if (remark.create_by) {
-                                                return `ผู้ใช้ ID: ${remark.create_by}`;
-                                            } else {
-                                                return 'ผู้ใช้';
-                                            }
-                                        })()
-                                    }));
+                            if (scoreDayIndex === dayIndex) {
+                                // เก็บข้อมูล task_count และ ticket_no_assign
+                                totalTasks = dailyScore.task_count || 0;
+                                ticketAssigns = dailyScore.ticket_no_assign || [];
+
+                                // เก็บข้อมูล remark
+                                if (dailyScore.remark && dailyScore.remark.length > 0) {
+                                    existingRemarks = dailyScore.remark
+                                        .sort((a: any, b: any) => new Date(b.create_date).getTime() - new Date(a.create_date).getTime()) // เรียงตาม create_date จากใหม่ไปเก่า
+                                        .map((remark: any) => ({
+                                            id: remark.id.toString(),
+                                            text: remark.comment,
+                                            date: new Date(remark.create_date).toLocaleDateString('th-TH', {
+                                                year: 'numeric',
+                                                month: 'short',
+                                                day: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit'
+                                            }),
+                                            savedBy: (() => {
+                                                if (remark.create_by_firstName_th && remark.create_by_lastName_th) {
+                                                    return `${remark.create_by_firstName_th} ${remark.create_by_lastName_th}`;
+                                                } else if (remark.create_by) {
+                                                    return `ผู้ใช้ ID: ${remark.create_by}`;
+                                                } else {
+                                                    return 'ผู้ใช้';
+                                                }
+                                            })()
+                                        }));
+                                }
                                 break;
                             }
                         }
@@ -124,6 +136,8 @@ export default function EvaluationScorePage() {
             monthYear: filters.month || '',
             vehicleId: userId, // เก็บ userId ไว้ใน vehicleId field เพื่อไม่ต้องเปลี่ยน interface
             dayIndex,
+            totalTasks: totalTasks,
+            ticketAssigns: ticketAssigns,
         });
         setRemarkText(''); // รีเซ็ต remark text
         setSavedRemarks(existingRemarks); // ตั้งค่า remark ที่มีอยู่แล้ว
@@ -307,7 +321,8 @@ export default function EvaluationScorePage() {
                         if (activeTab === "monthly") {
                             // รายเดือน: ใช้ dailyScores
                             const dailyScores = Array(dayCount).fill(0);
-
+                            let totalTasks = 0;
+                            let ticketAssigns = [];
                             // แปลงข้อมูลจาก dailyScores เป็น dailyScores array
 
                             user.dailyScores.forEach((dailyScore: any) => {
@@ -317,6 +332,8 @@ export default function EvaluationScorePage() {
 
                                     if (dayIndex >= 0 && dayIndex < dayCount) {
                                         dailyScores[dayIndex] = dailyScore.total_score || 0;
+                                        totalTasks += dailyScore.task_count || 0;
+                                        ticketAssigns.push(dailyScore.ticket_no_assigns || []);
                                     } else {
                                         console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount - 1})`);
                                     }
@@ -559,12 +576,12 @@ export default function EvaluationScorePage() {
                                 </div>
                                 <div className="flex items-center">
                                     <span className="text-gray-600 font-medium min-w-[120px]">รายการซ่อมจำนวน :</span>
-                                    <span className="text-gray-900 font-semibold">{remarkModalData.score} งาน</span>
+                                    <span className="text-gray-900 font-semibold">{remarkModalData.totalTasks} งาน</span>
                                 </div>
-                                {/* <div className="flex items-center">
+                                <div className="flex items-start">
                                     <span className="text-gray-600 font-medium min-w-[120px]">เลขที่แจ้งซ่อม :</span>
-                                    <span className="text-gray-900 font-semibold">{remarkModalData.vehicleId}</span>
-                                </div> */}
+                                    <span className="text-gray-900 font-semibold">{remarkModalData.ticketAssigns.join(', ')}</span>
+                                </div>
                             </div>
                         </div>
 
