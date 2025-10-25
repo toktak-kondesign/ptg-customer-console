@@ -382,13 +382,6 @@ export default function MaintenanceHours() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <SearchForm onSearch={handleSearch} />
                 <div className="overflow-x-auto mt-4">
-
-                    {/* Ticket Details Modal */}
-                    <TicketDetailsInlineModal
-                        open={ticketModalOpen}
-                        onClose={() => setTicketModalOpen(false)}
-                        ticketNo={ticketNo}
-                    />
                     <div className="flex justify-between mt-2 mb-4">
                         <div className="flex items-center gap-2">
                             <div className="flex items-center gap-1">
@@ -448,6 +441,13 @@ export default function MaintenanceHours() {
 
                 </div>
             </div>
+
+            {/* Ticket Details Modal */}
+            <TicketDetailsInlineModal
+                open={ticketModalOpen}
+                onClose={() => setTicketModalOpen(false)}
+                ticketNo={ticketNo}
+            />
         </div>
     );
 }

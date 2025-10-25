@@ -659,7 +659,52 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
 
         const handleClick = (e: MouseEvent) => {
             const target = e.target as HTMLElement;
-            if (target && target.classList && target.classList.contains('tooltip-trigger')) {
+            if (!target) return;
+
+            // ตรวจสอบว่าเป็น scroll container หรือไม่
+            if (target.classList.contains('overflow-x-auto') || target.classList.contains('overflow-y-auto')) {
+                // หา tooltip-trigger elements ที่อยู่ใกล้กับจุดคลิก
+                const tooltipTriggers = document.querySelectorAll('.tooltip-trigger');
+
+                // ตรวจสอบว่า mouse position อยู่ในขอบเขตของ tooltip-trigger ใดหรือไม่
+                const mouseX = e.clientX;
+                const mouseY = e.clientY;
+
+                for (let i = 0; i < tooltipTriggers.length; i++) {
+                    const trigger = tooltipTriggers[i] as HTMLElement;
+                    const rect = trigger.getBoundingClientRect();
+
+                    if (mouseX >= rect.left && mouseX <= rect.right &&
+                        mouseY >= rect.top && mouseY <= rect.bottom) {
+
+                        const tooltipText = trigger.getAttribute('data-tooltip') || '';
+                        const match = tooltipText.match(/Ticket\s*:\s*(.+)/);
+                        const ticket = match ? match[1].split('\n')[0].trim() : '';
+
+                        if (ticket && ticket !== '-') {
+                            // เปิด modal โดยใช้ CustomEvent
+                            try {
+                                const evt = new CustomEvent('open-ticket-modal', {
+                                    detail: { ticket },
+                                    bubbles: true,
+                                    cancelable: true
+                                });
+
+                                // ลอง dispatch ทั้ง window และ document
+                                window.dispatchEvent(evt);
+                                document.dispatchEvent(evt);
+                            } catch (error) {
+                                console.error('Error dispatching open-ticket-modal event:', error);
+                            }
+                        }
+                        return;
+                    }
+                }
+                return;
+            }
+
+            // ตรวจสอบว่าเป็น tooltip-trigger หรือไม่
+            if (target.classList.contains('tooltip-trigger')) {
                 const tooltipText = target.getAttribute('data-tooltip');
                 if (tooltipText) {
                     // ดึง ticket number จาก tooltip text
@@ -667,9 +712,47 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                     const ticket = match ? match[1].split('\n')[0].trim() : '';
                     if (ticket && ticket !== '-') {
                         // ส่ง event เพื่อเปิด modal
-                        window.dispatchEvent(new CustomEvent('open-ticket-modal', {
-                            detail: { ticket }
-                        }));
+                        try {
+                            const evt = new CustomEvent('open-ticket-modal', {
+                                detail: { ticket },
+                                bubbles: true,
+                                cancelable: true
+                            });
+
+                            // ลอง dispatch ทั้ง window และ document
+                            window.dispatchEvent(evt);
+                            document.dispatchEvent(evt);
+                        } catch (error) {
+                            console.error('Error dispatching open-ticket-modal event:', error);
+                        }
+                    }
+                }
+                return;
+            }
+
+            // ใช้ closest เพื่อรองรับคลิกภายในแท่งสี
+            const trigger = target.closest('.tooltip-trigger') as HTMLElement | null;
+            if (trigger) {
+                const tooltipText = trigger.getAttribute('data-tooltip');
+                if (tooltipText) {
+                    // ดึง ticket number จาก tooltip text
+                    const match = tooltipText.match(/Ticket\s*:\s*(.+)/);
+                    const ticket = match ? match[1].split('\n')[0].trim() : '';
+                    if (ticket && ticket !== '-') {
+                        // ส่ง event เพื่อเปิด modal
+                        try {
+                            const evt = new CustomEvent('open-ticket-modal', {
+                                detail: { ticket },
+                                bubbles: true,
+                                cancelable: true
+                            });
+
+                            // ลอง dispatch ทั้ง window และ document
+                            window.dispatchEvent(evt);
+                            document.dispatchEvent(evt);
+                        } catch (error) {
+                            console.error('Error dispatching open-ticket-modal event:', error);
+                        }
                     }
                 }
             }

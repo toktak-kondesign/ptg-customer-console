@@ -1425,36 +1425,120 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
 
         document.addEventListener('mouseenter', handleMouseEnter, true);
         document.addEventListener('mouseleave', handleMouseLeave, true);
-        document.addEventListener('click', (e: any) => {
+        const clickHandler = (e: any) => {
             const el = e.target as HTMLElement;
-            if (!el) return;
-            // ใช้ closest เพื่อรองรับคลิกภายในแท่งสี
-            const trigger = el.closest('.tooltip-trigger') as HTMLElement | null;
-            if (trigger) {
-                const tooltipText = trigger.getAttribute('data-tooltip') || '';
-                console.log('Tooltip text:', tooltipText);
+            if (!el) {
+                return;
+            }
+
+            // ตรวจสอบว่าเป็น scroll container หรือไม่
+            if (el.classList.contains('overflow-x-auto') || el.classList.contains('overflow-y-auto')) {
+                // หา tooltip-trigger elements ที่อยู่ใกล้กับจุดคลิก
+                const tooltipTriggers = document.querySelectorAll('.tooltip-trigger');
+
+                // ตรวจสอบว่า mouse position อยู่ในขอบเขตของ tooltip-trigger ใดหรือไม่
+                const mouseX = e.clientX;
+                const mouseY = e.clientY;
+                for (let i = 0; i < tooltipTriggers.length; i++) {
+                    const trigger = tooltipTriggers[i] as HTMLElement;
+                    const rect = trigger.getBoundingClientRect();
+                    if (mouseX >= rect.left && mouseX <= rect.right &&
+                        mouseY >= rect.top && mouseY <= rect.bottom) {
+
+                        const tooltipText = trigger.getAttribute('data-tooltip') || '';
+                        const match = tooltipText.match(/Ticket\s*:\s*(.+)/);
+                        const ticket = match ? match[1].split('\n')[0].trim() : '';
+
+                        if (ticket) {
+                            // เปิด modal โดยใช้ CustomEvent
+                            try {
+                                const evt = new CustomEvent('open-ticket-modal', {
+                                    detail: { ticket },
+                                    bubbles: true,
+                                    cancelable: true
+                                });
+
+                                // ลอง dispatch ทั้ง window และ document
+                                window.dispatchEvent(evt);
+                                document.dispatchEvent(evt);
+                            } catch (error) {
+                                console.error('🔍 Error dispatching open-ticket-modal event:', error);
+                            }
+                        } else {
+                        }
+                        return;
+                    }
+                }
+                return;
+            }
+
+            // ตรวจสอบว่าเป็น tooltip-trigger หรือไม่
+            if (el.classList.contains('tooltip-trigger')) {
+                const tooltipText = el.getAttribute('data-tooltip') || '';
                 const match = tooltipText.match(/Ticket\s*:\s*(.+)/);
                 const ticket = match ? match[1].split('\n')[0].trim() : '';
-                console.log('Extracted ticket:', ticket);
+
                 if (ticket) {
                     // เปิด modal โดยใช้ CustomEvent
                     try {
-                        console.log('Dispatching open-ticket-modal event with ticket:', ticket);
                         const evt = new CustomEvent('open-ticket-modal', {
-                            detail: { ticket }
+                            detail: { ticket },
+                            bubbles: true,
+                            cancelable: true
                         });
+
+                        // ลอง dispatch ทั้ง window และ document
                         window.dispatchEvent(evt);
-                        console.log('Event dispatched successfully');
+                        document.dispatchEvent(evt);
                     } catch (error) {
-                        console.error('Error dispatching open-ticket-modal event:', error);
+                        console.error('🔍 Error dispatching open-ticket-modal event:', error);
                     }
+                } else {
+                    console.log('🔍 No ticket found in tooltip text');
                 }
+                return;
             }
-        }, true);
+
+            // ใช้ closest เพื่อรองรับคลิกภายในแท่งสี
+            const trigger = el.closest('.tooltip-trigger') as HTMLElement | null;
+
+            if (trigger) {
+                const tooltipText = trigger.getAttribute('data-tooltip') || '';
+                const match = tooltipText.match(/Ticket\s*:\s*(.+)/);
+                const ticket = match ? match[1].split('\n')[0].trim() : '';
+
+                if (ticket) {
+                    // เปิด modal โดยใช้ CustomEvent
+                    try {
+                        const evt = new CustomEvent('open-ticket-modal', {
+                            detail: { ticket },
+                            bubbles: true,
+                            cancelable: true
+                        });
+
+                        // ลอง dispatch ทั้ง window และ document
+                        window.dispatchEvent(evt);
+                        document.dispatchEvent(evt);
+                    } catch (error) {
+                        console.error('🔍 Error dispatching open-ticket-modal event:', error);
+                    }
+                } else {
+                    console.log('🔍 No ticket found in tooltip text');
+                }
+            } else {
+                console.log('🔍 No trigger found');
+            }
+        };
+
+        // เพิ่ม event listener ทั้งใน window และ document
+        window.addEventListener('click', clickHandler, true);
+        document.addEventListener('click', clickHandler, true);
 
         return () => {
             document.removeEventListener('mouseenter', handleMouseEnter, true);
             document.removeEventListener('mouseleave', handleMouseLeave, true);
+            window.removeEventListener('click', clickHandler, true);
+            document.removeEventListener('click', clickHandler, true);
             const tooltipEl = document.getElementById('custom-tooltip');
             if (tooltipEl) {
                 tooltipEl.remove();

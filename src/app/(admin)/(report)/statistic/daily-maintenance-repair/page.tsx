@@ -580,17 +580,31 @@ export default function DailyMaintenanceRepair() {
 
     React.useEffect(() => {
         const handler = (e: any) => {
-            console.log('Received open-ticket-modal event:', e);
             const t = e?.detail?.ticket as string | undefined;
-            console.log('Ticket from event:', t);
             if (t) {
                 setTicketNo(t);
                 setTicketModalOpen(true);
-                console.log('Modal should open now');
+            } else {
+                console.log('🎯 No ticket found in event');
             }
         };
-        window.addEventListener('open-ticket-modal', handler as any);
-        return () => window.removeEventListener('open-ticket-modal', handler as any);
+
+
+        // เพิ่ม event listener ทั้งใน window และ document
+        window.addEventListener('open-ticket-modal', handler as any, true);
+        document.addEventListener('open-ticket-modal', handler as any, true);
+
+        // เพิ่ม event listener สำหรับ click events ทั่วไป
+        const clickHandler = (e: any) => {
+            console.log('🎯 General click event:', e);
+        };
+        document.addEventListener('click', clickHandler, true);
+
+        return () => {
+            window.removeEventListener('open-ticket-modal', handler as any, true);
+            document.removeEventListener('open-ticket-modal', handler as any, true);
+            document.removeEventListener('click', clickHandler, true);
+        };
     }, []);
 
     return (
@@ -603,13 +617,6 @@ export default function DailyMaintenanceRepair() {
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                 <SearchForm onSearch={handleSearch} onClear={handleClear} />
                 <div className="overflow-x-auto mt-4">
-
-                    {/* Inline modal (API) - ใช้แทน iframe ถ้าต้องการตัดส่วน UI อื่นทิ้งทั้งหมด */}
-                    <TicketDetailsInlineModal
-                        open={ticketModalOpen}
-                        onClose={() => setTicketModalOpen(false)}
-                        ticketNo={ticketNo}
-                    />
 
                     {/* iframe modal (สำรอง) */}
                     {/* <TicketDetailsModal
@@ -688,6 +695,13 @@ export default function DailyMaintenanceRepair() {
                     )}
                 </div>
             </div>
+
+            {/* Inline modal (API) - ใช้แทน iframe ถ้าต้องการตัดส่วน UI อื่นทิ้งทั้งหมด */}
+            <TicketDetailsInlineModal
+                open={ticketModalOpen}
+                onClose={() => setTicketModalOpen(false)}
+                ticketNo={ticketNo}
+            />
         </div>
     );
 }
