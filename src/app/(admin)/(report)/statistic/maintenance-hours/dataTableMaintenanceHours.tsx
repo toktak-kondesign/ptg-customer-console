@@ -925,7 +925,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                             <div
                                                                 key={i}
                                                                 className={
-                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center" + (displayValue > 0 ? " tooltip-trigger" : "")
+                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center" + (displayValue > 0 ? " tooltip-trigger cursor-pointer" : "")
                                                                 }
                                                                 data-tooltip={displayValue > 0 ? (() => {
                                                                     // หาข้อมูลจาก serviceReqs ที่มีอยู่
@@ -1065,7 +1065,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                             <div
                                                                 key={i}
                                                                 className={
-                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center" + (displayValue > 0 ? " tooltip-trigger" : "")
+                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center" + (displayValue > 0 ? " tooltip-trigger cursor-pointer" : "")
                                                                 }
                                                                 data-tooltip={displayValue > 0 ? (() => {
                                                                     // หาข้อมูลจาก serviceReqs ที่มีอยู่
@@ -1224,7 +1224,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                             <div
                                                                 key={i}
                                                                 className={
-                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center" + (displayValue > 0 ? " tooltip-trigger" : "")
+                                                                    mergeClasses + " text-center text-xs p-1.5 flex items-center justify-center" + (displayValue > 0 ? " tooltip-trigger cursor-pointer" : "")
                                                                 }
                                                                 data-tooltip={displayValue > 0 ? (() => {
                                                                     // หาข้อมูลจาก serviceReqs ที่มีอยู่
