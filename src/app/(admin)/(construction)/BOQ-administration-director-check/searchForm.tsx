@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import Select from '@/components/form/Select';
+import Select2 from '@/components/ui/select/Select2';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 
@@ -150,12 +151,18 @@ export default function SearchForm() {
             />
           </div>
           <div>
-            <Label>ผู้คววบคุมงาน</Label>
-            <Input
-              placeholder="ระบุผู้ควบคุมงาน"
-              type="text"
-              value={searchTerm || ''}
-              onChange={(e) => setSearchTerm(e.target.value)}
+            <Label>ผู้ควบคุมงาน</Label>
+            <Select2
+              options={[
+                { value: 'all', label: 'ทั้งหมด' },
+                { value: 'user1', label: 'นายสมชาย ใจดี' },
+                { value: 'user2', label: 'นางสาวสมหญิง รักงาน' },
+                { value: 'user3', label: 'นายวิชัย มั่นคง' },
+              ]}
+              placeholder="เลือกผู้ควบคุมงาน"
+              value={searchTerm}
+              onChange={(value) => setSearchTerm(value)}
+              isClearable
             />
           </div>
         </div>

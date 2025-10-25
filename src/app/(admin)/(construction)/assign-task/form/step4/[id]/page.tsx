@@ -1961,8 +1961,24 @@ export default function BuildingNConstructionFormPage() {
                                             <React.Fragment key={parent.id}>
                                                 {/* Parent Row */}
                                                 <tr className="bg-gray-50 font-bold">
-                                                    <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.itemNo}</td>
-                                                    <td className="border border-gray-300 px-2 py-2  bg-cyan-100">{parent.name}</td>
+                                                    <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">
+                                                        {parent.itemNo}
+                                                    </td>
+                                                    <td className="border border-gray-300 px-2 py-2  bg-cyan-100">
+                                                        <span>{parent.name}</span>
+                                                        <div className="flex-1">
+                                                            {!isViewMode && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="flex items-center gap-1 text-blue-500 hover:text-blue-700 transition-colors"
+                                                                    onClick={handleAddParentItem}
+                                                                >
+                                                                    <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                                                    <span>เพิ่มรายการ</span>
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right  bg-cyan-100">
                                                         {parent.quantity > 0 ? parent.quantity.toFixed(2) : ''}
                                                     </td>
@@ -2148,18 +2164,6 @@ export default function BuildingNConstructionFormPage() {
                                             <td colSpan={4} className="border border-gray-300 px-2 py-2">
                                                 <div className="flex justify-between items-center">
                                                     <div className="flex items-center justify-between w-full">
-                                                        <div className="flex-1">
-                                                            {!isViewMode && (
-                                                                <button
-                                                                    type="button"
-                                                                    className="flex items-center gap-1 text-blue-500 hover:text-blue-700 transition-colors"
-                                                                    onClick={handleAddParentItem}
-                                                                >
-                                                                    <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                    <span>เพิ่มรายการ</span>
-                                                                </button>
-                                                            )}
-                                                        </div>
                                                         <span>รวม</span>
                                                     </div>
                                                 </div>

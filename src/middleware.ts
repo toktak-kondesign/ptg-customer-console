@@ -87,15 +87,31 @@ export function middleware(request: NextRequest) {
 
   // ตรวจสอบว่า access token หมดอายุหรือไม่
   if (isTokenExpired(accessTokenCookie.value)) {
+    console.log('[Middleware] Access token expired');
     const refreshTokenCookie = request.cookies.get('refreshToken');
     
-    // ถ้ายังมี refresh token ให้ส่งต่อไป (ปล่อยให้ AuthContext จัดการ refresh)
+    // ตรวจสอบว่ามี refresh token และยังไม่หมดอายุ
     if (refreshTokenCookie?.value && refreshTokenCookie.value !== 'undefined') {
-      console.log('Access token expired but refresh token exists, allowing client to refresh...');
-      return NextResponse.next();
+      const isRefreshTokenExpired = isTokenExpired(refreshTokenCookie.value);
+      
+      console.log('[Middleware] Refresh token status:', {
+        exists: true,
+        expired: isRefreshTokenExpired
+      });
+      
+      // ถ้า refresh token ยังไม่หมดอายุ ให้ส่งต่อไป (ปล่อยให้ AuthContext จัดการ refresh)
+      if (!isRefreshTokenExpired) {
+        console.log('[Middleware] Refresh token valid, allowing client to refresh access token...');
+        return NextResponse.next();
+      }
+      
+      // Refresh token หมดอายุแล้ว
+      console.log('[Middleware] Both tokens expired, clearing cookies and redirecting to login...');
+    } else {
+      console.log('[Middleware] No refresh token found, redirecting to login...');
     }
     
-    // ไม่มี refresh token - ให้ clear cookies และ redirect
+    // ไม่มี refresh token หรือหมดอายุแล้ว - ให้ clear cookies และ redirect
     const response = redirectToLogin(request);
     response.cookies.delete('user');
     response.cookies.delete('accessToken');
@@ -109,18 +125,26 @@ export function middleware(request: NextRequest) {
     
     // ถ้าข้อมูลไม่ถูกต้อง
     if (!userData || typeof userData !== 'object' || !userData.username) {
+      console.log('[Middleware] Invalid user data, redirecting to login...');
       return redirectToLogin(request);
     }
     
     // ตรวจสอบกรณีล็อกอินแล้ว แต่อยู่ที่หน้าหลัก (ให้ redirect ไปหน้าแดชบอร์ด)
     if (pathname === '/') {
+      console.log('[Middleware] Root path, redirecting to dashboard...');
       return NextResponse.redirect(new URL('/dashboard', url.origin));
     }
     
+    console.log('[Middleware] Auth passed, allowing access to:', pathname);
     return NextResponse.next();
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (error) {
-    return redirectToLogin(request);
+    console.error('[Middleware] Error parsing user cookie:', error);
+    const response = redirectToLogin(request);
+    response.cookies.delete('user');
+    response.cookies.delete('accessToken');
+    response.cookies.delete('refreshToken');
+    return response;
   }
 }
 
