@@ -77,43 +77,50 @@ interface User {
     company_name: string;
 }
 
-// Interface สำหรับ Child Item (รายการย่อย)
-interface ChildItem {
+// Interface สำหรับ Grandchild Item (รายการย่อยระดับที่ 3 - ไม่มี children)
+interface GrandchildItem {
     id: string;
     name: string;
+    partNo: string;
     quantity: number;
     unit: string;
     pricePerUnit: number;
     total: number;
-    // ราคาตาม BOQ แต่ละหมวด
-    materialPricePerUnit: number;
-    materialTotal: number;
     laborPricePerUnit: number;
     laborTotal: number;
-    laborExternalPricePerUnit: number;
-    laborExternalTotal: number;
-    otherPricePerUnit: number;
-    otherTotal: number;
+    sumAllTotal: number;
+    description: string;
 }
 
-// Interface สำหรับ Parent Item (รายการหลัก)
-interface ParentItem {
+// Interface สำหรับ Child Item (รายการย่อยระดับที่ 2)
+interface ChildItem {
     id: string;
-    itemNo: number;
+    itemNo: number | string;
     name: string;
     quantity: number;
     unit: string;
     pricePerUnit: number;
     total: number;
-    totalPrice: number;
-    materialPricePerUnit: number;
-    materialTotal: number;
     laborPricePerUnit: number;
     laborTotal: number;
-    laborExternalPricePerUnit: number;
-    laborExternalTotal: number;
-    workerPtg?: boolean;
-    workerContractor?: boolean;
+    sumAllTotal: number;
+    description: string;
+    children: GrandchildItem[];
+}
+
+// Interface สำหรับ Parent Item (รายการหลักระดับที่ 1)
+interface ParentItem {
+    id: string;
+    itemNo: number | string;
+    name: string;
+    quantity: number;
+    unit: string;
+    pricePerUnit: number;
+    total: number;
+    laborPricePerUnit: number;
+    laborTotal: number;
+    sumAllTotal: number;
+    description: string;
     children: ChildItem[];
     isEditing?: boolean;
 }
@@ -170,68 +177,157 @@ export default function BuildingNConstructionFormPage() {
     const [projectItems, setProjectItems] = useState<ParentItem[]>([
         {
             id: 'parent-1',
-            itemNo: 1,
-            name: 'งานคอนกรีตผสมเสร็จ',
-            quantity: 100.00,
-            unit: 'คิว',
-            pricePerUnit: 3175.00,
-            total: 317500.00,
-            laborPricePerUnit: 80,
-            laborTotal: 8000,
-            laborExternalPricePerUnit: 0,
-            laborExternalTotal: 0,
-            materialPricePerUnit: 0,
-            materialTotal: 0,
-            totalPrice: 325500.00,
+            itemNo: '01',
+            name: 'งานวิศวกรรมโครงสร้าง',
+            quantity: 0,
+            unit: '',
+            pricePerUnit: 0,
+            total: 0,
+            laborPricePerUnit: 0,
+            laborTotal: 0,
+            sumAllTotal: 0,
+            description: '',
             children: [
                 {
                     id: 'child-1-1',
-                    name: 'คอนกรีตผสมเสร็จ St240Ksc.',
-                    quantity: 100,
-                    unit: 'คิว',
-                    pricePerUnit: 1800.00,
+                    itemNo: '01.02',
+                    name: 'งานเสาเข็ม',
+                    quantity: 0,
+                    unit: '',
+                    pricePerUnit: 0,
+                    total: 0,
                     laborPricePerUnit: 0,
                     laborTotal: 0,
-                    laborExternalPricePerUnit: 0,
-                    laborExternalTotal: 0,
-                    materialPricePerUnit: 0,
-                    materialTotal: 0,
-                    otherPricePerUnit: 0,
-                    otherTotal: 0,
-                    total: 180000.00
+                    sumAllTotal: 0,
+                    description: 'ใช้พนักงาน PTG',
+                    children: [
+                        {
+                            id: 'child-1-1-1',
+                            name: 'Pile 0.15x0.15',
+                            partNo: 'xx-00001',
+                            quantity: 604.80,
+                            unit: 'm',
+                            pricePerUnit: 200.00,
+                            total: 120960.00,
+                            laborPricePerUnit: 300.00,
+                            laborTotal: 181440.00,
+                            sumAllTotal: 302400.00,
+                            description: '',
+                        }
+                    ]
                 },
                 {
                     id: 'child-1-2',
-                    name: 'วายเมท3.8มม.',
-                    quantity: 50.00,
-                    unit: 'ตร.ม',
-                    pricePerUnit: 2750.00,
+                    itemNo: '01.04',
+                    name: 'งานคอนกรีตโครงสร้าง',
+                    quantity: 0,
+                    unit: '',
+                    pricePerUnit: 0,
+                    total: 0,
                     laborPricePerUnit: 0,
                     laborTotal: 0,
-                    laborExternalPricePerUnit: 0,
-                    laborExternalTotal: 0,
-                    materialPricePerUnit: 0,
-                    materialTotal: 0,
-                    otherPricePerUnit: 0,
-                    otherTotal: 0,
-                    total: 137500.00
+                    sumAllTotal: 0,
+                    description: 'บริษัทผู้รับเหมา',
+                    children: [
+                        {
+                            id: 'child-1-2-1',
+                            name: 'Concrete ST.280 ksc.',
+                            partNo: 'xx-00002',
+                            quantity: 56.38,
+                            unit: 'm3',
+                            pricePerUnit: 1950.00,
+                            total: 109946.85,
+                            laborPricePerUnit: 550.00,
+                            laborTotal: 31010.65,
+                            sumAllTotal: 140957.50,
+                            description: '',
+                        },
+                        {
+                            id: 'child-1-2-2',
+                            name: 'Lean Concrete',
+                            partNo: 'xx-00003',
+                            quantity: 9.02,
+                            unit: 'm3',
+                            pricePerUnit: 1760.00,
+                            total: 15866.40,
+                            laborPricePerUnit: 550.00,
+                            laborTotal: 4958.25,
+                            sumAllTotal: 20824.65,
+                            description: '',
+                        }
+                    ]
                 },
                 {
                     id: 'child-1-3',
-                    name: 'ค่าแรงเทคอนกรีต',
-                    quantity: 100,
-                    unit: 'ตร.ม',
+                    itemNo: '01.05',
+                    name: 'งานเหล็กเสริมคอนกรีต',
+                    quantity: 0,
+                    unit: '',
                     pricePerUnit: 0,
-                    laborPricePerUnit: 80,
-                    laborTotal: 8000,
-                    laborExternalPricePerUnit: 0,
-                    laborExternalTotal: 0,
-                    materialPricePerUnit: 0,
-                    materialTotal: 0,
-                    otherPricePerUnit: 0,
-                    otherTotal: 0,
-                    total: 8000
+                    total: 0,
+                    laborPricePerUnit: 0,
+                    laborTotal: 0,
+                    sumAllTotal: 0,
+                    description: 'ใช้พนักงาน PTG',
+                    children: [
+                        {
+                            id: 'child-1-3-1',
+                            name: 'DB 12mm(0.888 kg/m)',
+                            partNo: 'xx-20001',
+                            quantity: 0.50,
+                            unit: 'm3',
+                            pricePerUnit: 0,
+                            total: 0,
+                            laborPricePerUnit: 0,
+                            laborTotal: 0,
+                            sumAllTotal: 0,
+                            description: '',
+                        },
+                    ]
+                },
+            ],
 
+        },
+        {
+            id: 'parent-2',
+            itemNo: '09',
+            name: 'ค่าใช้จ่ายอื่นๆ',
+            quantity: 0,
+            unit: '',
+            pricePerUnit: 0,
+            total: 0,
+            laborPricePerUnit: 0,
+            laborTotal: 0,
+            sumAllTotal: 0,
+            description: '',
+            children: [
+                {
+                    id: 'child-2-1',
+                    itemNo: '09.01',
+                    name: 'ค่าดำเนินการ',
+                    quantity: 0,
+                    unit: '',
+                    pricePerUnit: 0,
+                    total: 0,
+                    laborPricePerUnit: 0,
+                    laborTotal: 0,
+                    sumAllTotal: 0,
+                    description: 'ใช้พนักงาน PTG',
+                    children: [
+                        {
+                            id: 'child-2-1-1',
+                            name: 'PVC. WATER STOP 6"',
+                            partNo: 'xx-00541',
+                            quantity: 45.67,
+                            unit: 'm',
+                            pricePerUnit: 200.00,
+                            total: 9133.00,
+                            laborPricePerUnit: 50.00,
+                            laborTotal: 2283.25,
+                            sumAllTotal: 11416.25,
+                            description: '',
+                        }
+                    ]
                 },
             ],
         },
