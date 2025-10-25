@@ -400,7 +400,7 @@ export default function UserGroupFormPage() {
   const [selectedChoiceByQ, setSelectedChoiceByQ] = useState<
     Record<number, { choiceId: number; score: number }>
   >({});
-  const [typeOption, setTypeOption] = useState<string>('1');
+  const [typeOption, setTypeOption] = useState<string>('');
   const [typeOptions, setTypeOptions] = useState<{ value: string; label: string }[]>([]);
 
 
@@ -1157,13 +1157,14 @@ export default function UserGroupFormPage() {
     e.preventDefault();
 
     const hasRequired = isEditMode
-      ? operationalDetails.trim() !== '' && status && finishDate && typeOption // *edit*  
+      ? operationalDetails.trim() !== '' && status && finishDate && typeOption && typeOption !== '' // *edit*  
       : diagnosis.trim() !== '' &&
       repairOrder.trim() !== '' &&
       operationalDetails.trim() !== '' &&
       status &&
       finishDate &&
-      typeOption;
+      typeOption &&
+      typeOption !== '';
 
     if (!hasRequired) {
       Swal.fire({
@@ -1431,12 +1432,16 @@ export default function UserGroupFormPage() {
     ? operationalDetails.trim() !== '' &&
     status &&
     finishDate &&
+    typeOption &&
+    typeOption !== '' &&
     (status !== '4' || isEvaluationComplete()) // ถ้าสถานะเป็น '4' ต้องประเมินครบถ้วน
     : diagnosis.trim() !== '' &&
     repairOrder.trim() !== '' &&
     operationalDetails.trim() !== '' &&
     status &&
     finishDate &&
+    typeOption &&
+    typeOption !== '' &&
     (status !== '4' || isEvaluationComplete()) &&
     !finishError;
 

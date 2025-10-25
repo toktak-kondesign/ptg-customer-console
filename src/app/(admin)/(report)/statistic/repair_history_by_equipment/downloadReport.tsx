@@ -3,6 +3,7 @@
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
 import { formatNumThousand } from '@/utils/numberUtils';
+import { formatMinutesToThaiTime } from '@/utils/timeFormatUtils';
 
 export type RowItem = {
     assign_create_date?: string | Date;
@@ -185,7 +186,7 @@ export async function downloadExcel(
     ws.mergeCells('C5:C6'); ws.getCell('C5').value = 'เลขที่/ชื่ออุปกรณ์';
     ws.mergeCells('D5:D6'); ws.getCell('D5').value = 'สาเหตุ';
     ws.mergeCells('E5:E6'); ws.getCell('E5').value = 'การแก้ไข';
-    ws.mergeCells('F5:H5'); ws.getCell('F5').value = 'เวลา (นาที)';
+    ws.mergeCells('F5:H5'); ws.getCell('F5').value = 'เวลา';
     ws.mergeCells('I5:I6'); ws.getCell('I5').value = 'ผู้ดำเนินการ';
 
     ws.getCell('F6').value = 'R\nเวลาซ่อม';
@@ -230,9 +231,9 @@ export async function downloadExcel(
         r.getCell(3).value = equipmentInfo;
         r.getCell(4).value = cause ?? '-';
         r.getCell(5).value = fix ?? '-';
-        r.getCell(6).value = serviceType === 2 ? (estimateTime ? formatNumThousand(parseFloat(String(estimateTime).replace(',', ''))) : '-') : '-';
-        r.getCell(7).value = serviceType === 5 ? (estimateTime ? formatNumThousand(parseFloat(String(estimateTime).replace(',', ''))) : '-') : '-';
-        r.getCell(8).value = !isNaN(suspendMinutes) && suspendMinutes > 0 ? formatNumThousand(suspendMinutes) : '-';
+        r.getCell(6).value = serviceType === 2 ? (estimateTime ? formatMinutesToThaiTime(parseFloat(String(estimateTime).replace(',', ''))) : '-') : '-';
+        r.getCell(7).value = serviceType === 5 ? (estimateTime ? formatMinutesToThaiTime(parseFloat(String(estimateTime).replace(',', ''))) : '-') : '-';
+        r.getCell(8).value = !isNaN(suspendMinutes) && suspendMinutes > 0 ? formatMinutesToThaiTime(suspendMinutes) : '-';
         r.getCell(9).value = owner ?? '-';
 
         r.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
