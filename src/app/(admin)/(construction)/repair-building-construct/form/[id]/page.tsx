@@ -317,8 +317,7 @@ export default function BuildingNConstructionFormPage() {
 
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
-                <div> รายละเอียดการแจ้งซ่อม : <span className="text-base text-semibold text-sky-700">เลขที่ JR6803300001</span></div>
-                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : รออนุมัติเปิดใบแจ้งซ่อม</span>
+                <div> รายละเอียดการแจ้งซ่อม</div>
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="mb-2">

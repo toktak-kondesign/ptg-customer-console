@@ -382,25 +382,23 @@ export default function BuildingNConstructionFormPage() {
     // ==================== Functions สำหรับจัดการ Parent Items ====================
 
     // เพิ่ม Parent Item ใหม่
-    const handleAddParentItem = async () => {
+    const handleAddParentItem = async (parent: any) => {
         const { value: formValues } = await Swal.fire({
-            title: 'เพิ่มรายการหลัก',
+            title: 'เพิ่มหมวดงาน',
             html: `
                 <div style="text-align: left; padding: 0 10px;">
-                    <div class="form-group">
-                        <label class="form-label">ชื่อรายการ <span style="color: #ef4444;">*</span></label>
-                        <input id="parent-name" class="compact-input" placeholder="ระบุชื่อรายการ" />
-                    </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                        <div class="form-group">
-                            <label class="form-label">ปริมาณ</label>
-                            <input id="parent-quantity" type="number" class="compact-input" placeholder="0" step="0.01" />
+                   <h3 class="font-amber-600">${parent.itemNo} ${parent.name}</h3>
+                    <div class="form-group flex grid-cols-2 gap-4 mt-4">
+                        <div class="flex flex-col gap-1" style="width: 30%;">
+                            <label class="form-label">หมวดเลขย่อย <span style="color: #ef4444;">*</span></label>
+                            <input id="parent-no" class="compact-input" placeholder="No." />
                         </div>
-                        <div class="form-group">
-                            <label class="form-label">หน่วย</label>
-                            <input id="parent-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" />
+                        <div class="flex flex-col gap-1" style="width: 70%;">
+                            <label class="form-label">ชื่อรายการ <span style="color: #ef4444;">*</span></label>
+                            <input id="parent-item-name" class="compact-input" placeholder="ระบุชื่อรายการ" />
                         </div>
                     </div>
+                   
                     <div class="form-group text-sm" style="margin-top: 12px;">
                         <label class="form-label" style="margin-bottom: 8px; display: block;">ประเภทผู้รับผิดชอบ</label>
                         <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -429,43 +427,45 @@ export default function BuildingNConstructionFormPage() {
                 title: 'compact-title'
             },
             preConfirm: () => {
-                const name = (document.getElementById('parent-name') as HTMLInputElement)?.value;
-                const quantity = parseFloat((document.getElementById('parent-quantity') as HTMLInputElement)?.value || '0');
-                const unit = (document.getElementById('parent-unit') as HTMLInputElement)?.value;
+                const no = (document.getElementById('parent-no') as HTMLInputElement)?.value;
+                const itemName = (document.getElementById('parent-item-name') as HTMLInputElement)?.value;
                 const workerPtg = (document.getElementById('worker-ptg') as HTMLInputElement)?.checked;
                 const workerContractor = (document.getElementById('worker-contractor') as HTMLInputElement)?.checked;
 
-                if (!name) {
-                    Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
+                if (!no || !itemName) {
+                    Swal.showValidationMessage('กรุณาระบุหมวดเลขย่อยและชื่อรายการ');
                     return false;
                 }
 
-                return { name, quantity, unit, workerPtg, workerContractor };
+                return { no, itemName, workerPtg, workerContractor };
             },
         });
 
         if (formValues) {
-            const newItemNo = projectItems.length + 1;
-            const newParentItem: ParentItem = {
-                id: `parent-${Date.now()}`,
-                itemNo: newItemNo,
-                name: formValues.name,
-                quantity: formValues.quantity,
-                unit: formValues.unit || '',
+            // สร้าง child item ใหม่ภายใต้ parent ที่เลือก
+            const newChildItem: ChildItem = {
+                id: `child-${Date.now()}`,
+                itemNo: `${parent.itemNo}.${formValues.no}`,
+                name: formValues.itemName,
+                quantity: 0,
+                unit: '',
                 pricePerUnit: 0,
                 total: 0,
-                totalPrice: 0,
-                materialPricePerUnit: 0,
-                materialTotal: 0,
                 laborPricePerUnit: 0,
                 laborTotal: 0,
-                laborExternalPricePerUnit: 0,
-                laborExternalTotal: 0,
-                workerPtg: formValues.workerPtg,
-                workerContractor: formValues.workerContractor,
+                sumAllTotal: 0,
+                description: `ผู้รับผิดชอบ: ${formValues.workerPtg ? 'PTG' : ''}${formValues.workerPtg && formValues.workerContractor ? ', ' : ''}${formValues.workerContractor ? 'ผู้รับเหมา' : ''}`,
                 children: [],
             };
-            setProjectItems([...projectItems, newParentItem]);
+
+            // เพิ่ม child item ให้กับ parent
+            setProjectItems(prevItems =>
+                prevItems.map(item =>
+                    item.id === parent.id
+                        ? { ...item, children: [...item.children, newChildItem] }
+                        : item
+                )
+            );
 
             Swal.fire({
                 title: 'เพิ่มรายการสำเร็จ!',
@@ -530,15 +530,13 @@ export default function BuildingNConstructionFormPage() {
 
     // ==================== Functions สำหรับจัดการ Child Items ====================
 
-    // เพิ่ม Child Item ใหม่
-    const handleAddChildItem = async (parentId: string) => {
-        const parent = projectItems.find(p => p.id === parentId);
-        if (!parent) return;
-
+    // เพิ่ม Grandchild Item ใหม่ (Level 3)
+    const handleAddChildItem = async (parent: ParentItem, child: ChildItem) => {
         const { value: formValues } = await Swal.fire({
-            title: `เพิ่มรายการย่อย - ${parent.name}`,
+            title: `เพิ่มรายการ - ${child.name}`,
             html: `
                 <div class="scroll-container" style="text-align: left;">
+                    <h2 style="color: #059669; margin-bottom: 16px;">${child.itemNo} ${child.name}</h2>
                     <div class="form-group">
                         <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
                         <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" />
@@ -559,7 +557,7 @@ export default function BuildingNConstructionFormPage() {
                     </div>
 
                     <div class="section-divider">
-                        <div class="section-title">ค่าวัสดุ</div>
+                        <div class="section-title text-base">ค่าวัสดุ</div>
                         <div class="form-group">
                             <label class="form-label">ราคาต่อหน่วย (บาท)</label>
                             <input id="child-price" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
@@ -567,26 +565,10 @@ export default function BuildingNConstructionFormPage() {
                     </div>
 
                     <div class="section-divider">
-                        <div class="section-title">ค่าแรงผู้รับเหมาภายใน (PTG)</div>
+                        <div class="section-title text-base">ราคาค่าแรง</div>
                         <div class="form-group">
                             <label class="form-label">ราคาต่อหน่วย (บาท)</label>
                             <input id="child-labor" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
-                        </div>
-                    </div>
-
-                    <div class="section-divider">
-                        <div class="section-title">ค่าแรงผู้รับเหมาภายนอก (Outsourcing)</div>
-                        <div class="form-group">
-                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
-                            <input id="child-equipment" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
-                        </div>
-                    </div>
-
-                    <div class="section-divider">
-                        <div class="section-title">ค่าจ้างเหมา (วัสดุ+ค่าแรง)</div>
-                        <div class="form-group">
-                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
-                            <input id="child-other" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
                         </div>
                     </div>
                 </div>
@@ -604,60 +586,83 @@ export default function BuildingNConstructionFormPage() {
             },
             preConfirm: () => {
                 const name = (document.getElementById('child-name') as HTMLInputElement)?.value;
+                const partNo = (document.getElementById('child-code') as HTMLInputElement)?.value;
                 const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
                 const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
                 const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
                 const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
-                const equipmentPricePerUnit = parseFloat((document.getElementById('child-equipment') as HTMLInputElement)?.value || '0');
-                const otherPricePerUnit = parseFloat((document.getElementById('child-other') as HTMLInputElement)?.value || '0');
 
-                if (!name) {
-                    Swal.showValidationMessage('กรุณาระบุชื่อรายการย่อย');
+                if (!name || !partNo) {
+                    Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
                     return false;
                 }
 
                 return {
                     name,
+                    partNo,
                     quantity,
                     unit,
                     pricePerUnit,
                     laborPricePerUnit,
-                    equipmentPricePerUnit,
-                    otherPricePerUnit,
                 };
             },
         });
 
         if (formValues) {
-            const newChildItem: ChildItem = {
-                id: `child-${Date.now()}`,
+            // คำนวณยอดรวม
+            const materialTotal = formValues.quantity * formValues.pricePerUnit;
+            const laborTotal = formValues.quantity * formValues.laborPricePerUnit;
+            const sumAllTotal = materialTotal + laborTotal;
+
+            // สร้าง GrandchildItem (Level 3)
+            const newGrandchildItem: GrandchildItem = {
+                id: `grandchild-${Date.now()}`,
                 name: formValues.name,
+                partNo: formValues.partNo,
                 quantity: formValues.quantity,
                 unit: formValues.unit || '',
                 pricePerUnit: formValues.pricePerUnit,
-                total: formValues.quantity * formValues.pricePerUnit,
-                materialPricePerUnit: formValues.pricePerUnit,
-                materialTotal: formValues.quantity * formValues.pricePerUnit,
+                total: materialTotal,
                 laborPricePerUnit: formValues.laborPricePerUnit,
-                laborTotal: formValues.quantity * formValues.laborPricePerUnit,
-                laborExternalPricePerUnit: formValues.equipmentPricePerUnit,
-                laborExternalTotal: formValues.quantity * formValues.equipmentPricePerUnit,
-                otherPricePerUnit: formValues.otherPricePerUnit,
-                otherTotal: formValues.quantity * formValues.otherPricePerUnit,
+                laborTotal: laborTotal,
+                sumAllTotal: sumAllTotal,
+                description: '',
             };
 
+            // เพิ่ม GrandchildItem ลงใน child.children
             setProjectItems(prevItems =>
-                prevItems.map(item => {
-                    if (item.id === parentId) {
-                        const updatedChildren = [...item.children, newChildItem];
-                        const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
+                prevItems.map(parentItem => {
+                    if (parentItem.id === parent.id) {
+                        const updatedChildren = parentItem.children.map(childItem => {
+                            if (childItem.id === child.id) {
+                                const updatedGrandchildren = [...childItem.children, newGrandchildItem];
+                                // คำนวณยอดรวมของ child จาก grandchildren
+                                const childTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.total, 0);
+                                const childLaborTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+                                const childSumAllTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.sumAllTotal, 0);
+                                return {
+                                    ...childItem,
+                                    children: updatedGrandchildren,
+                                    total: childTotal,
+                                    laborTotal: childLaborTotal,
+                                    sumAllTotal: childSumAllTotal,
+                                };
+                            }
+                            return childItem;
+                        });
+                        // คำนวณยอดรวมของ parent จาก children
+                        const parentTotal = updatedChildren.reduce((sum, c) => sum + c.total, 0);
+                        const parentLaborTotal = updatedChildren.reduce((sum, c) => sum + c.laborTotal, 0);
+                        const parentSumAllTotal = updatedChildren.reduce((sum, c) => sum + c.sumAllTotal, 0);
                         return {
-                            ...item,
+                            ...parentItem,
                             children: updatedChildren,
-                            totalPrice: newTotalPrice,
+                            total: parentTotal,
+                            laborTotal: parentLaborTotal,
+                            sumAllTotal: parentSumAllTotal,
                         };
                     }
-                    return item;
+                    return parentItem;
                 })
             );
 
@@ -831,6 +836,7 @@ export default function BuildingNConstructionFormPage() {
         equipment: null,
         description: '',
         additionalDetails: '',
+        type: 'boq',
     });
     const attachedFiles = [
         { name: 'แบบแปลนก่อสร้าง_1.pdf', path: "" },
@@ -1241,7 +1247,7 @@ export default function BuildingNConstructionFormPage() {
 
     // Handle cancel
     const handleCancel = () => {
-        router.push('/approve-repair-request');
+        router.push('/assign-task');
     };
 
     const handleAddProblem = () => {
@@ -1528,7 +1534,7 @@ export default function BuildingNConstructionFormPage() {
                                             <input
                                                 type="checkbox"
                                                 id="type-boq"
-                                                disabled={false}
+                                                disabled={true}
                                                 checked={newProblem.type === 'boq'}
                                                 onChange={(e) => handleTypeChange(e, 'boq')}
                                                 className="h-4 w-4 rounded border-gray-300"
@@ -1544,7 +1550,7 @@ export default function BuildingNConstructionFormPage() {
                                             <input
                                                 type="checkbox"
                                                 id="type-electric"
-                                                disabled={false}
+                                                disabled={true}
                                                 checked={newProblem.type === 'electric'}
                                                 onChange={(e) => handleTypeChange(e, 'electric')}
                                                 className="h-4 w-4 rounded border-gray-300"
@@ -1560,7 +1566,7 @@ export default function BuildingNConstructionFormPage() {
                                             <input
                                                 type="checkbox"
                                                 id="type-water"
-                                                disabled={false}
+                                                disabled={true}
                                                 checked={newProblem.type === 'water'}
                                                 onChange={(e) => handleTypeChange(e, 'water')}
                                                 className="h-4 w-4 rounded border-gray-300"
@@ -1964,14 +1970,14 @@ export default function BuildingNConstructionFormPage() {
                                                     <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">
                                                         {parent.itemNo}
                                                     </td>
-                                                    <td className="border border-gray-300 px-2 py-2  bg-cyan-100">
-                                                        <span>{parent.name}</span>
-                                                        <div className="flex-1">
+                                                    <td className="border border-gray-300 px-2 py-2 flex bg-cyan-100">
+                                                        <span className="flex-1">{parent.name}</span>
+                                                        <div>
                                                             {!isViewMode && (
                                                                 <button
                                                                     type="button"
-                                                                    className="flex items-center gap-1 text-blue-500 hover:text-blue-700 transition-colors"
-                                                                    onClick={handleAddParentItem}
+                                                                    className="flex items-center gap-1 text-cyan-800 hover:text-blue-900 transition-colors text-sm"
+                                                                    onClick={() => handleAddParentItem(parent)}
                                                                 >
                                                                     <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
                                                                     <span>เพิ่มรายการ</span>
@@ -1996,14 +2002,6 @@ export default function BuildingNConstructionFormPage() {
                                                             <div className="flex items-center gap-2 justify-end">
                                                                 <button
                                                                     type="button"
-                                                                    className="text-blue-500 hover:text-blue-700 transition-colors"
-                                                                    onClick={() => handleAddChildItem(parent.id)}
-                                                                    title="เพิ่มรายการย่อย"
-                                                                >
-                                                                    <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                </button>
-                                                                <button
-                                                                    type="button"
                                                                     className="text-red-500 hover:text-red-700 transition-colors"
                                                                     onClick={() => handleDeleteParentItem(parent.id)}
                                                                     title="ลบรายการ"
@@ -2022,7 +2020,21 @@ export default function BuildingNConstructionFormPage() {
                                                         {/* Child Row (Level 2) */}
                                                         <tr className="text-[#444]">
                                                             <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
-                                                            <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium"> {child.name}</td>
+                                                            <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium">
+                                                                <div className="flex">
+                                                                    <span className="flex-1">{child.name}</span>
+                                                                    {!isViewMode && (
+                                                                        <button
+                                                                            type="button"
+                                                                            className="text-white hover:text-blue-700 transition-colors !bg-green-600 px-1.5 py-1 rounded-full"
+                                                                            onClick={() => handleAddChildItem(parent, child)}
+                                                                            title="เพิ่มรายการย่อย"
+                                                                        >
+                                                                            <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                            </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
                                                                 {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
                                                             </td>
