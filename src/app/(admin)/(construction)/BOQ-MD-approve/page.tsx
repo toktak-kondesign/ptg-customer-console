@@ -22,8 +22,7 @@ export default function AssignTaskPage() {
       service_date: '30/03/2568<br />10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      project_no: 'PTG6612-00001',
-      project_name: 'xxxxxxx',
+      project_name: 'PTG6612-00001 <div>โครงการ xxxxxxx</div>',
       price: '10,000',
       recorder: 'นางสาวเอ็มดี<br/>วันที่ 31/03/2568<br/>10:25:51',
       status: 'รอ MD อนุมัติ BOQ',
@@ -77,6 +76,7 @@ export default function AssignTaskPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                verticalAlign: 'top',
               },
               {
                 id: 'service_date',
@@ -85,6 +85,7 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                verticalAlign: 'top',
               },
               {
                 id: 'service_contact',
@@ -93,13 +94,7 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-              },
-              {
-                id: 'project_no',
-                label: 'เลขที่โครงการ',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
+                verticalAlign: 'top',
               },
               {
                 id: 'project_name',
@@ -107,6 +102,8 @@ export default function AssignTaskPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                verticalAlign: 'top',
               },
               {
                 id: 'price',
@@ -114,6 +111,7 @@ export default function AssignTaskPage() {
                 align: 'right',
                 nowrap: true,
                 sortable: true,
+                verticalAlign: 'top',
               },
               {
                 id: 'status',
@@ -121,6 +119,7 @@ export default function AssignTaskPage() {
                 align: 'center',
                 sortable: true,
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
+                verticalAlign: 'top',
               },
               {
                 id: 'recorder',
@@ -129,6 +128,7 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                verticalAlign: 'top',
               },
               {
                 id: 'actions',
@@ -152,6 +152,7 @@ export default function AssignTaskPage() {
                       approveBOQHref="/BOQ-MD-approve/form/step4"
                     />
                   ),
+                verticalAlign: 'top',
               },
             ]}
             data={assignTask}
