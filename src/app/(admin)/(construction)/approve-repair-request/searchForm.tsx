@@ -11,7 +11,11 @@ import Input from '@/components/form/input/InputField';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
-export default function SearchForm() {
+interface SearchFormProps {
+  onSearch?: (params: any) => void;
+}
+
+export default function SearchForm({ onSearch }: SearchFormProps) {
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
@@ -20,6 +24,7 @@ export default function SearchForm() {
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
   const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
+  const [formKey, setFormKey] = useState<number>(0); // Key to force re-render
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -32,6 +37,48 @@ export default function SearchForm() {
     return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
   };
 
+  // Convert Buddhist date string to ISO date string for API
+  const convertBuddhistToISO = (buddhistDateStr: string): string | null => {
+    if (!buddhistDateStr || buddhistDateStr.trim() === '') return null;
+
+    try {
+      // Manual parsing for Buddhist date format: "DD MMMM BBBB"
+      // Example: "03 ตุลาคม 2568" -> "2025-10-03"
+
+      // Thai month names mapping
+      const thaiMonths: { [key: string]: number } = {
+        'มกราคม': 1, 'กุมภาพันธ์': 2, 'มีนาคม': 3, 'เมษายน': 4,
+        'พฤษภาคม': 5, 'มิถุนายน': 6, 'กรกฎาคม': 7, 'สิงหาคม': 8,
+        'กันยายน': 9, 'ตุลาคม': 10, 'พฤศจิกายน': 11, 'ธันวาคม': 12
+      };
+
+      // Parse the Buddhist date string
+      const parts = buddhistDateStr.trim().split(' ');
+      if (parts.length === 3) {
+        const day = parseInt(parts[0]);
+        const monthName = parts[1];
+        const buddhistYear = parseInt(parts[2]);
+
+        if (thaiMonths[monthName] && !isNaN(day) && !isNaN(buddhistYear)) {
+          // Convert Buddhist year to Christian year (subtract 543)
+          const christianYear = buddhistYear - 543;
+          const month = thaiMonths[monthName];
+
+          // Create dayjs object with Christian date
+          const dateObj = dayjs(`${christianYear}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`);
+
+          if (dateObj.isValid()) {
+            return dateObj.format('YYYY-MM-DD');
+          }
+        }
+      }
+
+      return null;
+    } catch (error) {
+      return null;
+    }
+  };
+
   // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
     if (activeCalendar === 'start') {
@@ -40,6 +87,96 @@ export default function SearchForm() {
       setEndDate(formatToBuddhistDate(date));
     }
     setCalendarOpen(false);
+  };
+
+  // Handle search form submission
+  const handleSearchSubmit = () => {
+    const searchParams: any = {};
+
+    if (searchTerm) {
+      searchParams.ticket_no = searchTerm;
+    }
+
+    if (serviceTypeFilter && serviceTypeFilter !== '0') {
+      searchParams.project_id = serviceTypeFilter;
+    }
+
+    if (statusFilter && statusFilter !== '0') {
+      searchParams.status = statusFilter;
+    }
+
+    let isoStartDate: string | null = null;
+    let isoEndDate: string | null = null;
+
+    if (startDate) {
+      // Convert Buddhist date to ISO format for API
+      isoStartDate = convertBuddhistToISO(startDate);
+    }
+
+    if (endDate) {
+      // Convert Buddhist date to ISO format for API
+      isoEndDate = convertBuddhistToISO(endDate);
+    }
+
+    // Check if both dates are valid and swap if end date is before start date
+    if (isoStartDate && isoEndDate) {
+      const startDateObj = dayjs(isoStartDate);
+      const endDateObj = dayjs(isoEndDate);
+
+      if (endDateObj.isBefore(startDateObj)) {
+        // Swap the dates
+        const temp = isoStartDate;
+        isoStartDate = isoEndDate;
+        isoEndDate = temp;
+
+        // Also swap the display values
+        const tempDisplay = startDate;
+        setStartDate(endDate);
+        setEndDate(tempDisplay);
+      }
+    }
+
+    // Add dates to search params
+    if (isoStartDate) {
+      searchParams.start_date = isoStartDate;
+    }
+
+    if (isoEndDate) {
+      searchParams.end_date = isoEndDate;
+    }
+
+    if (onSearch) {
+      onSearch(searchParams);
+    }
+  };
+
+  // Handle reset form
+  const handleResetForm = () => {
+    // Reset all form states
+    setSearchTerm('');
+    setServiceTypeFilter(null);
+    setStatusFilter(null);
+    setStartDate('');
+    setEndDate('');
+
+    // Force form re-render by changing key
+    setFormKey(prev => prev + 1);
+
+    if (onSearch) {
+      // Reset to default search parameters - send clean reset signal
+      const resetParams = {
+        includes_list: 1,
+        perPage: 10,
+        page: 1,
+        status: 1,
+        // Explicitly set these to undefined to ensure they're not included
+        ticket_no: undefined,
+        project_id: undefined,
+        start_date: undefined,
+        end_date: undefined
+      };
+      onSearch(resetParams);
+    }
   };
 
   // Open calendar for specific input
@@ -96,14 +233,14 @@ export default function SearchForm() {
   }, [calendarOpen, activeCalendar]);
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
-      <form>
+      <form key={formKey}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
             <Label>ค้นหา</Label>
             <Input
               placeholder="ระบุเลขที่แจ้งซ่อม"
               type="text"
-              defaultValue={searchTerm || undefined}
+              value={searchTerm || ''}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
@@ -111,7 +248,7 @@ export default function SearchForm() {
             <Label>โครงการ</Label>
             <Select
               placeholder="เลือกโครงการ"
-              defaultValue={serviceTypeFilter || undefined}
+              value={serviceTypeFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
                 { value: '1', label: 'PTG6612-00001 XXXXXXXXXXXXXX' },
@@ -125,7 +262,7 @@ export default function SearchForm() {
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              defaultValue={statusFilter || undefined}
+              value={statusFilter || undefined}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
                 { value: '1', label: 'รออนุมัติเปิดใบแจ้งซ่อม' },
@@ -150,8 +287,8 @@ export default function SearchForm() {
                 ref={startDateRef}
                 value={startDate}
                 onClick={() => openCalendar('start')}
-                placeholder="วัน/เดือน/ปี"
-                readOnly
+                onChange={(e) => setStartDate(e.target.value)} placeholder="วัน/เดือน/ปี"
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -184,8 +321,9 @@ export default function SearchForm() {
                 ref={endDateRef}
                 value={endDate}
                 onClick={() => openCalendar('end')}
+                onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
-                readOnly
+                // readOnly
                 className="w-full p-2 border rounded-md cursor-pointer"
               />
               <div
@@ -219,6 +357,7 @@ export default function SearchForm() {
             <button
               type="button"
               id="search"
+              onClick={handleSearchSubmit}
               className="flex items-center justify-center mr-2 gap-2 w-fit primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
@@ -239,7 +378,10 @@ export default function SearchForm() {
             </button>
             <button
               type="button"
-              // onClick={handleResetForm}
+              onClick={(e) => {
+                e.preventDefault();
+                handleResetForm();
+              }}
               className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
             >
               <svg

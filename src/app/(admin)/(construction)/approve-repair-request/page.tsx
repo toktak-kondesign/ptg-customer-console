@@ -1,21 +1,55 @@
 'use client';
 import * as React from 'react';
-// import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-// import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
-// import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import callApi from '@/services/api';
+
+// Interface for API response
+interface RepairRequestResponse {
+  data: any[];
+  meta: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
+  };
+}
+
+// Interface for search parameters
+interface SearchParams {
+  includes_list?: number;
+  ticket_no?: string;
+  perPage?: number;
+  page?: number;
+  status?: number;
+  start_date?: string;
+  end_date?: string;
+  project_id?: string;
+}
 
 export default function RepairRequestApprovePage() {
   const router = useRouter();
-  // Original data from API (with numeric IDs)
+
+  // API states
+  const [repairRequestData, setRepairRequestData] = useState<RowData[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useState<SearchParams>({
+    includes_list: 1,
+    perPage: 10,
+    page: 1,
+    status: 1
+  });
+
+  // Original data from API (with numeric IDs) - fallback data
   const originalData = [
     {
       id: 1,
@@ -80,8 +114,88 @@ export default function RepairRequestApprovePage() {
       status: 'รอมอบหมายงาน',
     },
   ];
-  // Use original data with numeric IDs for display
-  const repairRequestApprove: RowData[] = originalData;
+
+  // Function to fetch repair request data from API
+  const fetchRepairRequestData = async (params: SearchParams = searchParams) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const queryParams = new URLSearchParams();
+
+      // Add parameters to query string
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          queryParams.append(key, String(value));
+        }
+      });
+
+      const url = `/v1/brc/management-list?${queryParams.toString()}`;
+      console.log('API URL:', url);
+
+      const response = await callApi<RepairRequestResponse>(url, 'GET');
+
+      // Transform API data to match table format
+      const transformedData = response.data.map((item: any, index: number) => ({
+        id: item.id || index + 1,
+        ticket_no: item.ticket_no || '',
+        ticket_no_assign: item.ticket_no_assign || '',
+        service_items: item.serviceReqList?.length || 1,
+        create_date: item.create_date || '',
+        service_contact: `
+        ${item.create_by_name ?? ''}<br/>
+        ตำแหน่ง ${item.positions ?? '-'}<br/>
+        <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+        <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+      `,
+        problem: (
+          <div className="text-start">
+            {item.serviceReqList && item.serviceReqList.length > 0 ? (
+              <>
+                {item.serviceReqList.map((reqItem: any, idx: number) => (
+                  <div key={idx}>
+                    <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
+                    </span>
+                    <div className="text-gray-700">โครงการ : {reqItem.project_name || 'ไม่ระบุโครงการ'}</div>
+                    <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
+                      {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
+                    </p>
+                    {/* คั่นระหว่างรายการ */}
+                    {idx < item.serviceReqList.length - 1 && (
+                      <hr className="my-2 border-t border-gray-200" />
+                    )}
+                  </div>
+                ))}
+              </>
+            ) : (
+              <div className="text-gray-500">ไม่มีข้อมูลรายการซ่อม</div>
+            )}
+          </div>
+        ),
+        repair_location: item.serviceReqList && item.serviceReqList.length > 0 ? item.serviceReqList[0].EquipDescription || '' : '',
+        approver: item.action_name ? `${item.action_name}<br /><span style="color:#858585;font-size:12px">วันที่ ${item.create_date?.split(' ')[0] || ''}<br />${item.create_date?.split(' ')[1] || ''}<span><br />` : '',
+        status: item.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
+      }));
+
+      setRepairRequestData(transformedData);
+    } catch (err: any) {
+      console.error('Error fetching repair request data:', err);
+      setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+      // Use fallback data on error
+      setRepairRequestData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load data on component mount
+  useEffect(() => {
+    fetchRepairRequestData();
+  }, []);
+
+  // Use API data or fallback to original data
+  const repairRequestApprove: RowData[] = repairRequestData.length > 0 ? repairRequestData : [];
 
   // Handler for print
   const handlePrint = (id: string | number) => {
@@ -104,6 +218,45 @@ export default function RepairRequestApprovePage() {
     router.push('/');
   };
 
+  // Function to handle search with new parameters
+  const handleSearch = (newParams: Partial<SearchParams>) => {
+    // Check if this is a reset (has default reset params and no search filters)
+    const isReset = newParams.includes_list === 1 &&
+      newParams.perPage === 10 &&
+      newParams.page === 1 &&
+      newParams.status === 1 &&
+      (newParams.ticket_no === undefined || newParams.ticket_no === '') &&
+      (newParams.project_id === undefined || newParams.project_id === '') &&
+      (newParams.start_date === undefined || newParams.start_date === '') &&
+      (newParams.end_date === undefined || newParams.end_date === '');
+
+    let updatedParams;
+    if (isReset) {
+      // For reset, use only the reset parameters (don't merge with existing)
+      updatedParams = {
+        includes_list: 1,
+        perPage: 10,
+        page: 1,
+        status: 1
+      };
+      console.log('Reset detected - using clean params:', updatedParams);
+    } else {
+      // For normal search, merge with existing params
+      updatedParams = { ...searchParams, ...newParams, page: 1 };
+      console.log('Normal search - merged params:', updatedParams);
+    }
+
+    setSearchParams(updatedParams);
+    fetchRepairRequestData(updatedParams);
+  };
+
+  // Function to handle pagination
+  const handlePageChange = (page: number, pageSize: number) => {
+    const updatedParams = { ...searchParams, page, perPage: pageSize };
+    setSearchParams(updatedParams);
+    fetchRepairRequestData(updatedParams);
+  };
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -113,7 +266,7 @@ export default function RepairRequestApprovePage() {
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
-        <SearchForm />
+        <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
 
         <div className="mt-15">
@@ -123,18 +276,24 @@ export default function RepairRequestApprovePage() {
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'service_no',
+                id: 'ticket_no',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => (
+                  <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
+                    {row.ticket_no ?? '-'}
+                  </div>
+                )
               },
               {
-                id: 'service_date',
+                id: 'create_date',
                 label: 'วันที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => <p style={{ marginTop: 0 }}>{value && `${value} น.`}</p>,
               },
               {
                 id: 'service_contact',
@@ -178,21 +337,22 @@ export default function RepairRequestApprovePage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) =>
-                  row.status === 'รอมอบหมายงาน' ? (
+                renderCell: (_, row) => (
+                  row.status === 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ' ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/approve-repair-request/view"
+                      viewHref={`/approve-repair-request/view`}
                       onPrint={(id) => handlePrint(id)}
-                    />
-                  ) : (
-                    <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                      viewHref="/approve-repair-request/view"
-                      onPrint={(id) => handlePrint(id)}
-                      approveHref="/approve-repair-request/form"
-                    />
-                  ),
+                    />) :
+                    (
+                      <TableActions
+                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                        viewHref={`/approve-repair-request/view`}
+                        onPrint={(id) => handlePrint(id)}
+                        approveHref={`/approve-repair-request/form`}
+                      />
+                    )
+                ),
               },
             ]}
             data={repairRequestApprove}
