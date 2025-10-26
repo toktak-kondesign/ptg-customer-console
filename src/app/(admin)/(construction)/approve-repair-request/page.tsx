@@ -14,12 +14,12 @@ import callApi from '@/services/api';
 
 // Interface for API response
 interface RepairRequestResponse {
-  data: any[];
-  meta: {
-    current_page: number;
-    per_page: number;
+  status: number;
+  data: {
     total: number;
-    last_page: number;
+    perPage: string;
+    page: string;
+    data: any[];
   };
 }
 
@@ -40,6 +40,8 @@ export default function RepairRequestApprovePage() {
 
   // API states
   const [repairRequestData, setRepairRequestData] = useState<RowData[]>([]);
+  const [selectedRecord, setSelectedRecord] = useState<any>({} as any);
+
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useState<SearchParams>({
@@ -131,13 +133,12 @@ export default function RepairRequestApprovePage() {
       });
 
       const url = `/v1/brc/management-list?${queryParams.toString()}`;
-      console.log('API URL:', url);
-
       const response = await callApi<RepairRequestResponse>(url, 'GET');
-
+      setSelectedRecord(response.data.data[0] || {});
       // Transform API data to match table format
-      const transformedData = response.data.map((item: any, index: number) => ({
+      const transformedData = response.data.data.map((item: any, index: number) => ({
         id: item.id || index + 1,
+        serviceReq_id: item.serviceReq_id || '',
         ticket_no: item.ticket_no || '',
         ticket_no_assign: item.ticket_no_assign || '',
         service_items: item.serviceReqList?.length || 1,
@@ -184,6 +185,7 @@ export default function RepairRequestApprovePage() {
       setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
       // Use fallback data on error
       setRepairRequestData([]);
+      setSelectedRecord({} as any);
     } finally {
       setLoading(false);
     }
@@ -340,13 +342,13 @@ export default function RepairRequestApprovePage() {
                 renderCell: (_, row) => (
                   row.status === 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ' ? (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      id={String(row.serviceReq_id)}
                       viewHref={`/approve-repair-request/view`}
                       onPrint={(id) => handlePrint(id)}
                     />) :
                     (
                       <TableActions
-                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                        id={String(row.serviceReq_id)}
                         viewHref={`/approve-repair-request/view`}
                         onPrint={(id) => handlePrint(id)}
                         approveHref={`/approve-repair-request/form`}

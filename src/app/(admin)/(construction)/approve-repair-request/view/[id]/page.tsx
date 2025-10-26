@@ -14,9 +14,11 @@ import Select2 from "@/components/ui/select/Select2";
 import ProjectModal from "@/components/ui/modal/ProjectModal";
 import Radio from "@/components/form/input/Radio";
 import Star from "@/components/ui/badges/StarDisplay";
+import callApi from "@/services/api";
 
 interface EmployeeInfo {
   name: string;
+  create_by_name: string;
   employeeId: string;
   position: string;
   department: string;
@@ -24,6 +26,27 @@ interface EmployeeInfo {
   division: string;
   company: string;
   departmentGroup: string;
+  department_name: string;
+  company_name: string;
+  company_id: string;
+  part_id: string;
+  part_name: string;
+  department_id: string;
+  serviceStatus_id: number;
+  repair_type_id: string;
+  project_id: string | null;
+  bill_company_id: string | null;
+  estimate_start_date: string | null;
+  estimate_end_date: string | null;
+  actual_start_date: string | null;
+  actual_end_date: string | null;
+  estimated_cost: number;
+  actual_cost: number;
+  step_done: number;
+  user_prefix_name: string;
+  user_firstName_th: string;
+  user_lastName_th: string;
+  empCode: string;
 }
 
 interface EquipmentData {
@@ -43,6 +66,68 @@ interface Problem {
   additionalDetails: string;
 }
 
+// Interface for API response
+interface RepairRequestDetailResponse {
+  status: number;
+  data: {
+    serviceReq_id: string;
+    running_no: number;
+    ticket_no: string;
+    serviceReq_date: string;
+    create_date: string;
+    create_by: number;
+    create_by_name: string;
+    empCode: string;
+    positions: string | null;
+    company_id: string;
+    part_id: string;
+    department_id: string;
+    serviceStatus_id: number;
+    repair_type_id: string;
+    project_id: string | null;
+    bill_company_id: string | null;
+    estimate_start_date: string | null;
+    estimate_end_date: string | null;
+    actual_start_date: string | null;
+    actual_end_date: string | null;
+    estimated_cost: number;
+    actual_cost: number;
+    step_done: number;
+    user_prefix_name: string;
+    user_firstName_th: string;
+    user_lastName_th: string;
+    department_name: string;
+    action_name: string;
+    serviceReqList: Array<{
+      running_no: number;
+      serviceReqList_id: string;
+      EquipID: string;
+      EquipDescription: string;
+      xVehicleID_c: string;
+      EquipEmpCode: string | null;
+      repair_list_id: string;
+      problem_detail: string;
+      create_date: string;
+      create_by: number;
+      update_date: string | null;
+      update_by: number | null;
+      repair_type_id: string;
+      serviceReq_id: string;
+      fileData: Array<{
+        file_id: number;
+        serviceReqList_id: string;
+        file_name: string;
+        create_date: string | null;
+        create_by: number | null;
+        update_date: string | null;
+        update_by: number | null;
+        file_type: string;
+        file_size: number | null;
+      }>;
+    }>;
+  };
+}
+
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
   const params = useParams();
@@ -51,16 +136,7 @@ export default function BuildingNConstructionFormPage() {
   const isViewMode = id === "view";
 
   const [checked, setChecked] = useState<number>(0);
-  const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
-    name: "John Doe",
-    employeeId: "12345",
-    position: "Manager",
-    department: "IT Development",
-    section: "",
-    division: "กิจการ",
-    company: "บริษัท ผาทองทุ่งสง จำกัด",
-    departmentGroup: "",
-  });
+  const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
 
   const [repairItems, setRepairItems] = useState<string[]>([]);
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>("");
@@ -68,6 +144,11 @@ export default function BuildingNConstructionFormPage() {
   //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
   const [selectedProject, setSelectedProject] = useState<string>("");
+
+  // API states
+  const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse['data'] | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
   // ข้อมูล options สำหรับ โครงการ
   const [projectOptions, setProjectOptions] = useState<
@@ -107,6 +188,40 @@ export default function BuildingNConstructionFormPage() {
     assessment_remark: "-",
   };
 
+  // Function to fetch repair request data from API
+  const fetchRepairRequestData = async (serviceReqId: string) => {
+    if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') {
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const url = `/v1/brc/management-list-by-servicereq_id/${serviceReqId}`;
+      console.log('API URL:', url);
+
+      const response = await callApi<RepairRequestDetailResponse>(url, 'GET');
+
+      if (response && response.data) {
+        setRepairRequestData(response.data);
+
+        // Update employee info with API data
+        setEmployeeInfo(response.data as unknown as EmployeeInfo);
+
+        // Update formatted dates
+        if (response.data.create_date) {
+          setFormattedRequestDate(response.data.create_date);
+        }
+      }
+    } catch (err: any) {
+      console.error('Error fetching repair request data:', err);
+      setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
   const handleAddNewProject = (projectData: { name: string; code: string }) => {
     // สร้าง project ใหม่และเพิ่มลงใน options
@@ -136,16 +251,7 @@ export default function BuildingNConstructionFormPage() {
     setFormattedCurrentDate(formatDateThai(now));
     setFormattedRequestDate(formatDateThai(now));
 
-    setEmployeeInfo({
-      name: "John Doe",
-      employeeId: "12345",
-      position: "Manager",
-      department: "IT",
-      section: "Development",
-      division: "Software",
-      departmentGroup: "",
-      company: "บริษัท ผาทองทุ่งสง จำกัด",
-    });
+    setEmployeeInfo(repairRequestData as unknown as EmployeeInfo);
   }, []);
 
   const [equipmentType, setEquipmentType] = useState<string>(
@@ -215,6 +321,7 @@ export default function BuildingNConstructionFormPage() {
 
   useEffect(() => {
     if (isEditMode) {
+      fetchRepairRequestData(id);
     }
   }, [isEditMode, id]);
 
@@ -270,45 +377,51 @@ export default function BuildingNConstructionFormPage() {
   //   const removeFile = (index: number | string) => {
   //     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
   //   };
-  // สร้าง mock data สำหรับแสดงผลใน stepper
-  const serviceRequestSteps: StepData[] = [
-    {
-      stepNumber: 1,
-      title: "แจ้งซ่อม",
-      name: "หทัยชนก สังข์แก้ว",
-      position: "(พนักงานบริหารงานข้อมูล)",
-      dateTime: "14 มี.ค. 2568 14:08 น.",
-      isActive: true,
-    },
-    {
-      stepNumber: 2,
-      title: "ผู้จัดการฝ่าย",
-      name: "มานะ ทดสอบ",
-      position: "(ฝ่ายบริหารข้อมูล)",
-      dateTime: "14 มี.ค. 2568 16:00 น.",
-      isActive: true,
-    },
-    {
-      stepNumber: 3,
-      title: "ผู้จัดการฝ่ายอำนวยการ",
-      isActive: true,
-    },
-    {
-      stepNumber: 4,
-      title: "วิศวกรที่ได้รับมอบหมาย",
-      isActive: false,
-    },
-    {
-      stepNumber: 5,
-      title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
-      isActive: false,
-    },
-    {
-      stepNumber: 6,
-      title: "MD อนุมัติ BOQ",
-      isActive: false,
-    },
-  ];
+  // สร้าง stepper data จาก API data
+  const getServiceRequestSteps = (): StepData[] => {
+    const stepDone = repairRequestData?.step_done || 0;
+
+    return [
+      {
+        stepNumber: 1,
+        title: "แจ้งซ่อม",
+        name: repairRequestData?.create_by_name || "หทัยชนก สังข์แก้ว",
+        position: `(${repairRequestData?.positions || 'พนักงานบริหารงานข้อมูล'})`,
+        dateTime: repairRequestData?.create_date || "14 มี.ค. 2568 14:08 น.",
+        isActive: stepDone >= 1,
+      },
+      {
+        stepNumber: 2,
+        title: "ผู้จัดการฝ่าย",
+        name: repairRequestData?.action_name || "มานะ ทดสอบ",
+        position: "(ฝ่ายบริหารข้อมูล)",
+        dateTime: repairRequestData?.create_date || "14 มี.ค. 2568 16:00 น.",
+        isActive: stepDone >= 2,
+      },
+      {
+        stepNumber: 3,
+        title: "ผู้จัดการฝ่ายอำนวยการ",
+        isActive: stepDone >= 3,
+      },
+      {
+        stepNumber: 4,
+        title: "วิศวกรที่ได้รับมอบหมาย",
+        isActive: stepDone >= 4,
+      },
+      {
+        stepNumber: 5,
+        title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
+        isActive: stepDone >= 5,
+      },
+      {
+        stepNumber: 6,
+        title: "MD อนุมัติ BOQ",
+        isActive: stepDone >= 6,
+      },
+    ];
+  };
+
+  const serviceRequestSteps = getServiceRequestSteps();
 
   return (
     <div className="p-4">
@@ -333,53 +446,53 @@ export default function BuildingNConstructionFormPage() {
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-orange-100">ข้อมูลผู้แจ้งซ่อม</h2>
               {/* Hidden inputs to store data */}
-              <input type="hidden" name="employeeName" value={employeeInfo.name} />
-              <input type="hidden" name="employeeId" value={employeeInfo.employeeId} />
-              <input type="hidden" name="employeePosition" value={employeeInfo.position} />
-              <input type="hidden" name="employeeCompany" value={employeeInfo.company} />
-              <input type="hidden" name="employeeDivision" value={employeeInfo.division} />
-              <input type="hidden" name="employeeSection" value={employeeInfo.section} />
-              <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo.departmentGroup} />
+              <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name} />
+              <input type="hidden" name="employeeId" value={employeeInfo?.empCode} />
+              <input type="hidden" name="employeePosition" value={employeeInfo?.position} />
+              <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name} />
+              <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name} />
+              <input type="hidden" name="employeeSection" value={employeeInfo?.department_name} />
+              <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo?.departmentGroup} />
 
               {/* Clean text display of user information */}
               <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 <div className="mb-1 py-1">
                   <span className="text-sm font-medium text-gray-700">ชื่อผู้แจ้งซ่อม:</span>
-                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.name}</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo?.create_by_name || '-'}</span>
                 </div>
                 <div className="py-1 flex">
                   <div className="mr-6">
                     <span className="text-sm font-medium text-gray-700">รหัสพนักงาน:</span>
-                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.employeeId}</span>
+                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.empCode || '-'}</span>
                   </div>
                   <div>
                     <span className="text-sm font-medium text-gray-700">ตำแหน่ง:</span>
-                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.position}</span>
+                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.position || '-'}</span>
                   </div>
                 </div>
                 <div className="py-1">
                   <span className="text-sm font-medium text-gray-700">บริษัท:</span>
-                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.company}</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo?.company_name || '-'}</span>
                 </div>
                 <div className="py-1">
                   <span className="text-sm font-medium text-gray-700">ฝ่าย:</span>
-                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.division}</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo?.part_name || '-'}</span>
                 </div>
                 <div className="py-1">
                   <span className="text-sm font-medium text-gray-700">แผนก:</span>
-                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.section || '-'}</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo?.department_name || '-'}</span>
                 </div>
                 <div className="py-1">
                   <span className="text-sm font-medium text-gray-700">หน่วยงาน:</span>
-                  <span className="ml-2 text-sm text-gray-900">{employeeInfo.departmentGroup || '-'}</span>
+                  <span className="ml-2 text-sm text-gray-900">{employeeInfo?.departmentGroup || '-'}</span>
                 </div>
               </div>
             </div>
 
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
-                <div> รายละเอียดการแจ้งซ่อม : <span className="text-base text-semibold text-sky-700">เลขที่ JR6803300001</span></div>
-                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : รอผู้จัดการฝ่ายอำนวยการอนุมัติ</span>
+                <div> รายละเอียดการแจ้งซ่อม : <span className="text-base text-semibold text-sky-700">เลขที่ {repairRequestData?.ticket_no || '-'}</span></div>
+                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : {repairRequestData?.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ'}</span>
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="mb-2">
@@ -389,7 +502,7 @@ export default function BuildingNConstructionFormPage() {
                     </label>
                     <input
                       type="text"
-                      value={formattedCurrentDate}
+                      value={repairRequestData?.create_date || formattedCurrentDate}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2"
                     />
@@ -415,14 +528,12 @@ export default function BuildingNConstructionFormPage() {
                   <label className="mb-1 block text-sm font-medium">
                     อาคาร & ก่อสร้าง: <span className="text-red-500"> *</span>
                   </label>
-                  <select
-                    value={equipmentType}
+                  <input
+                    type="text"
+                    value={repairRequestData?.serviceReqList?.[0] ? `${repairRequestData.serviceReqList[0].EquipID} | ${repairRequestData.serviceReqList[0].EquipDescription}` : ''}
                     disabled
-                    onChange={(e) => setEquipmentType(e.target.value)}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                  >
-                    <option value="">เลขที่/ชื่ออาคาร</option>
-                  </select>
+                  />
                 </div>
               </div>
 
@@ -433,7 +544,7 @@ export default function BuildingNConstructionFormPage() {
                 </h2>
                 <textarea
                   placeholder="รายละเอียดที่ต้องการแจ้งซ่อม"
-                  value={newProblem.additionalDetails}
+                  value={repairRequestData?.serviceReqList?.[0]?.problem_detail || newProblem.additionalDetails}
                   rows={8}
                   disabled
                   onChange={(e) =>
@@ -451,10 +562,12 @@ export default function BuildingNConstructionFormPage() {
               <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
               <div className="mt-4">
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
-                  {attachedFiles.map((file, index) => {
+                  {(repairRequestData?.serviceReqList?.[0]?.fileData || attachedFiles).map((file, index) => {
+                    const fileName = 'file_name' in file ? file.file_name : file.name;
+
                     // Determine file type and icon
                     const getFileIcon = () => {
-                      const extension = file.name
+                      const extension = fileName
                         .split(".")
                         .pop()
                         ?.toLowerCase();
@@ -546,13 +659,13 @@ export default function BuildingNConstructionFormPage() {
                     };
 
                     return (
-                      <Tooltip key={index} content={file.name}>
+                      <Tooltip key={index} content={fileName}>
                         <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
                           {getFileIcon()}
                           <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
-                            {file.name.length > 15
-                              ? `${file.name.substring(0, 12)}...`
-                              : file.name}
+                            {fileName.length > 15
+                              ? `${fileName.substring(0, 12)}...`
+                              : fileName}
                           </span>
                         </div>
                       </Tooltip>
