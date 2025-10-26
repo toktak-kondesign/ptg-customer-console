@@ -22,8 +22,7 @@ export default function AssignTaskPage() {
       service_date: '30/03/2568<br />10:25:51',
       service_contact:
         'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      project_no: 'PTG6612-00001',
-      project_name: 'xxxxxxx',
+      project_name: 'PTG6612-00001 <div>โครงการ xxxxxxx</div>',
       price: '10,000',
       recorder: 'นายผู้จัดการฝ่ายอำนวยการ<br/>วันที่ 31/03/2568<br/>10:25:51',
       status: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ BOQ',
@@ -86,18 +85,12 @@ export default function AssignTaskPage() {
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
-                id: 'project_no',
-                label: 'เลขที่โครงการ',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-              },
-              {
                 id: 'project_name',
                 label: 'ชื่อโครงการ',
                 align: 'center',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
                 id: 'price',

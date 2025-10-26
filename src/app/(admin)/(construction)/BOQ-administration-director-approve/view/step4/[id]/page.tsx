@@ -1300,7 +1300,7 @@ export default function BuildingNConstructionFormPage() {
 
                                 </div>
                                 <div className="py-1">
-                                    <span className="text-sm font-bold text-gray-700">ประเภท:</span>
+                                    <span className="text-sm font-bold text-gray-700">สถานะโครงการ:</span>
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
                                         <Select2
                                             options={buildingTypeOptions}
