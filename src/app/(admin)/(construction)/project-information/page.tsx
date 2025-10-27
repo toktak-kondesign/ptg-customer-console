@@ -8,7 +8,7 @@ import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
-import DataTable, { RowData } from "@/components/ui/table/DataTable";
+import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import TableActions from "@/components/ui/table/TableActions";
 // import StatusBadge from '@/components/ui/badges/StatusBadge';
 import { encryptId, decryptId } from "@/utils/idEncryption";
@@ -21,8 +21,6 @@ export interface ResponseProjectInfo {
   page: string;
 }
 
-
-
 export interface ProjectInfo {
   id: number;
   running_no: number;
@@ -33,7 +31,11 @@ export interface ProjectInfo {
   create_date: string;
   user_prefix_name: string;
   action_name: string;
+  parentprojectName?: string; // เผื่อ API ส่งมา หรือไม่มีค่ายังไม่ error
 }
+
+// แถวจริงที่ส่งเข้า DataTable (ต้องมี id สำหรับลำดับแถว)
+type TableRow = ProjectInfo & { id: number };
 
 export default function ProjectInformationPage() {
   const { add_p, update_p, delete_p } = usePermissions();
@@ -43,7 +45,7 @@ export default function ProjectInformationPage() {
   const [loading, setLoading] = useState(false);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [searchCode, setSearchCode] = useState("");
-const [searchName, setSearchName] = useState("");
+  const [searchName, setSearchName] = useState("");
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [statusFilter] = useState<string>("");
@@ -66,13 +68,14 @@ const [searchName, setSearchName] = useState("");
         perPage: pageSize.toString(),
         order: sortColumn || "",
         sort: sortDirection,
-        search: `${searchCode}|${searchName}`,
+        project_code: searchCode,
+        project_name: searchName,
       });
 
       const response = await callApi<ResponseProjectInfo>(
         `${API_BASE_URL}/v1/project-information/list?${query.toString()}`
       );
-      console.log(response)
+      console.log(response);
       const enrichedData = response.data.map((projectinfo, index) => ({
         ...projectinfo,
         id: (page - 1) * pageSize + index + 1,
@@ -81,7 +84,7 @@ const [searchName, setSearchName] = useState("");
       setTotalCount(response.total);
       setLoading(false);
     },
-   [refetchTrigger, searchCode, searchName]
+    [refetchTrigger]
   );
 
   // Handler for deleting user groups
@@ -143,7 +146,10 @@ const [searchName, setSearchName] = useState("");
             <Button
               size="sm"
               className="w-full mt-6 primary-root"
-              onClick={() => setRefetchTrigger((prev) => prev + 1)}
+              onClick={() => {
+                console.log("click search");
+                setRefetchTrigger((prev) => prev + 1);
+              }}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -193,78 +199,83 @@ const [searchName, setSearchName] = useState("");
         </div>
 
         <div className="mt-3">
-          <DataTable
-            key={refetchTrigger}
-            className="w-full text-sm"
-            id="user-groups-table"
-            columns={[
-              { id: "id", label: "ลำดับ", align: "center", sortable: true },
-              {
-                id: "project_code",
-                label: "รหัสโครงการ",
-                align: "left",
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "project_name",
-                label: "ชื่อโครงการ",
-                align: "left",
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "parentprojectName",
-                label: "โครงการหลัก",
-                align: "left",
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "address",
-                label: "ที่ตั้งโครงการ",
-                align: "left",
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "action_name",
-                label: "ผู้บันทึก",
-                align: "left",
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "create_date",
-                label: "วันที่บันทึก",
-                align: "left",
-                nowrap: true,
-                sortable: true,
-              },
-              {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center",
-                nowrap: true,
-                sortable: false,
-                renderCell: (_, row) => (
-                  <TableActions
-                    id={row.project_id} // Encrypt the ID for security in URLs
-                    editHref={update_p ? "/project-information/form" : undefined}
-                    onDelete={delete_p ? (id) => handleDelete(id) : undefined}
-                  />
-                ),
-              },
-            ]}
-            data={projectInfoData}
-            hasPagination={true}
-            onFetchData={fetchData}
-            totalCount={totalCount}
-            isLoading={loading}
-            pageSizeOptions={[10, 25, 50, 100]}
-            stateSave={true}
-            stateDuration={0}
-          />
+          <div className="mt-3">
+            <DataTable
+              key={refetchTrigger}
+              className="w-full text-sm"
+              id="user-groups-table"
+              columns={[
+                { id: "id", label: "ลำดับ", align: "center", sortable: true },
+                {
+                  id: "project_code",
+                  label: "รหัสโครงการ",
+                  align: "left",
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: "project_name",
+                  label: "ชื่อโครงการ",
+                  align: "left",
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: "parentprojectName",
+                  label: "โครงการหลัก",
+                  align: "left",
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: "address",
+                  label: "ที่ตั้งโครงการ",
+                  align: "left",
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: "action_name",
+                  label: "ผู้บันทึก",
+                  align: "left",
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: "create_date",
+                  label: "วันที่บันทึก",
+                  align: "left",
+                  nowrap: true,
+                  sortable: true,
+                },
+                {
+                  id: "actions",
+                  label: "ดำเนินการ",
+                  align: "center",
+                  nowrap: true,
+                  sortable: false,
+                  renderCell: (_val, row) => (
+                    <TableActions
+                      // ★ ตอนนี้ row ถูก type เป็น TableRow แล้ว ไม่ใช่ ReactNode
+                      id={row.project_id}
+                      editHref={
+                        update_p ? "/project-information/form" : undefined
+                      }
+                      onDelete={delete_p ? (id) => handleDelete(id) : undefined}
+                    />
+                  ),
+                },
+              ]}
+              data={projectInfoData}
+              hasPagination={true}
+              onFetchData={fetchData}
+              totalCount={totalCount}
+              isLoading={loading}
+              pageSizeOptions={[10, 25, 50, 100]}
+              stateSave={true}
+              stateDuration={0}
+            />
+          </div>
         </div>
       </div>
     </div>
