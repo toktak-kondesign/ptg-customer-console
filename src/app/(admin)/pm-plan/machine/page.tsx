@@ -10,6 +10,7 @@ import Select, { MultiValue } from 'react-select';
 import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
 import Label from "@/components/form/Label";
+import PMPlanCard from '@/components/pmplan/PMPlanCard';
 
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
@@ -225,61 +226,50 @@ export default function PMPlistPage() {
             setShowItemModal(false);
         }, 350);
     };
+
+    const handleVehicleClick = (e: React.MouseEvent) => {
+        router.push(`/pm-plan/vehicle`);
+        // Toggle active class on the element
+        const currentTarget = e.currentTarget as HTMLElement;
+        currentTarget.classList.toggle('active');
+    };
+    const handleMachineClick = (e: React.MouseEvent) => {
+        router.push(`/pm-plan/machine`);
+        // Toggle active class on the element
+        const currentTarget = e.currentTarget as HTMLElement;
+        currentTarget.classList.toggle('active');
+    };
+
     return (
         <>
             <div>
                 <PageBreadCrumb
-                    pageTitle="จัดการแผนบำรุงรักษา"
-                    pageName={['เมนูหลัก', 'วางแผนการบำรุงรักษา']}
+                    pageTitle="ตั้งค่าข้อมูล"
+                    pageName={['เมนูหลัก', 'เครื่องจักรโรงงาน']}
                     paths={['', '']}
                 />
             </div>
             <div className="mt-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
-                    {/* <!-- Metric Item Start --> */}
-                    <div
-                        className="flex justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner cursor-pointer"
-                    >
-                        <div className="flex items-center justify-center w-3/12 rounded-xl">
-                            <Image src="/images/machine.svg" alt="Machine" width={16} height={16} style={{ width: 'auto', height: '120px' }} className="ml-4" />
-                        </div>
-
-                        <div className="flex justify-between mt-5">
-                            <div>
-                                <span className="text-sm text-gray-500 dark:text-gray-400">
-                                    แผนบำรุงรักษา
-                                </span>
-                                <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-                                    เครื่องจักรโรงงาน
-                                </h4>
-                            </div>
-
-                        </div>
-                    </div>
-                    {/* <!-- Metric Item End --> */}
-
-                    {/* <!-- Metric Item Start --> */}
-                    <div className="flex active justify-between rounded-2xl border border-gray-100 bg-white p-5 shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:p-6 transition-all PMPlan_Banner">
-                        <div className="flex items-center justify-center w-3/12 rounded-xl">
-                            <Image src="/images/vehicles.svg" alt="vehicles" className="ml-4" width={16} height={16} style={{ width: 'auto', height: '120px' }} />
-                        </div>
-                        <div className="flex justify-between mt-5">
-                            <div>
-                                <span className="text-sm text-gray-500 dark:text-gray-400">
-                                    แผนบำรุงรักษา
-                                </span>
-                                <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-                                    ยานพาหนะ
-                                </h4>
-                            </div>
-                        </div>
-                    </div>
+                    <PMPlanCard
+                        title="เครื่องจักรโรงงาน"
+                        imageSrc="/images/machine.svg"
+                        imageAlt="Machine"
+                        onClick={handleMachineClick}
+                        className="active"
+                    />
+                    <PMPlanCard
+                        title="ยานพาหนะ"
+                        imageSrc="/images/vehicles.svg"
+                        imageAlt="Vehicles"
+                        onClick={handleVehicleClick}
+                    />
                 </div>
 
                 <div className="mt-6">
                     <div className="bg-white p-8 rounded-xl shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
                         <h1 className="flex text-lg dark:text-white/90 border-b">
-                            <div className="flex-1"><span className="font-medium">วางแผนการบำรุงรักษา </span>:: หมวดยานพาหนะ</div>
+                            <div className="flex-1"><span className="font-medium">วางแผนการบำรุงรักษา </span>:: หมวดเครื่องจักรโรงงาน</div>
                             <Button className="ml-2 -mt-4 mb-2" variant="outline" size="sm" onClick={handleHistoryBack}>
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />

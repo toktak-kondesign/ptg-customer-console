@@ -1,0 +1,549 @@
+'use client';
+import * as React from "react";
+import { useState, useEffect } from "react";
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Image from "next/image";
+import Button from "@/components/ui/button/Button";
+import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+import TableActions from '@/components/ui/table/TableActions';
+import Select, { MultiValue } from 'react-select';
+import { useRouter } from 'next/navigation';
+import SelectComponent from "@/components/form/Select";
+import Label from "@/components/form/Label";
+import PMPlanCard from '@/components/pmplan/PMPlanCard';
+
+// Define data interface for the vehicle maintenance records
+interface MaintenanceRecord {
+    id: number;
+    registrationNumber: string;
+    vehicleType: string;
+    responsiblePerson: string;
+    maintenanceItem: string;
+    status: string;
+    mileage: string;
+}
+// Define type for license plate options
+interface LicensePlateOption {
+    value: string;
+    label: string;
+}
+
+function LicensePlateMultiSelect() {
+    const [options, setOptions] = useState<LicensePlateOption[]>([]);
+    const [selectedOptions, setSelectedOptions] = useState<LicensePlateOption[]>([]);
+
+    useEffect(() => {
+        // Load car license plate data directly via import
+        const loadData = async () => {
+            try {
+                // Dynamic import of the JSON file
+                const licensePlateModule = await import('@/data/carLicense-plate.json');
+                const data = licensePlateModule.default;
+
+                // Transform data to format expected by react-select
+                const formattedOptions = data.map((item: { id: string; suffix: string; }) => ({
+                    value: item.id,
+                    label: `${item.id} ${item.suffix}`
+                }));
+
+                setOptions(formattedOptions);
+            } catch (error) {
+                console.error('Error loading license plate data:', error);
+            }
+        };
+
+        loadData();
+    }, []);
+
+    const handleChange = (newValue: MultiValue<LicensePlateOption>) => {
+        // Create a new array from the readonly MultiValue to avoid type errors
+        setSelectedOptions([...newValue]);
+    };
+
+    return (
+        <Select
+            isMulti
+            options={options}
+            value={selectedOptions}
+            onChange={handleChange}
+            classNamePrefix="select"
+            placeholder="เลือกทะเบียนรถ..."
+            noOptionsMessage={() => "ไม่พบข้อมูลทะเบียนรถ"}
+            className="basic-multi-select text-sm"
+        />
+    );
+}
+
+export default function PMPlistPage() {
+    const [showGroupModal, setShowGroupModal] = useState(false);
+    const [showItemModal, setShowItemModal] = useState(false);
+    const [animateGroupModal, setAnimateGroupModal] = useState(false);
+    const [animateItemModal, setAnimateItemModal] = useState(false);
+    const [, setSelectedMaintenanceType] = useState("");
+    const [selectedEquipmentCategory, setSelectedEquipmentCategory] = useState("EQ01");
+    const router = useRouter();
+
+    const handleHistoryBack = () => {
+        router.back();
+    };
+    // Define table columns
+    const columns: Column[] = [
+        { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
+        {
+            id: 'registrationNumber', label: 'เลขทะเบียนรถ/เบอร์', align: 'left', sortable: true, renderCell: (value, row: RowData) => {
+                return (
+                    <div>
+                        <div>{row.registrationNumber}</div>
+                        <div className="text-xs text-blue-500">{row.vehicleType}</div>
+                    </div>
+                );
+            }
+        },
+        { id: 'responsiblePerson', label: 'พนักงาน', align: 'left', sortable: true },
+        {
+            id: 'maintenanceItem',
+            label: 'รายการ',
+            align: 'left',
+            sortable: true,
+            renderCell: (value, row: RowData) => {
+                // Use type assertion to access MaintenanceRecord properties
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return (
+                    <div>
+                        <div>{maintenanceRow.maintenanceItem}</div>
+                        <div className="text-xs text-yellow-500">[{maintenanceRow.status}]</div>
+                        <div className="text-xs text-gray-500">{maintenanceRow.mileage}</div>
+                    </div>
+                );
+            }
+        },
+        {
+            id: 'actions',
+            label: 'จัดการ',
+            align: 'center',
+            width: '120px',
+            renderCell: (_, row: RowData) => {
+                // Type assertion for TableActions
+                return (
+                    <TableActions
+                        id={row.id}
+                        onEdit={() => alert(`แก้ไขรายการ ID: ${row.id}`)}
+                        onDelete={() => alert(`ลบรายการ ID: ${row.id}`)}
+                    />
+                );
+            }
+        }
+    ];
+
+    // Convert maintenance records to match RowData interface
+    const tableData: RowData[] = [
+        {
+            id: 1,
+            registrationNumber: 'กฉ 4488',
+            vehicleType: 'A10-40 : เก๋ง',
+            responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
+            maintenanceItem: 'น้ำมันเครื่อง',
+            status: 'เปลี่ยนถ่ายครั้งถัดไป',
+            mileage: '60,0001 กม.'
+        },
+        {
+            id: 2,
+            registrationNumber: 'กฉ 4488 นศ',
+            vehicleType: 'C7-11 : เก๋ง',
+            responsiblePerson: 'พขร.วิมล ไชยศร',
+            maintenanceItem: 'น้ำมันเครื่อง',
+            status: 'เปลี่ยนถ่ายครั้งถัดไป"',
+            mileage: '335,183 กม.'
+        }
+    ];
+
+    // Add animation effect when modal opens
+    useEffect(() => {
+        if (showGroupModal) {
+            // Slight delay to trigger the animation after modal is rendered
+            setTimeout(() => setAnimateGroupModal(true), 10);
+        } else {
+            setAnimateGroupModal(false);
+        }
+    }, [showGroupModal]);
+
+    useEffect(() => {
+        if (showItemModal) {
+            setTimeout(() => setAnimateItemModal(true), 10);
+        } else {
+            setAnimateItemModal(false);
+        }
+    }, [showItemModal]);
+
+    const openGroupModal = () => {
+        setShowGroupModal(true);
+    };
+
+    const openItemModal = () => {
+        setShowItemModal(true);
+    };
+
+    const closeModals = () => {
+        // Trigger animation out first
+        setAnimateGroupModal(false);
+        setAnimateItemModal(false);
+
+        // Close modal after animation completes with slightly longer delay
+        // for smoother exit animation
+        setTimeout(() => {
+            setShowGroupModal(false);
+            setShowItemModal(false);
+        }, 350);
+    };
+
+    const handleVehicleClick = (e: React.MouseEvent) => {
+        router.push(`/pm-plan/vehicle`);
+        // Toggle active class on the element
+        const currentTarget = e.currentTarget as HTMLElement;
+        currentTarget.classList.toggle('active');
+    };
+    const handleMachineClick = (e: React.MouseEvent) => {
+        router.push(`/pm-plan/machine`);
+        // Toggle active class on the element
+        const currentTarget = e.currentTarget as HTMLElement;
+        currentTarget.classList.toggle('active');
+    };
+
+    return (
+        <>
+            <div>
+                <PageBreadCrumb
+                    pageTitle="ตั้งค่าข้อมูล"
+                    pageName={['เมนูหลัก', 'ยานพาหนะ']}
+                    paths={['', '']}
+                />
+            </div>
+            <div className="mt-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
+                    <PMPlanCard
+                        title="เครื่องจักรโรงงาน"
+                        imageSrc="/images/machine.svg"
+                        imageAlt="Machine"
+                        onClick={handleMachineClick}
+                    />
+                    <PMPlanCard
+                        title="ยานพาหนะ"
+                        imageSrc="/images/vehicles.svg"
+                        imageAlt="Vehicles"
+                        onClick={handleVehicleClick}
+                        className="active"
+                    />
+                </div>
+
+                <div className="mt-6">
+                    <div className="bg-white p-8 rounded-xl shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
+                        <h1 className="flex text-lg dark:text-white/90 border-b">
+                            <div className="flex-1"><span className="font-medium">ตั้งค่าข้อมูล </span>:: <span className="text-blue-500">หมวดยานพาหนะ</span></div>
+                            <Button className="ml-2 -mt-4 mb-2" variant="outline" size="sm" onClick={handleHistoryBack}>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                                </svg>
+                                ย้อนกลับ
+                            </Button>
+                        </h1>
+                        <div className="mt-6">
+                            <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                                    {/* ประเภทอุปกรณ์ */}
+                                    <div className="md:col-span-3">
+                                        <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
+                                        <SelectComponent
+                                            options={[
+                                                { value: 'EQ01', label: 'EQ01 - รถบรรทุก/รถพ่วง' },
+                                                { value: 'EQ02', label: 'EQ02 - รถเก๋ง/รถตู้' },
+                                                { value: 'EQ03', label: 'EQ03 - รถจักรยานยนต์' },
+                                                { value: 'EQ04', label: 'EQ04 - รถแทรกเตอร์' },
+                                                { value: 'EQ05', label: 'EQ05 - รถฟอร์คลิฟท์' },
+                                                { value: 'EQ06', label: 'EQ06 - รถบด' },
+                                                { value: 'EQ07', label: 'EQ07 - รถตัก' }
+                                            ]}
+                                            value={selectedEquipmentCategory}
+                                            onChange={(value) => setSelectedEquipmentCategory(value)}
+                                            className="text-sm bg-white"
+                                        />
+                                    </div>
+
+                                    {/* หมวดหมู่รายการ */}
+                                    <div className="md:col-span-3">
+                                        <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
+                                        <SelectComponent
+                                            options={[
+                                                { value: '', label: 'ทั้งหมด' },
+                                                { value: 'oil_engine', label: 'น้ำมันเครื่อง' },
+                                                { value: 'oil_gear', label: 'น้ำมันเกียร์' },
+                                                { value: 'oil_brake', label: 'น้ำมันเบรค' },
+                                                { value: 'oil_hydraulic', label: 'น้ำมันไฮดรอลิก' },
+                                                { value: 'filter_oil', label: 'กรองน้ำมันเครื่อง' },
+                                                { value: 'filter_air', label: 'กรองอากาศ' },
+                                                { value: 'battery', label: 'แบตเตอรี่' },
+                                                { value: 'tire', label: 'ยาง' },
+                                                { value: 'brake_pad', label: 'ผ้าเบรค' }
+                                            ]}
+                                            placeholder="เลือกหมวดหมู่"
+                                            onChange={(value) => console.log("Category selected:", value)}
+                                            className="text-sm bg-white"
+                                        />
+                                    </div>
+
+                                    {/* คำค้น - ขยายให้กว้างขึ้น */}
+                                    <div className="md:col-span-4">
+                                        <Label className="block text-sm font-medium mb-2">คำค้น</Label>
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
+                                                onChange={(e) => console.log("Searching for:", e.target.value)}
+                                                className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-3 pl-2 pr-2 text-sm"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* ปุ่มค้นหา - ลดขนาดลง */}
+                                    <div className="md:col-span-2 flex items-end">
+                                        <Button variant="outline" size="sm" className="primary-root text-white w-full h-[45px]">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-5 mr-1">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                            </svg>
+                                            ค้นหา
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                        </div>
+
+
+                        <div className="mt-6">
+                            {/* ตารางรายการ */}
+                            <div className="card">
+                                <div className="card-body text-sm">
+                                    <h5 className="flex justify-between card-title text-base mb-2 items-end">
+                                        <span className="flex-1">รายการตั้งค่าการแจ้งเตือนล่าสุด</span>
+
+                                        <button
+                                            onClick={openItemModal}
+                                            className="inline-flex items-center justify-between px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
+                                        >
+                                            <div className="block">
+                                                <div className="text-[11px] text-gray-400 whitespace-nowrap">คลิกเพื่อเลือก</div>
+                                                <div className="text-base whitespace-nowrap">รถที่ต้องการทำรายการ</div>
+                                            </div>
+                                            <Image src="/images/vehicles.svg" alt="car tool" width={64} height={64} className="ms-3" />
+                                        </button>
+                                    </h5>
+                                    <DataTable
+                                        columns={columns}
+                                        data={tableData}
+                                        hasPagination={true}
+                                        id="maintenance-records-table"
+                                        emptyMessage="ไม่พบรายการซ่อมบำรุง"
+                                        stateSave={true}
+                                        stateDuration={0}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            {/* Group Modal */}
+            {showGroupModal && (
+                <div
+                    className="fixed inset-0 z-99999 flex items-center justify-center transition-all duration-350 ease-in-out"
+                    style={{
+                        backgroundColor: '#101828BE',
+                        opacity: animateGroupModal ? 1 : 0,
+                        backdropFilter: animateGroupModal ? 'blur(3px)' : 'blur(0px)'
+                    }}
+                    onClick={closeModals}
+                >
+                    <div
+                        className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-md transition-all duration-350 ease-in-out"
+                        style={{
+                            transform: animateGroupModal ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(10px)',
+                            opacity: animateGroupModal ? 1 : 0
+                        }}
+                        onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-lg font-medium">ตั้งค่าแบบกลุ่ม</h3>
+                            <button
+                                onClick={closeModals}
+                                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div className="mb-4">
+                            {/* Modal content for group settings goes here */}
+                            <p>ฟอร์มตั้งค่าแบบกลุ่ม</p>
+                        </div>
+                        <div className="flex justify-end">
+                            <Button
+                                onClick={closeModals}
+                                variant="outline"
+                                className="mr-2"
+                            >
+                                ยกเลิก
+                            </Button>
+                            <Button>บันทึก</Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Item Modal */}
+            {showItemModal && (
+                <div
+                    className="fixed inset-0 z-99999 flex items-center justify-center transition-all duration-350 ease-in-out"
+                    style={{
+                        backgroundColor: '#101828BE',
+                        opacity: animateItemModal ? 1 : 0,
+                        backdropFilter: animateItemModal ? 'blur(3px)' : 'blur(0px)'
+                    }}
+                    onClick={closeModals}
+                >
+                    <div
+                        className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-3xl transition-all duration-350 ease-in-out"
+                        style={{
+                            transform: animateItemModal ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(10px)',
+                            opacity: animateItemModal ? 1 : 0
+                        }}
+                        onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-between items-center mb-4 border-b border-gray-200 dark:border-gray-700">
+                            <h3 className="text-lg font-medium">ตั้งค่าเฉพาะรายการ</h3>
+                            <button
+                                onClick={closeModals}
+                                className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div className="mb-4">
+                            {/* Modal content for item settings goes here */}
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        เลือกทะเบียนรถ (สามารถเลือกได้หลายรายการ)
+                                    </label>
+                                    <LicensePlateMultiSelect />
+                                </div>
+                                <div className="mt-4">
+                                    <Label>รายการซ่อมบำรุง</Label>
+                                    <div className="relative">
+                                        <SelectComponent
+                                            options={[
+                                                { value: 'fuel', label: 'น้ำมันเครื่อง' },
+                                                { value: 'gear', label: 'น้ำมันเกียร์' },
+                                                { value: 'brake', label: 'น้ำมันเบรค' }
+                                            ]}
+                                            placeholder="เลือกประเภทการบำรุงรักษา"
+                                            onChange={(value) => setSelectedMaintenanceType(value)}
+                                            className="dark:bg-dark-900"
+                                        />
+                                        <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                            </svg>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="mb-4 mt-4 rounded-md border shadow-sm bg-yellow-100 dark:bg-yellow-900 p-4">
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        เปลี่ยนถ่ายครั้งล่าสุด:
+                                    </label>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="flex items-center w-full justify-center">
+                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm bg-yellow-50 dark:bg-gray-800 flex">
+                                                <span className="text-sm font-medium flex">
+                                                    ระยะเวลา/กม.
+                                                    <strong className="ml-2 text-emerald-600">460,000</strong>
+                                                    <Image src="/images/miles_icon.svg" alt="miles" width={24} height={24} className="ml-2" />
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center w-full justify-center">
+                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm bg-yellow-50 dark:bg-gray-800 flex">
+                                                <span className="text-sm font-medium flex">
+                                                    วันที่ :
+                                                    <strong className="ml-2 text-emerald-600">05/03/2025</strong>
+                                                    <Image src="/images/calendar_icon.svg" alt="calendar" width={24} height={24} className="ml-2" />
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        กำหนดการเปลี่ยนถ่าย:
+                                    </label>
+                                    <div className="grid grid-cols-1 gap-2 text-sm">
+                                        <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
+                                            <span className="min-w-[120px]">
+                                                <Image src="/images/road_icon.svg" alt="road" width={32} height={32} />
+                                                ตามระยะทาง (กม.)</span>
+                                            <div className="relative flex-1">
+                                                <input
+                                                    type="number"
+                                                    className="bg-white w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                />
+                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                    กม.
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
+                                            <span className="min-w-[120px]">
+                                                <Image src="/images/time_calendar_icon.svg" alt="time" width={32} height={32} />
+                                                ตามระยะเวลา (วัน)</span>
+                                            <div className="relative flex-1">
+                                                <input
+                                                    type="number"
+                                                    className="bg-white w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                />
+                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                    วัน
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        รายละเอียดการซ่อมบำรุง
+                                    </label>
+                                    <textarea
+                                        className="w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                        rows={3}
+                                        placeholder="ระบุรายละเอียดการซ่อมบำรุง..."
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                        <div className="flex justify-end">
+                            <Button>บันทึก</Button>
+                            <Button
+                                onClick={closeModals}
+                                variant="outline"
+                                className="ml-2"
+                            >
+                                ยกเลิก
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
+    );
+}
