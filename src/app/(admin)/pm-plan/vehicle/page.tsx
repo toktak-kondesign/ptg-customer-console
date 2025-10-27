@@ -21,12 +21,25 @@ interface MaintenanceRecord {
     maintenanceItem: string;
     status: string;
     mileage: string;
+    lastCheckDate: string;
+    nextDate: string;
+    lastMileage: string;
 }
 // Define type for license plate options
 interface LicensePlateOption {
     value: string;
     label: string;
 }
+
+// Helper function to format date from YYYY-MM-DD to DD/MM/YYYY
+const formatDateThai = (dateString: string): string => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear() + 543; // Convert to Buddhist year
+    return `${day}/${month}/${year}`;
+};
 
 function LicensePlateMultiSelect() {
     const [options, setOptions] = useState<LicensePlateOption[]>([]);
@@ -109,10 +122,14 @@ export default function PMPlistPage() {
                 // Use type assertion to access MaintenanceRecord properties
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
-                    <div>
-                        <div>{maintenanceRow.maintenanceItem}</div>
-                        <div className="text-xs text-yellow-500">[{maintenanceRow.status}]</div>
-                        <div className="text-xs text-gray-500">{maintenanceRow.mileage}</div>
+                    <div className="flex items-start">
+                        <div><Image src="/images/pm-plan/engine-oil.svg" alt="Maintenance" width={64} height={64} className="mr-4" /> </div>
+                        <div>
+                            <div className="font-medium">{maintenanceRow.maintenanceItem}</div>
+                            <div className="text-xs text-blue-500">บริการล่าสุด : {formatDateThai(maintenanceRow.lastCheckDate)} </div>
+                            <div className="text-xs text-yellow-500">นัดหมายครั้งถัดไป : {formatDateThai(maintenanceRow.nextDate)} |  <span className="text-xs text-gray-500">{maintenanceRow.mileage}</span></div>
+
+                        </div>
                     </div>
                 );
             }
@@ -143,8 +160,11 @@ export default function PMPlistPage() {
             vehicleType: 'A10-40 : เก๋ง',
             responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
             maintenanceItem: 'น้ำมันเครื่อง',
+            lastCheckDate: '2025-10-28',
             status: 'เปลี่ยนถ่ายครั้งถัดไป',
-            mileage: '60,0001 กม.'
+            nextDate: '2025-10-28',
+            mileage: '60,0001 กม.',
+            lastMileage: '60,0001 กม.'
         },
         {
             id: 2,
@@ -152,8 +172,11 @@ export default function PMPlistPage() {
             vehicleType: 'C7-11 : เก๋ง',
             responsiblePerson: 'พขร.วิมล ไชยศร',
             maintenanceItem: 'น้ำมันเครื่อง',
+            lastCheckDate: '2025-10-28',
             status: 'เปลี่ยนถ่ายครั้งถัดไป"',
-            mileage: '335,183 กม.'
+            nextDate: '2025-10-28',
+            mileage: '335,183 กม.',
+            lastMileage: '335,183 กม.'
         }
     ];
 
