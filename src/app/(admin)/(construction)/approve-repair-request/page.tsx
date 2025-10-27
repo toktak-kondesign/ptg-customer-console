@@ -177,7 +177,7 @@ export default function RepairRequestApprovePage() {
                 ))}
               </>
             ) : (
-              <div className="text-gray-500">ไม่มีข้อมูลรายการซ่อม</div>
+              <div className="text-gray-500"></div>
             )}
           </div>
         ),
