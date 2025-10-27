@@ -11,6 +11,9 @@ import SearchForm from './searchForm';
 import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi from '@/services/api';
+import { Modal } from '@/components/ui/modal';
+import TextArea from 'antd/es/input/TextArea';
+import Swal from 'sweetalert2';
 
 // Interface for API response
 interface RepairRequestResponse {
@@ -37,6 +40,10 @@ interface SearchParams {
 
 export default function RepairRequestApprovePage() {
   const router = useRouter();
+  const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
+  const [comment, setComment] = useState("");
+  const [activeRow, setActiveRow] = useState<RowData | null>(null);
+  const [cancelId, setCancelId] = useState<string | number | null>(null);
 
   // API states
   const [repairRequestData, setRepairRequestData] = useState<RowData[]>([]);
@@ -48,7 +55,7 @@ export default function RepairRequestApprovePage() {
     includes_list: 1,
     perPage: 10,
     page: 1,
-    status: 1
+    status: 3
   });
 
   // Original data from API (with numeric IDs) - fallback data
@@ -177,6 +184,11 @@ export default function RepairRequestApprovePage() {
         repair_location: item.serviceReqList && item.serviceReqList.length > 0 ? item.serviceReqList[0].EquipDescription || '' : '',
         approver: item.action_name ? `${item.action_name}<br /><span style="color:#858585;font-size:12px">วันที่ ${item.create_date?.split(' ')[0] || ''}<br />${item.create_date?.split(' ')[1] || ''}<span><br />` : '',
         status: item.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
+        // Keep raw data for modal
+        create_by_name: item.create_by_name || '',
+        positions: item.positions || '',
+        department_name: item.department_name || '',
+        user_phone: item.user_phone || '',
       }));
 
       setRepairRequestData(transformedData);
@@ -220,13 +232,66 @@ export default function RepairRequestApprovePage() {
     router.push('/');
   };
 
+  const handleCancel = (id: string | number) => {
+    // Find the selected record by serviceReq_id
+    const record = repairRequestData.find(item => item.serviceReq_id === id);
+    if (record) {
+      // Set selected record with all required properties
+      setSelectedRecord({
+        serviceReq_id: record.serviceReq_id,
+        ticket_no: record.ticket_no,
+        create_date: record.create_date,
+        create_by_name: record.create_by_name,
+        positions: record.positions,
+        department_name: record.department_name,
+        user_phone: record.user_phone,
+      });
+    }
+    setIsOpenCancel(true);
+  };
+
+  const handleCloseCancelModal = () => {
+    setIsOpenCancel(false);
+    setComment("");
+    setActiveRow(null);
+    setCancelId(null);
+  };
+
+  // Function to handle cancel API call
+  const handleCancelSubmit = async () => {
+    if (!selectedRecord || !comment.trim()) {
+      alert('กรุณาระบุเหตุผลที่ต้องการยกเลิก');
+      return;
+    }
+
+    try {
+      const cancelData = {
+        serviceReq_id: selectedRecord.serviceReq_id,
+        ticket_no: selectedRecord.ticket_no,
+        cancel_reason: comment.trim()
+      };
+
+      const response = await callApi('/v1/brc/management-cancel-operation', 'POST', cancelData);
+
+      Swal.fire('สำเร็จ', 'ยกเลิกใบแจ้งซ่อมเรียบร้อยแล้ว', 'success');
+
+      // Close modal and refresh data
+      handleCloseCancelModal();
+      fetchRepairRequestData();
+
+    } catch (err: any) {
+      console.error('Error canceling repair request:', err);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถยกเลิกได้', 'error');
+    }
+  };
+
   // Function to handle search with new parameters
   const handleSearch = (newParams: Partial<SearchParams>) => {
     // Check if this is a reset (has default reset params and no search filters)
     const isReset = newParams.includes_list === 1 &&
       newParams.perPage === 10 &&
       newParams.page === 1 &&
-      newParams.status === 1 &&
+      newParams.status === 3 &&
       (newParams.ticket_no === undefined || newParams.ticket_no === '') &&
       (newParams.project_id === undefined || newParams.project_id === '') &&
       (newParams.start_date === undefined || newParams.start_date === '') &&
@@ -239,7 +304,7 @@ export default function RepairRequestApprovePage() {
         includes_list: 1,
         perPage: 10,
         page: 1,
-        status: 1
+        status: 3
       };
       console.log('Reset detected - using clean params:', updatedParams);
     } else {
@@ -261,6 +326,51 @@ export default function RepairRequestApprovePage() {
 
   return (
     <div className="p-4">
+      <Modal
+        isOpen={isOpenCancel}
+        onClose={handleCloseCancelModal}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ยกเลิก
+        </h4>
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedRecord?.create_by_name ?? '-'}</p>
+        <p>ตำแหน่ง : {selectedRecord?.positions ?? '-'}</p>
+        <p>แผนก : {selectedRecord?.department_name ?? '-'}</p>
+        <p>โทร : {selectedRecord?.user_phone ?? '-'}</p>
+        <br />
+        {/* กล่องความเห็น */}
+        <TextArea
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+
+        {/* ปุ่ม action */}
+        <div className="flex justify-end gap-2 mt-2">
+          <button
+            type="submit"
+            onClick={handleCancelSubmit}
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition 
+              ${!comment.trim()
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}`}
+            disabled={loading || !comment.trim()}
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={handleCloseCancelModal}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
       <PageBreadCrumb
         pageTitle="อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่ายอำนวยการ)"
         pageName={['งานซ่อมอาคารและก่อสร้าง', 'อนุมัติใบแจ้งซ่อม(ผู้จัดการฝ่ายอำนวยการ)']}
@@ -352,6 +462,7 @@ export default function RepairRequestApprovePage() {
                         viewHref={`/approve-repair-request/view`}
                         onPrint={(id) => handlePrint(id)}
                         approveHref={`/approve-repair-request/form`}
+                        onCancel={(id) => handleCancel(id)}
                       />
                     )
                 ),

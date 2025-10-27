@@ -22,7 +22,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
+  const [statusFilter, setStatusFilter] = useState<string | null | undefined>('3');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [formKey, setFormKey] = useState<number>(0); // Key to force re-render
 
@@ -168,7 +168,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
         includes_list: 1,
         perPage: 10,
         page: 1,
-        status: 1,
+        status: 3,
         // Explicitly set these to undefined to ensure they're not included
         ticket_no: undefined,
         project_id: undefined,
@@ -262,10 +262,11 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              value={statusFilter || undefined}
+              value={statusFilter || '3'}
+              disabled={true}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'รออนุมัติเปิดใบแจ้งซ่อม' },
+                { value: '3', label: 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />

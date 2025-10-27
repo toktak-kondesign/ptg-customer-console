@@ -5,12 +5,56 @@ import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
+
+// Function to format date to Thai format with abbreviated month
+const formatThaiDateWithAbbreviation = (dateString: string | null | undefined): string | undefined => {
+  if (!dateString) return undefined;
+
+  try {
+    // Parse Thai Buddhist date format (DD/MM/YYYY HH:MM)
+    if (dateString.match(/^\d{2}\/\d{2}\/\d{4}\s\d{2}:\d{2}$/)) {
+      const [datePart, timePart] = dateString.split(' ');
+      const [day, month, buddhistYear] = datePart.split('/');
+      const [hour, minute] = timePart.split(':');
+
+      // Convert Buddhist year to Gregorian year (subtract 543)
+      const gregorianYear = parseInt(buddhistYear) - 543;
+
+      // Create a new Date object
+      const dateObj = new Date(
+        gregorianYear,
+        parseInt(month) - 1,  // Months are 0-indexed in JavaScript
+        parseInt(day),
+        parseInt(hour),
+        parseInt(minute)
+      );
+
+      // Thai month abbreviations
+      const monthAbbreviations = [
+        'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+        'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+      ];
+
+      const dayNum = dateObj.getDate();
+      const monthIndex = dateObj.getMonth();
+      const buddhistYearFormatted = dateObj.getFullYear() + 543;
+
+      return `${dayNum} ${monthAbbreviations[monthIndex]} ${buddhistYearFormatted} ${hour}:${minute} น.`;
+    }
+
+    return dateString; // Return original if format doesn't match
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return dateString;
+  }
+};
 import TableActions from '@/components/ui/table/TableActions';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
 import Select2 from '@/components/ui/select/Select2';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
 import Radio from '@/components/form/input/Radio';
+import TextArea from '@/components/form/input/TextArea';
 import callApi from '@/services/api';
 
 interface EmployeeInfo {
@@ -94,7 +138,27 @@ interface RepairRequestDetailResponse {
     user_firstName_th: string;
     user_lastName_th: string;
     department_name: string;
+    part_name: string;
     action_name: string;
+    approve_date_step2: string | null;
+    approve_by_step2: string | null;
+    part_name_step2: string | null;
+    approve_remark_step2: string | null;
+    approve_date_step3: string | null;
+    approve_by_step3: string | null;
+    part_name_step3: string | null;
+    approve_remark_step3: string | null;
+    approve_date_step5: string | null;
+    approve_by_step5: string | null;
+    part_name_step5: string | null;
+    approve_remark_step5: string | null;
+    approve_date_step6: string | null;
+    approve_by_step6: string | null;
+    part_name_step6: string | null;
+    approve_remark_step6: string | null;
+    get_job_date: string | null;
+    engineer: string | null;
+    part_name_engineer: string | null;
     serviceReqList: Array<{
       running_no: number;
       serviceReqList_id: string;
@@ -131,7 +195,8 @@ export default function BuildingNConstructionFormPage() {
   const isEditMode = id !== 'new';
   const isViewMode = id === 'view';
 
-  const [checked, setChecked] = useState<number>(0);
+  const [checked, setChecked] = useState<number>(1);
+  const [reason, setReason] = useState<string>('');
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
 
   const [repairItems, setRepairItems] = useState<string[]>([]);
@@ -289,18 +354,48 @@ export default function BuildingNConstructionFormPage() {
   }, [isEditMode, id]);
 
   // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Show success message
-    Swal.fire({
-      title: 'บันทึกสำเร็จ!',
-      text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: 'success',
-      confirmButtonText: 'ตกลง',
-    }).then(() => {
-      // Navigate back to the list page
-      router.push('/approve-repair-request');
-    });
+
+    if (checked === 1) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ระบุสถานะ',
+        text: 'กรุณาระบุสถานะ อนุมัติ หรือ ไม่อนุมัติ',
+      });
+      return;
+    }
+
+    const requestData = {
+      serviceStatus_id: checked,
+      status: 5,
+      ticket_no: repairRequestData?.ticket_no || '',
+      approve_remark: reason.trim()
+    };
+
+    const method = 'POST';
+    const url = `/v1/brc/management-approve-operation`;
+
+    try {
+      const response = await callApi<any>(url, method, requestData);
+      if (response) {
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: `บันทึกสถานะอนุมัติใบแจ้งซ่อมเรียบร้อยแล้ว`,
+          icon: 'success',
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
+        }).then(() => router.push('/approve-repair-request'));
+      }
+    } catch (error: any) {
+      console.error('Error submitting approval:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: 'ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง',
+      });
+    }
   };
 
   // Handle cancel
@@ -339,37 +434,49 @@ export default function BuildingNConstructionFormPage() {
       {
         stepNumber: 1,
         title: "แจ้งซ่อม",
-        name: repairRequestData?.create_by_name || "หทัยชนก สังข์แก้ว",
-        position: `(${repairRequestData?.positions || 'พนักงานบริหารงานข้อมูล'})`,
-        dateTime: repairRequestData?.create_date || "14 มี.ค. 2568 14:08 น.",
+        name: repairRequestData?.create_by_name || undefined,
+        position: repairRequestData?.part_name ? `(${repairRequestData.part_name})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.create_date),
         isActive: stepDone >= 1,
       },
       {
         stepNumber: 2,
         title: "ผู้จัดการฝ่าย",
-        name: repairRequestData?.action_name || "มานะ ทดสอบ",
-        position: "(ฝ่ายบริหารข้อมูล)",
-        dateTime: repairRequestData?.create_date || "14 มี.ค. 2568 16:00 น.",
+        name: repairRequestData?.approve_by_step2 || undefined,
+        position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
         isActive: stepDone >= 2,
       },
       {
         stepNumber: 3,
         title: "ผู้จัดการฝ่ายอำนวยการ",
+        name: repairRequestData?.approve_by_step3 || undefined,
+        position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
         isActive: stepDone >= 3,
       },
       {
         stepNumber: 4,
         title: "วิศวกรที่ได้รับมอบหมาย",
+        name: repairRequestData?.engineer || undefined,
+        position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
         isActive: stepDone >= 4,
       },
       {
         stepNumber: 5,
         title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
+        name: repairRequestData?.approve_by_step5 || undefined,
+        position: repairRequestData?.part_name_step5 ? `(${repairRequestData.part_name_step5})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step5),
         isActive: stepDone >= 5,
       },
       {
         stepNumber: 6,
         title: "MD อนุมัติ BOQ",
+        name: repairRequestData?.approve_by_step6 || undefined,
+        position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
         isActive: stepDone >= 6,
       },
     ];
@@ -565,20 +672,12 @@ export default function BuildingNConstructionFormPage() {
                 </div>
               </div>
             </div>
-            {!isViewMode && (
+            {!isViewMode && repairRequestData?.serviceStatus_id === 1 && (
               <div className="rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
                 <div className="mb-2 flex items-center space-x-4">
                   <Radio
                     label="รออนุมัติ"
-                    value="0"
-                    id="0"
-                    name="0"
-                    checked={checked === 0}
-                    onChange={() => setChecked(0)}
-                  />
-                  <Radio
-                    label="อนุมัติ"
                     value="1"
                     id="1"
                     name="1"
@@ -586,41 +685,60 @@ export default function BuildingNConstructionFormPage() {
                     onChange={() => setChecked(1)}
                   />
                   <Radio
-                    label="ไม่อนุมัติ"
+                    label="อนุมัติ"
                     value="2"
                     id="2"
                     name="2"
                     checked={checked === 2}
                     onChange={() => setChecked(2)}
                   />
+                  <Radio
+                    label="ไม่อนุมัติ"
+                    value="10"
+                    id="10"
+                    name="10"
+                    checked={checked === 10}
+                    onChange={() => setChecked(10)}
+                  />
                 </div>
-                {/* <label className="mb-4 text-lg font-semibold"></label> */}
-                <div className="flex items-center space-x-4">
-                  <textarea
-                    placeholder="ระบุเหตุผล"
-                    rows={4}
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                  ></textarea>
-                </div>
+                <TextArea
+                  className="mt-2 w-full px-3 py-2"
+                  placeholder="ระบุเหตุผล"
+                  rows={4}
+                  value={reason}
+                  onChange={(value) => setReason(value)}
+                />
               </div>
             )}
           </div>
 
           <div className="flex justify-end space-x-4 border-t pt-6">
-            <button
-              type="submit"
-              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
-            >
-              {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-            </button>
+            {!isViewMode && repairRequestData?.serviceStatus_id === 1 && (
+              <button
+                type="submit"
+                className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+              >
+                บันทึก
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-            >
-              ยกเลิก
-            </button>
+            {isViewMode ? (
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+              >
+                ย้อนกลับ
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
+              >
+                ย้อนกลับ
+              </button>
+            )}
           </div>
         </form>
       </div >

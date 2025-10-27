@@ -187,7 +187,12 @@ export default function RepairRequestApprovePage() {
         ),
         repair_location: item.serviceReqList && item.serviceReqList.length > 0 ? item.serviceReqList[0].EquipDescription || '' : '',
         approver: item.action_name ? `${item.action_name}<br /><span style="color:#858585;font-size:12px">วันที่ ${item.create_date?.split(' ')[0] || ''}<br />${item.create_date?.split(' ')[1] || ''}<span><br />` : '',
-        status: item.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
+        status: item.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม',
+        // Keep raw data for modal
+        create_by_name: item.create_by_name || '',
+        positions: item.positions || '',
+        department_name: item.department_name || '',
+        user_phone: item.user_phone || '',
       }));
 
       setRepairRequestData(transformedData);
@@ -224,7 +229,16 @@ export default function RepairRequestApprovePage() {
     // Find the selected record by serviceReq_id
     const record = repairRequestData.find(item => item.serviceReq_id === id);
     if (record) {
-      setSelectedRecord(record);
+      // Set selected record with all required properties
+      setSelectedRecord({
+        serviceReq_id: record.serviceReq_id,
+        ticket_no: record.ticket_no,
+        create_date: record.create_date,
+        create_by_name: record.create_by_name,
+        positions: record.positions,
+        department_name: record.department_name,
+        user_phone: record.user_phone,
+      });
     }
     setIsOpenCancel(true);
   };
@@ -301,6 +315,8 @@ export default function RepairRequestApprovePage() {
     setSearchParams(updatedParams);
     fetchRepairRequestData(updatedParams);
   };
+
+  console.log('repairRequestData :::', repairRequestData);
 
   return (
 
@@ -442,7 +458,7 @@ export default function RepairRequestApprovePage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
-                  row.status === 'รอผู้จัดการฝ่ายอำนายการอนุมัติ' ? (
+                  row.status === 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม' ? (
                     <TableActions
                       id={String(row.serviceReq_id)}
                       viewHref={`/repair-request-approve/view`}

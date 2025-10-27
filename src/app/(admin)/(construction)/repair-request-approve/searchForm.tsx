@@ -263,7 +263,8 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              value={statusFilter || undefined}
+              value={statusFilter || '1'}
+              disabled={true}
               options={[
                 { value: '0', label: 'ทั้งหมด' },
                 { value: '1', label: 'รออนุมัติเปิดใบแจ้งซ่อม' },
