@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
@@ -12,90 +12,185 @@ import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import callApi from '@/services/api';
+import { hr } from 'date-fns/locale';
+
+// Interface for API response
+interface AssignTaskResponse {
+  status: number;
+  data: {
+    total: number;
+    perPage: string;
+    page: string;
+    data: any[];
+  };
+}
+
+// Interface for search parameters
+interface SearchParams {
+  includes_list?: number;
+  ticket_no?: string;
+  perPage?: number;
+  page?: number;
+  status?: number;
+  start_date?: string;
+  end_date?: string;
+  project_id?: string;
+}
 
 interface TaskData {
   id: number;
-  service_no: string;
+  serviceReq_id: string;
+  ticket_no: string;
   service_items: number;
-  service_date: string;
+  create_date: string;
   service_contact: string;
   project_no: string;
   project_name: string;
   engineer: string;
+  engineer_id: string | null;
+  boq_status: number | null;
   PCTechnician: string;
   status: string;
+  create_by_name: string;
+  positions: string;
+  department_name: string;
+  user_phone: string;
+  serviceReqList?: any[];
+  serviceStatus_id: number;
+  engineer_name: string;
 }
 
 export default function AssignTaskPage() {
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<TaskData | null>(null);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
 
-  // Original data from API (with numeric IDs)
-  const originalData = [
-    {
-      id: 1,
-      service_no: 'JR6810080001',
-      service_items: 1,
-      service_date: '30/03/2568 10:25:51',
-      service_contact:
-        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      problem: (
-        <div className="text-start">
-          <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            MT630601124 | อาคารโรงโม่ 3 <FaPaperclip />
-          </span>
-          <div className="text-gray-700">โครงการ : ติดตั้งระบบความปลอดภัย</div>
-          <Tooltip
-            content={
-              <div className="text-sm">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices volutpat. Pellentesque dignissim magna quis nisl lacinia lobortis.
-              </div>
-            }
-            side="top"
-          >
-            <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices volutpat. Pellentesque dignissim magna quis nisl lacinia lobortis.
-            </p>
-          </Tooltip>
-        </div>
-      ),
-      status: 'รอวิศวกรบันทึก BOQ',
-      engineer: '',
-    },
-    {
-      id: 2,
-      service_no: 'JR6810080002',
-      service_items: 1,
-      service_date: '30/03/2568 10:25:51',
-      service_contact:
-        'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-      problem: (
-        <div className="text-start">
-          <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            MT630601124 | อาคารโรงโม่ 3 <FaPaperclip />
-          </span>
-          <div className="text-gray-700">โครงการ : ติดตั้งระบบความปลอดภัย</div>
-          <Tooltip
-            content={
-              <div className="text-sm">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices volutpat. Pellentesque dignissim magna quis nisl lacinia lobortis.
-              </div>
-            }
-            side="top"
-          >
-            <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices volutpat. Pellentesque dignissim magna quis nisl lacinia lobortis.
-            </p>
-          </Tooltip>
-        </div>
-      ),
-      status: 'รอตรวจสอบ BOQ',
-      engineer: 'นายวิศวกร ขยันมาก',
-    },
-  ];
-  // Use original data with numeric IDs for display
-  const assignTask: RowData[] = originalData;
+  // API states
+  const [assignTaskData, setAssignTaskData] = useState<RowData[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useState<SearchParams>({
+    includes_list: 1,
+    perPage: 10,
+    page: 1,
+    status: 5
+  });
+
+  // Function to fetch assign task data from API
+  const fetchAssignTaskData = async (params: SearchParams = searchParams) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const queryParams = new URLSearchParams();
+
+      // Add parameters to query string
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          queryParams.append(key, String(value));
+        }
+      });
+
+      const url = `/v1/brc/management-list?${queryParams.toString()}`;
+      const response = await callApi<AssignTaskResponse>(url, 'GET');
+
+      // Transform API data to match table format
+      const transformedData = response.data.data.map((item: any, index: number) => ({
+        id: item.id || index + 1,
+        serviceReq_id: item.serviceReq_id || '',
+        ticket_no: item.ticket_no || '',
+        service_items: item.serviceReqList?.length || 1,
+        create_date: item.create_date || '',
+        service_contact: `
+        ${item.create_by_name ?? ''}<br/>
+        ตำแหน่ง ${item.positions ?? '-'}<br/>
+        <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+        <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+      `,
+        problem: (
+          <div className="text-start">
+            {item.serviceReqList && item.serviceReqList.length > 0 ? (
+              <>
+                {item.serviceReqList.map((reqItem: any, idx: number) => (
+                  <div key={idx}>
+                    <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
+                    </span>
+                    <div className="text-gray-700">โครงการ : {reqItem.project_name || 'ไม่ระบุโครงการ'}</div>
+                    <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
+                      {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
+                    </p>
+                    {/* คั่นระหว่างรายการ */}
+                    {idx < item.serviceReqList.length - 1 && (
+                      <hr className="my-2 border-t border-gray-200" />
+                    )}
+                  </div>
+                ))}
+              </>
+            ) : (
+              <div className="text-gray-500"></div>
+            )}
+          </div>
+        ),
+        status: item.serviceStatus_id === 5 ? 'รอวิศวกรบันทึก BOQ' : 'รอตรวจสอบ BOQ',
+        engineer: item.engineer_name || '',
+        engineer_id: item.engineer_id || null,
+        boq_status: item.boq_status || null,
+        // Keep raw data for modal
+        create_by_name: item.create_by_name || '',
+        positions: item.positions || '',
+        department_name: item.department_name || '',
+        user_phone: item.user_phone || '',
+        serviceReqList: item.serviceReqList || [],
+      }));
+
+      setAssignTaskData(transformedData);
+    } catch (err: any) {
+      console.error('Error fetching assign task data:', err);
+      setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+      // Use fallback data on error
+      setAssignTaskData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Function to handle search with new parameters
+  const handleSearch = (newParams: Partial<SearchParams>) => {
+    // Check if this is a reset (has default reset params and no search filters)
+    const isReset = newParams.includes_list === 1 &&
+      newParams.perPage === 10 &&
+      newParams.page === 1 &&
+      newParams.status === 5 &&
+      (newParams.ticket_no === undefined || newParams.ticket_no === '') &&
+      (newParams.project_id === undefined || newParams.project_id === '') &&
+      (newParams.start_date === undefined || newParams.start_date === '') &&
+      (newParams.end_date === undefined || newParams.end_date === '');
+
+    let updatedParams;
+    if (isReset) {
+      updatedParams = {
+        includes_list: 1,
+        perPage: 10,
+        page: 1,
+        status: 5
+      };
+    } else {
+      // For normal search, merge with existing params
+      updatedParams = { ...searchParams, ...newParams, page: 1 };
+    }
+
+    setSearchParams(updatedParams);
+    fetchAssignTaskData(updatedParams);
+  };
+
+  // Function to handle pagination
+  const handlePageChange = (page: number, pageSize: number) => {
+    const updatedParams = { ...searchParams, page, perPage: pageSize };
+    setSearchParams(updatedParams);
+    fetchAssignTaskData(updatedParams);
+  };
 
   // Handler for print
   const handlePrint = (id: string | number) => {
@@ -104,7 +199,6 @@ export default function AssignTaskPage() {
     } else {
       console.error('window is undefined, cannot print.');
     }
-    console.log('HANDLE PRINT CLICKED :::', id);
   };
 
   const onView = (id: string | number) => {
@@ -120,8 +214,7 @@ export default function AssignTaskPage() {
 
   // Handler for accepting task by engineer
   const handleAcceptTask = (id: string | number) => {
-    console.log('Engineer accepting task:', id);
-    const task = originalData.find(item => item.id === id);
+    const task = assignTaskData.find((item: any) => item.id === id);
     if (task) {
       setSelectedTask(task);
       setIsModalOpen(true);
@@ -132,11 +225,11 @@ export default function AssignTaskPage() {
   const handleConfirmAccept = () => {
     if (selectedTask) {
       // TODO: Call API to assign engineer to this task
-      console.log('Confirming task acceptance for:', selectedTask);
+
 
       // Navigate to the specified URL
       const encryptedId = encryptId(selectedTask.id);
-      router.push(`/assign-task/form/step4/${encryptedId}/?mode=approve&no=${selectedTask.service_no}`);
+      router.push(`/assign-task/form/step4/${encryptedId}/?mode=approve&no=${selectedTask.ticket_no}`);
     }
   };
 
@@ -145,6 +238,14 @@ export default function AssignTaskPage() {
     setIsModalOpen(false);
     setSelectedTask(null);
   };
+
+  // Load data on component mount
+  useEffect(() => {
+    fetchAssignTaskData();
+  }, []);
+
+  // Use API data or fallback to empty array
+  const assignTask: RowData[] = assignTaskData.length > 0 ? assignTaskData : [];
 
   return (
     <div className="p-4">
@@ -155,7 +256,7 @@ export default function AssignTaskPage() {
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
-        <SearchForm />
+        <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
 
         <div className="mt-15">
@@ -165,7 +266,7 @@ export default function AssignTaskPage() {
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, verticalAlign: 'top' },
               {
-                id: 'service_no',
+                id: 'ticket_no',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
                 verticalAlign: 'top',
@@ -173,12 +274,13 @@ export default function AssignTaskPage() {
                 sortable: true,
               },
               {
-                id: 'service_date',
+                id: 'create_date',
                 label: 'วันที่แจ้งซ่อม',
                 align: 'left',
                 verticalAlign: 'top',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => <p style={{ marginTop: 0 }}>{value && `${value} น.`}</p>,
               },
               {
                 id: 'service_contact',
@@ -208,6 +310,7 @@ export default function AssignTaskPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value, row) => {
+                  // Case 1: No engineer assigned - show accept button
                   if (!value || value === '') {
                     return (
                       <button
@@ -232,6 +335,40 @@ export default function AssignTaskPage() {
                       </button>
                     );
                   }
+
+                  // Case 2: Engineer assigned but BOQ not submitted - show engineer name with edit button
+                  if (row.boq_status === null || row.boq_status === 0) {
+                    return (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm">{value}</span>
+                        <button
+                          onClick={() => {
+                            const encryptedId = encryptId(row.id);
+                            router.push(`/assign-task/form/step4/${encryptedId}/?mode=edit&no=${row.ticket_no}`);
+                          }}
+                          className="p-1 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors duration-200"
+                          title="แก้ไข BOQ"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-4 w-4"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  // Case 3: Engineer assigned and BOQ submitted - show engineer name only
                   return <div dangerouslySetInnerHTML={{ __html: String(value) }} />;
                 },
               },
@@ -288,30 +425,35 @@ export default function AssignTaskPage() {
               <div className="space-y-3 text-sm">
                 <div>
                   <span className="font-semibold text-gray-700 dark:text-gray-300">เลขที่แจ้งซ่อม : </span>
-                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.service_no}</span>
+                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.ticket_no ?? '-'}</span>
                 </div>
                 <div>
                   <span className="font-semibold text-gray-700 dark:text-gray-300">วันที่แจ้ง : </span>
-                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.service_date}</span>
+                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.create_date ?? '-'}</span>
                 </div>
                 <div>
                   <span className="font-semibold text-gray-700 dark:text-gray-300">เลขที่อุปกรณ์ : </span>
-                  <span className="text-gray-600 dark:text-gray-400">MT630601124 | อาคารโรงโม่ 3</span>
+                  <span className="text-gray-600 dark:text-gray-400">
+                    {selectedTask.serviceReqList && selectedTask.serviceReqList.length > 0
+                      ? `${selectedTask.serviceReqList[0].EquipID || ''} | ${selectedTask.serviceReqList[0].EquipDescription || ''}`
+                      : '-'
+                    }
+                  </span>
                 </div>
                 <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
                   <div className="font-semibold text-gray-700 dark:text-gray-300 mb-2">ผู้ขอรับบริการ :</div>
                   <div className="pl-4 space-y-1">
                     <div>
-                      <span className="text-gray-600 dark:text-gray-400">นายธีระ พงษ์จีน</span>
+                      <span className="text-gray-600 dark:text-gray-400">{selectedTask.create_by_name ?? '-'}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400 text-xs">ตำแหน่ง : พนักงานขับรถหินวิ่งนอก</span>
+                      <span className="text-gray-500 dark:text-gray-400 text-xs">ตำแหน่ง : {selectedTask.positions && selectedTask.positions.trim() !== '' ? selectedTask.positions : '-'}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400 text-xs">แผนก : แผนกยานพาหนะ</span>
+                      <span className="text-gray-500 dark:text-gray-400 text-xs">แผนก : {selectedTask.department_name && selectedTask.department_name.trim() !== '' ? selectedTask.department_name : '-'}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400 text-xs">โทร : -</span>
+                      <span className="text-gray-500 dark:text-gray-400 text-xs">โทร : {selectedTask.user_phone && selectedTask.user_phone.trim() !== '' ? selectedTask.user_phone : '-'}</span>
                     </div>
                   </div>
                 </div>

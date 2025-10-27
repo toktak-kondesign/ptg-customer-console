@@ -199,7 +199,7 @@ export default function BuildingNConstructionFormPage() {
   const isViewMode = id === "view";
   const [checkeds, setCheckeds] = useState({
     structure: false,
-    electrical: true,
+    electrical: false,
     plumbing: false,
   });
 
@@ -399,7 +399,7 @@ export default function BuildingNConstructionFormPage() {
     const requestData = {
       serviceReq_id: repairRequestData?.serviceReq_id || '',
       status: checked === 1 ? 3 : 2, // อนุมัติ=3, ไม่อนุมัติ=2
-      ticket_no: repairRequestData?.ticket_no || "JR6803300001",
+      ticket_no: repairRequestData?.ticket_no || "-",
       approve_remark: reason.trim()
     };
 
@@ -591,7 +591,7 @@ export default function BuildingNConstructionFormPage() {
 
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
-                <div> รายละเอียดการแจ้งซ่อม : <span className="text-base text-semibold text-sky-700">เลขที่ {repairRequestData?.ticket_no || 'JR6803300001'}</span></div>
+                <div> รายละเอียดการแจ้งซ่อม : <span className="text-base text-semibold text-sky-700">เลขที่ {repairRequestData?.ticket_no || '-'}</span></div>
                 <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : {repairRequestData?.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ'}</span>
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -602,7 +602,8 @@ export default function BuildingNConstructionFormPage() {
                     </label>
                     <input
                       type="text"
-                      value={repairRequestData?.create_date || formattedCurrentDate}
+                      // value={repairRequestData?.create_date || formattedCurrentDate}
+                      value={repairRequestData?.create_date ?? ''}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2"
                     />
@@ -691,121 +692,123 @@ export default function BuildingNConstructionFormPage() {
               </div>
             </div>
 
-            <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
-              <div className="mt-4">
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
-                  {(repairRequestData?.serviceReqList?.[0]?.fileData || attachedFiles).map((file, index) => {
-                    const fileName = 'file_name' in file ? file.file_name : file.name;
-                    // Determine file type and icon
-                    const getFileIcon = () => {
-                      const extension = fileName
-                        .split(".")
-                        .pop()
-                        ?.toLowerCase();
+            {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).length > 0 && (
+              <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
+                <div className="mt-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
+                    {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).map((file: any, index: number) => {
+                      const fileName = 'file_name' in file ? file.file_name : file.name;
+                      // Determine file type and icon
+                      const getFileIcon = () => {
+                        const extension = fileName
+                          .split(".")
+                          .pop()
+                          ?.toLowerCase();
 
-                      if (extension === "pdf") {
-                        return (
-                          <svg
-                            className="h-8 w-8 text-red-500"
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        );
-                      } else if (
-                        ["jpg", "jpeg", "png", "gif", "bmp", "webp"].includes(
-                          extension || ""
-                        )
-                      ) {
-                        return (
-                          <svg
-                            className="h-8 w-8 text-blue-500"
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        );
-                      } else if (
-                        ["doc", "docx", "txt", "rtf"].includes(extension || "")
-                      ) {
-                        return (
-                          <svg
-                            className="h-8 w-8 text-blue-700"
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        );
-                      } else if (
-                        ["xls", "xlsx", "csv"].includes(extension || "")
-                      ) {
-                        return (
-                          <svg
-                            className="h-8 w-8 text-green-600"
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        );
-                      } else {
-                        return (
-                          <svg
-                            className="h-8 w-8 text-gray-500"
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              fillRule="evenodd"
-                              d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        );
-                      }
-                    };
+                        if (extension === "pdf") {
+                          return (
+                            <svg
+                              className="h-8 w-8 text-red-500"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          );
+                        } else if (
+                          ["jpg", "jpeg", "png", "gif", "bmp", "webp"].includes(
+                            extension || ""
+                          )
+                        ) {
+                          return (
+                            <svg
+                              className="h-8 w-8 text-blue-500"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          );
+                        } else if (
+                          ["doc", "docx", "txt", "rtf"].includes(extension || "")
+                        ) {
+                          return (
+                            <svg
+                              className="h-8 w-8 text-blue-700"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          );
+                        } else if (
+                          ["xls", "xlsx", "csv"].includes(extension || "")
+                        ) {
+                          return (
+                            <svg
+                              className="h-8 w-8 text-green-600"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          );
+                        } else {
+                          return (
+                            <svg
+                              className="h-8 w-8 text-gray-500"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          );
+                        }
+                      };
 
-                    return (
-                      <Tooltip key={index} content={fileName}>
-                        <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
-                          {getFileIcon()}
-                          <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
-                            {fileName.length > 15
-                              ? `${fileName.substring(0, 12)}...`
-                              : fileName}
-                          </span>
-                        </div>
-                      </Tooltip>
-                    );
-                  })}
+                      return (
+                        <Tooltip key={index} content={fileName}>
+                          <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
+                            {getFileIcon()}
+                            <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
+                              {fileName.length > 15
+                                ? `${fileName.substring(0, 12)}...`
+                                : fileName}
+                            </span>
+                          </div>
+                        </Tooltip>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
             {!isViewMode && (
               <div className="rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
