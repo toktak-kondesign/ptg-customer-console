@@ -367,7 +367,7 @@ export default function BuildingNConstructionFormPage() {
     }
 
     const requestData = {
-      serviceStatus_id: checked,
+      serviceReq_id: checked,
       status: 5,
       ticket_no: repairRequestData?.ticket_no || '',
       approve_remark: reason.trim()
