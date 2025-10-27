@@ -386,8 +386,18 @@ export default function BuildingNConstructionFormPage() {
       return;
     }
 
+    // Check if reason is required for approval/rejection
+    if ((checked === 1 || checked === 2) && !reason.trim()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ระบุเหตุผล',
+        text: 'กรุณาระบุเหตุผลสำหรับการอนุมัติหรือไม่อนุมัติ',
+      });
+      return;
+    }
+
     const requestData = {
-      serviceStatus_id: checked,
+      serviceReq_id: repairRequestData?.serviceReq_id || '',
       status: checked === 1 ? 3 : 2, // อนุมัติ=3, ไม่อนุมัติ=2
       ticket_no: repairRequestData?.ticket_no || "JR6803300001",
       approve_remark: reason.trim()
@@ -839,7 +849,11 @@ export default function BuildingNConstructionFormPage() {
           <div className="flex justify-end space-x-4 border-t pt-6">
             <button
               type="submit"
-              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+              disabled={(checked === 1 || checked === 2) && !reason.trim()}
+              className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${(checked === 1 || checked === 2) && !reason.trim()
+                ? 'bg-gray-400 cursor-not-allowed'
+                : 'primary-root hover:bg-blue-700'
+                }`}
             >
               {isEditMode ? "บันทึก" : "บันทึก"}
             </button>

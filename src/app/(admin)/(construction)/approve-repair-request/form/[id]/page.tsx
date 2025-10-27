@@ -366,8 +366,18 @@ export default function BuildingNConstructionFormPage() {
       return;
     }
 
+    // Check if reason is required for approval/rejection
+    if ((checked === 2 || checked === 10) && !reason.trim()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ระบุเหตุผล',
+        text: 'กรุณาระบุเหตุผลสำหรับการอนุมัติหรือไม่อนุมัติ',
+      });
+      return;
+    }
+
     const requestData = {
-      serviceReq_id: checked,
+      serviceReq_id: repairRequestData?.serviceReq_id || '',
       status: 5,
       ticket_no: repairRequestData?.ticket_no || '',
       approve_remark: reason.trim()
@@ -716,7 +726,11 @@ export default function BuildingNConstructionFormPage() {
             {!isViewMode && repairRequestData?.serviceStatus_id === 1 && (
               <button
                 type="submit"
-                className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                disabled={(checked === 2 || checked === 10) && !reason.trim()}
+                className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${(checked === 2 || checked === 10) && !reason.trim()
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'primary-root hover:bg-blue-700'
+                  }`}
               >
                 บันทึก
               </button>
