@@ -1224,7 +1224,7 @@ export default function UserGroupFormPage() {
               className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
               {isLoading
-                ? "กำลังประมวลผล..."
+                ? "กำลังบันทึก..."
                 : isEditMode
                 ? "บันทึกการเปลี่ยนแปลง"
                 : "บันทึก"}
