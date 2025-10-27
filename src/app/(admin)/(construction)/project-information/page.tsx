@@ -1,95 +1,150 @@
-'use client';
-import * as React from 'react';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Swal from 'sweetalert2';
-import type { SweetAlertResult } from 'sweetalert2';
-import Label from '@/components/form/Label';
-import Input from '@/components/form/input/InputField';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
-import TableActions from '@/components/ui/table/TableActions';
+"use client";
+import * as React from "react";
+import { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Swal from "sweetalert2";
+import type { SweetAlertResult } from "sweetalert2";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import DataTable, { RowData } from "@/components/ui/table/DataTable";
+import TableActions from "@/components/ui/table/TableActions";
 // import StatusBadge from '@/components/ui/badges/StatusBadge';
-import { encryptId, decryptId } from '@/utils/idEncryption';
+import { encryptId, decryptId } from "@/utils/idEncryption";
+import { usePermissions } from "@/context/PermissionContext";
+import callApi, { API_BASE_URL } from "@/services/api";
+export interface ResponseProjectInfo {
+  data: ProjectInfo[];
+  total: number;
+  perPage: number;
+  page: string;
+}
+
+
+
+export interface ProjectInfo {
+  id: number;
+  running_no: number;
+  project_id: string;
+  project_code: string;
+  project_name: string;
+  address: string;
+  create_date: string;
+  user_prefix_name: string;
+  action_name: string;
+}
 
 export default function ProjectInformationPage() {
+  const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
-
+  const [projectInfoData, setProjectInfoData] = useState<ProjectInfo[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [loading, setLoading] = useState(false);
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const [searchCode, setSearchCode] = useState("");
+const [searchName, setSearchName] = useState("");
   // State for search filters
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [statusFilter] = useState<string>("");
 
-  // Original data from API (with numeric IDs)
-  const originalData = [
-    {
-      id: 1,
-      projectID: 'PTG6612-00001',
-      projectName: 'โครงการปูไม้พื้นสำเร็จรูป ณ ตู้คอนเทนเนอร์',
-      parentprojectName: 'โครงการบ้านพักสวัสดิการพนักงาน',
-      projectAddress: 'โรงงานหินฝุ่นแทนทราย',
-      recorder: 'นายมานะ มีมาก',
-      date: '30/03/2568 10:25:51',
-      status: 'ใช้งาน',
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: "asc" | "desc";
+    }) => {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: page.toString(),
+        perPage: pageSize.toString(),
+        order: sortColumn || "",
+        sort: sortDirection,
+        search: `${searchCode}|${searchName}`,
+      });
+
+      const response = await callApi<ResponseProjectInfo>(
+        `${API_BASE_URL}/v1/project-information/list?${query.toString()}`
+      );
+      console.log(response)
+      const enrichedData = response.data.map((projectinfo, index) => ({
+        ...projectinfo,
+        id: (page - 1) * pageSize + index + 1,
+      }));
+      setProjectInfoData(enrichedData);
+      setTotalCount(response.total);
+      setLoading(false);
     },
-  ];
-
-  // Use original data with numeric IDs for display
-  const projectInformation: RowData[] = originalData;
+   [refetchTrigger, searchCode, searchName]
+  );
 
   // Handler for deleting user groups
   const handleDelete = (id: string | number) => {
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    const numericId = typeof id === 'string' ? decryptId(id) : id;
-    console.log(`Delete user group with ID: ${id} (decrypted: ${numericId})`);
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบข้อมูลโครงการนี้ใช่หรือไม่?',
-      icon: 'warning',
+      title: "คุณแน่ใจหรือไม่?",
+      text: "คุณต้องการลบโครงการนี้ใช่หรือไม่?",
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ลบเลย!',
-      cancelButtonText: 'ยกเลิก',
-    }).then((result: SweetAlertResult) => {
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ใช่, ลบเลย!",
+      cancelButtonText: "ยกเลิก",
+    }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
-        console.log(`Confirmed delete for ID: ${id}`);
-
-        // Show success message
-        Swal.fire('ลบแล้ว!', 'ข้อมูลโครงการถูกลบเรียบร้อยแล้ว', 'success');
+        setLoading(true);
+        const responseDeleteData = await callApi(
+          `${API_BASE_URL}/v1/project-information/delete/${id}`,
+          "DELETE"
+        );
+        if (responseDeleteData) {
+          setLoading(false);
+          Swal.fire("ลบแล้ว!", "ข้อมูลโครงการถูกลบเรียบร้อยแล้ว", "success");
+          setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
+        }
       }
     });
-  };
-
-  // Handler for search
-  const handleSearch = () => {
-    console.log('Search term:', searchTerm);
-    console.log('Status filter:', statusFilter);
-    // Implement actual search logic here
   };
 
   return (
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ข้อมูลโครงการ"
-        pageName={['งานซ่อมอาคารและก่อสร้าง', 'ข้อมูลโครงการ']}
-        paths={['', '']}
+        pageName={["งานซ่อมอาคารและก่อสร้าง", "ข้อมูลโครงการ"]}
+        paths={["", ""]}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
         <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
           <div className="relative w-6/12">
             <Label>เลขที่โครงการ</Label>
-            <Input placeholder="" type="text" onChange={(e) => setSearchTerm(e.target.value)} />
+            <Input
+              placeholder=""
+              type="text"
+              onChange={(e) => setSearchCode(e.target.value)}
+            />
           </div>
           <div className="relative w-6/12">
             <Label>ชื่อโครงการ</Label>
-            <Input placeholder="" type="text" onChange={(e) => setSearchTerm(e.target.value)} />
+            <Input
+              placeholder=""
+              type="text"
+              onChange={(e) => setSearchName(e.target.value)}
+            />
           </div>
           <div className="w-2/12">
-            <Button size="sm" className="w-full mt-6 primary-root" onClick={handleSearch}>
+            <Button
+              size="sm"
+              className="w-full mt-6 primary-root"
+              onClick={() => setRefetchTrigger((prev) => prev + 1)}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -111,92 +166,101 @@ export default function ProjectInformationPage() {
         {/* Search and Filter */}
 
         <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push('/project-information/form/new')}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
+          {add_p === 1 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-6"
+              onClick={() => router.push("/project-information/form/new")}
             >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            เพิ่มข้อมูล
-          </Button>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-6"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
+              </svg>
+              เพิ่มข้อมูล
+            </Button>
+          )}
         </div>
 
         <div className="mt-3">
           <DataTable
+            key={refetchTrigger}
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              { id: "id", label: "ลำดับ", align: "center", sortable: true },
               {
-                id: 'projectID',
-                label: 'รหัสโครงการ',
-                align: 'left',
+                id: "project_code",
+                label: "รหัสโครงการ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'projectName',
-                label: 'ชื่อโครงการ',
-                align: 'left',
+                id: "project_name",
+                label: "ชื่อโครงการ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'parentprojectName',
-                label: 'โครงการหลัก',
-                align: 'left',
+                id: "parentprojectName",
+                label: "โครงการหลัก",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'projectAddress',
-                label: 'ที่ตั้งโครงการ',
-                align: 'left',
+                id: "address",
+                label: "ที่ตั้งโครงการ",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'recorder',
-                label: 'ผู้บันทึก',
-                align: 'left',
+                id: "action_name",
+                label: "ผู้บันทึก",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'date',
-                label: 'วันที่บันทึก',
-                align: 'left',
+                id: "create_date",
+                label: "วันที่บันทึก",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'actions',
-                label: 'ดำเนินการ',
-                align: 'center',
+                id: "actions",
+                label: "ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
-                    editHref="/project-information/form"
-                    onDelete={(id) => handleDelete(id)}
+                    id={row.project_id} // Encrypt the ID for security in URLs
+                    editHref={update_p ? "/project-information/form" : undefined}
+                    onDelete={delete_p ? (id) => handleDelete(id) : undefined}
                   />
                 ),
               },
             ]}
-            data={projectInformation}
+            data={projectInfoData}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
             stateSave={true}
             stateDuration={0}
