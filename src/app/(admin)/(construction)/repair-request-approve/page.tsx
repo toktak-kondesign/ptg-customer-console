@@ -15,16 +15,17 @@ import TextArea from 'antd/es/input/TextArea';
 import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi from '@/services/api';
+import Swal from 'sweetalert2';
 
 
 // Interface for API response
 interface RepairRequestResponse {
-  data: any[];
-  meta: {
-    current_page: number;
-    per_page: number;
+  status: number;
+  data: {
     total: number;
-    last_page: number;
+    perPage: string;
+    page: string;
+    data: any[];
   };
 }
 
@@ -49,6 +50,7 @@ export default function RepairRequestApprovePage() {
 
   // API states
   const [repairRequestData, setRepairRequestData] = useState<RowData[]>([]);
+  const [selectedRecord, setSelectedRecord] = useState<any>({} as any);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useState<SearchParams>({
@@ -141,13 +143,13 @@ export default function RepairRequestApprovePage() {
       });
 
       const url = `/v1/brc/management-list?${queryParams.toString()}`;
-      console.log('API URL:', url);
-
       const response = await callApi<RepairRequestResponse>(url, 'GET');
+      setSelectedRecord(response.data.data[0] || {});
 
       // Transform API data to match table format
-      const transformedData = response.data.map((item: any, index: number) => ({
+      const transformedData = response.data.data.map((item: any, index: number) => ({
         id: item.id || index + 1,
+        serviceReq_id: item.serviceReq_id || '',
         ticket_no: item.ticket_no || '',
         ticket_no_assign: item.ticket_no_assign || '',
         service_items: item.serviceReqList?.length || 1,
@@ -179,13 +181,18 @@ export default function RepairRequestApprovePage() {
                 ))}
               </>
             ) : (
-              <div className="text-gray-500">ไม่มีข้อมูลรายการซ่อม</div>
+              <div className="text-gray-500"></div>
             )}
           </div>
         ),
         repair_location: item.serviceReqList && item.serviceReqList.length > 0 ? item.serviceReqList[0].EquipDescription || '' : '',
         approver: item.action_name ? `${item.action_name}<br /><span style="color:#858585;font-size:12px">วันที่ ${item.create_date?.split(' ')[0] || ''}<br />${item.create_date?.split(' ')[1] || ''}<span><br />` : '',
-        status: item.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ',
+        status: item.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม',
+        // Keep raw data for modal
+        create_by_name: item.create_by_name || '',
+        positions: item.positions || '',
+        department_name: item.department_name || '',
+        user_phone: item.user_phone || '',
       }));
 
       setRepairRequestData(transformedData);
@@ -194,6 +201,7 @@ export default function RepairRequestApprovePage() {
       setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
       // Use fallback data on error
       setRepairRequestData([]);
+      setSelectedRecord({} as any);
     } finally {
       setLoading(false);
     }
@@ -218,6 +226,20 @@ export default function RepairRequestApprovePage() {
   };
 
   const handleCancel = (id: string | number) => {
+    // Find the selected record by serviceReq_id
+    const record = repairRequestData.find(item => item.serviceReq_id === id);
+    if (record) {
+      // Set selected record with all required properties
+      setSelectedRecord({
+        serviceReq_id: record.serviceReq_id,
+        ticket_no: record.ticket_no,
+        create_date: record.create_date,
+        create_by_name: record.create_by_name,
+        positions: record.positions,
+        department_name: record.department_name,
+        user_phone: record.user_phone,
+      });
+    }
     setIsOpenCancel(true);
   };
 
@@ -226,6 +248,34 @@ export default function RepairRequestApprovePage() {
     setComment("");
     setActiveRow(null);
     setCancelId(null);
+  };
+
+  // Function to handle cancel API call
+  const handleCancelSubmit = async () => {
+    if (!selectedRecord || !comment.trim()) {
+      alert('กรุณาระบุเหตุผลที่ต้องการยกเลิก');
+      return;
+    }
+
+    try {
+      const cancelData = {
+        serviceReq_id: selectedRecord.serviceReq_id,
+        ticket_no: selectedRecord.ticket_no,
+        cancel_reason: comment.trim()
+      };
+
+      const response = await callApi('/v1/brc/management-cancel', 'POST', cancelData);
+
+      Swal.fire('สำเร็จ', 'ยกเลิกใบแจ้งซ่อมเรียบร้อยแล้ว', 'success');
+
+      // Close modal and refresh data
+      handleCloseCancelModal();
+      fetchRepairRequestData();
+
+    } catch (err: any) {
+      console.error('Error canceling repair request:', err);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถยกเลิกได้', 'error');
+    }
   };
 
   // Function to handle search with new parameters
@@ -243,14 +293,12 @@ export default function RepairRequestApprovePage() {
 
     let updatedParams;
     if (isReset) {
-      // For reset, use only the reset parameters (don't merge with existing)
       updatedParams = {
         includes_list: 1,
         perPage: 10,
         page: 1,
         status: 1
       };
-      console.log('Reset detected - using clean params:', updatedParams);
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
@@ -268,7 +316,7 @@ export default function RepairRequestApprovePage() {
     fetchRepairRequestData(updatedParams);
   };
 
-
+  console.log('repairRequestData :::', repairRequestData);
 
   return (
 
@@ -281,12 +329,12 @@ export default function RepairRequestApprovePage() {
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           ยกเลิก
         </h4>
-        <p>เลขที่แจ้งซ่อม : JR6810080001</p>
-        <p>วันที่แจ้ง : 08/10/2568 17:44</p>
-        <p>ผู้ขอรับบริการ : นายคุปติกร ดำเนิน</p>
-        <p>ตำแหน่ง : เจ้าหน้าที่</p>
-        <p>แผนก : แผนก IT Development</p>
-        <p>โทร : 0653911466</p>
+        <p>เลขที่แจ้งซ่อม : {selectedRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedRecord?.create_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedRecord?.create_by_name ?? '-'}</p>
+        <p>ตำแหน่ง : {selectedRecord?.positions ?? '-'}</p>
+        <p>แผนก : {selectedRecord?.department_name ?? '-'}</p>
+        <p>โทร : {selectedRecord?.user_phone ?? '-'}</p>
         <br />
         {/* กล่องความเห็น */}
         <TextArea
@@ -300,8 +348,12 @@ export default function RepairRequestApprovePage() {
         <div className="flex justify-end gap-2 mt-2">
           <button
             type="submit"
-            onClick={() => setIsOpenCancel(false)}
-            className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+            onClick={handleCancelSubmit}
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition 
+              ${!comment.trim()
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}`}
+            disabled={loading || !comment.trim()}
           >
             บันทึก
           </button>
@@ -406,15 +458,15 @@ export default function RepairRequestApprovePage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
-                  row.status === 'รอผู้จัดการฝ่ายอำนายการอนุมัติ' ? (
+                  row.status === 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม' ? (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      id={String(row.serviceReq_id)}
                       viewHref={`/repair-request-approve/view`}
                       onPrint={(id) => handlePrint(id)}
                     />) :
                     (
                       <TableActions
-                        id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                        id={String(row.serviceReq_id)}
                         viewHref={`/repair-request-approve/view`}
                         onPrint={(id) => handlePrint(id)}
                         approveHref={`/repair-request-approve/form`}

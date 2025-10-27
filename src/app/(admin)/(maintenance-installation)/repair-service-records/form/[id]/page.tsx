@@ -8,9 +8,7 @@ import { formatDateTime } from "@/utils/dateUtils"; // นำเข้าฟั�
 import TableActions from "@/components/ui/table/TableActions";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import Datepicker from "@/components/form/Datepicker";
-import callApi, {
-  API_BASE_URL,
-} from "@/services/api";
+import callApi, { API_BASE_URL } from "@/services/api";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/auth/AuthContext";
 import AsyncSelect from "react-select/async";
@@ -273,7 +271,6 @@ export default function UserGroupFormPage() {
     router.push("/repair-service-records");
   };
 
-
   /* ปิดการเรียกใช้งาน API เลขไมล์ชั่วคราว รอทำ Job update*/
 
   // useEffect(() => {
@@ -295,11 +292,7 @@ export default function UserGroupFormPage() {
     };
     try {
       // เรียกผ่าน backend proxy แทนการเรียก external API โดยตรง เพื่อหลีกเลี่ยงปัญหา CORS
-      const res = await callApi<any>(
-        "v1/equip/meterLogs",
-        "POST",
-        body
-      );
+      const res = await callApi<any>("v1/equip/meterLogs", "POST", body);
 
       console.log("CALL API ACTUAL MILEAGE :: 🛻 ::", res);
       const ok = res?.status === "success";
@@ -563,7 +556,6 @@ export default function UserGroupFormPage() {
       return;
     }
     setIsLoading(true);
-
     const method = "POST";
     const url = isEditMode
       ? `${API_BASE_URL}/v1/repair-service-records/update/${id}`
@@ -621,7 +613,6 @@ export default function UserGroupFormPage() {
     try {
       const response = await callApi<any>(url, method, formData);
       if (response) {
-        setIsLoading(false);
         Swal.fire({
           title: "สำเร็จ!",
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}รายการแจ้งซ่อมเรียบร้อยแล้ว`,
@@ -632,7 +623,10 @@ export default function UserGroupFormPage() {
         }).then(() => router.push("/repair-service-records"));
       }
     } catch (error: any) {
+      setIsLoading(false);
       showApiErrorAlert(error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -1166,7 +1160,7 @@ export default function UserGroupFormPage() {
                             </td>
                             <td className="border p-2 max-w-xs overflow-x-auto break-words whitespace-pre-line">
                               {problem.FileData &&
-                                problem.FileData.length > 0 ? (
+                              problem.FileData.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {problem.FileData.map((file, fileIndex) => {
                                     const isFileObject =
@@ -1226,9 +1220,14 @@ export default function UserGroupFormPage() {
           <div className="flex justify-end space-x-4 border-t pt-6">
             <button
               type="submit"
-              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+              disabled={isLoading}
+              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
-              {isEditMode ? "บันทึกการเปลี่ยนแปลง" : "บันทึก"}
+              {isLoading
+                ? "กำลังประมวลผล..."
+                : isEditMode
+                ? "บันทึกการเปลี่ยนแปลง"
+                : "บันทึก"}
             </button>
             {/* <button
               type="button"
