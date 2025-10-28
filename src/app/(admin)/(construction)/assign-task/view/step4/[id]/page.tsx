@@ -29,6 +29,7 @@ dayjs.locale('th');
 
 interface EmployeeInfo {
     name: string;
+    create_by_name: string;
     employeeId: string;
     position: string;
     department: string;
@@ -36,6 +37,27 @@ interface EmployeeInfo {
     division: string;
     company: string;
     departmentGroup: string;
+    department_name: string;
+    company_name: string;
+    company_id: string;
+    part_id: string;
+    part_name: string;
+    department_id: string;
+    serviceStatus_id: number;
+    repair_type_id: string;
+    project_id: string | null;
+    bill_company_id: string | null;
+    estimate_start_date: string | null;
+    estimate_end_date: string | null;
+    actual_start_date: string | null;
+    actual_end_date: string | null;
+    estimated_cost: number;
+    actual_cost: number;
+    step_done: number;
+    user_prefix_name: string;
+    user_firstName_th: string;
+    user_lastName_th: string;
+    empCode: string;
 }
 
 interface EquipmentData {
@@ -53,6 +75,8 @@ interface Problem {
     equipment: EquipmentData | null;
     description: string;
     additionalDetails: string;
+    problem_type_id: number;
+    problem_type_name: string;
 }
 
 interface UnderTakerOption {
@@ -125,11 +149,72 @@ interface ParentItem {
     isEditing?: boolean;
 }
 
+interface RepairRequestDetailResponse {
+    status: number;
+    data: {
+        serviceReq_id: string;
+        running_no: number;
+        ticket_no: string;
+        serviceReq_date: string;
+        create_date: string;
+        create_by: number;
+        create_by_name: string;
+        empCode: string;
+        positions: string | null;
+        company_id: string;
+        part_id: string;
+        department_id: string;
+        serviceStatus_id: number;
+        repair_type_id: string;
+        project_id: string | null;
+        bill_company_id: string | null;
+        estimate_start_date: string | null;
+        estimate_end_date: string | null;
+        actual_start_date: string | null;
+        actual_end_date: string | null;
+        estimated_cost: number;
+        actual_cost: number;
+        step_done: number;
+        user_prefix_name: string;
+        user_firstName_th: string;
+        user_lastName_th: string;
+        department_name: string;
+        action_name: string;
+        serviceReqList: Array<{
+            running_no: number;
+            serviceReqList_id: string;
+            EquipID: string;
+            EquipDescription: string;
+            xVehicleID_c: string;
+            EquipEmpCode: string | null;
+            repair_list_id: string;
+            problem_detail: string;
+            create_date: string;
+            create_by: number;
+            update_date: string | null;
+            update_by: number | null;
+            repair_type_id: string;
+            serviceReq_id: string;
+            fileData: Array<{
+                file_id: number;
+                serviceReqList_id: string;
+                file_name: string;
+                create_date: string | null;
+                create_by: number | null;
+                update_date: string | null;
+                update_by: number | null;
+                file_type: string;
+                file_size: number | null;
+            }>;
+        }>;
+    };
+}
+
 export default function BuildingNConstructionFormPage() {
     const router = useRouter();
     const params = useParams();
     const searchParams = useSearchParams();
-    const id = params.id as string;
+    const id = params?.id as string;
     const mode = searchParams?.get('mode');
     const isEditMode = id !== 'new';
     const isViewMode = mode === 'view';
@@ -141,16 +226,7 @@ export default function BuildingNConstructionFormPage() {
     const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
     const [acceptTerms, setAcceptTerms] = useState(false);
-    const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
-        name: 'John Doe',
-        employeeId: '12345',
-        position: 'Manager',
-        department: 'IT Development',
-        section: '',
-        division: 'กิจการ',
-        company: 'บริษัท ผาทองทุ่งสง จำกัด',
-        departmentGroup: '',
-    });
+    const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
 
     const [repairItems, setRepairItems] = useState<string[]>([]);
     const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
@@ -356,6 +432,44 @@ export default function BuildingNConstructionFormPage() {
         { value: 'PTG6612-00005', label: 'PTG6612-00005, โครงการปรับปรุงภูมิทัศน์' },
     ]);
 
+    const [loading, setLoading] = useState<boolean>(false);
+    const [error, setError] = useState<string | null>(null);
+    const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse['data'] | null>(null);
+
+
+    // Function to fetch repair request data from API
+    const fetchRepairRequestData = async (serviceReqId: string) => {
+        if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') {
+            return;
+        }
+
+        setLoading(true);
+        setError(null);
+
+        try {
+            const url = `/v1/brc/management-list-by-servicereq_id/${serviceReqId}`;
+            console.log('API URL:', url);
+
+            const response = await callApi<RepairRequestDetailResponse>(url, 'GET');
+
+            if (response && response.data) {
+                setRepairRequestData(response.data);
+
+                // Update employee info with API data
+                setEmployeeInfo(response.data as unknown as EmployeeInfo);
+
+                // Update formatted dates
+                if (response.data.create_date) {
+                    setFormattedRequestDate(response.data.create_date);
+                }
+            }
+        } catch (err: any) {
+            console.error('Error fetching repair request data:', err);
+            setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
     const handleAddNewProject = (projectData: { name: string; code: string }) => {
@@ -631,6 +745,7 @@ export default function BuildingNConstructionFormPage() {
             const laborTotal = formValues.quantity * formValues.laborPricePerUnit;
             const newChildItem: ChildItem = {
                 id: `child-${Date.now()}`,
+                itemNo: 0,
                 name: formValues.name,
                 quantity: formValues.quantity,
                 unit: formValues.unit || '',
@@ -807,16 +922,7 @@ export default function BuildingNConstructionFormPage() {
         setFormattedCurrentDate(formatDateThai(now));
         setFormattedRequestDate(formatDateThai(now));
 
-        setEmployeeInfo({
-            name: 'John Doe',
-            employeeId: '12345',
-            position: 'Manager',
-            department: 'IT',
-            section: 'Development',
-            division: 'Software',
-            departmentGroup: '',
-            company: 'บริษัท ผาทองทุ่งสง จำกัด',
-        });
+        setEmployeeInfo({} as EmployeeInfo);
     }, []);
 
     // Fetch undertaker list when user is available
@@ -833,7 +939,7 @@ export default function BuildingNConstructionFormPage() {
             setUsePTGWorkers(true); // เลือกใช้คนงานของ PTG
             setUseContractor(false);
             setSelectedOptions([
-                { value: '1', label: 'นายสมชาย ใจดี - ช่างก่อสร้าง' }
+                { value: '1', label: 'นายสมชาย ใจดี - ช่างก่อสร้าง', running_no: 1 }
             ]);
 
             // Mock data for documents (ส่วนที่ 2)
@@ -848,8 +954,7 @@ export default function BuildingNConstructionFormPage() {
                 },
                 safetyPlan: { checked: false, file: null },
                 certificate: { checked: false, file: null },
-                layout: { checked: false, file: null },
-                other: { checked: false, file: null },
+                other: { checked: false, files: [], description: '' },
             });
         }
     }, [isViewMode]);
@@ -874,7 +979,8 @@ export default function BuildingNConstructionFormPage() {
         equipment: null,
         description: '',
         additionalDetails: '',
-        type: 'boq',
+        problem_type_id: 0,
+        problem_type_name: '',
     });
     const attachedFiles = [
         { name: 'แบบแปลนก่อสร้าง_1.pdf', path: "" },
@@ -940,6 +1046,7 @@ export default function BuildingNConstructionFormPage() {
 
     useEffect(() => {
         if (isEditMode) {
+            fetchRepairRequestData(id);
         }
     }, [isEditMode, id]);
 
@@ -1293,7 +1400,7 @@ export default function BuildingNConstructionFormPage() {
                 ...problemDetails,
                 { ...newProblem, id: problemDetails.length + 1, equipment: equipmentDetails },
             ]);
-            setNewProblem({ id: 0, equipment: null, description: '', additionalDetails: '' });
+            setNewProblem({ id: 0, equipment: null, description: '', additionalDetails: '', problem_type_id: 0, problem_type_name: '' });
         }
     };
 
@@ -1376,45 +1483,45 @@ export default function BuildingNConstructionFormPage() {
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-orange-100">ข้อมูลผู้แจ้งซ่อม</h2>
                             {/* Hidden inputs to store data */}
-                            <input type="hidden" name="employeeName" value={employeeInfo.name} />
-                            <input type="hidden" name="employeeId" value={employeeInfo.employeeId} />
-                            <input type="hidden" name="employeePosition" value={employeeInfo.position} />
-                            <input type="hidden" name="employeeCompany" value={employeeInfo.company} />
-                            <input type="hidden" name="employeeDivision" value={employeeInfo.division} />
-                            <input type="hidden" name="employeeSection" value={employeeInfo.section} />
-                            <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo.departmentGroup} />
+                            <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name} />
+                            <input type="hidden" name="employeeId" value={employeeInfo?.empCode} />
+                            <input type="hidden" name="employeePosition" value={employeeInfo?.position} />
+                            <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name} />
+                            <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name} />
+                            <input type="hidden" name="employeeSection" value={employeeInfo?.department_name} />
+                            <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo?.departmentGroup} />
 
                             {/* Clean text display of user information */}
                             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <div className="mb-1 py-1">
                                     <span className="text-sm font-medium text-gray-700">ชื่อผู้แจ้งซ่อม:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.name}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.create_by_name || '-'}</span>
                                 </div>
                                 <div className="py-1 flex">
                                     <div className="mr-6">
                                         <span className="text-sm font-medium text-gray-700">รหัสพนักงาน:</span>
-                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo.employeeId}</span>
+                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo?.empCode || '-'}</span>
                                     </div>
                                     <div>
                                         <span className="text-sm font-medium text-gray-700">ตำแหน่ง:</span>
-                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo.position}</span>
+                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo?.position || '-'}</span>
                                     </div>
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">บริษัท:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.company}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.company_name || '-'}</span>
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">ฝ่าย:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.division}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.part_name || '-'}</span>
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">แผนก:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.section || '-'}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.department_name || '-'}</span>
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">หน่วยงาน:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.departmentGroup || '-'}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.departmentGroup || '-'}</span>
                                 </div>
                             </div>
                         </div>
@@ -1441,7 +1548,7 @@ export default function BuildingNConstructionFormPage() {
 
                                     <div className="mt-1">
                                         <span className="text-sm font-bold text-green-600">เลขที่แจ้งซ่อม:</span>
-                                        <span className="ml-2 text-sm text-gray-900">JR6810080001</span>
+                                        <span className="ml-2 text-sm text-gray-900">{repairRequestData?.ticket_no || '-'}</span>
                                     </div>
                                 </div>
 
@@ -1493,7 +1600,7 @@ export default function BuildingNConstructionFormPage() {
                                                         type="checkbox"
                                                         id="type-boq"
                                                         disabled={true}
-                                                        checked={newProblem.type === 'boq'}
+                                                        checked={newProblem.problem_type_id === 1}
                                                         onChange={(e) => handleTypeChange(e, 'boq')}
                                                         className="h-4 w-4 rounded border-gray-300"
                                                     />
@@ -1509,7 +1616,7 @@ export default function BuildingNConstructionFormPage() {
                                                         type="checkbox"
                                                         id="type-electric"
                                                         disabled={true}
-                                                        checked={newProblem.type === 'electric'}
+                                                        checked={newProblem.problem_type_id === 2}
                                                         onChange={(e) => handleTypeChange(e, 'electric')}
                                                         className="h-4 w-4 rounded border-gray-300"
                                                     />
@@ -1525,7 +1632,7 @@ export default function BuildingNConstructionFormPage() {
                                                         type="checkbox"
                                                         id="type-water"
                                                         disabled={true}
-                                                        checked={newProblem.type === 'water'}
+                                                        checked={newProblem.problem_type_id === 3}
                                                         onChange={(e) => handleTypeChange(e, 'water')}
                                                         className="h-4 w-4 rounded border-gray-300"
                                                     />
@@ -1707,59 +1814,62 @@ export default function BuildingNConstructionFormPage() {
 
 
                             <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
-                            <div className="mt-4">
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
-                                    {attachedFiles.map((file, index) => {
-                                        // Determine file type and icon
-                                        const getFileIcon = () => {
-                                            const extension = file.name.split('.').pop()?.toLowerCase();
+                            {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).length > 0 && (
 
-                                            if (extension === 'pdf') {
-                                                return (
-                                                    <svg className="h-8 w-8 text-red-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension || '')) {
-                                                return (
-                                                    <svg className="h-8 w-8 text-blue-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            } else if (['doc', 'docx', 'txt', 'rtf'].includes(extension || '')) {
-                                                return (
-                                                    <svg className="h-8 w-8 text-blue-700" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            } else if (['xls', 'xlsx', 'csv'].includes(extension || '')) {
-                                                return (
-                                                    <svg className="h-8 w-8 text-green-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            } else {
-                                                return (
-                                                    <svg className="h-8 w-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            }
-                                        };
+                                <div className="mt-4">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
+                                        {attachedFiles.map((file, index) => {
+                                            // Determine file type and icon
+                                            const getFileIcon = () => {
+                                                const extension = file.name.split('.').pop()?.toLowerCase();
 
-                                        return (
-                                            <Tooltip key={index} content={file.name}>
-                                                <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
-                                                    {getFileIcon()}
-                                                    <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
-                                                        {file.name.length > 15 ? `${file.name.substring(0, 12)}...` : file.name}
-                                                    </span>
-                                                </div>
-                                            </Tooltip>
-                                        );
-                                    })}
+                                                if (extension === 'pdf') {
+                                                    return (
+                                                        <svg className="h-8 w-8 text-red-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                                                        </svg>
+                                                    );
+                                                } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension || '')) {
+                                                    return (
+                                                        <svg className="h-8 w-8 text-blue-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                            <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                                                        </svg>
+                                                    );
+                                                } else if (['doc', 'docx', 'txt', 'rtf'].includes(extension || '')) {
+                                                    return (
+                                                        <svg className="h-8 w-8 text-blue-700" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                                                        </svg>
+                                                    );
+                                                } else if (['xls', 'xlsx', 'csv'].includes(extension || '')) {
+                                                    return (
+                                                        <svg className="h-8 w-8 text-green-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                            <path fillRule="evenodd" d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z" clipRule="evenodd" />
+                                                        </svg>
+                                                    );
+                                                } else {
+                                                    return (
+                                                        <svg className="h-8 w-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                                                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
+                                                        </svg>
+                                                    );
+                                                }
+                                            };
+
+                                            return (
+                                                <Tooltip key={index} content={file.name}>
+                                                    <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
+                                                        {getFileIcon()}
+                                                        <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
+                                                            {file.name.length > 15 ? `${file.name.substring(0, 12)}...` : file.name}
+                                                        </span>
+                                                    </div>
+                                                </Tooltip>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
 
                         <div className="rounded-md border p-4">
@@ -2099,7 +2209,7 @@ export default function BuildingNConstructionFormPage() {
                                                     <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                     <td className="border border-gray-300 px-2 py-2 text-right font-semibold  bg-cyan-100">
-                                                        {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                        {parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                     </td>
                                                     {!isViewMode && (
                                                         <td className=" w-[16px] px-1 py-2 text-right  bg-cyan-100">

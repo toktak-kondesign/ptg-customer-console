@@ -553,9 +553,9 @@ export default function BuildingNConstructionFormPage() {
               </div>
             </div>
 
-            {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).length > 0 && (
-              <div className="rounded-md border p-4">
-                <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
+            <div className="rounded-md border p-4">
+              <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
+              {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).length > 0 && (
                 <div className="mt-4">
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
                     {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).map((file: any, index: number) => {
@@ -669,8 +669,8 @@ export default function BuildingNConstructionFormPage() {
                     })}
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {!isViewMode && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -773,14 +773,15 @@ export default function BuildingNConstructionFormPage() {
             </button>
           </div> */}
         </form>
-      </div>
+      </div >
 
       {/* Modal สำหรับเพิ่มโครงการใหม่ - แยกออกมาไว้นอก form เพื่อป้องกันปัญหา nested form */}
-      <ProjectModal
+      < ProjectModal
         isOpen={isProjectModalOpen}
-        onClose={() => setIsProjectModalOpen(false)}
+        onClose={() => setIsProjectModalOpen(false)
+        }
         onSave={handleAddNewProject}
       />
-    </div>
+    </div >
   );
 }
