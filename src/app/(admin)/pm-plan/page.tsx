@@ -3,6 +3,7 @@ import * as React from "react";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import { useRouter } from 'next/navigation';
 import PMPlanCard from '@/components/pmplan/PMPlanCard';
+import PlanCheckDashboard from '@/components/pmplan/PlanCheckDashboard';
 
 export default function PMPlanPage() {
     const router = useRouter();
@@ -51,6 +52,20 @@ export default function PMPlanPage() {
                         onClick={handleVehicleClick}
                     />
                 </div>
+            </div>
+            <div className="mt-6">
+                <PlanCheckDashboard
+                    pending={0}
+                    closedPerDay={7}
+                    stationName="Mobil Station"
+                    total={440}
+                    data={[
+                        { value: 60, label: "รถส่วนบุคคล", color: "#2DC2EE", icon: "/icons/car.svg" },
+                        { value: 175, label: "รถเชิงพาณิชย์", color: "#8BC53F", icon: "/icons/bus.svg" },
+                        { value: 88, label: "เครื่องจักร", color: "#EC008C", icon: "/icons/machine.svg" },
+                        { value: 117, label: "เครื่องจักรโรงงาน", color: "#efcd06", icon: "/icons/factory.svg" },
+                    ]}
+                />
             </div>
         </div >
     );

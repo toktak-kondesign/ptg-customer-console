@@ -437,7 +437,7 @@ export default function PMPCheckSheetPage() {
             {/* Full Screen Modal for Adding Checksheet */}
             {showModal && (
                 <div className="fixed inset-0 z-[999999] flex items-start justify-center bg-gray-900/50 backdrop-blur-sm overflow-y-auto">
-                    <div className="w-full max-w-6xl min-h-screen bg-white dark:bg-gray-800 p-6 m-4">
+                    <div className="w-full max-w-[98%] min-h-screen bg-white dark:bg-gray-800 p-6 m-4">
                         {/* Modal Header */}
                         <div className="flex items-center justify-between mb-6 border-b pb-4">
                             <h3 className="text-2xl font-semibold text-gray-900 dark:text-white">
@@ -675,7 +675,7 @@ export default function PMPCheckSheetPage() {
                                                             <option value="ไม่บังคับ">ไม่บังคับ</option>
                                                         </select>
                                                     </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 w-[75px]">
                                                         <select
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             value={item.measurementRequired}

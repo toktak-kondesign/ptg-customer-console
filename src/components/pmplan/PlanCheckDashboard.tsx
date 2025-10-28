@@ -27,7 +27,7 @@ export default function PlanCheckDashboard({
 }: PlanCheckDashboardProps) {
 
   return (
-    <div className="w-full max-w-md bg-white rounded-lg shadow-md p-4">
+    <div className="w-full bg-white rounded-lg shadow-md p-4">
       {/* Header */}
       <div className="flex justify-between items-center mb-2">
         <div className="flex-1 text-center">
