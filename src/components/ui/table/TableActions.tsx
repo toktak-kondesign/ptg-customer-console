@@ -3,7 +3,7 @@ import * as React from "react";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faFloppyDisk } from "@fortawesome/free-regular-svg-icons";
+import { faFloppyDisk, faCopy } from "@fortawesome/free-regular-svg-icons";
 import { encryptId } from "@/utils/idEncryption";
 
 interface TableActionProps {
@@ -31,6 +31,7 @@ interface TableActionProps {
   onAssign?: (id: string | number) => void;
   onCheck?: (id: string | number) => void;
   onRequestSpareParts?: (id: string | number) => void;
+  onCopCheckSheet?: (id: string | number) => void;
   isShowRequestSparePart?: boolean; // เพิ่ม prop สำหรับควบคุมการแสดงปุ่มเบิกอะไหล่
   editHref?: string;
   permissionsHref?: string;
@@ -88,6 +89,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onAssign,
   onCheck,
   onRequestSpareParts,
+  onCopCheckSheet,
   isShowRequestSparePart,
   editHref,
   permissionsHref,
@@ -284,6 +286,13 @@ const TableActions: React.FC<TableActionProps> = ({
     if (!requestSparePartsHref && onRequestSpareParts) {
       e.preventDefault();
       onRequestSpareParts(id);
+    }
+  };
+
+  const handleCopCheckSheetClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (onCopCheckSheet) {
+      onCopCheckSheet(id);
     }
   };
 
@@ -1206,6 +1215,18 @@ const TableActions: React.FC<TableActionProps> = ({
             </button>
           </Tooltip>
         ))}
+
+      {/* Copy CheckSheet Button */}
+      {onCopCheckSheet && (
+        <Tooltip content="คัดลอก CheckSheet">
+          <button
+            onClick={handleCopCheckSheetClick}
+            className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-green-600 hover:text-white dark:bg-green-600 dark:hover:bg-green-700"
+          >
+            <FontAwesomeIcon className="h-5 w-5" icon={faCopy} />
+          </button>
+        </Tooltip>
+      )}
 
       {/* Print Button */}
       {(onReturn || returnHref) &&

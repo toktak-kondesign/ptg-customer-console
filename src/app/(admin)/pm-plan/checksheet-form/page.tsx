@@ -193,6 +193,7 @@ export default function PMPCheckSheetPage() {
                     onEdit={(id) => handleEdit(id)}
                     onDelete={(id) => handleDelete(id)}
                     onView={(id) => handleView(id)}
+                    onCopCheckSheet={() => alert(`คัดลอกรายการ ID: ${row.id}`)}
                 />
             )
         }
