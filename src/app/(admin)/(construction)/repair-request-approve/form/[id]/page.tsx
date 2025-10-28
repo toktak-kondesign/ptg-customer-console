@@ -111,84 +111,81 @@ interface Problem {
 }
 
 interface RepairRequestDetailResponse {
-  status: number;
-  data: {
-    serviceReq_id: string;
+  serviceReq_id: string;
+  running_no: number;
+  ticket_no: string;
+  serviceReq_date: string;
+  create_date: string;
+  create_by: number;
+  create_by_name: string;
+  empCode: string;
+  positions: string | null;
+  company_id: string;
+  part_id: string;
+  department_id: string;
+  serviceStatus_id: number;
+  repair_type_id: string;
+  project_id: string | null;
+  bill_company_id: string | null;
+  estimate_start_date: string | null;
+  estimate_end_date: string | null;
+  actual_start_date: string | null;
+  actual_end_date: string | null;
+  estimated_cost: number;
+  actual_cost: number;
+  step_done: number;
+  user_prefix_name: string;
+  user_firstName_th: string;
+  user_lastName_th: string;
+  department_name: string;
+  part_name: string;
+  action_name: string;
+  approve_date_step2: string | null;
+  approve_by_step2: string | null;
+  part_name_step2: string | null;
+  approve_remark_step2: string | null;
+  approve_date_step3: string | null;
+  approve_by_step3: string | null;
+  part_name_step3: string | null;
+  approve_remark_step3: string | null;
+  approve_date_step5: string | null;
+  approve_by_step5: string | null;
+  part_name_step5: string | null;
+  approve_remark_step5: string | null;
+  approve_date_step6: string | null;
+  approve_by_step6: string | null;
+  part_name_step6: string | null;
+  approve_remark_step6: string | null;
+  get_job_date: string | null;
+  engineer: string | null;
+  part_name_engineer: string | null;
+  serviceReqList: Array<{
     running_no: number;
-    ticket_no: string;
-    serviceReq_date: string;
+    serviceReqList_id: string;
+    EquipID: string;
+    EquipDescription: string;
+    xVehicleID_c: string;
+    EquipEmpCode: string | null;
+    repair_list_id: string;
+    problem_detail: string;
     create_date: string;
     create_by: number;
-    create_by_name: string;
-    empCode: string;
-    positions: string | null;
-    company_id: string;
-    part_id: string;
-    department_id: string;
-    serviceStatus_id: number;
+    update_date: string | null;
+    update_by: number | null;
     repair_type_id: string;
-    project_id: string | null;
-    bill_company_id: string | null;
-    estimate_start_date: string | null;
-    estimate_end_date: string | null;
-    actual_start_date: string | null;
-    actual_end_date: string | null;
-    estimated_cost: number;
-    actual_cost: number;
-    step_done: number;
-    user_prefix_name: string;
-    user_firstName_th: string;
-    user_lastName_th: string;
-    department_name: string;
-    part_name: string;
-    action_name: string;
-    approve_date_step2: string | null;
-    approve_by_step2: string | null;
-    part_name_step2: string | null;
-    approve_remark_step2: string | null;
-    approve_date_step3: string | null;
-    approve_by_step3: string | null;
-    part_name_step3: string | null;
-    approve_remark_step3: string | null;
-    approve_date_step5: string | null;
-    approve_by_step5: string | null;
-    part_name_step5: string | null;
-    approve_remark_step5: string | null;
-    approve_date_step6: string | null;
-    approve_by_step6: string | null;
-    part_name_step6: string | null;
-    approve_remark_step6: string | null;
-    get_job_date: string | null;
-    engineer: string | null;
-    part_name_engineer: string | null;
-    serviceReqList: Array<{
-      running_no: number;
+    serviceReq_id: string;
+    fileData: Array<{
+      file_id: number;
       serviceReqList_id: string;
-      EquipID: string;
-      EquipDescription: string;
-      xVehicleID_c: string;
-      EquipEmpCode: string | null;
-      repair_list_id: string;
-      problem_detail: string;
-      create_date: string;
-      create_by: number;
+      file_name: string;
+      create_date: string | null;
+      create_by: number | null;
       update_date: string | null;
       update_by: number | null;
-      repair_type_id: string;
-      serviceReq_id: string;
-      fileData: Array<{
-        file_id: number;
-        serviceReqList_id: string;
-        file_name: string;
-        create_date: string | null;
-        create_by: number | null;
-        update_date: string | null;
-        update_by: number | null;
-        file_type: string;
-        file_size: number | null;
-      }>;
+      file_type: string;
+      file_size: number | null;
     }>;
-  };
+  }>;
 }
 
 export default function BuildingNConstructionFormPage() {
@@ -212,7 +209,7 @@ export default function BuildingNConstructionFormPage() {
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
 
 
-  const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse['data'] | null>(null);
+  const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -251,15 +248,15 @@ export default function BuildingNConstructionFormPage() {
 
       const response = await callApi<RepairRequestDetailResponse>(url, 'GET');
 
-      if (response && response.data) {
-        setRepairRequestData(response.data);
+      if (response) {
+        setRepairRequestData(response);
 
         // Update employee info with API data
-        setEmployeeInfo(response.data as unknown as EmployeeInfo);
+        setEmployeeInfo(response as unknown as EmployeeInfo);
 
         // Update formatted dates
-        if (response.data.create_date) {
-          setFormattedRequestDate(response.data.create_date);
+        if (response.create_date) {
+          setFormattedRequestDate(response.create_date);
         }
       }
     } catch (err: any) {
@@ -845,6 +842,7 @@ export default function BuildingNConstructionFormPage() {
                   rows={4}
                   value={reason}
                   onChange={(value) => setReason(value)}
+                  disabled={checked === 0}
                 />
               </div>
             )}
@@ -853,8 +851,8 @@ export default function BuildingNConstructionFormPage() {
           <div className="flex justify-end space-x-4 border-t pt-6">
             <button
               type="submit"
-              disabled={(checked === 1 || checked === 2) && !reason.trim()}
-              className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${(checked === 1 || checked === 2) && !reason.trim()
+              disabled={checked === 0 || ((checked === 1 || checked === 2) && !reason.trim())}
+              className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${checked === 0 || ((checked === 1 || checked === 2) && !reason.trim())
                 ? 'bg-gray-400 cursor-not-allowed'
                 : 'primary-root hover:bg-blue-700'
                 }`}

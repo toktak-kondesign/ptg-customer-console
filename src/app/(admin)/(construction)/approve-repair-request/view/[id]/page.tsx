@@ -5,6 +5,49 @@ import { useRouter, useParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Swal from "sweetalert2";
 import { formatDateThai } from "@/utils/dateUtils"; // นำเข้าฟังก์ชัน
+
+// Function to format date to Thai format with abbreviated month
+const formatThaiDateWithAbbreviation = (dateString: string | null | undefined): string | undefined => {
+  if (!dateString) return undefined;
+
+  try {
+    // Parse Thai Buddhist date format (DD/MM/YYYY HH:MM)
+    if (dateString.match(/^\d{2}\/\d{2}\/\d{4}\s\d{2}:\d{2}$/)) {
+      const [datePart, timePart] = dateString.split(' ');
+      const [day, month, buddhistYear] = datePart.split('/');
+      const [hour, minute] = timePart.split(':');
+
+      // Convert Buddhist year to Gregorian year (subtract 543)
+      const gregorianYear = parseInt(buddhistYear) - 543;
+
+      // Create a new Date object
+      const dateObj = new Date(
+        gregorianYear,
+        parseInt(month) - 1,  // Months are 0-indexed in JavaScript
+        parseInt(day),
+        parseInt(hour),
+        parseInt(minute)
+      );
+
+      // Thai month abbreviations
+      const monthAbbreviations = [
+        'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+        'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+      ];
+
+      const dayNum = dateObj.getDate();
+      const monthIndex = dateObj.getMonth();
+      const buddhistYearFormatted = dateObj.getFullYear() + 543;
+
+      return `${dayNum} ${monthAbbreviations[monthIndex]} ${buddhistYearFormatted} ${hour}:${minute} น.`;
+    }
+
+    return dateString; // Return original if format doesn't match
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return dateString;
+  }
+};
 import TableActions from "@/components/ui/table/TableActions";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import DynamicStepper, {
@@ -68,64 +111,81 @@ interface Problem {
 
 // Interface for API response
 interface RepairRequestDetailResponse {
-  status: number;
-  data: {
-    serviceReq_id: string;
+  serviceReq_id: string;
+  running_no: number;
+  ticket_no: string;
+  serviceReq_date: string;
+  create_date: string;
+  create_by: number;
+  create_by_name: string;
+  empCode: string;
+  positions: string | null;
+  company_id: string;
+  part_id: string;
+  department_id: string;
+  serviceStatus_id: number;
+  repair_type_id: string;
+  project_id: string | null;
+  bill_company_id: string | null;
+  estimate_start_date: string | null;
+  estimate_end_date: string | null;
+  actual_start_date: string | null;
+  actual_end_date: string | null;
+  estimated_cost: number;
+  actual_cost: number;
+  step_done: number;
+  user_prefix_name: string;
+  user_firstName_th: string;
+  user_lastName_th: string;
+  department_name: string;
+  part_name: string;
+  action_name: string;
+  approve_date_step2: string | null;
+  approve_by_step2: string | null;
+  part_name_step2: string | null;
+  approve_remark_step2: string | null;
+  approve_date_step3: string | null;
+  approve_by_step3: string | null;
+  part_name_step3: string | null;
+  approve_remark_step3: string | null;
+  approve_date_step5: string | null;
+  approve_by_step5: string | null;
+  part_name_step5: string | null;
+  approve_remark_step5: string | null;
+  approve_date_step6: string | null;
+  approve_by_step6: string | null;
+  part_name_step6: string | null;
+  approve_remark_step6: string | null;
+  get_job_date: string | null;
+  engineer: string | null;
+  part_name_engineer: string | null;
+  serviceReqList: Array<{
     running_no: number;
-    ticket_no: string;
-    serviceReq_date: string;
+    serviceReqList_id: string;
+    EquipID: string;
+    EquipDescription: string;
+    xVehicleID_c: string;
+    EquipEmpCode: string | null;
+    repair_list_id: string;
+    problem_detail: string;
     create_date: string;
     create_by: number;
-    create_by_name: string;
-    empCode: string;
-    positions: string | null;
-    company_id: string;
-    part_id: string;
-    department_id: string;
-    serviceStatus_id: number;
+    update_date: string | null;
+    update_by: number | null;
     repair_type_id: string;
-    project_id: string | null;
-    bill_company_id: string | null;
-    estimate_start_date: string | null;
-    estimate_end_date: string | null;
-    actual_start_date: string | null;
-    actual_end_date: string | null;
-    estimated_cost: number;
-    actual_cost: number;
-    step_done: number;
-    user_prefix_name: string;
-    user_firstName_th: string;
-    user_lastName_th: string;
-    department_name: string;
-    action_name: string;
-    serviceReqList: Array<{
-      running_no: number;
+    serviceReq_id: string;
+    fileData: Array<{
+      file_id: number;
       serviceReqList_id: string;
-      EquipID: string;
-      EquipDescription: string;
-      xVehicleID_c: string;
-      EquipEmpCode: string | null;
-      repair_list_id: string;
-      problem_detail: string;
-      create_date: string;
-      create_by: number;
+      file_name: string;
+      create_date: string | null;
+      create_by: number | null;
       update_date: string | null;
       update_by: number | null;
-      repair_type_id: string;
-      serviceReq_id: string;
-      fileData: Array<{
-        file_id: number;
-        serviceReqList_id: string;
-        file_name: string;
-        create_date: string | null;
-        create_by: number | null;
-        update_date: string | null;
-        update_by: number | null;
-        file_type: string;
-        file_size: number | null;
-      }>;
+      file_type: string;
+      file_size: number | null;
     }>;
-  };
+  }>;
 }
 
 export default function BuildingNConstructionFormPage() {
@@ -146,7 +206,7 @@ export default function BuildingNConstructionFormPage() {
   const [selectedProject, setSelectedProject] = useState<string>("");
 
   // API states
-  const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse['data'] | null>(null);
+  const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -203,15 +263,15 @@ export default function BuildingNConstructionFormPage() {
 
       const response = await callApi<RepairRequestDetailResponse>(url, 'GET');
 
-      if (response && response.data) {
-        setRepairRequestData(response.data);
+      if (response) {
+        setRepairRequestData(response);
 
         // Update employee info with API data
-        setEmployeeInfo(response.data as unknown as EmployeeInfo);
+        setEmployeeInfo(response as unknown as EmployeeInfo);
 
         // Update formatted dates
-        if (response.data.create_date) {
-          setFormattedRequestDate(response.data.create_date);
+        if (response.create_date) {
+          setFormattedRequestDate(response.create_date);
         }
       }
     } catch (err: any) {
@@ -385,31 +445,49 @@ export default function BuildingNConstructionFormPage() {
       {
         stepNumber: 1,
         title: "แจ้งซ่อม",
+        name: repairRequestData?.create_by_name || undefined,
+        position: repairRequestData?.part_name ? `(${repairRequestData.part_name})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.create_date),
         isActive: stepDone >= 1,
       },
       {
         stepNumber: 2,
         title: "ผู้จัดการฝ่าย",
+        name: repairRequestData?.approve_by_step2 || undefined,
+        position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
         isActive: stepDone >= 2,
       },
       {
         stepNumber: 3,
         title: "ผู้จัดการฝ่ายอำนวยการ",
+        name: repairRequestData?.approve_by_step3 || undefined,
+        position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
         isActive: stepDone >= 3,
       },
       {
         stepNumber: 4,
         title: "วิศวกรที่ได้รับมอบหมาย",
+        name: repairRequestData?.engineer || undefined,
+        position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
         isActive: stepDone >= 4,
       },
       {
         stepNumber: 5,
         title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
+        name: repairRequestData?.approve_by_step5 || undefined,
+        position: repairRequestData?.part_name_step5 ? `(${repairRequestData.part_name_step5})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step5),
         isActive: stepDone >= 5,
       },
       {
         stepNumber: 6,
         title: "MD อนุมัติ BOQ",
+        name: repairRequestData?.approve_by_step6 || undefined,
+        position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
         isActive: stepDone >= 6,
       },
     ];
