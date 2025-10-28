@@ -14,13 +14,10 @@ import callApi from '@/services/api';
 
 // Interface for API response
 interface BOQResponse {
-  status: number;
-  data: {
-    total: number;
-    perPage: string;
-    page: string;
-    data: any[];
-  };
+  total: number;
+  perPage: string;
+  page: string;
+  data: any[];
 }
 
 // Interface for search parameters
@@ -68,7 +65,7 @@ export default function BOQAdministrationDirectorApprovePage() {
       const response = await callApi<BOQResponse>(url, 'GET');
 
       // Transform API data to match table format
-      const transformedData = response.data.data.map((item: any, index: number) => ({
+      const transformedData = response.data.map((item: any, index: number) => ({
         id: item.id || index + 1,
         serviceReq_id: item.serviceReq_id || '',
         ticket_no: item.ticket_no || '',

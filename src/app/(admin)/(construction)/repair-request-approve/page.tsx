@@ -20,13 +20,10 @@ import Swal from 'sweetalert2';
 
 // Interface for API response
 interface RepairRequestResponse {
-  status: number;
-  data: {
-    total: number;
-    perPage: string;
-    page: string;
-    data: any[];
-  };
+  total: number;
+  perPage: string;
+  page: string;
+  data: any[];
 }
 
 // Interface for search parameters
@@ -144,10 +141,10 @@ export default function RepairRequestApprovePage() {
 
       const url = `/v1/brc/management-list?${queryParams.toString()}`;
       const response = await callApi<RepairRequestResponse>(url, 'GET');
-      setSelectedRecord(response.data.data[0] || {});
+      setSelectedRecord(response.data[0] || {});
 
       // Transform API data to match table format
-      const transformedData = response.data.data.map((item: any, index: number) => ({
+      const transformedData = response.data.map((item: any, index: number) => ({
         id: item.id || index + 1,
         serviceReq_id: item.serviceReq_id || '',
         ticket_no: item.ticket_no || '',

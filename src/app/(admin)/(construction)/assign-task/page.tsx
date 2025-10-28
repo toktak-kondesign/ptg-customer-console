@@ -17,13 +17,10 @@ import { hr } from 'date-fns/locale';
 
 // Interface for API response
 interface AssignTaskResponse {
-  status: number;
-  data: {
-    total: number;
-    perPage: string;
-    page: string;
-    data: any[];
-  };
+  total: number;
+  perPage: string;
+  page: string;
+  data: any[];
 }
 
 // Interface for search parameters
@@ -65,6 +62,7 @@ export default function AssignTaskPage() {
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [isAcceptingTask, setIsAcceptingTask] = useState(false);
 
   // API states
   const [assignTaskData, setAssignTaskData] = useState<RowData[]>([]);
@@ -96,7 +94,7 @@ export default function AssignTaskPage() {
       const response = await callApi<AssignTaskResponse>(url, 'GET');
 
       // Transform API data to match table format
-      const transformedData = response.data.data.map((item: any, index: number) => ({
+      const transformedData = response.data.map((item: any, index: number) => ({
         id: item.id || index + 1,
         serviceReq_id: item.serviceReq_id || '',
         ticket_no: item.ticket_no || '',
@@ -222,14 +220,36 @@ export default function AssignTaskPage() {
   };
 
   // Handler for confirming task acceptance
-  const handleConfirmAccept = () => {
+  const handleConfirmAccept = async () => {
     if (selectedTask) {
-      // TODO: Call API to assign engineer to this task
+      setIsAcceptingTask(true);
+      try {
+        // Call API to assign engineer to this task
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        const requestData = {
+          engineer: userData.user_id || '', // รหัสคนรับงานจาก localStorage
+          part_name_engineer: userData.part_id || '', // สังกัดฝ่ายจาก localStorage
+          serviceReq_id: selectedTask.serviceReq_id,
+          ticket_no: selectedTask.ticket_no
+        };
 
+        const response = await callApi('/v1/brc/engineer-receive-task', 'POST', requestData);
 
-      // Navigate to the specified URL
-      const encryptedId = encryptId(selectedTask.id);
-      router.push(`/assign-task/form/step4/${encryptedId}/?mode=approve&no=${selectedTask.ticket_no}`);
+        if (response) {
+          // Close modal
+          setIsModalOpen(false);
+          setSelectedTask(null);
+
+          // Refresh data
+          fetchAssignTaskData();
+        }
+      } catch (error: any) {
+        console.error('Error assigning engineer:', error);
+        // Show error message
+        alert('เกิดข้อผิดพลาดในการรับงาน กรุณาลองใหม่อีกครั้ง');
+      } finally {
+        setIsAcceptingTask(false);
+      }
     }
   };
 
@@ -464,13 +484,27 @@ export default function AssignTaskPage() {
             <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-center gap-4">
               <button
                 onClick={handleConfirmAccept}
-                className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors duration-200 font-medium min-w-[100px]"
+                disabled={isAcceptingTask}
+                className={`px-6 py-2 text-white rounded-md transition-colors duration-200 font-medium min-w-[100px] flex items-center justify-center gap-2 ${isAcceptingTask
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'bg-blue-500 hover:bg-blue-600'
+                  }`}
               >
-                บันทึก
+                {isAcceptingTask && (
+                  <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                )}
+                {isAcceptingTask ? 'กำลังบันทึก...' : 'บันทึก'}
               </button>
               <button
                 onClick={handleCancelModal}
-                className="px-6 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors duration-200 font-medium min-w-[100px]"
+                disabled={isAcceptingTask}
+                className={`px-6 py-2 text-white rounded-md transition-colors duration-200 font-medium min-w-[100px] ${isAcceptingTask
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'bg-red-500 hover:bg-red-600'
+                  }`}
               >
                 ยกเลิก
               </button>
