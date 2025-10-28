@@ -6,7 +6,7 @@ import Image from "next/image";
 import Button from "@/components/ui/button/Button";
 import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
-import Select, { MultiValue } from 'react-select';
+import Select, { SingleValue } from 'react-select';
 import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
 import Label from "@/components/form/Label";
@@ -41,9 +41,30 @@ const formatDateThai = (dateString: string): string => {
     return `${day}/${month}/${year}`;
 };
 
+// Helper function to allow only numbers and decimal point
+const handleNumericInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    const key = e.key;
+
+    // Allow special keys
+    if (allowedKeys.includes(key)) return;
+
+    // Allow Ctrl/Cmd + A, C, V, X
+    if ((e.ctrlKey || e.metaKey) && ['a', 'c', 'v', 'x'].includes(key.toLowerCase())) return;
+
+    // Allow numbers
+    if (/^[0-9]$/.test(key)) return;
+
+    // Allow decimal point only once
+    if (key === '.' && !(e.currentTarget as HTMLInputElement).value.includes('.')) return;
+
+    // Prevent all other keys
+    e.preventDefault();
+};
+
 function LicensePlateMultiSelect() {
     const [options, setOptions] = useState<LicensePlateOption[]>([]);
-    const [selectedOptions, setSelectedOptions] = useState<LicensePlateOption[]>([]);
+    const [selectedOption, setSelectedOption] = useState<LicensePlateOption | null>(null);
 
     useEffect(() => {
         // Load car license plate data directly via import
@@ -68,16 +89,15 @@ function LicensePlateMultiSelect() {
         loadData();
     }, []);
 
-    const handleChange = (newValue: MultiValue<LicensePlateOption>) => {
-        // Create a new array from the readonly MultiValue to avoid type errors
-        setSelectedOptions([...newValue]);
+    const handleChange = (newValue: SingleValue<LicensePlateOption>) => {
+        setSelectedOption(newValue);
     };
 
     return (
         <Select
-            isMulti
+            isMulti={false}
             options={options}
-            value={selectedOptions}
+            value={selectedOption}
             onChange={handleChange}
             classNamePrefix="select"
             placeholder="เลือกทะเบียนรถ..."
@@ -127,7 +147,7 @@ export default function PMPlistPage() {
                         <div>
                             <div className="font-medium">{maintenanceRow.maintenanceItem}</div>
                             <div className="text-xs text-blue-500">บริการล่าสุด : {formatDateThai(maintenanceRow.lastCheckDate)} </div>
-                            <div className="text-xs text-yellow-500">นัดหมายครั้งถัดไป : {formatDateThai(maintenanceRow.nextDate)} |  <span className="text-xs text-gray-500">{maintenanceRow.mileage}</span></div>
+                            <div className="text-xs text-yellow-500">นัดหมายครั้งถัดไป : {formatDateThai(maintenanceRow.nextDate)} |  <span className="text-xs text-gray-400 ">{maintenanceRow.mileage}</span></div>
 
                         </div>
                     </div>
@@ -458,7 +478,7 @@ export default function PMPlistPage() {
                             <div className="space-y-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                        เลือกทะเบียนรถ (สามารถเลือกได้หลายรายการ)
+                                        เลือกทะเบียนรถ
                                     </label>
                                     <LicensePlateMultiSelect />
                                 </div>
@@ -482,8 +502,8 @@ export default function PMPlistPage() {
                                         </span>
                                     </div>
                                 </div>
-                                <div className="mb-4 mt-4 rounded-md border shadow-sm bg-green-50 border-green-100 dark:bg-yellow-900 p-4">
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                <div className="mb-4 mt-4 rounded-md border shadow-sm bg-amber-50 border-amber-100 dark:bg-yellow-600">
+                                    <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900">
                                         เปลี่ยนถ่ายครั้งล่าสุด:
                                     </label>
                                     <div className="grid grid-cols-2 gap-4">
@@ -492,7 +512,7 @@ export default function PMPlistPage() {
                                                 <span className="items-center text-sm font-medium flex">
                                                     ระยะเวลา/กม.
                                                     <span className="ml-2 text-emerald-600 text-2xl">460,000</span>
-                                                    <Image src="/images/miles_icon.svg" alt="miles" width={24} height={24} className="ml-2" />
+                                                    <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
                                                 </span>
                                             </div>
                                         </div>
@@ -500,8 +520,8 @@ export default function PMPlistPage() {
                                             <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
                                                 <span className="items-center text-sm font-medium flex">
                                                     วันที่ :
-                                                    <span className="ml-2 text-emerald-600 text-2xl">05/03/2025</span>
-                                                    <Image src="/images/calendar_icon.svg" alt="calendar" width={24} height={24} className="ml-2" />
+                                                    <span className="ml-2 text-emerald-600 text-2xl">{formatDateThai('05/03/2025')}</span>
+                                                    <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
                                                 </span>
                                             </div>
                                         </div>
@@ -514,35 +534,41 @@ export default function PMPlistPage() {
                                     <div className="grid grid-cols-1 gap-2 text-sm">
                                         <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
                                             <span className="min-w-[120px]">
-                                                <Image src="/images/road_icon.svg" alt="road" width={32} height={32} />
+                                                <Image src="/images/road_icon.svg" alt="road" width={48} height={48} />
                                                 ตามระยะทาง (กม.)</span>
                                             <div className="relative flex-1">
                                                 <input
-                                                    type="number"
-                                                    className="bg-white w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                    type="text"
+                                                    inputMode="decimal"
+                                                    pattern="[0-9]*\.?[0-9]*"
+                                                    onKeyDown={handleNumericInput}
+                                                    className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                 />
-                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
                                                     กม.
                                                 </span>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
                                             <span className="min-w-[120px]">
-                                                <Image src="/images/time_calendar_icon.svg" alt="time" width={32} height={32} />
+                                                <Image src="/images/time_calendar_icon.svg" alt="time" width={48} height={48} />
                                                 ตามระยะเวลา (วัน)</span>
                                             <div className="relative flex-1">
                                                 <input
-                                                    type="number"
-                                                    className="bg-white w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                    type="text"
+                                                    inputMode="decimal"
+                                                    pattern="[0-9]*\.?[0-9]*"
+                                                    onKeyDown={handleNumericInput}
+                                                    className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                 />
-                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
                                                     วัน
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                                <div className="mb-4">
+                                {/* <div className="mb-4">
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                         รายละเอียดการซ่อมบำรุง
                                     </label>
@@ -551,7 +577,7 @@ export default function PMPlistPage() {
                                         rows={3}
                                         placeholder="ระบุรายละเอียดการซ่อมบำรุง..."
                                     />
-                                </div>
+                                </div> */}
                             </div>
                         </div>
                         <div className="flex justify-end">

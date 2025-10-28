@@ -1,14 +1,11 @@
 'use client';
 import * as React from "react";
-import { useState } from "react";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import { useRouter } from 'next/navigation';
 import PMPlanCard from '@/components/pmplan/PMPlanCard';
 
 export default function PMPlanPage() {
     const router = useRouter();
-    const [showEquipmentList, setShowEquipmentList] = useState(false);
-    const [selectedEquipment, setSelectedEquipment] = useState<string | null>(null);
 
     const handleVehicleClick = (e: React.MouseEvent) => {
         router.push(`/pm-plan/vehicle`);
