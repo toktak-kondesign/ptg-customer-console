@@ -1,20 +1,20 @@
-'use client';
+"use client";
 
-import React, { useState, useCallback, ChangeEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import Swal, { SweetAlertResult } from 'sweetalert2';
+import React, { useState, useCallback, ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
+import Swal, { SweetAlertResult } from "sweetalert2";
 
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Button from '@/components/ui/button/Button';
-import TableActions from '@/components/ui/table/TableActions';
-import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
-import StatusBadge from '@/components/ui/badges/StatusBadge';
-import { Tooltip } from '@/components/ui/tooltip/Tooltip';
-import callApi, { API_BASE_URL } from '@/services/api';
-import Input from '@/components/form/input/InputField';
-import { usePermissions } from '@/context/PermissionContext';
-import Select2 from '@/components/ui/select/Select2Api';
-import Label from '@/components/form/Label';
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import TableActions from "@/components/ui/table/TableActions";
+import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
+import StatusBadge from "@/components/ui/badges/StatusBadge";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
+import callApi, { API_BASE_URL } from "@/services/api";
+import Input from "@/components/form/input/InputField";
+import { usePermissions } from "@/context/PermissionContext";
+import Select2 from "@/components/ui/select/Select2Api";
+import Label from "@/components/form/Label";
 export interface ResponseDeviceType {
   data: DeviceType[];
   total: number;
@@ -65,14 +65,15 @@ export default function DeviceTypePage() {
   const router = useRouter();
   const [deviceTypeData, setDeviceTypeData] = useState<DeviceType[]>([]);
   const [search, setSearch] = useState<Search>({
-    search: '',
-    repair_type: '',
+    search: "",
+    repair_type: "",
   });
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [resetKey, setResetKey] = useState(0);
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Fetch deviceType data
@@ -87,20 +88,20 @@ export default function DeviceTypePage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: 'asc' | 'desc';
+      sortDirection: "asc" | "desc";
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || 'running_no',
+        order: sortColumn || "running_no",
         sort: sortDirection,
         StatusID: statusFilter,
         ...search,
       });
 
       const response = await callApi<ResponseDeviceType>(
-        `${API_BASE_URL}/v1/devicetype/list?${query.toString()}`,
+        `${API_BASE_URL}/v1/devicetype/list?${query.toString()}`
       );
       const enrichedData = response.data.map((devicetype, index) => ({
         ...devicetype,
@@ -110,19 +111,21 @@ export default function DeviceTypePage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger],
+    [refetchTrigger]
   );
 
-  const fetchRepairTypeData = async (query: string): Promise<SelectOption[]> => {
+  const fetchRepairTypeData = async (
+    query: string
+  ): Promise<SelectOption[]> => {
     try {
       const res = await callApi<RepairTypeApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/repair_type`,
-        'POST',
-        { length: '-1', search: query },
+        "POST",
+        { length: "-1", search: query }
       );
 
       if (!Array.isArray(res)) {
-        console.warn('Unexpected API response format.');
+        console.warn("Unexpected API response format.");
         return [];
       }
 
@@ -132,43 +135,59 @@ export default function DeviceTypePage() {
       }));
     } catch (error: any) {
       if (error?.response?.status === 404) {
-        console.error('Repair Type data not found (404).');
+        console.error("Repair Type data not found (404).");
       } else {
-        console.error('Failed to fetch RepairType:', error);
+        console.error("Failed to fetch RepairType:", error);
       }
       return [];
     }
   };
 
+  const handleResetForm = () => {
+    setSearch({
+      search: "",
+      repair_type: "",
+    });
+
+    setResetKey((prev) => prev + 1); // บังคับให้ DatepickerSearch re-render
+    setRefetchTrigger((prev) => prev + 1);
+  };
+
   const handleDelete = (id: string | number) => {
     // Show confirmation dialog with SweetAlert2
     Swal.fire({
-      title: 'คุณแน่ใจหรือไม่?',
-      text: 'คุณต้องการลบประเภทอุปกรณ์นี้ใช่หรือไม่?',
-      icon: 'warning',
+      title: "คุณแน่ใจหรือไม่?",
+      text: "คุณต้องการลบประเภทอุปกรณ์นี้ใช่หรือไม่?",
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ใช่, ลบเลย!',
-      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ใช่, ลบเลย!",
+      cancelButtonText: "ยกเลิก",
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed) {
         // Delete logic here
         setLoading(true);
         const responseDeleteData = await callApi(
           `${API_BASE_URL}/v1/devicetype/delete/${id}`,
-          'DELETE',
+          "DELETE"
         );
         if (responseDeleteData) {
           setLoading(false);
-          Swal.fire('ลบแล้ว!', 'ข้อมูลประเภทอุปกรณ์ถูกลบเรียบร้อยแล้ว', 'success');
+          Swal.fire(
+            "ลบแล้ว!",
+            "ข้อมูลประเภทอุปกรณ์ถูกลบเรียบร้อยแล้ว",
+            "success"
+          );
           setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
         }
       }
     });
   };
 
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleInputChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
     setSearch((prev) => ({ ...prev, [name]: value }));
   };
@@ -176,8 +195,8 @@ export default function DeviceTypePage() {
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="ประเภทอุปกรณ์"
-        pageName={['ตั้งค่าข้อมูลพื้นฐาน', 'ข้อมูลอุปกรณ์', 'ประเภทอุปกรณ์']}
-        paths={['', '']}
+        pageName={["ตั้งค่าข้อมูลพื้นฐาน", "ข้อมูลอุปกรณ์", "ประเภทอุปกรณ์"]}
+        paths={["", ""]}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
@@ -198,7 +217,7 @@ export default function DeviceTypePage() {
                 className="!h-auto !py-2"
               />
             </div>
-            <div className="w-5/12">
+            <div className="w-4/12">
               <Label>ประเภทงานซ่อม</Label>
               <Select2
                 value={search.repair_type}
@@ -214,7 +233,7 @@ export default function DeviceTypePage() {
                 required={false}
               />
             </div>
-            <div className="w-4/12 text-sm">
+            <div className="w-2/12 text-sm">
               <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                 สถานะ
               </label>
@@ -230,10 +249,10 @@ export default function DeviceTypePage() {
                 <option value="1">ปิด</option>
               </select>
             </div>
-            <div className="w-2/12">
+            <div className="flex items-center gap-2 w-full md:w-auto">
               <Button
                 size="sm"
-                className="w-full mt-6 primary-root"
+                className="primary-root flex items-center gap-1"
                 onClick={() => setRefetchTrigger((prev) => prev + 1)}
               >
                 <svg
@@ -242,7 +261,7 @@ export default function DeviceTypePage() {
                   viewBox="0 0 24 24"
                   strokeWidth={1.5}
                   stroke="currentColor"
-                  className="size-5"
+                  className="w-5 h-5"
                 >
                   <path
                     strokeLinecap="round"
@@ -251,6 +270,28 @@ export default function DeviceTypePage() {
                   />
                 </svg>
                 ค้นหา
+              </Button>
+
+              <Button
+                size="sm"
+                className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1"
+                onClick={handleResetForm}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+                <span className="text-sm whitespace-nowrap">ล้างค่า</span>
               </Button>
             </div>
           </div>
@@ -263,7 +304,7 @@ export default function DeviceTypePage() {
               size="sm"
               variant="secondary"
               className="mt-6"
-              onClick={() => router.push('/device-type/form/new')}
+              onClick={() => router.push("/device-type/form/new")}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -273,7 +314,11 @@ export default function DeviceTypePage() {
                 stroke="currentColor"
                 className="size-6"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
               </svg>
               เพิ่มข้อมูล
             </Button>
@@ -287,57 +332,59 @@ export default function DeviceTypePage() {
             id="user-groups-table"
             columns={[
               {
-                id: 'id',
-                label: 'ลำดับ',
-                align: 'center',
+                id: "id",
+                label: "ลำดับ",
+                align: "center",
                 sortable: true,
-                sortField: 'running_no',
+                sortField: "running_no",
               },
               {
-                id: 'equipType_code',
-                label: 'รหัสประเภทอุปกรณ์',
-                align: 'left',
+                id: "equipType_code",
+                label: "รหัสประเภทอุปกรณ์",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'equipType_name',
-                label: 'ชื่อประเภทอุปกรณ์',
-                align: 'left',
+                id: "equipType_name",
+                label: "ชื่อประเภทอุปกรณ์",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'type_name',
-                label: 'ประเภทงานซ่อม',
-                align: 'left',
+                id: "type_name",
+                label: "ประเภทงานซ่อม",
+                align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'count_equipments',
-                label: 'จำนวนอุปกรณ์',
-                align: 'right',
+                id: "count_equipments",
+                label: "จำนวนอุปกรณ์",
+                align: "right",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: 'status',
-                label: 'สถานะ',
-                align: 'center',
+                id: "status",
+                label: "สถานะ",
+                align: "center",
                 sortable: true,
-                renderCell: (value: string | number) => <StatusBadge status={value.toString()} />,
+                renderCell: (value: string | number) => (
+                  <StatusBadge status={value.toString()} />
+                ),
               },
               {
-                id: 'actions',
-                label: 'ดำเนินการ',
-                align: 'center',
+                id: "actions",
+                label: "ดำเนินการ",
+                align: "center",
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
                     id={row.equipType_id} // Encrypt the ID for security in URLs
-                    editHref={update_p ? '/device-type/form' : undefined}
+                    editHref={update_p ? "/device-type/form" : undefined}
                     onDelete={delete_p ? (id) => handleDelete(id) : undefined}
                   />
                 ),
