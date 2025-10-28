@@ -26,6 +26,7 @@ export interface ProjectInfo {
   running_no: number;
   project_id: string;
   project_code: string;
+  ref_project_name : string;
   project_name: string;
   address: string;
   create_date: string;
@@ -221,7 +222,7 @@ export default function ProjectInformationPage() {
                   sortable: true,
                 },
                 {
-                  id: "parentprojectName",
+                  id: "ref_project_name",
                   label: "โครงการหลัก",
                   align: "left",
                   nowrap: true,
