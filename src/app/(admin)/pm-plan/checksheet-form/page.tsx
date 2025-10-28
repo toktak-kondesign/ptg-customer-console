@@ -54,6 +54,10 @@ export default function PMPCheckSheetPage() {
     // State for modal
     const [showModal, setShowModal] = useState(false);
 
+    // State for view details modal
+    const [showDetailsModal, setShowDetailsModal] = useState(false);
+    const [selectedCheckSheet, setSelectedCheckSheet] = useState<CheckSheetData | null>(null);
+
     // State for image previews
     const [inspectionImagePreview, setInspectionImagePreview] = useState<string | null>(null);
 
@@ -136,7 +140,18 @@ export default function PMPCheckSheetPage() {
             label: 'จำนวนรายการ',
             align: 'center',
             width: '150px',
-            sortable: true
+            sortable: true,
+            renderCell: (value, row) => {
+                const checksheet = checkSheets.find(item => item.id === row.id);
+                return (
+                    <button
+                        onClick={() => checksheet && handleViewDetails(checksheet)}
+                        className="text-blue-600 hover:text-blue-700 underline font-medium"
+                    >
+                        {value}
+                    </button>
+                );
+            }
         },
         {
             id: 'useSpareParts',
@@ -152,15 +167,18 @@ export default function PMPCheckSheetPage() {
         },
         {
             id: 'createdDate',
-            label: 'วันที่สร้างรายการ',
+            label: 'วันที่บันทึก',
             align: 'center',
-            width: '150px',
+            width: '180px',
             sortable: true,
-            renderCell: (value) => new Date(value as string).toLocaleDateString('th-TH')
+            renderCell: (value) => {
+                const date = new Date(value as string);
+                return `${date.toLocaleDateString('th-TH')} ${date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`;
+            }
         },
         {
             id: 'createdBy',
-            label: 'สร้างรายการโดย',
+            label: 'ผู้บันทึก',
             align: 'center',
             width: '150px'
         },
@@ -206,6 +224,11 @@ export default function PMPCheckSheetPage() {
     const handleView = (id: string | number) => {
         console.log('View checksheet:', id);
         // TODO: Implement view functionality
+    };
+
+    const handleViewDetails = (checksheet: CheckSheetData) => {
+        setSelectedCheckSheet(checksheet);
+        setShowDetailsModal(true);
     };
 
     const handleAddChecksheet = () => {
@@ -820,6 +843,119 @@ export default function PMPCheckSheetPage() {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Details Modal - View Checksheet Items */}
+            {showDetailsModal && selectedCheckSheet && (
+                <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
+                    <div className="w-full max-w-[95%] max-h-[90vh] bg-white dark:bg-gray-800 rounded-lg shadow-xl overflow-hidden flex flex-col">
+                        {/* Modal Header */}
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                รายละเอียดเช็คชีท
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowDetailsModal(false)}
+                                className="text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
+                            >
+                                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        {/* Modal Body */}
+                        <div className="flex-1 overflow-y-auto px-6 py-4">
+                            {/* Checksheet Info */}
+                            <div className="mb-4">
+                                <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                                    Example: {selectedCheckSheet.name}
+                                </h4>
+                                <div className="flex gap-4 text-sm text-gray-600 dark:text-gray-400">
+                                    <span>จำนวนรายการ: <strong className="text-gray-900 dark:text-white">{selectedCheckSheet.itemCount}</strong></span>
+                                    <span>สร้างโดย: <strong className="text-gray-900 dark:text-white">{selectedCheckSheet.createdBy}</strong></span>
+                                    <span>วันที่สร้าง: <strong className="text-gray-900 dark:text-white">{new Date(selectedCheckSheet.createdDate).toLocaleDateString('th-TH')}</strong></span>
+                                </div>
+                            </div>
+
+                            {/* Inspection Items Table */}
+                            <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+                                <table className="w-full border-collapse">
+                                    <thead>
+                                        <tr className="bg-gray-100 dark:bg-gray-700">
+                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[250px]">
+                                                จุดที่ต้องการตรวจสอบ
+                                            </th>
+                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[200px]">
+                                                มาตรฐานการตรวจสอบ
+                                            </th>
+                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[250px]">
+                                                วิธีการตรวจสอบและเครื่องจักร/อุปกรณ์ที่ใช้
+                                            </th>
+                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[200px]">
+                                                ข้อปฏิบัติเมื่อผิดปกติ
+                                            </th>
+                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-center w-[150px]">
+                                                บังคับถ่ายรูป
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {/* Mock Data - Replace with actual data from API */}
+                                        {selectedCheckSheet.itemCount > 0 ? (
+                                            Array.from({ length: Math.min(selectedCheckSheet.itemCount, 15) }, (_, index) => (
+                                                <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                        ตรวจสภาพหน้าที่{index + 1} โดยรวม
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                        ไม่เสียหาย, รั่ว
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                        {index % 3 === 0 ? '[ดู,ฟัง]' : index % 3 === 1 ? 'ไฟนิ่ง,เสถียร ความยาวเหมาะสมตามมาตรฐาน' : 'ไม่มากกว่าหรือน้อยกว่ามาตรฐาน'}
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                        แจ้งผู้เกี่ยวข้อง/{index % 2 === 0 ? 'ปิดระบบหากรั่วมาก' : 'ปิดระบบหากเสียหายหนัก'}
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white text-center">
+                                                        {index % 2 === 0 ? 'บังคับเฉพาะกรณีไม่ผ่าน' : 'บังคับ'}
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        ) : (
+                                            <tr>
+                                                <td colSpan={5} className="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                                                    ไม่มีรายการตรวจสอบ
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Additional Info */}
+                            {selectedCheckSheet.useSpareParts && (
+                                <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                                    <p className="text-sm text-blue-800 dark:text-blue-300">
+                                        <span className="font-semibold">หมายเหตุ:</span> เช็คชีทนี้ใช้อะไหล่ในการบำรุงรักษา
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                            <button
+                                type="button"
+                                onClick={() => setShowDetailsModal(false)}
+                                className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
+                            >
+                                ปิด
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
