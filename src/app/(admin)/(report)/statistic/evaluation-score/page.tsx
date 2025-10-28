@@ -98,13 +98,15 @@ export default function EvaluationScorePage() {
                                         .map((remark: any) => ({
                                             id: remark.id.toString(),
                                             text: remark.comment,
-                                            date: new Date(remark.create_date).toLocaleDateString('th-TH', {
-                                                year: 'numeric',
-                                                month: 'short',
-                                                day: 'numeric',
-                                                hour: '2-digit',
-                                                minute: '2-digit'
-                                            }),
+                                            date: remark.remark_create_dat
+                                                ? new Date(remark.remark_create_dat).toLocaleDateString('th-TH', {
+                                                    year: 'numeric',
+                                                    month: 'short',
+                                                    day: 'numeric',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit'
+                                                })
+                                                : '',
                                             savedBy: (() => {
                                                 if (remark.create_by_firstName_th && remark.create_by_lastName_th) {
                                                     return `${remark.create_by_firstName_th} ${remark.create_by_lastName_th}`;
