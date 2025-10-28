@@ -227,8 +227,8 @@ export default function AssignTaskPage() {
         // Call API to assign engineer to this task
         const userData = JSON.parse(localStorage.getItem('user') || '{}');
         const requestData = {
-          engineer: userData.user_id || '', // รหัสคนรับงานจาก localStorage
-          part_name_engineer: userData.part_id || '', // สังกัดฝ่ายจาก localStorage
+          engineer: userData.running_no || 0, // รหัสคนรับงานจาก localStorage
+          part_id: userData.part_id || '', // สังกัดฝ่ายจาก localStorage
           serviceReq_id: selectedTask.serviceReq_id,
           ticket_no: selectedTask.ticket_no
         };
