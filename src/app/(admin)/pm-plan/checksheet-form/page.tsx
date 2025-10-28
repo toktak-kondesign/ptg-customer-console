@@ -553,153 +553,156 @@ export default function PMPCheckSheetPage() {
                                     </button>
                                 </div>
 
-                                <div className="space-y-4">
-                                    {formData.inspectionItems.map((item, index) => (
-                                        <div key={item.id} className="border border-gray-300 dark:border-gray-600 rounded-lg p-4 bg-gray-50 dark:bg-gray-700/50">
-                                            <div className="flex justify-between items-center mb-3">
-                                                <h4 className="font-medium text-gray-900 dark:text-white">รายการตรวจสอบที่ {index + 1}</h4>
-                                                {formData.inspectionItems.length > 1 && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => removeInspectionItem(item.id)}
-                                                        className="text-red-600 hover:text-red-700 text-sm font-medium"
-                                                    >
-                                                        ลบรายการ
-                                                    </button>
-                                                )}
-                                            </div>
-
-                                            <div className="grid grid-cols-3 gap-3">
-                                                <div>
-                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">จุดที่ต้องการตรวจสอบ</label>
-                                                    <input
-                                                        type="text"
-                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                        value={item.point}
-                                                        onChange={(e) => updateInspectionItem(item.id, 'point', e.target.value)}
-                                                        placeholder="ระบุจุดที่ต้องการตรวจสอบ"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">มาตรฐานการตรวจสอบ</label>
-                                                    <input
-                                                        type="text"
-                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                        value={item.standard}
-                                                        onChange={(e) => updateInspectionItem(item.id, 'standard', e.target.value)}
-                                                        placeholder="ระบุมาตรฐาน"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">วิธีการตรวจสอบและเครื่องมือ</label>
-                                                    <input
-                                                        type="text"
-                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                        value={item.method}
-                                                        onChange={(e) => updateInspectionItem(item.id, 'method', e.target.value)}
-                                                        placeholder="ระบุวิธีการและเครื่องมือ"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">ข้อปฏิบัติเมื่อผิดปกติ</label>
-                                                    <input
-                                                        type="text"
-                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                        value={item.abnormalAction}
-                                                        onChange={(e) => updateInspectionItem(item.id, 'abnormalAction', e.target.value)}
-                                                        placeholder="ระบุข้อปฏิบัติ"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">ลำดับความสำคัญ</label>
-                                                    <input
-                                                        type="text"
-                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                        value={item.priority}
-                                                        onChange={(e) => updateInspectionItem(item.id, 'priority', e.target.value)}
-                                                        placeholder="เช่น 1, 2, 3"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">ประเภทจุดตรวจสอบ</label>
-                                                    <select
-                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                        value={item.inspectionType}
-                                                        onChange={(e) => updateInspectionItem(item.id, 'inspectionType', e.target.value)}
-                                                    >
-                                                        <option value="">เลือก</option>
-                                                        <option value="pass">Pass</option>
-                                                        <option value="not_pass">Not Pass</option>
-                                                    </select>
-                                                </div>
-                                                <div className="col-span-3">
-                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">รูปถ่าย</label>
-                                                    {item.photo ? (
-                                                        <div className="flex items-start gap-3">
-                                                            <div className="relative">
-                                                                <Image
-                                                                    src={URL.createObjectURL(item.photo)}
-                                                                    alt="Photo preview"
-                                                                    width={120}
-                                                                    height={120}
-                                                                    className="rounded-lg border border-gray-300 object-cover"
-                                                                />
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => removeInspectionItemPhoto(item.id)}
-                                                                    className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
-                                                                >
-                                                                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                                    </svg>
-                                                                </button>
-                                                            </div>
-                                                            <div className="flex-1">
-                                                                <p className="text-xs text-gray-600 dark:text-gray-400">{item.photo.name}</p>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => removeInspectionItemPhoto(item.id)}
-                                                                    className="text-xs text-red-600 hover:text-red-700 mt-1"
-                                                                >
-                                                                    เปลี่ยนรูปภาพ
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse min-w-[1800px]">
+                                        <thead>
+                                            <tr className="bg-gray-100 dark:bg-gray-700">
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-12">ลำดับ</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">จุดที่ต้องการตรวจสอบ</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">มาตรฐานการตรวจสอบ</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">วิธีการตรวจสอบและเครื่องมือ</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">ข้อปฏิบัติเมื่อผิดปกติ</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-24">ลำดับความสำคัญ</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">ประเภทจุดตรวจสอบ</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">รูปถ่าย</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-40">บังคับถ่ายรูป</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">บังคับระบุวัด</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-20">ดำเนินการ</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {formData.inspectionItems.map((item, index) => (
+                                                <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-sm text-gray-900 dark:text-white">
+                                                        {index + 1}
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
                                                         <input
-                                                            type="file"
-                                                            accept="image/*"
-                                                            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            onChange={(e) => handleInspectionItemPhotoChange(item.id, e.target.files?.[0] || null)}
+                                                            type="text"
+                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            value={item.point}
+                                                            onChange={(e) => updateInspectionItem(item.id, 'point', e.target.value)}
+                                                            placeholder="ระบุจุดที่ต้องการตรวจสอบ"
                                                         />
-                                                    )}
-                                                </div>
-                                                <div>
-                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">บังคับถ่ายรูป</label>
-                                                    <select
-                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                        value={item.photoRequired}
-                                                        onChange={(e) => updateInspectionItem(item.id, 'photoRequired', e.target.value)}
-                                                    >
-                                                        <option value="บังคับ">บังคับ</option>
-                                                        <option value="บังคับเฉพาะกรณีไม่ผ่าน">บังคับเฉพาะกรณีไม่ผ่าน</option>
-                                                        <option value="ไม่บังคับ">ไม่บังคับ</option>
-                                                    </select>
-                                                </div>
-                                                <div>
-                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">บังคับระบุวัด</label>
-                                                    <select
-                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                        value={item.measurementRequired}
-                                                        onChange={(e) => updateInspectionItem(item.id, 'measurementRequired', e.target.value)}
-                                                    >
-                                                        <option value="บังคับ">บังคับ</option>
-                                                        <option value="ไม่บังคับ">ไม่บังคับ</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                        <input
+                                                            type="text"
+                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            value={item.standard}
+                                                            onChange={(e) => updateInspectionItem(item.id, 'standard', e.target.value)}
+                                                            placeholder="ระบุมาตรฐาน"
+                                                        />
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                        <input
+                                                            type="text"
+                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            value={item.method}
+                                                            onChange={(e) => updateInspectionItem(item.id, 'method', e.target.value)}
+                                                            placeholder="ระบุวิธีการและเครื่องมือ"
+                                                        />
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                        <input
+                                                            type="text"
+                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            value={item.abnormalAction}
+                                                            onChange={(e) => updateInspectionItem(item.id, 'abnormalAction', e.target.value)}
+                                                            placeholder="ระบุข้อปฏิบัติ"
+                                                        />
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                        <input
+                                                            type="text"
+                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            value={item.priority}
+                                                            onChange={(e) => updateInspectionItem(item.id, 'priority', e.target.value)}
+                                                            placeholder="เช่น 1, 2, 3"
+                                                        />
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                        <select
+                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            value={item.inspectionType}
+                                                            onChange={(e) => updateInspectionItem(item.id, 'inspectionType', e.target.value)}
+                                                        >
+                                                            <option value="">เลือก</option>
+                                                            <option value="pass">Pass</option>
+                                                            <option value="not_pass">Not Pass</option>
+                                                        </select>
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                        {item.photo ? (
+                                                            <div className="flex items-center gap-2">
+                                                                <div className="relative flex-shrink-0">
+                                                                    <Image
+                                                                        src={URL.createObjectURL(item.photo)}
+                                                                        alt="Photo preview"
+                                                                        width={60}
+                                                                        height={60}
+                                                                        className="rounded border border-gray-300 object-cover"
+                                                                    />
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => removeInspectionItemPhoto(item.id)}
+                                                                        className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600"
+                                                                    >
+                                                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                                        </svg>
+                                                                    </button>
+                                                                </div>
+                                                                <span className="text-xs text-gray-600 dark:text-gray-400 truncate">{item.photo.name}</span>
+                                                            </div>
+                                                        ) : (
+                                                            <input
+                                                                type="file"
+                                                                accept="image/*"
+                                                                className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                onChange={(e) => handleInspectionItemPhotoChange(item.id, e.target.files?.[0] || null)}
+                                                            />
+                                                        )}
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                        <select
+                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            value={item.photoRequired}
+                                                            onChange={(e) => updateInspectionItem(item.id, 'photoRequired', e.target.value)}
+                                                        >
+                                                            <option value="บังคับ">บังคับ</option>
+                                                            <option value="บังคับเฉพาะกรณีไม่ผ่าน">บังคับเฉพาะกรณีไม่ผ่าน</option>
+                                                            <option value="ไม่บังคับ">ไม่บังคับ</option>
+                                                        </select>
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                        <select
+                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            value={item.measurementRequired}
+                                                            onChange={(e) => updateInspectionItem(item.id, 'measurementRequired', e.target.value)}
+                                                        >
+                                                            <option value="บังคับ">บังคับ</option>
+                                                            <option value="ไม่บังคับ">ไม่บังคับ</option>
+                                                        </select>
+                                                    </td>
+                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center">
+                                                        {formData.inspectionItems.length > 1 && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => removeInspectionItem(item.id)}
+                                                                className="text-red-600 hover:text-red-700 p-1"
+                                                                title="ลบรายการ"
+                                                            >
+                                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                </svg>
+                                                            </button>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
 
