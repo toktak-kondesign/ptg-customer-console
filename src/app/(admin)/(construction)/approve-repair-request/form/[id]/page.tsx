@@ -5,49 +5,6 @@ import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
 import { formatDateThai } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
-
-// Function to format date to Thai format with abbreviated month
-const formatThaiDateWithAbbreviation = (dateString: string | null | undefined): string | undefined => {
-  if (!dateString) return undefined;
-
-  try {
-    // Parse Thai Buddhist date format (DD/MM/YYYY HH:MM)
-    if (dateString.match(/^\d{2}\/\d{2}\/\d{4}\s\d{2}:\d{2}$/)) {
-      const [datePart, timePart] = dateString.split(' ');
-      const [day, month, buddhistYear] = datePart.split('/');
-      const [hour, minute] = timePart.split(':');
-
-      // Convert Buddhist year to Gregorian year (subtract 543)
-      const gregorianYear = parseInt(buddhistYear) - 543;
-
-      // Create a new Date object
-      const dateObj = new Date(
-        gregorianYear,
-        parseInt(month) - 1,  // Months are 0-indexed in JavaScript
-        parseInt(day),
-        parseInt(hour),
-        parseInt(minute)
-      );
-
-      // Thai month abbreviations
-      const monthAbbreviations = [
-        'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
-        'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
-      ];
-
-      const dayNum = dateObj.getDate();
-      const monthIndex = dateObj.getMonth();
-      const buddhistYearFormatted = dateObj.getFullYear() + 543;
-
-      return `${dayNum} ${monthAbbreviations[monthIndex]} ${buddhistYearFormatted} ${hour}:${minute} น.`;
-    }
-
-    return dateString; // Return original if format doesn't match
-  } catch (error) {
-    console.error('Error formatting date:', error);
-    return dateString;
-  }
-};
 import TableActions from '@/components/ui/table/TableActions';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
@@ -56,6 +13,7 @@ import ProjectModal from '@/components/ui/modal/ProjectModal';
 import Radio from '@/components/form/input/Radio';
 import TextArea from '@/components/form/input/TextArea';
 import callApi from '@/services/api';
+import { formatThaiDateWithAbbreviation } from '@/utils/dateTimeFormatUtils';
 
 interface EmployeeInfo {
   name: string;

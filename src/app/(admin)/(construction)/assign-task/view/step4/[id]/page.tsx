@@ -22,6 +22,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -177,7 +178,28 @@ interface RepairRequestDetailResponse {
     user_firstName_th: string;
     user_lastName_th: string;
     department_name: string;
+    part_name: string;
     action_name: string;
+    approve_date_step2: string | null;
+    approve_by_step2: string | null;
+    part_name_step2: string | null;
+    approve_remark_step2: string | null;
+    approve_date_step3: string | null;
+    approve_by_step3: string | null;
+    part_name_step3: string | null;
+    approve_remark_step3: string | null;
+    approve_date_step5: string | null;
+    approve_by_step5: string | null;
+    part_name_step5: string | null;
+    approve_remark_step5: string | null;
+    approve_date_step6: string | null;
+    approve_by_step6: string | null;
+    part_name_step6: string | null;
+    approve_remark_step6: string | null;
+    get_job_date: string | null;
+    engineer: string | null;
+    part_name_engineer: string | null;
+    engineer_name: string | null;
     serviceReqList: Array<{
         running_no: number;
         serviceReqList_id: string;
@@ -1413,47 +1435,63 @@ export default function BuildingNConstructionFormPage() {
     //     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
     //   };
     // สร้าง mock data สำหรับแสดงผลใน stepper
-    const serviceRequestSteps: StepData[] = [
-        {
-            stepNumber: 1,
-            title: 'แจ้งซ่อม',
-            name: 'หทัยชนก สังข์แก้ว',
-            position: '(พนักงานบริหารงานข้อมูล)',
-            dateTime: '14 มี.ค. 2568 14:08 น.',
-            isActive: true,
-        },
-        {
-            stepNumber: 2,
-            title: 'ผู้จัดการฝ่าย',
-            name: 'มานะ ทดสอบ',
-            position: '(ฝ่ายบริหารข้อมูล)',
-            dateTime: '14 มี.ค. 2568 16:00 น.',
-            isActive: true,
-        },
-        {
-            stepNumber: 3,
-            title: 'ผู้จัดการฝ่ายอำนวยการ',
-            name: 'ผู้อำนวยการทดสอบ',
-            position: '(ฝ่ายอำนวยการ)',
-            dateTime: '14 มี.ค. 2568 16:08 น.',
-            isActive: true,
-        },
-        {
-            stepNumber: 4,
-            title: 'วิศวกรที่ได้รับมอบหมาย',
-            isActive: true,
-        },
-        {
-            stepNumber: 5,
-            title: 'ผู้จัดการฝ่ายอนุมัติ BOQ',
-            isActive: false,
-        },
-        {
-            stepNumber: 6,
-            title: 'MD อนุมัติ BOQ',
-            isActive: false,
-        },
-    ];
+    const getServiceRequestSteps = (): StepData[] => {
+        const stepDone = repairRequestData?.step_done || 0;
+
+        return [
+            {
+                stepNumber: 1,
+                title: "แจ้งซ่อม",
+                name: repairRequestData?.create_by_name || undefined,
+                position: repairRequestData?.part_name ? `(${repairRequestData.part_name})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.create_date),
+                isActive: stepDone >= 1,
+            },
+            {
+                stepNumber: 2,
+                title: "ผู้จัดการฝ่าย",
+                name: repairRequestData?.approve_by_step2 || undefined,
+                position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
+                isActive: stepDone >= 2,
+            },
+            {
+                stepNumber: 3,
+                title: "ผู้จัดการฝ่ายอำนวยการ",
+                name: repairRequestData?.approve_by_step3 || undefined,
+                position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
+                isActive: stepDone >= 3,
+            },
+            {
+                stepNumber: 4,
+                title: "วิศวกรที่ได้รับมอบหมาย",
+                name: repairRequestData?.engineer || undefined,
+                position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
+                isActive: true,
+                // isActive: stepDone >= 4,
+            },
+            {
+                stepNumber: 5,
+                title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
+                name: repairRequestData?.approve_by_step5 || undefined,
+                position: repairRequestData?.part_name_step5 ? `(${repairRequestData.part_name_step5})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step5),
+                isActive: stepDone >= 5,
+            },
+            {
+                stepNumber: 6,
+                title: "MD อนุมัติ BOQ",
+                name: repairRequestData?.approve_by_step6 || undefined,
+                position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
+                isActive: stepDone >= 6,
+            },
+        ];
+    };
+
+    const serviceRequestSteps = getServiceRequestSteps();
 
     return (
         <div className="p-4">
@@ -1538,8 +1576,9 @@ export default function BuildingNConstructionFormPage() {
                                 <div className="py-1">
                                     <div>
                                         <span className="text-sm font-bold text-gray-700">วันที่แจ้งซ่อม:</span>
-                                        <span className="ml-2 text-sm text-gray-900">{formattedCurrentDate}</span>
-                                    </div>
+                                        <span className="ml-2 text-sm text-gray-900">
+                                            {formatThaiDateWithFullMonth(repairRequestData?.create_date) || '-'}
+                                        </span>                                    </div>
 
                                     <div className="mt-1">
                                         <span className="text-sm font-bold text-green-600">เลขที่แจ้งซ่อม:</span>
@@ -1810,53 +1849,111 @@ export default function BuildingNConstructionFormPage() {
 
                             <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
                             {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).length > 0 && (
-
                                 <div className="mt-4">
                                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
-                                        {attachedFiles.map((file, index) => {
+                                        {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).map((file: any, index: number) => {
+                                            const fileName = 'file_name' in file ? file.file_name : file.name;
                                             // Determine file type and icon
                                             const getFileIcon = () => {
-                                                const extension = file.name.split('.').pop()?.toLowerCase();
+                                                const extension = fileName
+                                                    .split(".")
+                                                    .pop()
+                                                    ?.toLowerCase();
 
-                                                if (extension === 'pdf') {
+                                                if (extension === "pdf") {
                                                     return (
-                                                        <svg className="h-8 w-8 text-red-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                                                        <svg
+                                                            className="h-8 w-8 text-red-500"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                                                                clipRule="evenodd"
+                                                            />
                                                         </svg>
                                                     );
-                                                } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension || '')) {
+                                                } else if (
+                                                    ["jpg", "jpeg", "png", "gif", "bmp", "webp"].includes(
+                                                        extension || ""
+                                                    )
+                                                ) {
                                                     return (
-                                                        <svg className="h-8 w-8 text-blue-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                            <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                                                        <svg
+                                                            className="h-8 w-8 text-blue-500"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z"
+                                                                clipRule="evenodd"
+                                                            />
                                                         </svg>
                                                     );
-                                                } else if (['doc', 'docx', 'txt', 'rtf'].includes(extension || '')) {
+                                                } else if (
+                                                    ["doc", "docx", "txt", "rtf"].includes(extension || "")
+                                                ) {
                                                     return (
-                                                        <svg className="h-8 w-8 text-blue-700" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                                                        <svg
+                                                            className="h-8 w-8 text-blue-700"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                                                                clipRule="evenodd"
+                                                            />
                                                         </svg>
                                                     );
-                                                } else if (['xls', 'xlsx', 'csv'].includes(extension || '')) {
+                                                } else if (
+                                                    ["xls", "xlsx", "csv"].includes(extension || "")
+                                                ) {
                                                     return (
-                                                        <svg className="h-8 w-8 text-green-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                            <path fillRule="evenodd" d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z" clipRule="evenodd" />
+                                                        <svg
+                                                            className="h-8 w-8 text-green-600"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z"
+                                                                clipRule="evenodd"
+                                                            />
                                                         </svg>
                                                     );
                                                 } else {
                                                     return (
-                                                        <svg className="h-8 w-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
+                                                        <svg
+                                                            className="h-8 w-8 text-gray-500"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+                                                                clipRule="evenodd"
+                                                            />
                                                         </svg>
                                                     );
                                                 }
                                             };
 
                                             return (
-                                                <Tooltip key={index} content={file.name}>
+                                                <Tooltip key={index} content={fileName}>
                                                     <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
                                                         {getFileIcon()}
                                                         <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
-                                                            {file.name.length > 15 ? `${file.name.substring(0, 12)}...` : file.name}
+                                                            {fileName.length > 15
+                                                                ? `${fileName.substring(0, 12)}...`
+                                                                : fileName}
                                                         </span>
                                                     </div>
                                                 </Tooltip>
@@ -2073,7 +2170,7 @@ export default function BuildingNConstructionFormPage() {
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 3 : การควบคุมงาน</h2>
                             <div className="py-1">
                                 <span className="text-sm font-bold text-gray-700">ผู้ควบคุมงาน :</span>
-                                <span className="ml-2 text-sm text-gray-900"> นายวิศกร ช่างทดสอบ</span>
+                                <span className="ml-2 text-sm text-gray-900"> {repairRequestData?.engineer_name || '-'}</span>
                             </div>
                             {/* <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
                                 <Checkbox
