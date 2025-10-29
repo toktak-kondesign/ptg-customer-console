@@ -62,7 +62,7 @@ export default function UserGroupFormPage() {
     district_id: "",
     subdistrict_id: "",
     zipcode: "",
-    ref_project_id: ""
+    ref_project_id: null
   });
   const [underProject, setUnderProject] = useState<ReactSelectOption[]>([]);
   const [provinces, setProvinces] = useState<Province[]>([]);
@@ -267,24 +267,29 @@ export default function UserGroupFormPage() {
 function UnderProjectSelect() {
   return (
     <Select
-      // isSearchable
+      isSearchable
       options={underProject}
-      value={underProject.find(
-        (opt) => opt.value === insertData.ref_project_id
-      )}
+      value={
+        underProject.find(
+          (opt) => opt.value === insertData.ref_project_id
+        ) || null // ✅ ถ้าไม่มีค่า ให้เป็น null (ไม่ required)
+      }
       onChange={(option: SingleValue<ReactSelectOption>) => {
         setInsertData((prev) => ({
           ...prev,
-          ref_project_id: option ? option.value : "",
+          ref_project_id: option ? option.value : null, // ✅ ถ้าไม่เลือก ให้เก็บเป็นค่าว่าง
         }));
       }}
       classNamePrefix="select"
       placeholder="เลือกโครงการหลัก"
       noOptionsMessage={() => "ไม่พบข้อมูลโครงการหลัก"}
       className="basic-single-select"
+      isClearable // ✅ เพิ่มปุ่มกากบาทล้างค่า
     />
   );
 }
+
+
 
   return (
     <div className="p-6">
