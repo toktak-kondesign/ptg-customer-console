@@ -356,38 +356,6 @@ export default function AssignTaskPage() {
                     );
                   }
 
-                  // Case 2: Engineer assigned but BOQ not submitted - show engineer name with edit button
-                  if (row.boq_status === null || row.boq_status === 0) {
-                    return (
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm">{value}</span>
-                        <button
-                          onClick={() => {
-                            const encryptedId = encryptId(row.id);
-                            router.push(`/assign-task/form/step4/${encryptedId}/?mode=edit&no=${row.ticket_no}`);
-                          }}
-                          className="p-1 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors duration-200"
-                          title="แก้ไข BOQ"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            className="h-4 w-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    );
-                  }
-
                   // Case 3: Engineer assigned and BOQ submitted - show engineer name only
                   return <div dangerouslySetInnerHTML={{ __html: String(value) }} />;
                 },
@@ -401,16 +369,17 @@ export default function AssignTaskPage() {
                 renderCell: (_, row) =>
                   row.status === 'รอตรวจสอบ BOQ' ? (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      id={String(row.serviceReq_id)}// Encrypt the ID for security in URLs
                       viewHref="/assign-task/view/step4"
                       onPrint={(id) => handlePrint(id)}
                     />
                   ) : (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      id={String(row.serviceReq_id)}// Encrypt the ID for security in URLs
                       viewHref="/assign-task/view/step4"
                       onPrint={(id) => handlePrint(id)}
-                      acceptHref="/assign-task/form/step4"
+                      // acceptHref="/assign-task/form/step4"
+                      acceptHref={(!row.engineer || row.engineer === '') ? undefined : '/assign-task/form/step4'}
                     />
                   ),
               },

@@ -1,0 +1,117 @@
+// Function to format date to Thai format with full month name
+export const formatThaiDateWithFullMonth = (dateString: string | null | undefined): string | undefined => {
+    if (!dateString) return undefined;
+
+    try {
+        let dateObj: Date;
+        let hour: string;
+        let minute: string;
+
+        // Parse Thai Buddhist date format (DD/MM/YYYY HH:MM)
+        if (dateString.match(/^\d{2}\/\d{2}\/\d{4}\s\d{2}:\d{2}$/)) {
+            const [datePart, timePart] = dateString.split(' ');
+            const [day, month, buddhistYear] = datePart.split('/');
+            [hour, minute] = timePart.split(':');
+
+            // Convert Buddhist year to Gregorian year (subtract 543)
+            const gregorianYear = parseInt(buddhistYear) - 543;
+
+            // Create a new Date object
+            dateObj = new Date(
+                gregorianYear,
+                parseInt(month) - 1,  // Months are 0-indexed in JavaScript
+                parseInt(day),
+                parseInt(hour),
+                parseInt(minute)
+            );
+        }
+        // Parse ISO date format (YYYY-MM-DD HH:mm:ss.sss)
+        else if (dateString.match(/^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}/)) {
+            dateObj = new Date(dateString);
+            hour = dateObj.getHours().toString().padStart(2, '0');
+            minute = dateObj.getMinutes().toString().padStart(2, '0');
+        }
+        else {
+            return dateString; // Return original if format doesn't match
+        }
+
+        // Check if date is valid
+        if (isNaN(dateObj.getTime())) {
+            return dateString;
+        }
+
+        // Thai month full names
+        const monthFullNames = [
+            'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+            'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+        ];
+
+        const dayNum = dateObj.getDate();
+        const monthIndex = dateObj.getMonth();
+        const buddhistYearFormatted = dateObj.getFullYear() + 543;
+
+        return `${dayNum} ${monthFullNames[monthIndex]} ${buddhistYearFormatted} เวลา ${hour}:${minute}`;
+    } catch (error) {
+        console.error('Error formatting date:', error);
+        return dateString;
+    }
+};
+
+// Function to format date to Thai format with abbreviated month
+export const formatThaiDateWithAbbreviation = (dateString: string | null | undefined): string | undefined => {
+    if (!dateString) return undefined;
+
+    try {
+        let dateObj: Date;
+        let hour: string;
+        let minute: string;
+
+        // Parse Thai Buddhist date format (DD/MM/YYYY HH:MM)
+        if (dateString.match(/^\d{2}\/\d{2}\/\d{4}\s\d{2}:\d{2}$/)) {
+            const [datePart, timePart] = dateString.split(' ');
+            const [day, month, buddhistYear] = datePart.split('/');
+            [hour, minute] = timePart.split(':');
+
+            // Convert Buddhist year to Gregorian year (subtract 543)
+            const gregorianYear = parseInt(buddhistYear) - 543;
+
+            // Create a new Date object
+            dateObj = new Date(
+                gregorianYear,
+                parseInt(month) - 1,  // Months are 0-indexed in JavaScript
+                parseInt(day),
+                parseInt(hour),
+                parseInt(minute)
+            );
+        }
+        // Parse ISO date format (YYYY-MM-DD HH:mm:ss.sss)
+        else if (dateString.match(/^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}/)) {
+            dateObj = new Date(dateString);
+            hour = dateObj.getHours().toString().padStart(2, '0');
+            minute = dateObj.getMinutes().toString().padStart(2, '0');
+        }
+        else {
+            return dateString; // Return original if format doesn't match
+        }
+
+        // Check if date is valid
+        if (isNaN(dateObj.getTime())) {
+            return dateString;
+        }
+
+        // Thai month abbreviations
+        const monthAbbreviations = [
+            'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+            'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+        ];
+
+        const dayNum = dateObj.getDate();
+        const monthIndex = dateObj.getMonth();
+        const buddhistYearFormatted = dateObj.getFullYear() + 543;
+
+        return `${dayNum} ${monthAbbreviations[monthIndex]} ${buddhistYearFormatted} ${hour}:${minute} น.`;
+    } catch (error) {
+        console.error('Error formatting date:', error);
+        return dateString;
+    }
+};
