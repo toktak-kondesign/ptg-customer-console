@@ -978,16 +978,16 @@ export default function PMPCheckSheetPage() {
             className: 'text-center',
             nowrap: true
         },
-        {
-            id: 'dayOfRound',
-            label: 'กำหนดวันในรอบ',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap text-center">{row.dayOfRound}</div>
-            ),
-            sortable: true,
-            className: 'text-center',
-            nowrap: true
-        },
+        // {
+        //     id: 'dayOfRound',
+        //     label: 'กำหนดวันในรอบ',
+        //     accessor: (row: PMPlanData) => (
+        //         <div className="whitespace-nowrap text-center">{row.dayOfRound}</div>
+        //     ),
+        //     sortable: true,
+        //     className: 'text-center',
+        //     nowrap: true
+        // },
         {
             id: 'createDate',
             label: 'วันที่บันทึก',
@@ -2136,7 +2136,7 @@ export default function PMPCheckSheetPage() {
                                             <th scope="col" className="px-4 py-3">ชื่อเช็คชีท</th>
                                             <th scope="col" className="px-4 py-3">ความถี่</th>
                                             <th scope="col" className="px-4 py-3">แจ้งเตือน</th>
-                                            <th scope="col" className="px-4 py-3">กำหนดวันในสัปดาห์</th>
+                                            {/* <th scope="col" className="px-4 py-3">กำหนดวันในสัปดาห์</th> */}
                                             <th scope="col" className="px-4 py-3 text-center">ลบ</th>
                                         </tr>
                                     </thead>
@@ -2169,7 +2169,7 @@ export default function PMPCheckSheetPage() {
                                                         ))}
                                                     </select>
                                                 </td>
-                                                <td className="px-4 py-3">
+                                                {/* <td className="px-4 py-3">
                                                     {config.frequency === 'ทุกวัน(ยกเว้นเสาร์-อาทิตย์)' || config.frequency === 'ระบุวันในสัปดาห์' ? (
                                                         <div className="flex gap-2 flex-wrap">
                                                             {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => (
@@ -2193,7 +2193,7 @@ export default function PMPCheckSheetPage() {
                                                             </svg>
                                                         </div>
                                                     )}
-                                                </td>
+                                                </td> */}
                                                 <td className="px-4 py-3 text-center">
                                                     <button
                                                         type="button"
@@ -2385,7 +2385,7 @@ export default function PMPCheckSheetPage() {
                                 </div>
 
                                 {/* กำหนดวันในรอบ - Editable */}
-                                <div>
+                                {/* <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                         กำหนดวันในรอบ
                                     </label>
@@ -2409,7 +2409,7 @@ export default function PMPCheckSheetPage() {
                                             ))
                                         )}
                                     </div>
-                                </div>
+                                </div> */}
                             </div>
 
                             {/* Weekday toggle buttons */}
