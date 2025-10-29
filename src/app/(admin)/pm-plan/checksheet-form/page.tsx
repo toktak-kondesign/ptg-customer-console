@@ -121,7 +121,9 @@ export default function PMPCheckSheetPage() {
     // State for calendar
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
     const [activeCalendarCell, setActiveCalendarCell] = useState<{ equipmentIndex: number; configId: string } | null>(null);
+    const [editModalCalendarOpen, setEditModalCalendarOpen] = useState<boolean>(false);
     const calendarRef = useRef<HTMLDivElement>(null);
+    const editModalCalendarRef = useRef<HTMLDivElement>(null);
 
     // State for modal
     const [showModal, setShowModal] = useState(false);
@@ -129,6 +131,21 @@ export default function PMPCheckSheetPage() {
     // State for view details modal
     const [showDetailsModal, setShowDetailsModal] = useState(false);
     const [selectedCheckSheet, setSelectedCheckSheet] = useState<CheckSheetData | null>(null);
+
+    // State for edit PM plan modal
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [editingPlan, setEditingPlan] = useState<PMPlanData | null>(null);
+    const [editFormData, setEditFormData] = useState({
+        frequency: '',
+        notification: '',
+        weekdays: [] as string[],
+        newStartDate: ''
+    });
+
+    // State for close plan modal
+    const [showClosePlanModal, setShowClosePlanModal] = useState(false);
+    const [closingPlanId, setClosingPlanId] = useState<number | null>(null);
+    const [closePlanReason, setClosePlanReason] = useState('');
 
     // State for image previews
     const [inspectionImagePreview, setInspectionImagePreview] = useState<string | null>(null);
@@ -324,7 +341,7 @@ export default function PMPCheckSheetPage() {
                 <div className="bg-white dark:bg-gray-800 flex justify-center">
                     <TableActions
                         id={row.id}
-                        onEdit={(id) => handleEdit(id)}
+                        onEdit={(id) => alert(`แก้ไขรายการ ID: ${row.id}`)}
                         onDelete={(id) => handleDelete(id)}
                         onView={(id) => handleView(id)}
                         onCopCheckSheet={() => alert(`คัดลอกรายการ ID: ${row.id}`)}
@@ -345,16 +362,51 @@ export default function PMPCheckSheetPage() {
         actions: ''
     }));
 
-    // Handler functions
-    const handleEdit = (id: string | number) => {
-        console.log('Edit checksheet:', id);
-        // TODO: Implement edit functionality
+    // Handle edit
+    const handleEdit = (id: number) => {
+        console.log('Edit:', id);
+        // Find the plan to edit
+        const planToEdit = pmPlanList.find(plan => plan.id === id);
+        if (planToEdit) {
+            setEditingPlan(planToEdit);
+            setEditFormData({
+                frequency: planToEdit.frequency,
+                notification: planToEdit.alertBefore,
+                weekdays: planToEdit.dayOfRound ? planToEdit.dayOfRound.split(',').map(d => d.trim()) : [],
+                newStartDate: dayjs().format('DD/MM/YYYY')
+            });
+            setShowEditModal(true);
+        }
     };
 
-    const handleDelete = (id: string | number) => {
-        if (confirm('คุณต้องการลบเช็คชีทนี้หรือไม่?')) {
-            setCheckSheets(prev => prev.filter(item => item.id !== id));
+    // Handle save edited plan
+    const handleSaveEdit = () => {
+        console.log('Save edited plan:', editFormData);
+        // TODO: Save to API
+        alert('บันทึกข้อมูลสำเร็จ');
+        setShowEditModal(false);
+        setEditingPlan(null);
+    };
+
+    // Handle close plan
+    const handleClosePlan = (id: number) => {
+        setClosingPlanId(id);
+        setClosePlanReason('');
+        setShowClosePlanModal(true);
+    };
+
+    // Handle confirm close plan
+    const handleConfirmClosePlan = () => {
+        if (!closePlanReason.trim()) {
+            alert('กรุณากรอกเหตุผล');
+            return;
         }
+        console.log('Close plan ID:', closingPlanId, 'Reason:', closePlanReason);
+        // TODO: Call API to close plan
+        alert('ปิดแผน PM สำเร็จ');
+        setShowClosePlanModal(false);
+        setClosingPlanId(null);
+        setClosePlanReason('');
     };
 
     const handleView = (id: string | number) => {
@@ -591,14 +643,24 @@ export default function PMPCheckSheetPage() {
         setActiveCalendarCell(null);
     };
 
+    // Handle date select from edit modal calendar
+    const handleEditModalDateSelect = (date: dayjs.Dayjs) => {
+        setEditFormData(prev => ({
+            ...prev,
+            newStartDate: date.format('DD/MM/YYYY')
+        }));
+        setEditModalCalendarOpen(false);
+    };
+
     // Handle Escape key to close calendar
     useEffect(() => {
-        if (!calendarOpen) return;
+        if (!calendarOpen && !editModalCalendarOpen) return;
 
         const handleEscapeKey = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 setCalendarOpen(false);
                 setActiveCalendarCell(null);
+                setEditModalCalendarOpen(false);
             }
         };
 
@@ -607,7 +669,7 @@ export default function PMPCheckSheetPage() {
         return () => {
             document.removeEventListener('keydown', handleEscapeKey);
         };
-    }, [calendarOpen]);
+    }, [calendarOpen, editModalCalendarOpen]);
 
     // Position the calendar popup at center of viewport
     useEffect(() => {
@@ -635,6 +697,43 @@ export default function PMPCheckSheetPage() {
             window.removeEventListener('resize', positionCalendar);
         };
     }, [calendarOpen, activeCalendarCell]);
+
+    // Position the edit modal calendar popup at center of viewport
+    useEffect(() => {
+        if (!editModalCalendarOpen) return;
+
+        const positionCalendar = () => {
+            if (!editModalCalendarRef.current) return;
+
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const calendarWidth = editModalCalendarRef.current.offsetWidth;
+            const calendarHeight = editModalCalendarRef.current.offsetHeight;
+
+            const left = (viewportWidth - calendarWidth) / 2;
+            const top = (viewportHeight - calendarHeight) / 2;
+
+            editModalCalendarRef.current.style.left = `${Math.max(10, left)}px`;
+            editModalCalendarRef.current.style.top = `${Math.max(10, top)}px`;
+        };
+
+        positionCalendar();
+        window.addEventListener('resize', positionCalendar);
+
+        return () => {
+            window.removeEventListener('resize', positionCalendar);
+        };
+    }, [editModalCalendarOpen]);
+
+    // Handle toggle weekday in edit form
+    const handleToggleEditWeekday = (day: string) => {
+        setEditFormData(prev => ({
+            ...prev,
+            weekdays: prev.weekdays.includes(day)
+                ? prev.weekdays.filter(d => d !== day)
+                : [...prev.weekdays, day]
+        }));
+    };
 
     // Handle toggle weekday
     const handleToggleWeekday = (id: string, day: string) => {
@@ -826,7 +925,7 @@ export default function PMPCheckSheetPage() {
                 <div className="bg-white sticky dark:bg-gray-800 flex justify-center">
                     <TableActions
                         id={row.id}
-                        onViewClose={(id) => handleView(id)}
+                        onViewClose={(id) => handleClosePlan(id)}
                         onEdit={(id) => handleEdit(id)}
                     />
                 </div>
@@ -1125,7 +1224,7 @@ export default function PMPCheckSheetPage() {
                                                                     readOnly
                                                                     onClick={() => openCalendar(index, config.id)}
                                                                     placeholder="วัน/เดือน/ปี"
-                                                                    className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                                                 />
                                                                 <div
                                                                     className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -1824,6 +1923,271 @@ export default function PMPCheckSheetPage() {
                 </div>
             )}
 
+            {/* Close Plan Modal */}
+            {showClosePlanModal && (
+                <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
+                        {/* Header */}
+                        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                โปรดกรอกเหตุผล
+                            </h2>
+                            <button
+                                onClick={() => setShowClosePlanModal(false)}
+                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        {/* Body */}
+                        <div className="p-6">
+                            <textarea
+                                value={closePlanReason}
+                                onChange={(e) => setClosePlanReason(e.target.value)}
+                                placeholder="กรอกเหตุผล..."
+                                rows={4}
+                                className="w-full px-3 py-2 border border-blue-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white resize-none"
+                            />
+                        </div>
+
+                        {/* Footer */}
+                        <div className="flex justify-center gap-3 p-6 pt-0">
+                            <button
+                                type="button"
+                                onClick={handleConfirmClosePlan}
+                                className="px-8 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
+                            >
+                                บันทึก
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowClosePlanModal(false)}
+                                className="px-8 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
+                            >
+                                ยกเลิก
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit PM Plan Modal */}
+            {showEditModal && editingPlan && (
+                <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+                        {/* Header */}
+                        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                แก้ไขแผน PM
+                            </h2>
+                            <button
+                                onClick={() => setShowEditModal(false)}
+                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        {/* Body */}
+                        <div className="p-6 space-y-4">
+
+                            {/* เครื่องจักร / อุปกรณ์ - Disabled */}
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    เครื่องจักร / อุปกรณ์
+                                </label>
+                                <input
+                                    type="text"
+                                    value={editingPlan.machineName}
+                                    disabled
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600"
+                                />
+                            </div>
+
+                            {/* ชื่อเช็คชีท - Disabled */}
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    ชื่อเช็คชีท
+                                </label>
+                                <input
+                                    type="text"
+                                    value={editingPlan.checksheetName}
+                                    disabled
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600"
+                                />
+                            </div>
+
+                            {/* เริ่มต้นตั้งแต่วันที่ - Disabled */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        เริ่มต้นตั้งแต่วันที่
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={editingPlan.startDate}
+                                        disabled
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600"
+                                    />
+                                </div>
+
+                                {/* แจ้งเตือน - Editable */}
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        แจ้งเตือน
+                                    </label>
+                                    <select
+                                        value={editFormData.notification}
+                                        onChange={(e) => setEditFormData(prev => ({ ...prev, notification: e.target.value }))}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                    >
+                                        <option value="ไม่ระบุ">ไม่ระบุ</option>
+                                        {notificationOptions.map(opt => (
+                                            <option key={opt.value} value={opt.label}>{opt.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            {/* ความถี่ (วัน) - Editable */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        ความถี่ (วัน)
+                                    </label>
+                                    <select
+                                        value={editFormData.frequency}
+                                        onChange={(e) => setEditFormData(prev => ({ ...prev, frequency: e.target.value }))}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                    >
+                                        {frequencyOptions.map(opt => (
+                                            <option key={opt.value} value={opt.label}>{opt.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                {/* กำหนดวันในรอบ - Editable */}
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        กำหนดวันในรอบ
+                                    </label>
+                                    <div className="flex gap-2 flex-wrap border border-gray-300 rounded-lg p-2 dark:border-gray-600">
+                                        {editFormData.weekdays.length === 0 ? (
+                                            <span className="text-gray-400 text-sm">ไม่ระบุ</span>
+                                        ) : (
+                                            editFormData.weekdays.map((day) => (
+                                                <span
+                                                    key={day}
+                                                    className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs flex items-center gap-1"
+                                                >
+                                                    {day}
+                                                    <button
+                                                        onClick={() => handleToggleEditWeekday(day)}
+                                                        className="hover:text-red-600"
+                                                    >
+                                                        ×
+                                                    </button>
+                                                </span>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Weekday toggle buttons */}
+                            {(editFormData.frequency === 'ทุกวัน(ยกเว้นเสาร์-อาทิตย์)' || editFormData.frequency === 'ระบุวันในสัปดาห์') && (
+                                <div className="flex gap-2 flex-wrap">
+                                    {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => (
+                                        <button
+                                            key={day}
+                                            type="button"
+                                            onClick={() => handleToggleEditWeekday(day)}
+                                            className={`px-3 py-1 text-xs rounded border ${editFormData.weekdays.includes(day)
+                                                ? 'bg-blue-500 text-white border-blue-500'
+                                                : 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'
+                                                }`}
+                                        >
+                                            {day}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* Warning Message */}
+                            <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                                <p className="text-sm text-red-600">
+                                    * ระบบจะลบงานที่ยังไม่เสร็จและวางแผนใหม่ กรุณาเลือกทันที่เริ่มใหม่
+                                </p>
+                            </div>
+
+                            {/* เลือกวันที่เริ่มใหม่ - Editable */}
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    เลือกวันที่เริ่มใหม่
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="text"
+                                        value={editFormData.newStartDate}
+                                        readOnly
+                                        onClick={() => setEditModalCalendarOpen(true)}
+                                        placeholder="วัน/เดือน/ปี"
+                                        className="w-full px-3 py-2 border border-gray-300 !bg-white rounded-lg cursor-pointer bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                    />
+                                    <div
+                                        className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                        onClick={() => setEditModalCalendarOpen(true)}
+                                    >
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            width="16"
+                                            height="16"
+                                            fill="currentColor"
+                                            viewBox="0 0 16 16"
+                                        >
+                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Info Message */}
+                            <div className="space-y-1">
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                    วันที่แผนสุดท้ายที่ทำเสร็จ : {editingPlan.startDate}
+                                </p>
+                                <p className="text-sm text-orange-600">
+                                    ระบบจะปรับแผน PM รอบถัดไปภายในเวลา 14.30 น. - 16.30 น.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="flex justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700">
+                            <button
+                                type="button"
+                                onClick={() => setShowEditModal(false)}
+                                className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
+                            >
+                                ยกเลิก
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleSaveEdit}
+                                className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
+                            >
+                                บันทึก
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Calendar Popup - Using Portal to render at body level */}
             {calendarOpen && typeof document !== 'undefined' && createPortal(
                 <>
@@ -1840,6 +2204,28 @@ export default function PMPCheckSheetPage() {
                     >
                         <DatePickerCalendar
                             onSelect={handleDateSelect}
+                        />
+                    </div>
+                </>,
+                document.body
+            )}
+
+            {/* Edit Modal Calendar Popup - Using Portal to render at body level */}
+            {editModalCalendarOpen && typeof document !== 'undefined' && createPortal(
+                <>
+                    {/* Backdrop */}
+                    <div
+                        className="fixed inset-0 bg-black/20 z-[9998]"
+                        onClick={() => setEditModalCalendarOpen(false)}
+                    />
+                    {/* Calendar */}
+                    <div
+                        ref={editModalCalendarRef}
+                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                        style={{ position: 'fixed', minWidth: '280px' }}
+                    >
+                        <DatePickerCalendar
+                            onSelect={handleEditModalDateSelect}
                         />
                     </div>
                 </>,
