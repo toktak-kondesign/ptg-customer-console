@@ -14,6 +14,7 @@ import Radio from '@/components/form/input/Radio';
 import TextArea from '@/components/form/input/TextArea';
 import callApi from '@/services/api';
 import { formatThaiDateWithAbbreviation } from '@/utils/dateTimeFormatUtils';
+import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 
 interface EmployeeInfo {
   name: string;
@@ -418,7 +419,7 @@ export default function BuildingNConstructionFormPage() {
         name: repairRequestData?.approve_by_step3 || undefined,
         position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
-        isActive: stepDone >= 3,
+        isActive: repairRequestData?.approve_by_step2 ? true : stepDone >= 3,
       },
       {
         stepNumber: 4,
@@ -519,7 +520,7 @@ export default function BuildingNConstructionFormPage() {
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
                 <div> รายละเอียดการแจ้งซ่อม : <span className="text-base text-semibold text-sky-700">เลขที่ {repairRequestData?.ticket_no || '-'}</span></div>
-                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : {repairRequestData?.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ'}</span>
+                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : {getServiceStatusByRunningNo(repairRequestData?.serviceStatus_id as number)?.serviceStatus_name || '-'}</span>
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="mb-2">

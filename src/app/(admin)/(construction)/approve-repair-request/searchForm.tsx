@@ -6,6 +6,7 @@ import 'dayjs/locale/th';
 import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
+import { getServiceStatusByRunningNo, SERVICE_STATUS_PJ } from '@/components/pj/constant';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -265,8 +266,12 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               value={statusFilter || '3'}
               disabled={true}
               options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '3', label: 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม' },
+                { value: '3', label: getServiceStatusByRunningNo(3)?.serviceStatus_name ?? '' },
+                // ตัวอย่าง: แสดงทั้งหมด
+                ...SERVICE_STATUS_PJ.map((status) => ({
+                  value: status.serviceStatus_id,
+                  label: status.serviceStatus_name,
+                })),
               ]}
               onChange={(value) => setStatusFilter(value)}
             />

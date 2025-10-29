@@ -10,10 +10,10 @@ import TableActions from '@/components/ui/table/TableActions';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
+import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi from '@/services/api';
-import { hr } from 'date-fns/locale';
 
 // Interface for API response
 interface AssignTaskResponse {
@@ -131,7 +131,7 @@ export default function AssignTaskPage() {
             )}
           </div>
         ),
-        status: item.serviceStatus_id === 5 ? 'รอวิศวกรบันทึก BOQ' : 'รอตรวจสอบ BOQ',
+        status: getServiceStatusByRunningNo(item.serviceStatus_id as number)?.serviceStatus_name ?? '',
         engineer: item.engineer_name || '',
         engineer_id: item.engineer_id || null,
         boq_status: item.boq_status || null,
@@ -315,12 +315,14 @@ export default function AssignTaskPage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
+                verticalAlign: 'top'
               },
               {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
+                verticalAlign: 'top',
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
@@ -329,6 +331,7 @@ export default function AssignTaskPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                verticalAlign: 'top',
                 renderCell: (value, row) => {
                   // Case 1: No engineer assigned - show accept button
                   if (!value || value === '') {
@@ -366,6 +369,7 @@ export default function AssignTaskPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
+                verticalAlign: 'top',
                 renderCell: (_, row) =>
                   row.status === 'รอตรวจสอบ BOQ' ? (
                     <TableActions

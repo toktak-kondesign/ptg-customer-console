@@ -7,6 +7,7 @@ import Select from '@/components/form/Select';
 import Select2 from '@/components/ui/select/Select2';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
+import { SERVICE_STATUS_PJ } from '@/components/pj/constant';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -240,7 +241,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
         includes_list: 1,
         perPage: 10,
         page: 1,
-        status: 1,
+        status: 6,
         // Explicitly set these to undefined to ensure they're not included
         ticket_no: undefined,
         project_id: undefined,
@@ -284,15 +285,16 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              value={statusFilter || undefined}
+              value={statusFilter || '6'}
               options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'รอตรวจสอบ BOQ' },
-                { value: '2', label: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ BOQ' },
-                { value: '3', label: 'รอ MD อนุมัติ BOQ' },
-                { value: '4', label: 'อนุมัติ' },
-                { value: '5', label: 'ไม่อนุมัติ' },
-                { value: '6', label: 'ยกเลิก' },
+                // TODO: API ยังไม่รับ array คอมเมนต์ไว้ก่อน เดี๋ยวได้ใช้
+                { value: 'all', label: 'ทั้งหมด' },
+                ...SERVICE_STATUS_PJ.filter((status) => status.serviceStatus_status === 0)
+                  .filter((status) => status.serviceStatus_status === 0)
+                  .map((status) => ({
+                    value: status.running_no.toString(),
+                    label: status.serviceStatus_name,
+                  })),
               ]}
               onChange={(value) => setStatusFilter(value)}
             />

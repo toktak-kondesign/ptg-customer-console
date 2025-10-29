@@ -11,6 +11,7 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import callApi from '@/services/api';
+import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 
 // Interface for API response
 interface BOQResponse {
@@ -43,7 +44,7 @@ export default function BOQMDApprovePage() {
     includes_list: 1,
     perPage: 10,
     page: 1,
-    status: 1
+    status: 8
   });
 
   // Function to fetch BOQ data from API
@@ -82,7 +83,7 @@ export default function BOQMDApprovePage() {
           : 'ไม่ระบุโครงการ',
         price: '10,000', // This would come from API in real implementation
         recorder: `${item.action_name || 'ไม่ระบุ'}<br/>วันที่ ${item.create_date?.split(' ')[0] || ''}<br/>${item.create_date?.split(' ')[1] || ''}`,
-        status: item.serviceStatus_id === 1 ? 'รอ MD อนุมัติ BOQ' : 'อนุมัติ BOQ แล้ว',
+        status: getServiceStatusByRunningNo(item.serviceStatus_id as number)?.serviceStatus_name ?? '',
         // Keep raw data for modal
         create_by_name: item.create_by_name || '',
         positions: item.positions || '',
@@ -107,7 +108,7 @@ export default function BOQMDApprovePage() {
     const isReset = newParams.includes_list === 1 &&
       newParams.perPage === 10 &&
       newParams.page === 1 &&
-      newParams.status === 1 &&
+      newParams.status === 8 &&
       (newParams.ticket_no === undefined || newParams.ticket_no === '') &&
       (newParams.project_id === undefined || newParams.project_id === '') &&
       (newParams.start_date === undefined || newParams.start_date === '') &&
@@ -119,7 +120,7 @@ export default function BOQMDApprovePage() {
         includes_list: 1,
         perPage: 10,
         page: 1,
-        status: 1
+        status: 8
       };
     } else {
       // For normal search, merge with existing params
@@ -168,7 +169,7 @@ export default function BOQMDApprovePage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, verticalAlign: 'top' },
               {
                 id: 'ticket_no',
                 label: 'เลขที่แจ้งซ่อม',
@@ -238,14 +239,14 @@ export default function BOQMDApprovePage() {
                 renderCell: (_, row) =>
                   row.status === 'รอ MD อนุมัติ BOQ' ? (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      id={String(row.serviceReq_id)} // Encrypt the ID for security in URLs
                       viewHref="/BOQ-MD-approve/view/step4"
                       onPrint={(id) => handlePrint(id)}
                       approveBOQHref="/BOQ-MD-approve/form/step4"
                     />
                   ) : (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      id={String(row.serviceReq_id)} // Encrypt the ID for security in URLs
                       viewHref="/BOQ-MD-approve/view/step4"
                       onPrint={(id) => handlePrint(id)}
                       approveBOQHref="/BOQ-MD-approve/form/step4"

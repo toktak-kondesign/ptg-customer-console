@@ -11,6 +11,7 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
 import callApi from '@/services/api';
+import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 
 // Interface for API response
 interface BOQResponse {
@@ -46,7 +47,7 @@ export default function BOQAdministrationDirectorCheckPage() {
     includes_list: 1,
     perPage: 10,
     page: 1,
-    status: 1
+    status: 6
   });
 
   // Function to fetch BOQ data from API
@@ -68,36 +69,43 @@ export default function BOQAdministrationDirectorCheckPage() {
       const response = await callApi<BOQResponse>(url, 'GET');
 
       // Transform API data to match table format
-      const transformedData = response.data.map((item: any, index: number) => ({
-        id: item.id || index + 1,
-        serviceReq_id: item.serviceReq_id || '',
-        ticket_no: item.ticket_no || '',
-        service_items: item.serviceReqList?.length || 1,
-        create_date: item.create_date || '',
-        service_contact: `
+      const transformedData = response.data.map((item: any, index: number) => {
+        // API ส่ง serviceStatus_id เป็น number (1, 2, 3...) ซึ่งตรงกับ running_no ใน constant
+        const serviceStatusIdFromApi = item.serviceStatus_id as number;
+        const statusData = getServiceStatusByRunningNo(serviceStatusIdFromApi);
+        const statusName = statusData?.serviceStatus_name ?? '';
+
+        return {
+          id: item.id || index + 1,
+          serviceReq_id: item.serviceReq_id || '',
+          ticket_no: item.ticket_no || '',
+          service_items: item.serviceReqList?.length || 1,
+          create_date: item.create_date || '',
+          service_contact: `
         ${item.create_by_name ?? ''}<br/>
         ตำแหน่ง ${item.positions ?? '-'}<br/>
         <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
         <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
       `,
-        project_name: item.serviceReqList && item.serviceReqList.length > 0
-          ? `${item.serviceReqList[0].project_name || 'ไม่ระบุโครงการ'}`
-          : 'ไม่ระบุโครงการ',
-        price: '10,000', // This would come from API in real implementation
-        price_real: '11,000', // This would come from API in real implementation
-        difference: '1000<br/>10%', // This would be calculated from API data
-        contractor: item.contractor_name || 'ไม่ระบุผู้รับเหมา',
-        plan: item.plan_days || 'ไม่ระบุ',
-        plan_real: item.actual_days || '-',
-        engineer: item.engineer_name || 'ไม่ระบุวิศวกร',
-        recorder: `${item.action_name || 'ไม่ระบุ'}<br/>วันที่ ${item.create_date?.split(' ')[0] || ''}<br/>${item.create_date?.split(' ')[1] || ''}`,
-        status: item.serviceStatus_id === 1 ? 'รอตรวจสอบ BOQ' : 'ตรวจสอบ BOQ แล้ว',
-        // Keep raw data for modal
-        create_by_name: item.create_by_name || '',
-        positions: item.positions || '',
-        department_name: item.department_name || '',
-        user_phone: item.user_phone || '',
-      }));
+          project_name: item.serviceReqList && item.serviceReqList.length > 0
+            ? `${item.serviceReqList[0].project_name || 'ไม่ระบุโครงการ'}`
+            : 'ไม่ระบุโครงการ',
+          price: '10,000', // This would come from API in real implementation
+          price_real: '11,000', // This would come from API in real implementation
+          difference: '1000<br/>10%', // This would be calculated from API data
+          contractor: item.contractor_name || 'ไม่ระบุผู้รับเหมา',
+          plan: item.plan_days || 'ไม่ระบุ',
+          plan_real: item.actual_days || '-',
+          engineer: item.engineer_name || 'ไม่ระบุวิศวกร',
+          recorder: `${item.action_name || 'ไม่ระบุ'}<br/>วันที่ ${item.create_date?.split(' ')[0] || ''}<br/>${item.create_date?.split(' ')[1] || ''}`,
+          status: statusName,
+          // Keep raw data for modal
+          create_by_name: item.create_by_name || '',
+          positions: item.positions || '',
+          department_name: item.department_name || '',
+          user_phone: item.user_phone || '',
+        };
+      });
 
       setBoqData(transformedData);
     } catch (err: any) {
@@ -116,7 +124,7 @@ export default function BOQAdministrationDirectorCheckPage() {
     const isReset = newParams.includes_list === 1 &&
       newParams.perPage === 10 &&
       newParams.page === 1 &&
-      newParams.status === 1 &&
+      newParams.status === 6 &&
       (newParams.ticket_no === undefined || newParams.ticket_no === '') &&
       (newParams.project_id === undefined || newParams.project_id === '') &&
       (newParams.supervisor_id === undefined || newParams.supervisor_id === '') &&
@@ -131,7 +139,7 @@ export default function BOQAdministrationDirectorCheckPage() {
         includes_list: 1,
         perPage: 10,
         page: 1,
-        status: 1
+        status: 6
       };
     } else {
       // For normal search, merge with existing params
@@ -179,7 +187,7 @@ export default function BOQAdministrationDirectorCheckPage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, verticalAlign: 'top' },
               {
                 id: 'ticket_no',
                 label: 'เลขที่แจ้งซ่อม',
@@ -297,7 +305,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                 sortable: false,
                 renderCell: (_, row) => (
                   <TableActions
-                    id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                    id={String(row.serviceReq_id)} // Encrypt the ID for security in URLs
                     viewHref="/BOQ-administration-director-check/view/step4/"
                     onCheck={(id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`)}
                     onPrint={(id) => handlePrint(id)}
