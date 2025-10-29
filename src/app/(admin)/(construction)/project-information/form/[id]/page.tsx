@@ -8,7 +8,7 @@ import SearchableSelect from "@/components/form/SearchableSelect";
 import callApi, { API_BASE_URL } from "@/services/api";
 import Input from "@/components/form/input/InputField";
 import Button from "@/components/ui/button/Button";
-import Select, { MultiValue } from "react-select";
+import Select, { SingleValue } from "react-select";
 
 interface Option {
   text: string;
@@ -41,7 +41,7 @@ interface InsertItem {
   district_id: string;
   subdistrict_id: string;
   zipcode: string | null;
-  ref_project_id: string[];
+  ref_project_id: string | null;
 }
 interface ReactSelectOption {
   value: string;
@@ -62,7 +62,7 @@ export default function UserGroupFormPage() {
     district_id: "",
     subdistrict_id: "",
     zipcode: "",
-    ref_project_id: [],
+    ref_project_id: null
   });
   const [underProject, setUnderProject] = useState<ReactSelectOption[]>([]);
   const [provinces, setProvinces] = useState<Province[]>([]);
@@ -248,7 +248,7 @@ export default function UserGroupFormPage() {
           text: `${isEditMode ? "แก้ไข" : "เพิ่ม"} โครงการเรียบร้อยแล้ว`,
           icon: "success",
           confirmButtonText: "ตกลง",
-        }).then(() => router.push("/affiliate-company"));
+        }).then(() => router.push("/project-information"));
       }
     } catch (error: any) {
       setIsLoading(false);
@@ -264,27 +264,32 @@ export default function UserGroupFormPage() {
     }
   };
 
-  function UnderProjectMultiSelect() {
-    return (
-      <Select
-        isMulti
-        options={underProject}
-        value={underProject.filter((opt) =>
-          insertData.ref_project_id.includes(opt.value)
-        )}
-        onChange={(value: MultiValue<ReactSelectOption>) => {
-          setInsertData((prev) => ({
-            ...prev,
-            ref_project_id: value.map((v) => v.value),
-          }));
-        }}
-        classNamePrefix="select"
-        placeholder="เลือกโครงการหลัก"
-        noOptionsMessage={() => "ไม่พบข้อมูลประเภทงานซ่อม"}
-        className="basic-multi-select"
-      />
-    );
-  }
+function UnderProjectSelect() {
+  return (
+    <Select
+      isSearchable
+      options={underProject}
+      value={
+        underProject.find(
+          (opt) => opt.value === insertData.ref_project_id
+        ) || null // ✅ ถ้าไม่มีค่า ให้เป็น null (ไม่ required)
+      }
+      onChange={(option: SingleValue<ReactSelectOption>) => {
+        setInsertData((prev) => ({
+          ...prev,
+          ref_project_id: option ? option.value : null, // ✅ ถ้าไม่เลือก ให้เก็บเป็นค่าว่าง
+        }));
+      }}
+      classNamePrefix="select"
+      placeholder="เลือกโครงการหลัก"
+      noOptionsMessage={() => "ไม่พบข้อมูลโครงการหลัก"}
+      className="basic-single-select"
+      isClearable // ✅ เพิ่มปุ่มกากบาทล้างค่า
+    />
+  );
+}
+
+
 
   return (
     <div className="p-6">
@@ -372,7 +377,7 @@ export default function UserGroupFormPage() {
                 อยู่ภายใต้โครงการ :
               </label>
               <div className="w-10/12 md:w-10/12">
-                <UnderProjectMultiSelect />
+                <UnderProjectSelect />
               </div>
             </div>
             <div className="flex items-center gap-4">
