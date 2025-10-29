@@ -93,77 +93,199 @@ export default function UserFormPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Handle form submission
+  // const handleSubmit = async (e: React.FormEvent) => {
+  //   e.preventDefault();
+
+  //   const method = isEditMode ? "POST" : "POST";
+  //   const url = isEditMode
+  //     ? `${API_BASE_URL}/v1/users/update/${id}`
+  //     : `${API_BASE_URL}/v1/users/insert`;
+
+  //   try {
+  //     let response;
+
+  //     // If we have an image, use FormData to send multipart/form-data
+  //     const formData = new FormData();
+
+  //     // Add all form fields to FormData
+  //     Object.entries(insertData).forEach(([key, value]) => {
+  //       if (value !== undefined && value !== null) {
+  //         formData.append(key, value.toString());
+  //       }
+  //     });
+
+  //     if (imageFile) {
+  //       formData.append("isDeleteOldImg", "1");
+  //     } else {
+  //       formData.append("isDeleteOldImg", isDeleteOldImg ? "1" : "0");
+  //     }
+
+  //     // Add the image file
+  //     formData.append("profile_image", imageFile ?? "");
+
+  //     // Send with fetch since callApi might not handle FormData
+  //     const accessToken = getAccessToken();
+  //     const fetchResponse = await fetch(url, {
+  //       method: method,
+  //       body: formData,
+  //       headers: {
+  //         Authorization: `Bearer ${accessToken}`,
+  //       },
+  //       // Don't set Content-Type header - browser will set it with boundary for FormData
+  //     });
+
+  //     if (!fetchResponse.ok) {
+  //       throw new Error(`HTTP error! Status: ${fetchResponse.status}`);
+  //     }
+
+  //     response = await fetchResponse.json();
+
+  //     if (isEditMode && user?.user_id === response.user_id) {
+  //       const profileImageName = response.profile_image ?? "";
+  //       updateUser({ profile_image: profileImageName });
+  //     }
+
+  //     // For demo purposes, just log and navigate back
+  //     if (response) {
+  //       setIsDeleteOldImg(false);
+  //       setImagePreview(null);
+  //       setImageFile(null);
+  //       Swal.fire({
+  //         title: "สำเร็จ!",
+  //         text: `${
+  //           isEditMode ? "แก้ไข" : "เพิ่ม"
+  //         }ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
+  //         icon: "success",
+  //         showConfirmButton: false,
+  //         timer: 1500,
+  //         timerProgressBar: true,
+  //       }).then(() => {
+  //         router.push("/users");
+  //       });
+  //     }
+  //   } catch (error: any) {
+  //     console.log(error);
+  //     console.log(typeof error);
+  //     showApiErrorAlert(error);
+  //   }
+  // };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const method = isEditMode ? "POST" : "POST";
+    const method = "POST"; // ทั้ง insert/update เป็น POST ตาม API
     const url = isEditMode
       ? `${API_BASE_URL}/v1/users/update/${id}`
       : `${API_BASE_URL}/v1/users/insert`;
 
     try {
-      let response;
-
-      // If we have an image, use FormData to send multipart/form-data
+      // === สร้าง FormData อย่างระมัดระวัง ===
       const formData = new FormData();
 
-      // Add all form fields to FormData
+      // แปลงค่าให้เหมาะสมก่อน append
       Object.entries(insertData).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          formData.append(key, value.toString());
+        if (value === undefined || value === null) return;
+
+        if (value instanceof Date) {
+          formData.append(key, value.toISOString());
+        } else if (typeof value === "boolean") {
+          formData.append(key, value ? "1" : "0");
+        } else if (Array.isArray(value)) {
+          // แบ็กเอนด์ของคุณรองรับรูปแบบไหน? สมมติใช้ key[]=v
+          value.forEach((v) => formData.append(`${key}[]`, String(v)));
+        } else {
+          formData.append(key, String(value));
         }
       });
 
+      // ลอจิกลบรูปเก่า
       if (imageFile) {
         formData.append("isDeleteOldImg", "1");
       } else {
         formData.append("isDeleteOldImg", isDeleteOldImg ? "1" : "0");
       }
 
-      // Add the image file
-      formData.append("profile_image", imageFile ?? "");
+      // แนบไฟล์เฉพาะเมื่อมีจริง
+      if (imageFile) {
+        formData.append("profile_image", imageFile);
+      }
 
-      // Send with fetch since callApi might not handle FormData
       const accessToken = getAccessToken();
       const fetchResponse = await fetch(url, {
-        method: method,
+        method,
         body: formData,
         headers: {
           Authorization: `Bearer ${accessToken}`,
+          // อย่าตั้ง Content-Type เอง ให้ browser จัดการ boundary
         },
-        // Don't set Content-Type header - browser will set it with boundary for FormData
       });
 
+      // === เตรียม error แบบ Axios-like เพื่อเข้ากับ showApiErrorAlert ===
+      const contentType = fetchResponse.headers.get("content-type") || "";
+      const hasJson = contentType.includes("application/json");
+
       if (!fetchResponse.ok) {
-        throw new Error(`HTTP error! Status: ${fetchResponse.status}`);
+        let body: any = null;
+        try {
+          body = hasJson
+            ? await fetchResponse.json()
+            : await fetchResponse.text();
+        } catch {
+          body = null;
+        }
+
+        // โยน error ในรูปแบบที่ showApiErrorAlert รองรับ
+        throw {
+          isAxiosLike: true,
+          response: {
+            status: fetchResponse.status,
+            statusText: fetchResponse.statusText,
+            data: body,
+          },
+        };
       }
 
-      response = await fetchResponse.json();
-
-      if (isEditMode && user?.user_id === response.user_id) {
-        const profileImageName = response.profile_image ?? "";
-        updateUser({ profile_image: profileImageName });
+      // === สำเร็จ: อ่านผลลัพธ์ (บาง API อาจ 204) ===
+      let responseJson: any = {};
+      if (fetchResponse.status !== 204) {
+        responseJson = hasJson ? await fetchResponse.json() : {};
       }
 
-      // For demo purposes, just log and navigate back
-      if (response) {
-        setIsDeleteOldImg(false);
-        setImagePreview(null);
-        setImageFile(null);
-        Swal.fire({
-          title: "สำเร็จ!",
-          text: `${
-            isEditMode ? "แก้ไข" : "เพิ่ม"
-          }ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
-          icon: "success",
-          showConfirmButton: false,
-          timer: 1500,
-          timerProgressBar: true,
-        }).then(() => {
-          router.push("/users");
-        });
+      // อัปเดต context ของผู้ใช้ถ้าเป็นการแก้ไขตัวเอง
+      if (isEditMode && user?.user_id === responseJson?.user_id) {
+        updateUser({ profile_image: responseJson?.profile_image ?? "" });
       }
+
+      // reset state & toast
+      setIsDeleteOldImg(false);
+      setImagePreview(null);
+      setImageFile(null);
+
+      Swal.fire({
+        title: "สำเร็จ!",
+        text: `${
+          isEditMode ? "แก้ไข" : "เพิ่ม"
+        }ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
+        icon: "success",
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      }).then(() => {
+        router.push("/users");
+      });
     } catch (error: any) {
+      // ถ้าเป็น Error ปกติจาก throw new Error(...) แปลงเพิ่มให้คล้าย Axios
+      if (!error?.response && error instanceof Error) {
+        error = {
+          response: {
+            status: 0,
+            statusText: "Network/Client Error",
+            data: { message: error.message },
+          },
+        };
+      }
+
+      console.log("submit error =>", error);
       showApiErrorAlert(error);
     }
   };
