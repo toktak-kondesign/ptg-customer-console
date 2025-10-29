@@ -15,6 +15,7 @@ import { showApiErrorAlert } from "@/utils/errorHandler";
 import DynamicStepper, {
   StepData,
 } from "@/components/ui/stepper/DynamicStepper";
+import AttachedFileGrid from "@/components/files/AttachedFileGrid";
 
 /** =====================
  * Types
@@ -291,7 +292,7 @@ export default function BuildingNConstructionFormPage() {
     return data.map((item) => ({
       ...item,
       value: item.id,
-      label: `${item.option.xVehicleID_c} | ${item.text}`,
+      label: `${item.text}`,
     }));
   };
 
@@ -468,6 +469,27 @@ export default function BuildingNConstructionFormPage() {
       fileObjectURLs.forEach((u) => URL.revokeObjectURL(u));
     };
   }, [fileObjectURLs]);
+
+  const handlePreview = (
+    idx: number,
+    f: File | { name: string; url?: string }
+  ) => {
+    // เลือก URL ตามลำดับความสำคัญ: external url -> objectURL (ถ้ามี)
+    const externalUrl = (f as any).url;
+    const blobUrl = fileObjectURLs?.[idx];
+    let urlToOpen = externalUrl ?? blobUrl;
+
+    // เผื่อกรณีไม่มีทั้งสองแบบ แต่ f เป็น File จริง ๆ
+    if (!urlToOpen && f instanceof File) {
+      urlToOpen = URL.createObjectURL(f);
+      // revoke ภายหลังนิดหน่อย
+      setTimeout(() => URL.revokeObjectURL(urlToOpen!), 30_000);
+    }
+
+    if (urlToOpen) {
+      window.open(urlToOpen, "_blank", "noopener,noreferrer");
+    }
+  };
 
   return (
     <div className="p-4">
@@ -678,63 +700,14 @@ export default function BuildingNConstructionFormPage() {
                     </p>
                   )}
                 </div>
-
-                <table className="mt-2 w-6/12 table-auto border-collapse">
-                  <thead>
-                    <tr className="text-left text-sm font-semibold text-gray-600">
-                      <th className="border bg-gray-200 p-2 text-center">#</th>
-                      <th className="border bg-gray-200 p-2">ชื่อไฟล์</th>
-                      <th className="border bg-gray-200 p-2 text-center"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {attachedFiles.map((file, index) => (
-                      <tr key={index} className="hover:bg-gray-50">
-                        <td className="border p-2 text-sm text-gray-700 text-center">
-                          {index + 1}
-                        </td>
-
-                        {/* ✅ เอา <td> ที่ซ้อนออก เหลือแค่หนึ่ง <td> */}
-                        <td className="border p-2 text-sm text-gray-700 truncate">
-                          <a
-                            href={fileObjectURLs[index]}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline hover:opacity-80"
-                            title="เปิดดูไฟล์ในแท็บใหม่"
-                          >
-                            {file.name}
-                          </a>
-                        </td>
-
-                        <td className="border p-2 text-center">
-                          <Tooltip content="ลบ">
-                            <button
-                              type="button"
-                              onClick={() => removeFile(index)}
-                              className="inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth={1.5}
-                                stroke="currentColor"
-                                className="h-5 w-5"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-                                />
-                              </svg>
-                            </button>
-                          </Tooltip>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <AttachedFileGrid
+                  files={attachedFiles}
+                  onDelete={(idx) => removeFile(idx)}
+                  onItemClick={handlePreview}
+                  // ปรับแต่งเพิ่มได้
+                  // nameMax={18}
+                  // className="w-full"
+                />
               </div>
             </div>
           </div>
