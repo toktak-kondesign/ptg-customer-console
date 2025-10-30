@@ -542,334 +542,329 @@ export default function PMCheckupToday() {
                             </h3>
 
                             <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
-                                <div>
-                                    <div className="flex">
-                                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่ใบงาน PM</span>
-                                        <span className="text-gray-800 dark:text-gray-200">: {selectedTask.workOrderNo}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">ผู้รับผิดชอบ</span>
-                                        <span className="text-gray-800 dark:text-gray-200">: {selectedTask.companyName}</span>
-                                    </div>
-                                    <div className="flex">
-                                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่อุปกรณ์</span>
-                                        <span className="text-gray-800 dark:text-gray-200">: {selectedTask.qrCode}</span>
-                                    </div>
-
-                                    <div className="flex">
-                                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
-                                        <span className="text-gray-800 dark:text-gray-200">: {selectedTask.department}</span>
-                                    </div>
-
+                                <div className="flex">
+                                    <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่ใบงาน PM</span>
+                                    <span className="text-gray-800 dark:text-gray-200">: {selectedTask.workOrderNo}</span>
                                 </div>
-                                <div>รูปภาพจุดตรวจ</div>
+                                <div className="flex">
+                                    <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">ผู้รับผิดชอบ</span>
+                                    <span className="text-gray-800 dark:text-gray-200">: {selectedTask.companyName}</span>
+                                </div>
+                                <div className="flex">
+                                    <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่อุปกรณ์</span>
+                                    <span className="text-gray-800 dark:text-gray-200">: {selectedTask.qrCode}</span>
+                                </div>
+
+                                <div className="flex">
+                                    <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
+                                    <span className="text-gray-800 dark:text-gray-200">: {selectedTask.department}</span>
+                                </div>
                             </div>
+                        </div>
 
+                        {/* Modal Body - Inspection Items */}
+                        {modalStep === 'inspection' ? (
+                            <div className="p-6">
+                                <div className="space-y-4">
+                                    {inspectionItems.map((item: InspectionItem) => (
+                                        <div key={item.id}>
+                                            <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
+                                                <div className="flex items-start justify-between p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                                    <div className="flex-1">
+                                                        <h4 className="font-medium text-gray-900 dark:text-gray-100">
+                                                            {item.name}
+                                                        </h4>
+                                                    </div>
 
-
-                            {/* Modal Body - Inspection Items */}
-                            {modalStep === 'inspection' ? (
-                                <div className="p-6">
-                                    <div className="space-y-4">
-                                        {inspectionItems.map((item: InspectionItem) => (
-                                            <div key={item.id}>
-                                                <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
-                                                    <div className="flex items-start justify-between p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                                        <div className="flex-1">
-                                                            <h4 className="font-medium text-gray-900 dark:text-gray-100">
-                                                                {item.id}. {item.name}
-                                                            </h4>
-                                                        </div>
-
-                                                        <div className="flex items-center gap-2">
-                                                            {(item.isCaptured === 1 || item.isCaptured === 2) && (
-                                                                <div className="relative items-center">
-                                                                    <input
-                                                                        type="file"
-                                                                        accept="image/*"
-                                                                        multiple
-                                                                        onChange={(e) => handleImageUpload(item.id, e)}
-                                                                        className="hidden"
-                                                                        id={`image-upload-${item.id}`}
-                                                                    />
-                                                                    <label
-                                                                        htmlFor={`image-upload-${item.id}`}
-                                                                        className="cursor-pointer inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors"
-                                                                    >
-                                                                        {item.images.length > 0 ? (
-                                                                            <div className="relative">
-                                                                                <svg className="w-10 h-10 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                                                </svg>
-                                                                                <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                                                                                    {item.images.length}
-                                                                                </span>
-                                                                            </div>
-                                                                        ) : (
-                                                                            <svg className="w-10 h-10 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <div className="flex items-center gap-2">
+                                                        {(item.isCaptured === 1 || item.isCaptured === 2) && (
+                                                            <div className="relative items-center">
+                                                                <input
+                                                                    type="file"
+                                                                    accept="image/*"
+                                                                    multiple
+                                                                    onChange={(e) => handleImageUpload(item.id, e)}
+                                                                    className="hidden"
+                                                                    id={`image-upload-${item.id}`}
+                                                                />
+                                                                <label
+                                                                    htmlFor={`image-upload-${item.id}`}
+                                                                    className="cursor-pointer inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors"
+                                                                >
+                                                                    {item.images.length > 0 ? (
+                                                                        <div className="relative">
+                                                                            <svg className="w-10 h-10 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                                             </svg>
-                                                                        )}
-                                                                    </label>
-                                                                </div>
+                                                                            <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                                                                                {item.images.length}
+                                                                            </span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <svg className="w-10 h-10 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                                        </svg>
+                                                                    )}
+                                                                </label>
+                                                            </div>
 
-                                                            )}
-                                                            {item.optionType === 'choice' ? (
-                                                                <>
-                                                                    <button
-                                                                        onClick={() => toggleItemStatus(item.id, 'pass')}
-                                                                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'pass'
-                                                                            ? 'bg-green-500 text-white'
-                                                                            : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-                                                                            }`}
-                                                                    >
-                                                                        ปกติ
-                                                                    </button>
-                                                                    <button
-                                                                        onClick={() => toggleItemStatus(item.id, 'fail')}
-                                                                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'fail'
-                                                                            ? 'bg-red-500 text-white'
-                                                                            : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-                                                                            }`}
-                                                                    >
-                                                                        ไม่ปกติ
-                                                                    </button>
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <Input
-                                                                        value={item.value}
-                                                                        onChange={(e) => handleItemValueChange(item.id, e.target.value)}
-                                                                        className="!w-18"
+                                                        )}
+                                                        {item.optionType === 'choice' ? (
+                                                            <>
+                                                                <button
+                                                                    onClick={() => toggleItemStatus(item.id, 'pass')}
+                                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'pass'
+                                                                        ? 'bg-green-500 text-white'
+                                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
+                                                                        }`}
+                                                                >
+                                                                    ปกติ
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => toggleItemStatus(item.id, 'fail')}
+                                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'fail'
+                                                                        ? 'bg-red-500 text-white'
+                                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
+                                                                        }`}
+                                                                >
+                                                                    ไม่ปกติ
+                                                                </button>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Input
+                                                                    value={item.value}
+                                                                    onChange={(e) => handleItemValueChange(item.id, e.target.value)}
+                                                                    className="!w-18"
+                                                                />
+                                                            </>
+                                                        )}
+
+                                                        <button
+                                                            onClick={() => toggleItemInfo(item.id)}
+                                                            className="px-4 py-2 border-2 border-blue-500 text-blue-500 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900"
+                                                        >
+                                                            info
+                                                        </button>
+
+                                                    </div>
+                                                </div>
+
+                                                {/* Image Thumbnails */}
+                                                {item.images.length > 0 && (
+                                                    <div className="m-2 p-3 bg-green-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
+                                                        <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                                            รูปภาพที่แนบ ({item.images.length})
+                                                        </h5>
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {item.images.map((image, idx) => (
+                                                                <div key={idx} className="relative group">
+                                                                    <img
+                                                                        src={image}
+                                                                        alt={`${item.name} - ${idx + 1}`}
+                                                                        className="w-20 h-20 object-cover rounded-lg cursor-pointer border-2 border-gray-300 dark:border-gray-600 hover:border-blue-500 transition-colors"
+                                                                        onClick={() => handleImageClick(item.images, idx)}
                                                                     />
-                                                                </>
-                                                            )}
+                                                                    <button
+                                                                        onClick={() => handleRemoveImage(item.id, idx)}
+                                                                        className="absolute top-0 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                                                                    >
+                                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                                        </svg>
+                                                                    </button>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
 
-                                                            <button
-                                                                onClick={() => toggleItemInfo(item.id)}
-                                                                className="px-4 py-2 border-2 border-blue-500 text-blue-500 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900"
-                                                            >
-                                                                info
-                                                            </button>
-
+                                                {/* Expandable Info Section */}
+                                                {expandedItems.includes(item.id) && (
+                                                    <div className="m-2 p-4 bg-yellow-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
+                                                        <div className="space-y-3 text-sm">
+                                                            <div>
+                                                                <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
+                                                                    มาตรฐานการตรวจสอบ:
+                                                                </h5>
+                                                                <p className="text-gray-600 dark:text-gray-400">
+                                                                    {item.standard}
+                                                                </p>
+                                                            </div>
+                                                            <div>
+                                                                <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
+                                                                    วิธีการตรวจสอบและอุปกรณ์ที่ใช้:
+                                                                </h5>
+                                                                <p className="text-gray-600 dark:text-gray-400">
+                                                                    {item.method}
+                                                                </p>
+                                                            </div>
+                                                            <div>
+                                                                <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
+                                                                    ข้อปฏิบัติเมื่อผิดปกติ:
+                                                                </h5>
+                                                                <p className="text-gray-600 dark:text-gray-400">
+                                                                    {item.abnormalAction}
+                                                                </p>
+                                                            </div>
                                                         </div>
                                                     </div>
 
-                                                    {/* Image Thumbnails */}
-                                                    {item.images.length > 0 && (
-                                                        <div className="m-2 p-3 bg-green-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
-                                                            <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                                                รูปภาพที่แนบ ({item.images.length})
-                                                            </h5>
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {item.images.map((image, idx) => (
-                                                                    <div key={idx} className="relative group">
-                                                                        <img
-                                                                            src={image}
-                                                                            alt={`${item.name} - ${idx + 1}`}
-                                                                            className="w-20 h-20 object-cover rounded-lg cursor-pointer border-2 border-gray-300 dark:border-gray-600 hover:border-blue-500 transition-colors"
-                                                                            onClick={() => handleImageClick(item.images, idx)}
-                                                                        />
-                                                                        <button
-                                                                            onClick={() => handleRemoveImage(item.id, idx)}
-                                                                            className="absolute top-0 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
-                                                                        >
-                                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                                            </svg>
-                                                                        </button>
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    )}
-
-                                                    {/* Expandable Info Section */}
-                                                    {expandedItems.includes(item.id) && (
-                                                        <div className="m-2 p-4 bg-yellow-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
-                                                            <div className="space-y-3 text-sm">
-                                                                <div>
-                                                                    <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
-                                                                        มาตรฐานการตรวจสอบ:
-                                                                    </h5>
-                                                                    <p className="text-gray-600 dark:text-gray-400">
-                                                                        {item.standard}
-                                                                    </p>
-                                                                </div>
-                                                                <div>
-                                                                    <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
-                                                                        วิธีการตรวจสอบและอุปกรณ์ที่ใช้:
-                                                                    </h5>
-                                                                    <p className="text-gray-600 dark:text-gray-400">
-                                                                        {item.method}
-                                                                    </p>
-                                                                </div>
-                                                                <div>
-                                                                    <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
-                                                                        ข้อปฏิบัติเมื่อผิดปกติ:
-                                                                    </h5>
-                                                                    <p className="text-gray-600 dark:text-gray-400">
-                                                                        {item.abnormalAction}
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                    )}
-                                                </div>
+                                                )}
                                             </div>
-                                        ))}
-                                    </div>
+                                        </div>
+                                    ))}
                                 </div>
-                            ) : (
-                                <div className="p-6">
-                                    <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">
-                                        ผลการสรุปงาน / ข้อเสนอแนะ
-                                    </h3>
-                                    <textarea
-                                        value={summaryText}
-                                        onChange={(e) => setSummaryText(e.target.value)}
-                                        className="w-full h-40 p-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-200 resize-none"
-                                        placeholder="กรุณากรอกผลการสรุปงานและข้อเสนอแนะ..."
-                                    />
+                            </div>
+                        ) : (
+                            <div className="p-6">
+                                <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">
+                                    ผลการสรุปงาน / ข้อเสนอแนะ
+                                </h3>
+                                <textarea
+                                    value={summaryText}
+                                    onChange={(e) => setSummaryText(e.target.value)}
+                                    className="w-full h-40 p-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-200 resize-none"
+                                    placeholder="กรุณากรอกผลการสรุปงานและข้อเสนอแนะ..."
+                                />
 
-                                    {/* Summary Statistics */}
-                                    <div className="mt-6 bg-gray-50 dark:bg-gray-700 p-4 rounded-lg border border-gray-200 dark:border-gray-600">
-                                        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
-                                            สรุปผลการตรวจสอบ
-                                        </h4>
-                                        <div className="grid grid-cols-4 gap-4 text-center">
-                                            <div>
-                                                <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-                                                    {calculateSummary().total}
-                                                </div>
-                                                <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                                                    ทั้งหมด
-                                                </div>
+                                {/* Summary Statistics */}
+                                <div className="mt-6 bg-gray-50 dark:bg-gray-700 p-4 rounded-lg border border-gray-200 dark:border-gray-600">
+                                    <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                                        สรุปผลการตรวจสอบ
+                                    </h4>
+                                    <div className="grid grid-cols-4 gap-4 text-center">
+                                        <div>
+                                            <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
+                                                {calculateSummary().total}
                                             </div>
-                                            <div>
-                                                <div className="text-3xl font-bold text-green-600 dark:text-green-400">
-                                                    {calculateSummary().pass}
-                                                </div>
-                                                <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                                                    ปกติ
-                                                </div>
+                                            <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                                ทั้งหมด
                                             </div>
-                                            <div>
-                                                <div className="text-3xl font-bold text-red-600 dark:text-red-400">
-                                                    {calculateSummary().fail}
-                                                </div>
-                                                <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                                                    ไม่ปกติ
-                                                </div>
+                                        </div>
+                                        <div>
+                                            <div className="text-3xl font-bold text-green-600 dark:text-green-400">
+                                                {calculateSummary().pass}
                                             </div>
-                                            <div>
-                                                <div className="text-3xl font-bold text-gray-600 dark:text-gray-400">
-                                                    {calculateSummary().na}
-                                                </div>
-                                                <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                                                    ระบุค่า
-                                                </div>
+                                            <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                                ปกติ
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div className="text-3xl font-bold text-red-600 dark:text-red-400">
+                                                {calculateSummary().fail}
+                                            </div>
+                                            <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                                ไม่ปกติ
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div className="text-3xl font-bold text-gray-600 dark:text-gray-400">
+                                                {calculateSummary().na}
+                                            </div>
+                                            <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                                ระบุค่า
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            )}
-
-                            {/* Modal Footer */}
-                            <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
-                                {modalStep === 'inspection' ? (
-                                    <>
-                                        <Button
-                                            variant="outline"
-                                            onClick={handlePassAll}
-                                            className="!bg-green-600 text-white hover:!bg-green-700"
-                                        >
-                                            ปกติทั้งหมด
-                                        </Button>
-                                        <Button
-                                            variant="primary"
-                                            onClick={handleCloseModal}
-                                            className="primary-root text-white"
-                                        >
-                                            ถัดไป
-                                        </Button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Button
-                                            variant="primary"
-                                            onClick={handleCloseModal}
-                                            className="primary-root text-white"
-                                        >
-                                            บันทึก
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            onClick={handleBackToInspection}
-                                        >
-                                            ย้อนกลับ
-                                        </Button>
-                                    </>
-                                )}
                             </div>
+                        )}
+
+                        {/* Modal Footer */}
+                        <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+                            {modalStep === 'inspection' ? (
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        onClick={handlePassAll}
+                                        className="!bg-green-600 text-white hover:!bg-green-700"
+                                    >
+                                        ปกติทั้งหมด
+                                    </Button>
+                                    <Button
+                                        variant="primary"
+                                        onClick={handleCloseModal}
+                                        className="primary-root text-white"
+                                    >
+                                        ถัดไป
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <Button
+                                        variant="primary"
+                                        onClick={handleCloseModal}
+                                        className="primary-root text-white"
+                                    >
+                                        บันทึก
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        onClick={handleBackToInspection}
+                                    >
+                                        ย้อนกลับ
+                                    </Button>
+                                </>
+                            )}
                         </div>
                     </div>
+                </div>
             )}
 
-                    {/* Lightbox Modal */}
-                    {lightboxOpen && (
-                        <div className="fixed inset-0 z-[1070] flex items-center justify-center bg-black bg-opacity-90 p-4">
-                            <button
-                                onClick={() => setLightboxOpen(false)}
-                                className="absolute top-4 right-4 text-white hover:text-gray-300 z-10"
-                            >
-                                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
+            {/* Lightbox Modal */}
+            {lightboxOpen && (
+                <div className="fixed inset-0 z-[1070] flex items-center justify-center bg-black bg-opacity-90 p-4">
+                    <button
+                        onClick={() => setLightboxOpen(false)}
+                        className="absolute top-4 right-4 text-white hover:text-gray-300 z-10"
+                    >
+                        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
 
-                            {/* Previous Button */}
-                            {lightboxImages.length > 1 && (
-                                <button
-                                    onClick={() => setLightboxIndex((prev) => (prev > 0 ? prev - 1 : lightboxImages.length - 1))}
-                                    className="absolute left-4 text-white hover:text-gray-300"
-                                >
-                                    <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                                    </svg>
-                                </button>
-                            )}
+                    {/* Previous Button */}
+                    {lightboxImages.length > 1 && (
+                        <button
+                            onClick={() => setLightboxIndex((prev) => (prev > 0 ? prev - 1 : lightboxImages.length - 1))}
+                            className="absolute left-4 text-white hover:text-gray-300"
+                        >
+                            <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                            </svg>
+                        </button>
+                    )}
 
-                            {/* Image */}
-                            <div className="max-w-6xl max-h-[90vh] w-full h-full flex items-center justify-center">
-                                <img
-                                    src={lightboxImages[lightboxIndex]}
-                                    alt={`Image ${lightboxIndex + 1}`}
-                                    className="max-w-full max-h-full object-contain"
-                                />
-                            </div>
+                    {/* Image */}
+                    <div className="max-w-6xl max-h-[90vh] w-full h-full flex items-center justify-center">
+                        <img
+                            src={lightboxImages[lightboxIndex]}
+                            alt={`Image ${lightboxIndex + 1}`}
+                            className="max-w-full max-h-full object-contain"
+                        />
+                    </div>
 
-                            {/* Next Button */}
-                            {lightboxImages.length > 1 && (
-                                <button
-                                    onClick={() => setLightboxIndex((prev) => (prev < lightboxImages.length - 1 ? prev + 1 : 0))}
-                                    className="absolute right-4 text-white hover:text-gray-300"
-                                >
-                                    <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                    </svg>
-                                </button>
-                            )}
+                    {/* Next Button */}
+                    {lightboxImages.length > 1 && (
+                        <button
+                            onClick={() => setLightboxIndex((prev) => (prev < lightboxImages.length - 1 ? prev + 1 : 0))}
+                            className="absolute right-4 text-white hover:text-gray-300"
+                        >
+                            <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    )}
 
-                            {/* Image Counter */}
-                            {lightboxImages.length > 1 && (
-                                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-70 text-white px-4 py-2 rounded-full text-sm">
-                                    {lightboxIndex + 1} / {lightboxImages.length}
-                                </div>
-                            )}
+                    {/* Image Counter */}
+                    {lightboxImages.length > 1 && (
+                        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-70 text-white px-4 py-2 rounded-full text-sm">
+                            {lightboxIndex + 1} / {lightboxImages.length}
                         </div>
                     )}
                 </div>
-            );
+            )}
+        </div>
+    );
 }
