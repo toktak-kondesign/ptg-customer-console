@@ -169,7 +169,7 @@ export default function PMCheckupToday() {
             standard: 'ไม่มีเสียงผิดปกติ อุณหภูมิไม่เกิน 80°C',
             method: 'ฟังเสียง วัดอุณหภูมิด้วย Thermometer',
             abnormalAction: 'หยุดเครื่อง ตรวจสอบสาเหตุ แจ้งช่างทันที',
-            value: 'การทำงานปกติ',
+            value: '10.5',
             images: [],
         },
         {
@@ -577,45 +577,6 @@ export default function PMCheckupToday() {
                                                     </div>
 
                                                     <div className="flex items-center gap-2">
-                                                        {item.optionType === 'choice' ? (
-                                                            <>
-                                                                <button
-                                                                    onClick={() => toggleItemStatus(item.id, 'pass')}
-                                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'pass'
-                                                                        ? 'bg-green-500 text-white'
-                                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-                                                                        }`}
-                                                                >
-                                                                    ปกติ
-                                                                </button>
-                                                                <button
-                                                                    onClick={() => toggleItemStatus(item.id, 'fail')}
-                                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'fail'
-                                                                        ? 'bg-red-500 text-white'
-                                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-                                                                        }`}
-                                                                >
-                                                                    ไม่ปกติ
-                                                                </button>
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <Input
-                                                                    value={item.value}
-                                                                    onChange={(e) => handleItemValueChange(item.id, e.target.value)}
-                                                                />
-                                                            </>
-                                                        )}
-
-
-
-
-                                                        <button
-                                                            onClick={() => toggleItemInfo(item.id)}
-                                                            className="px-4 py-2 border-2 border-blue-500 text-blue-500 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900"
-                                                        >
-                                                            info
-                                                        </button>
                                                         {(item.isCaptured === 1 || item.isCaptured === 2) && (
                                                             <div className="relative items-center">
                                                                 <input
@@ -648,6 +609,44 @@ export default function PMCheckupToday() {
                                                             </div>
 
                                                         )}
+                                                        {item.optionType === 'choice' ? (
+                                                            <>
+                                                                <button
+                                                                    onClick={() => toggleItemStatus(item.id, 'pass')}
+                                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'pass'
+                                                                        ? 'bg-green-500 text-white'
+                                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
+                                                                        }`}
+                                                                >
+                                                                    ปกติ
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => toggleItemStatus(item.id, 'fail')}
+                                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'fail'
+                                                                        ? 'bg-red-500 text-white'
+                                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
+                                                                        }`}
+                                                                >
+                                                                    ไม่ปกติ
+                                                                </button>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Input
+                                                                    value={item.value}
+                                                                    onChange={(e) => handleItemValueChange(item.id, e.target.value)}
+                                                                    className="!w-18"
+                                                                />
+                                                            </>
+                                                        )}
+
+                                                        <button
+                                                            onClick={() => toggleItemInfo(item.id)}
+                                                            className="px-4 py-2 border-2 border-blue-500 text-blue-500 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900"
+                                                        >
+                                                            info
+                                                        </button>
+
                                                     </div>
                                                 </div>
 

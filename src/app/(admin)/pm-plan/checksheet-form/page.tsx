@@ -49,6 +49,7 @@ interface SparePart {
 interface CheckSheetFormData {
     name: string;
     revisionNo: string;
+    documentNo: string;
     inspectionImage: File | null;
     inspectionItems: InspectionItem[];
     spareParts: SparePart[];
@@ -424,6 +425,7 @@ export default function PMPCheckSheetPage() {
 
     const handleView = (id: string | number) => {
         console.log('View checksheet:', id);
+        window.open(`/pm-plan/checkup-history/view/${id}`, '_blank');
         // TODO: Implement view functionality
     };
 
@@ -556,6 +558,7 @@ export default function PMPCheckSheetPage() {
         setFormData({
             name: '',
             revisionNo: '',
+            documentNo: '',
             inspectionImage: null,
             inspectionItems: [{
                 id: '1',
@@ -1225,7 +1228,7 @@ export default function PMPCheckSheetPage() {
                                 </div>
                             </div>
 
-                            {/* ตารางบันทึกวันที่เริ่มทำแผน PM/AM */}
+                            {/* ตารางบันทึกวันที่เริ่มทำแผน PM */}
                             {showScheduleTable && (
                                 <div className="mt-6 bg-yellow-50 border border-orange-100 shadow-md dark:bg-gray-800 rounded-lg shadow p-6">
                                     <div className="flex items-center justify-between mb-4">
@@ -1627,7 +1630,7 @@ export default function PMPCheckSheetPage() {
                         {/* Form */}
                         <form onSubmit={handleSubmit} className="space-y-6">
                             {/* Row 1: Name and Revision No */}
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-3 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                         ชื่อเช็คชีท <span className="text-red-500">*</span>
@@ -1652,6 +1655,19 @@ export default function PMPCheckSheetPage() {
                                         onChange={(e) => setFormData(prev => ({ ...prev, revisionNo: e.target.value }))}
                                         required
                                         placeholder="ระบุ Revision No."
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                        เลขที่เอกสารควบคุม <span className="text-red-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                        value={formData.documentNo}
+                                        onChange={(e) => setFormData(prev => ({ ...prev, documentNo: e.target.value }))}
+                                        required
+                                        placeholder="ระบุ เลขที่ควบคุมเอกสาร"
                                     />
                                 </div>
                             </div>
@@ -1732,11 +1748,11 @@ export default function PMPCheckSheetPage() {
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">มาตรฐานการตรวจสอบ</th>
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">วิธีการตรวจสอบและเครื่องมือ</th>
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">ข้อปฏิบัติเมื่อผิดปกติ</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-24">ลำดับความสำคัญ</th>
+                                                {/* <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-24">ลำดับความสำคัญ</th> */}
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">ผลการตรวจสอบ</th>
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">รูปถ่าย</th>
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-40">บังคับถ่ายรูป</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">บังคับระบุวัด</th>
+                                                {/* <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">บังคับระบุวัด</th> */}
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-20">ดำเนินการ</th>
                                             </tr>
                                         </thead>
@@ -1782,7 +1798,7 @@ export default function PMPCheckSheetPage() {
                                                             placeholder="ระบุข้อปฏิบัติ"
                                                         />
                                                     </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                    {/* <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
                                                         <input
                                                             type="text"
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -1790,7 +1806,7 @@ export default function PMPCheckSheetPage() {
                                                             onChange={(e) => updateInspectionItem(item.id, 'priority', e.target.value)}
                                                             placeholder="เช่น 1, 2, 3"
                                                         />
-                                                    </td>
+                                                    </td> */}
                                                     <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
                                                         <select
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -1845,7 +1861,7 @@ export default function PMPCheckSheetPage() {
                                                             <option value="ไม่บังคับ">ไม่บังคับ</option>
                                                         </select>
                                                     </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 w-[75px]">
+                                                    {/* <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 w-[75px]">
                                                         <select
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             value={item.measurementRequired}
@@ -1854,7 +1870,7 @@ export default function PMPCheckSheetPage() {
                                                             <option value="บังคับ">บังคับ</option>
                                                             <option value="ไม่บังคับ">ไม่บังคับ</option>
                                                         </select>
-                                                    </td>
+                                                    </td> */}
                                                     <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center">
                                                         {formData.inspectionItems.length > 1 && (
                                                             <button
@@ -1935,7 +1951,7 @@ export default function PMPCheckSheetPage() {
                             </div>
 
                             {/* Row 5: Estimated Time */}
-                            <div>
+                            {/* <div>
                                 <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                     เวลาที่คาดว่าจะทำเสร็จ (ชั่วโมง : นาที)
                                 </label>
@@ -1971,7 +1987,7 @@ export default function PMPCheckSheetPage() {
                                         <span className="text-gray-600 dark:text-gray-400">นาที</span>
                                     </div>
                                 </div>
-                            </div>
+                            </div> */}
 
                             {/* Form Actions */}
                             <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">

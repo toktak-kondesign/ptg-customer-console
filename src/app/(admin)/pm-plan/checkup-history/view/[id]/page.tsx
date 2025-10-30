@@ -70,18 +70,20 @@ export default function PMCheckupReportView() {
         usedTime: '- minute',
         calculatedTime: '- minute',
         inspectionItems: [
-            { no: 1, item: 'สายพานลำเลียง', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 2, item: 'เรือ', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test001.jpg' },
-            { no: 3, item: 'มอเตอร์', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test002.jpg' },
-            { no: 4, item: 'มูเล่ย์หัวคอนเวย์', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '' },
-            { no: 5, item: 'สายพานร่อง', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 6, item: 'เกียร์ทด', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 7, item: 'ลูกกลิ้งกลับ', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 8, item: 'ลูกกลิ้งลำเลียงบนคอนเวย์', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 9, item: 'ขารับลูกกลิ้ง', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '' },
-            { no: 10, item: 'ลูกกลิ้งลำเลียงบนสวมยาง', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 11, item: 'มูเล่ย์ท้ายคอนเวย์', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 12, item: 'ลูกปืนตุ๊กตา', standard: '', method: '', resultName: '', resultValue: '', minValue: '', maxValue: '', result: '', note: '', img: '' }
+            {
+                no: 1, item: 'สายพานลำเลียง', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: ''
+            },
+            { no: 2, item: 'เรือ', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test001.jpg' },
+            { no: 3, item: 'มอเตอร์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test002.jpg' },
+            { no: 4, item: 'มูเล่ย์หัวคอนเวย์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '' },
+            { no: 5, item: 'สายพานร่อง', standard: 'ต้องตึงไม่ฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
+            { no: 6, item: 'เกียร์ทด', standard: 'ไม่มีรอยรั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
+            { no: 7, item: 'ลูกกลิ้งกลับ', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
+            { no: 8, item: 'ลูกกลิ้งลำเลียงบนคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
+            { no: 9, item: 'ขารับลูกกลิ้ง', standard: 'ไม่รั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '' },
+            { no: 10, item: 'ลูกกลิ้งลำเลียงบนสวมยาง', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
+            { no: 11, item: 'มูเล่ย์ท้ายคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
+            { no: 12, item: 'ลูกปืนตุ๊กตา', standard: 'มีจารบีหล่อลื่น', method: 'อัดจารบี', resultName: '', resultValue: '', minValue: '', maxValue: '', result: '', note: '', img: '' }
         ],
         signature: ''
     });
@@ -124,7 +126,11 @@ export default function PMCheckupReportView() {
 
             {/* Report Content */}
             <div className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
-                <div className="p-8 print:p-6">
+                <div className="p-3 text-xs text-end">
+                    <span className="font-medium">เลขที่ใบ PM : </span>
+                    <span>{reportData.workOrderNo}</span>
+                </div>
+                <div className="-mt-3 p-8 print:p-6">
                     {/* Header */}
                     <div className="text-center mb-6">
                         <h1 className="text-2xl font-bold text-gray-900 mb-2">ผาทองทุ่งสง จำกัด</h1>
@@ -133,14 +139,15 @@ export default function PMCheckupReportView() {
 
                     {/* Work Order Info */}
                     <div className="mb-6 text-xs">
-                        <div className="mb-3">
-                            <span className="font-medium">เลขที่ใบ PM : </span>
-                            <span>{reportData.workOrderNo}</span>
-                        </div>
 
-                        <div className="grid grid-cols-2 gap-4 mb-3">
+
+                        <div className="grid grid-cols-3 gap-4 mb-3">
                             <div>
-                                <span className="font-medium text-cyan-600">ประเภทอุปกรณ์ / อุปกรณ์</span>
+                                <span className="font-medium text-cyan-600">ประเภทอุปกรณ์</span>
+                                <div>{reportData.equipmentType}</div>
+                            </div>
+                            <div>
+                                <span className="font-medium text-cyan-600">อุปกรณ์</span>
                                 <div>{reportData.equipmentCode} - {reportData.equipmentName}</div>
                             </div>
                             <div>
@@ -165,28 +172,25 @@ export default function PMCheckupReportView() {
                             </div>
                         </div>
 
-                        <div className="flex gap-4 mb-3">
+                        <div className="grid grid-cols-3 gap-4 mb-3">
                             <div>
                                 <span className="font-medium text-cyan-600">วันที่กำหนดการตรวจ</span>
                                 <div>{reportData.completionDate}</div>
                             </div>
+                            <div>
+                                <span className="font-medium text-cyan-600">วันเวลาที่ดำเนินการจริง</span>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div><span className="text-blue-600"></span> {reportData.startTime}</div>
+                                </div>
+                            </div>
+                            <div></div>
+                        </div>
+
+                        <div className="w-full mb-3">
                             <div className="flex-1">
                                 <span className="font-medium text-cyan-600">ผลการปฏิบัติงาน/เสนอแนะ</span>
                                 <div>{reportData.performedBy || '-'}</div>
                             </div>
-                        </div>
-
-                        <div className="w-full mb-3">
-                            <div>
-                                <span className="font-medium text-cyan-600">วันเวลาที่ดำเนินการจริง</span>
-                                <div className="grid grid-cols-4 gap-4">
-                                    <div><span className="text-blue-600">start :</span> {reportData.startTime}</div>
-                                    <div><span className="text-blue-600">to :</span> {reportData.endTime}</div>
-                                    <div><span className="text-blue-600">used time :</span> {reportData.usedTime}</div>
-                                    <div><span className="text-blue-600">used time (Calculate by pause time) :</span> {reportData.calculatedTime}</div>
-                                </div>
-                            </div>
-
                         </div>
                     </div>
 
@@ -198,7 +202,7 @@ export default function PMCheckupReportView() {
                                     <th className="border border-gray-300 p-2 text-center">ผลลัพธ์</th>
                                     <th className="border border-gray-300 p-2 text-center">รายการ</th>
                                     <th className="border border-gray-300 p-2 text-center">มาตรฐานการตรวจสอบ</th>
-                                    <th className="border border-gray-300 p-2 text-center">วิธีการตรวจสอบและเครื่องจักร / อุปกรณ์ที่ใช้</th>
+                                    <th className="border border-gray-300 p-2 text-center">วิธีการตรวจสอบ</th>
                                     <th className="border border-gray-300 p-2 text-center">ค่าที่วัดได้</th>
                                     <th className="border border-gray-300 p-2 text-center">หมายเหตุ</th>
                                 </tr>
