@@ -1470,6 +1470,13 @@ export default function BuildingNConstructionFormPage() {
                     serviceReq_id: serviceReqId,
                     status: 6,
                     ticket_no: ticketNo,
+                    estimate_start_date: '',
+                    estimate_end_date: '',
+                    estimate_days: 0,
+                    repair_list_id: '',
+                    problem_detail: '',
+                    foreman: '',
+
                 });
 
                 // Show success message
