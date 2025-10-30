@@ -277,7 +277,7 @@ export default function BuildingNConstructionFormPage() {
         if (!first) return;
 
         // 4.1 วันที่ (ถ้ามี serviceReq_date ให้แสดงแทน today)
-        if (res.serviceReq_date) {
+        if (res.create_date) {
           const d = new Date(res.create_date);
           setFormattedCurrentDate(formatDateThai(d));
         }
