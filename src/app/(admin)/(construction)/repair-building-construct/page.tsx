@@ -18,7 +18,11 @@ import DatepickerSearch from "@/components/form/DatepickerSearch";
 import dayjs from "dayjs";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import { usePermissions } from "@/context/PermissionContext";
-
+import PrintModal from "@/components/pdf/PrintModal";
+import TextArea from "@/components/form/input/TextArea";
+import Swal, { SweetAlertResult } from "sweetalert2";
+import { showApiErrorAlert } from "@/utils/errorHandler";
+import Star from "@/components/ui/badges/StarDisplay";
 export interface ResponseRepairRecords {
   total: number;
   perPage: string;
@@ -111,6 +115,7 @@ export default function RepairBuildingConstructPage() {
   const { read_p, add_p, update_p } = usePermissions();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [cancelId, setCancelId] = useState<string | number | null>(null);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [loading, setLoading] = useState(false);
@@ -125,6 +130,14 @@ export default function RepairBuildingConstructPage() {
     useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionRepairStatus, setSelectedOptionRepairStatus] =
     useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [assessmentId, setAssessmentId] = useState<string | number | null>(
+    null
+  );
+  const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
+  const [activeRow, setActiveRow] = useState<RowData | null>(null);
+  const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
   const [search, setSearch] = useState<Search>({
     search: "",
     status: "",
@@ -148,72 +161,158 @@ export default function RepairBuildingConstructPage() {
     setRefetchTrigger((prev) => prev + 1);
   };
 
-  // Original data from API (with numeric IDs)
-  // const originalData = [
-  //   {
-  //     id: 1,
-  //     service_no: "JR6803300001",
-  //     service_items: 1,
-  //     service_date: "30/03/2568 10:25:51",
-  //     service_contact:
-  //       'นายผาสุข เลิศบัวบาน<br/>ตำแหน่ง xxx<br /><span style="color:#858585">แผนก xxxx<span><br /><span style="color:#858585">โทร. 0000</span>',
-  //     problem: (
-  //       <div className="text-start">
-  //         <span
-  //           className="text-cyan-600"
-  //           style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-  //         >
-  //           MT630601124 | อาคารโรงโม่ 3 <FaPaperclip />
-  //         </span>
-  //         <div className="text-gray-700">โครงการ : ติดตั้งระบบความปลอดภัย</div>
-  //         <Tooltip
-  //           content={
-  //             <div className="text-sm">
-  //               Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc
-  //               auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices
-  //               volutpat. Pellentesque dignissim magna quis nisl lacinia
-  //               lobortis.
-  //             </div>
-  //           }
-  //           side="top"
-  //         >
-  //           <p
-  //             className="max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help"
-  //             style={{ wordBreak: "break-word" }}
-  //           >
-  //             Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc
-  //             auctor accumsan laoreet. Vivamus nec eros vitae nulla ultrices
-  //             volutpat. Pellentesque dignissim magna quis nisl lacinia lobortis.
-  //           </p>
-  //         </Tooltip>
-  //       </div>
-  //     ),
-  //     repair_location: "อาคารโรงโม่ 3 นาพรุ",
-  //     status: "รออนุมัติเปิดใบแจ้งซ่อม",
-  //   },
-  // ];
-  // Use original data with numeric IDs for display
-
-  // const repairBuildingConstruct: RowData[] = originalData;
+  const handleCloseAssessmentModal = () => {
+    setIsOpen(false);
+    setRating(0);
+    setHover(0);
+    setAssessmentId(null);
+    setComment("");
+  };
 
   // Handler for print
   const handlePrint = (id: string | number) => {
-    if (typeof window !== "undefined") {
-      window.print();
+    const found = data.find((item) => item.serviceReq_id === id);
+    if (!found) return;
+
+    const hasAssign =
+      Array.isArray((found as any).serviceReqAssignData) &&
+      (found as any).serviceReqAssignData.length > 0;
+
+    if (hasAssign) {
+      // เปิด modal ให้เลือกรายการ ticket_no_assign ก่อน
+      setPendingRecord(found);
+      setIsPickAssignOpen(true);
     } else {
-      console.error("window is undefined, cannot print.");
+      // ทำงานเดิม ใช้ ticket_no
+      setSelectedRecord(found || null);
+      setIsPrintModalOpen(true);
     }
-    console.log("HANDLE PRINT CLICKED :::", id);
   };
 
   // Handler for rating
   const handleRate = (id: string | number) => {
     setIsOpen(true);
+    setAssessmentId(id); // เก็บ id ที่ต้องการยกเลิก
+  };
+
+  const onCancel = (rowData: RowData) => {
+    setCancelId(rowData.serviceReq_id); // เก็บ id ที่ต้องการยกเลิก
+    setIsOpenCancel(true); // เปิด Modal
+    setActiveRow(rowData);
   };
 
   // Handler for deleting
-  const handleCancel = (id: string | number) => {
-    setIsOpenCancel(true);
+  const handleAssessment = async () => {
+    setIsOpen(false);
+
+    Swal.fire({
+      title: "ยืนยันการประเมินความพึงพอใจ?",
+      text: "คุณต้องการบันทึกประเมินความพึงพอใจใช่หรือไม่?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ยืนยัน",
+      cancelButtonText: "ยกเลิก",
+    }).then(async (result: SweetAlertResult) => {
+      if (result.isConfirmed && assessmentId !== null) {
+        setLoading(true);
+        try {
+          const formData = new FormData();
+          formData.append("is_assessment", "1");
+          formData.append("assessment_remark", comment);
+          formData.append("assessment_star", rating.toString());
+          const response = await callApi(
+            `${API_BASE_URL}/v1/repair-building-construct/assessment/${assessmentId}`, // หรือส่งใน body ก็ได้
+            "POST",
+            formData
+          );
+          if (response) {
+            Swal.fire({
+              title: "ประเมินความพึงพอใจสำเร็จ",
+              text: "ดำเนินการบันทึกประเมินความพึงพอใจเรียบร้อยแล้ว",
+              icon: "success",
+              showConfirmButton: false,
+              timer: 1500,
+              timerProgressBar: true,
+            }).then(() => {
+              setIsOpen(false);
+              setRating(0);
+              setHover(0);
+              setComment("");
+              setAssessmentId(null);
+              setRefetchTrigger((prev) => prev + 1);
+            });
+          }
+        } catch (error) {
+          showApiErrorAlert(error);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        setIsOpen(true);
+      }
+    });
+  };
+
+  const handleCancel = async () => {
+    setIsOpenCancel(false);
+    if (!comment.trim()) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณาระบุเหตุผล",
+        text: "คุณต้องกรอกเหตุผลในการยกเลิกก่อนดำเนินการต่อ",
+      }).then(() => {
+        setIsOpenCancel(true);
+      });
+      return;
+    }
+
+    Swal.fire({
+      title: "ยืนยันการยกเลิก?",
+      text: "คุณต้องการยกเลิกใช่หรือไม่?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ยืนยัน",
+      cancelButtonText: "ยกเลิก",
+    }).then(async (result: SweetAlertResult) => {
+      if (result.isConfirmed && cancelId !== null) {
+        setLoading(true);
+        try {
+          const formData = new FormData();
+          formData.append("cancel_reason", comment);
+          const response = await callApi(
+            `${API_BASE_URL}/v1/repair-building-construct/delete/${cancelId}`, // หรือส่งใน body ก็ได้
+            "POST",
+            formData
+          );
+          if (response) {
+            Swal.fire({
+              title: "ยกเลิกสำเร็จ",
+              text: "ดำเนินการยกเลิกเรียบร้อยแล้ว",
+              icon: "success",
+              showConfirmButton: false,
+              timer: 1500,
+              timerProgressBar: true,
+            }).then(() => {
+              setActiveRow(null);
+              setIsOpenCancel(false);
+              setComment("");
+              setCancelId(null); // clear ID หลังยกเลิก
+              setRefetchTrigger((prev) => prev + 1);
+            });
+          }
+        } catch (error) {
+          showApiErrorAlert(error);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        setIsOpenCancel(true);
+      }
+    });
   };
 
   const fetchData = useCallback(
@@ -295,11 +394,11 @@ export default function RepairBuildingConstructPage() {
     callback: (options: ReactSelectOption[]) => void
   ) => {
     callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/serviceStatus`,
+      `${API_BASE_URL}/v1/select/pjServiceStatus`,
       "POST",
       {
         search: inputValue,
-        status: "1,2,3,4,5,8,10,13,14,15",
+        // status: "1,2,3,4,5,8,10,13,14,15",
       }
     ).then((data) => {
       const options = data.map((item: any) => ({
@@ -314,8 +413,95 @@ export default function RepairBuildingConstructPage() {
     return date.format("YYYY-MM-DD");
   };
 
+  const handleCloseCancelModal = () => {
+    setIsOpenCancel(false);
+    setComment("");
+    setActiveRow(null);
+    setCancelId(null);
+  };
+
   return (
     <div className="p-4">
+      <PrintModal
+        key={
+          (selectedRecord as any)?.ticket_no_assign ||
+          (selectedRecord as any)?.ticket_no ||
+          "no-ticket"
+        }
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        data={{
+          section1: {
+            type: (selectedRecord as any)?.ticket_no_assign ? 2 : 1,
+
+            id: selectedRecord?.serviceReq_id,
+
+            create_date: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(" ")[0]
+              : "-",
+            create_time: selectedRecord?.create_date
+              ? selectedRecord.create_date.split(" ")[1] || "-"
+              : "-",
+
+            username: selectedRecord?.create_by_name || "-",
+            user_code: selectedRecord?.empCode || "-",
+            position: selectedRecord?.positions || "-",
+            part_name: selectedRecord?.part_name || "-",
+            department: selectedRecord?.department_name || "-",
+            phone: selectedRecord?.user_phone || "-",
+
+            // ใช้ ticket_no_assign ถ้ามี ไม่งั้น fallback ไป ticket_no เดิม
+            ticket_no: (selectedRecord as any)?.ticket_no_assign
+              ? (selectedRecord as any).ticket_no_assign
+              : (selectedRecord as any)?.ticket_no || "-",
+
+            // เก็บช่องนี้ไว้เผื่อ Template ภายใน PrintModal ต้องการแยกแสดง
+            ticket_no_assign: (selectedRecord as any)?.ticket_no_assign || "-",
+            ticket_no_assign_origin:
+              (selectedRecord as any)?.ticket_no_assign || null,
+
+            ticket_no_assign_alt:
+              (selectedRecord as any)?.ticket_no_assign || undefined,
+
+            // วันเวลาจาก assignment ถ้ามี (จะถูก set ตอน proceedPrintWithAssign)
+            assigned_date:
+              (selectedRecord as any)?.assigned_date ||
+              selectedRecord?.assigned_date ||
+              "-",
+            estimate_date:
+              (selectedRecord as any)?.estimate_date ||
+              selectedRecord?.estimate_date ||
+              "-",
+
+            status: selectedRecord?.status || "-",
+
+            // รายการงาน แทนที่ด้วยของ assignment ที่เลือกถ้ามี
+            serviceReq_assignList: Array.isArray(
+              (selectedRecord as any)?.serviceReq_assignList
+            )
+              ? (selectedRecord as any).serviceReq_assignList
+              : [],
+
+            diagnosis:
+              (selectedRecord as any)?.diagnosis ??
+              selectedRecord?.diagnosis ??
+              "-",
+            carry_out_repairs:
+              (selectedRecord as any)?.carry_out_repairs ??
+              selectedRecord?.carry_out_repairs ??
+              "-",
+
+            serviceReq_date: selectedRecord?.serviceReq_date || "-",
+            staff_list: Array.isArray((selectedRecord as any)?.staff_list)
+              ? (selectedRecord as any).staff_list.map(
+                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+                )
+              : [],
+          },
+          section2: data,
+        }}
+      />
+
       <Modal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
@@ -350,26 +536,25 @@ export default function RepairBuildingConstructPage() {
           ))}
         </div>
         {/* กล่องความเห็น */}
-        <textarea
-          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+        <TextArea
           rows={4}
-          placeholder="ความเห็นของผู้บริหาร..."
+          placeholder="ความเห็นของผู้รับบริการ..."
           value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          onChange={(value) => setComment(value)}
         />
 
         {/* ปุ่ม action */}
         <div className="flex justify-end gap-2">
           <button
             type="submit"
-            onClick={() => setIsOpen(false)}
+            onClick={handleAssessment}
             className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
           >
             บันทึก
           </button>
           <button
             type="button"
-            onClick={() => setIsOpen(false)}
+            onClick={handleCloseAssessmentModal}
             className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
           >
             ยกเลิก
@@ -379,46 +564,47 @@ export default function RepairBuildingConstructPage() {
 
       <Modal
         isOpen={isOpenCancel}
-        onClose={() => setIsOpenCancel(false)}
+        onClose={handleCloseCancelModal}
         className="max-w-[584px] p-5 lg:p-8"
       >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           ยกเลิก
         </h4>
-        <p>เลขที่แจ้งซ่อม : JR6810080001</p>
-        <p>วันที่แจ้ง : 08/10/2568 17:44</p>
-        <p>ผู้ขอรับบริการ : นายคุปติกร ดำเนิน</p>
-        <p>ตำแหน่ง : เจ้าหน้าที่</p>
-        <p>แผนก : แผนก IT Development</p>
-        <p>โทร : 0653911466</p>
+
+        <p>เลขที่แจ้งซ่อม : {activeRow?.ticket_no}</p>
+        <p>วันที่แจ้ง : {activeRow?.create_date}</p>
+        <p>ผู้ขอรับบริการ : {activeRow?.action_name}</p>
+        <p>ตำแหน่ง : {activeRow?.positions}</p>
+        <p>แผนก : {activeRow?.department_name}</p>
+        <p>โทร : {activeRow?.user_phone}</p>
         <br />
         {/* กล่องความเห็น */}
-        <textarea
-          className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+        <TextArea
           rows={4}
           placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          value={comment || ""}
+          onChange={(value) => setComment(value)}
         />
 
         {/* ปุ่ม action */}
         <div className="flex justify-end gap-2">
           <button
             type="submit"
-            onClick={() => setIsOpenCancel(false)}
+            onClick={() => handleCancel()}
             className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
           >
             บันทึก
           </button>
           <button
             type="button"
-            onClick={() => setIsOpenCancel(false)}
+            onClick={handleCloseCancelModal}
             className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
           >
             ยกเลิก
           </button>
         </div>
       </Modal>
+
       <PageBreadCrumb
         pageTitle="แจ้งซ่อมอาคารและก่อสร้าง"
         pageName={["งานซ่อมอาคารและก่อสร้าง", "แจ้งซ่อมอาคารและก่อสร้าง"]}
@@ -766,8 +952,49 @@ export default function RepairBuildingConstructPage() {
                 label: "สถานะ",
                 align: "center",
                 sortable: true,
-                renderCell: (value) => (
-                  <StatusServiceBadge status={value as string} />
+                renderCell: (value, row: RowData) => (
+                  <>
+                    {value ? (
+                      <StatusServiceBadge status={value.toString()} />
+                    ) : (
+                      ""
+                    )}
+                    <br />
+                    {row.is_assessment ? (
+                      <Star rating={row.assessment_star} />
+                    ) : (
+                      ""
+                    )}
+
+                    <div className="relative group max-w-[200px]">
+                      <div
+                        className="truncate text-center text-xs text-red-600"
+                        dangerouslySetInnerHTML={{
+                          __html:
+                            row.serviceStatus_id === 11
+                              ? row.cancel_reason ?? ""
+                              : row.serviceStatus_id === 9
+                              ? row.approve_remark ?? ""
+                              : "",
+                        }}
+                      />
+
+                      {(row.serviceStatus_id === 11 && row.cancel_reason) ||
+                      (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                        <div
+                          className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2"
+                          dangerouslySetInnerHTML={{
+                            __html:
+                              row.serviceStatus_id === 11
+                                ? row.cancel_reason
+                                : row.serviceStatus_id === 9
+                                ? row.approve_remark
+                                : "",
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                  </>
                 ),
               },
               {
@@ -796,7 +1023,7 @@ export default function RepairBuildingConstructPage() {
                         update_p ? "/repair-building-construct/form" : undefined
                       }
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
-                      onCancel={update_p ? (id) => handleCancel(id) : undefined}
+                      onCancel={update_p ? (id) => onCancel(row) : undefined}
                     />
                   ),
               },
