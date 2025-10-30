@@ -1466,7 +1466,7 @@ export default function BuildingNConstructionFormPage() {
                 }
 
                 // Call API to approve engineer
-                await callApi('/v1/brc/management-approve-engineer', 'POST', {
+                await callApi('/v1/brc/assign-task-inspection', 'POST', {
                     serviceReq_id: serviceReqId,
                     status: 6,
                     ticket_no: ticketNo,
