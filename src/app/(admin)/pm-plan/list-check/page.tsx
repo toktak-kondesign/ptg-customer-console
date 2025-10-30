@@ -30,6 +30,8 @@ interface CheckListData extends RowData {
     location: string;
     checksheetName: string;
     status: 'completed' | 'pending' | 'not_performed';
+    performedBy?: string;
+    performedDate?: string;
 }
 
 export default function ListCheckPage() {
@@ -62,7 +64,9 @@ export default function ListCheckPage() {
             location: 'โรงงาน 1',
             checksheetName: 'ตรวจเช็ครายวัน - ฟีดเดอร์',
             frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
+            status: 'completed',
+            performedBy: 'สมชาย ใจดี',
+            performedDate: '01/10/2568 08:30'
         },
         {
             id: 2,
@@ -86,7 +90,9 @@ export default function ListCheckPage() {
             location: 'โรงงาน 3',
             checksheetName: 'ตรวจเช็ครายวัน - Crusher',
             frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
+            status: 'completed',
+            performedBy: 'สมหญิง ดีมาก',
+            performedDate: '03/10/2568 14:15'
         },
         {
             id: 4,
@@ -421,7 +427,7 @@ export default function ListCheckPage() {
             align: 'center',
             verticalAlign: 'top',
             minWidth: '150px',
-            renderCell: (value) => {
+            renderCell: (value, row) => {
                 const status = value as string;
                 const statusConfig = {
                     completed: { label: 'ดำเนินการเรียบร้อย', className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' },
@@ -429,6 +435,21 @@ export default function ListCheckPage() {
                     not_performed: { label: 'ไม่ได้ดำเนินการ', className: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' }
                 };
                 const config = statusConfig[status as keyof typeof statusConfig];
+
+                if (status === 'completed' && row.performedBy && row.performedDate) {
+                    return (
+                        <div className="flex flex-col gap-1">
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${config.className}`}>
+                                {config.label}
+                            </span>
+                            <div className="text-xs text-cyan-500 dark:text-gray-400">
+                                <div>โดย: {row.performedBy}</div>
+                                <div>วันที่: {row.performedDate}</div>
+                            </div>
+                        </div>
+                    );
+                }
+
                 return (
                     <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${config.className}`}>
                         {config.label}

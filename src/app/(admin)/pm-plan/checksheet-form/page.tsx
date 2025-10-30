@@ -12,10 +12,12 @@ import Select2 from "@/components/ui/select/Select2";
 import Select, { MultiValue } from 'react-select';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
+dayjs.extend(customParseFormat);
 dayjs.locale('th');
 
 interface CheckSheetData {
@@ -168,6 +170,7 @@ export default function PMPCheckSheetPage() {
     const [formData, setFormData] = useState<CheckSheetFormData>({
         name: '',
         revisionNo: '',
+        documentNo: '',
         inspectionImage: null,
         inspectionItems: [{
             id: '1',
@@ -199,7 +202,7 @@ export default function PMPCheckSheetPage() {
             name: "เช็คชีทรถยนต์ประจำเดือน",
             itemCount: 15,
             useSpareParts: true,
-            createdDate: "2024-01-15",
+            createdDate: "2025-01-15",
             createdBy: "สมชาย ใจดี"
         },
         {
@@ -207,7 +210,7 @@ export default function PMPCheckSheetPage() {
             name: "เช็คชีทเครื่องจักรโรงงาน",
             itemCount: 20,
             useSpareParts: false,
-            createdDate: "2024-01-10",
+            createdDate: "2025-01-10",
             createdBy: "สมหญิง ดีมาก"
         },
         {
@@ -215,7 +218,7 @@ export default function PMPCheckSheetPage() {
             name: "เช็คชีทระบบไฟฟ้า",
             itemCount: 12,
             useSpareParts: true,
-            createdDate: "2024-01-05",
+            createdDate: "2025-01-05",
             createdBy: "สมศักดิ์ เก่งการ"
         }
     ]);
@@ -231,14 +234,14 @@ export default function PMPCheckSheetPage() {
                 machineType: 'MT001 - ฟีดเดอร์',
                 machineName: 'MT63060163 | MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
                 machineLocation: 'โรงงาน 1',
-                startDate: '01/01/2024',
+                startDate: '01/01/2568',
                 checksheetName: 'Boiler (ใบตรวจสอบมาตรฐาน : รายวัน)',
                 frequency: 'ทุกวัน',
                 alertBefore: '8 โมงเช้าของวันนั้น',
                 dayOfRound: 'จ-ศ',
-                createDate: '15/12/2023 06:30',
+                createDate: '15/12/2566 06:30',
                 createBy: 'สมชาย ใจดี',
-                lastModifyDate: '20/12/2023 07:15',
+                lastModifyDate: '20/12/2566 07:15',
                 lastModifier: 'สมหญิง ดีมาก'
             },
             {
@@ -248,14 +251,14 @@ export default function PMPCheckSheetPage() {
                 machineType: 'MT002 - Jaw crusher',
                 machineName: 'MT63060165 | MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
                 machineLocation: 'โรงงาน 2',
-                startDate: '05/01/2024',
+                startDate: '05/01/2568',
                 checksheetName: 'FM-MT-04 Rev.01 Motor ( ทุก 7 วัน )',
                 frequency: 'ทุก 7 วัน',
                 alertBefore: 'ล่วงหน้า 1 วัน',
                 dayOfRound: '-',
-                createDate: '10/12/2023 06:30',
+                createDate: '10/12/2566 06:30',
                 createBy: 'สมศักดิ์ เก่งการ',
-                lastModifyDate: '18/12/2023 07:15',
+                lastModifyDate: '18/12/2566 07:15',
                 lastModifier: 'สมชาย ใจดี'
             },
             {
@@ -265,14 +268,14 @@ export default function PMPCheckSheetPage() {
                 machineType: 'MT003 - Cone Crusher',
                 machineName: 'เครื่องจักร C',
                 machineLocation: 'โรงงาน 1',
-                startDate: '10/01/2024',
+                startDate: '10/01/2568',
                 checksheetName: 'PM เครื่องจักรโซ่ลำเลียง (ทุก2เดือน)',
                 frequency: 'ทุก 60 วัน',
                 alertBefore: 'ล่วงหน้า 7 วัน',
                 dayOfRound: '-',
-                createDate: '05/12/2023 06:30',
+                createDate: '05/12/2566 06:30',
                 createBy: 'สมหญิง ดีมาก',
-                lastModifyDate: '15/12/2023 07:15',
+                lastModifyDate: '15/12/2566 07:15',
                 lastModifier: 'สมศักดิ์ เก่งการ'
             }
         ]);
@@ -915,8 +918,8 @@ export default function PMPCheckSheetPage() {
             id: 'machineType',
             label: 'ประเภทเครื่องจักร',
             align: 'left',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap">{row.machineType}</div>
+            renderCell: (value: string | number) => (
+                <div className="whitespace-nowrap">{value}</div>
             ),
             sortable: true,
             nowrap: true
@@ -925,8 +928,8 @@ export default function PMPCheckSheetPage() {
             id: 'machineName',
             label: 'ชื่อเครื่องจักร',
             align: 'left',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap">{row.machineName}</div>
+            renderCell: (value: string | number) => (
+                <div className="whitespace-nowrap">{value}</div>
             ),
             sortable: true,
             nowrap: true
@@ -934,8 +937,8 @@ export default function PMPCheckSheetPage() {
         {
             id: 'machineLocation',
             label: 'สถานที่ตั้งเครื่องจักร / อุปกรณ์',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap">{row.machineLocation}</div>
+            renderCell: (value: string | number) => (
+                <div className="whitespace-nowrap">{value}</div>
             ),
             sortable: true,
             nowrap: true
@@ -943,19 +946,24 @@ export default function PMPCheckSheetPage() {
         {
             id: 'startDate',
             label: 'เริ่มต้นตั้งแต่วันที่',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap text-center">{row.startDate}</div>
-            ),
+            renderCell: (value: string | number) => {
+                const date = dayjs(value as string, 'DD/MM/BBBB', true);
+                return (
+                    <div className="whitespace-nowrap">
+                        {date.isValid() ? date.format('DD/MM/BBBB') : value}
+                    </div>
+                );
+            },
             sortable: true,
             nowrap: true,
-            className: 'text-center'
+            align: 'center'
         },
         {
             id: 'checksheetName',
             label: 'ชื่อเช็คชีท',
-            accessor: (row: PMPlanData) => (
-                <div className="max-w-xs truncate" title={row.checksheetName}>
-                    {row.checksheetName}
+            renderCell: (value: string | number) => (
+                <div className="max-w-xs truncate" title={String(value)}>
+                    {value}
                 </div>
             ),
             sortable: true,
@@ -964,8 +972,8 @@ export default function PMPCheckSheetPage() {
         {
             id: 'frequency',
             label: 'ความถี่ (วัน)',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap text-center">{row.frequency}</div>
+            renderCell: (value: string | number) => (
+                <div className="whitespace-nowrap text-center">{value}</div>
             ),
             sortable: true,
             className: 'text-center',
@@ -974,8 +982,8 @@ export default function PMPCheckSheetPage() {
         {
             id: 'alertBefore',
             label: 'แจ้งเตือนล่วงหน้า',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap text-center">{row.alertBefore}</div>
+            renderCell: (value: string | number) => (
+                <div className="whitespace-nowrap text-center">{value}</div>
             ),
             sortable: true,
             className: 'text-center',
@@ -988,15 +996,19 @@ export default function PMPCheckSheetPage() {
         //         <div className="whitespace-nowrap text-center">{row.dayOfRound}</div>
         //     ),
         //     sortable: true,
-        //     className: 'text-center',
         //     nowrap: true
         // },
         {
             id: 'createDate',
             label: 'วันที่บันทึก',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap text-center">{row.createDate}</div>
-            ),
+            renderCell: (value: string | number) => {
+                const date = dayjs(value as string, 'DD/MM/BBBB HH:mm', true);
+                return (
+                    <div className="whitespace-nowrap">
+                        {date.isValid() ? date.format('DD/MM/BBBB HH:mm') : value}
+                    </div>
+                );
+            },
             sortable: true,
             className: 'text-center',
             nowrap: true
@@ -1004,8 +1016,8 @@ export default function PMPCheckSheetPage() {
         {
             id: 'createBy',
             label: 'ผู้บันทึก',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap text-center">{row.createBy}</div>
+            renderCell: (value: string | number) => (
+                <div className="whitespace-nowrap text-center">{value}</div>
             ),
             sortable: true,
             className: 'text-center',
@@ -1014,9 +1026,14 @@ export default function PMPCheckSheetPage() {
         {
             id: 'lastModifyDate',
             label: 'วันที่แก้ไขล่าสุด',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap text-center">{row.lastModifyDate} </div>
-            ),
+            renderCell: (value: string | number) => {
+                const date = dayjs(value as string, 'DD/MM/BBBB HH:mm', true);
+                return (
+                    <div className="whitespace-nowrap">
+                        {date.isValid() ? date.format('DD/MM/BBBB HH:mm') : value}
+                    </div>
+                );
+            },
             sortable: true,
             className: 'text-center',
             nowrap: true
@@ -1024,8 +1041,8 @@ export default function PMPCheckSheetPage() {
         {
             id: 'lastModifier',
             label: 'ชื่อผู้แก้ไขล่าสุด',
-            accessor: (row: PMPlanData) => (
-                <div className="whitespace-nowrap text-center">{row.lastModifier}</div>
+            renderCell: (value: string | number) => (
+                <div className="whitespace-nowrap text-center">{value}</div>
             ),
             sortable: true,
             className: 'text-center',
@@ -1033,7 +1050,7 @@ export default function PMPCheckSheetPage() {
         },
         {
             id: 'actions',
-            label: 'จัดการ',
+            label: 'ดำเนินการ',
             renderCell: (value: unknown, row: { id: string | number; }) => (
                 <div className="bg-white sticky dark:bg-gray-800 flex justify-center">
                     <TableActions
@@ -2035,7 +2052,7 @@ export default function PMPCheckSheetPage() {
                             {/* Checksheet Info */}
                             <div className="mb-4">
                                 <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                                    Example: {selectedCheckSheet.name}
+                                    {selectedCheckSheet.name}
                                 </h4>
                                 <div className="flex gap-4 text-sm text-gray-600 dark:text-gray-400">
                                     <span>จำนวนรายการ: <strong className="text-gray-900 dark:text-white">{selectedCheckSheet.itemCount}</strong></span>

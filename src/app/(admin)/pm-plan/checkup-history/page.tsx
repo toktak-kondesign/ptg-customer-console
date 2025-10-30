@@ -60,7 +60,7 @@ export default function PMPCheckupHistory() {
             location: 'โรงงาน 1',
             checksheetName: 'Boiler (ใบตรวจสอบมาตรฐาน : รายวัน)',
             passedItems: 12,
-            totalItems: 15,
+            totalItems: 12,
             status: 'completed'
         },
         {
@@ -73,7 +73,7 @@ export default function PMPCheckupHistory() {
             location: 'โรงงาน 2',
             checksheetName: 'FM-MT-04 Rev.01 Motor ( ทุก 7 วัน )',
             passedItems: 18,
-            totalItems: 20,
+            totalItems: 18,
             status: 'completed'
         },
         {
@@ -292,7 +292,7 @@ export default function PMPCheckupHistory() {
             nowrap: true,
             renderCell: (value, row) => (
                 <div className="whitespace-nowrap">
-                    <span className="font-medium text-green-600 dark:text-green-400">{row.passedItems}</span>
+                    <span className={`font-medium ${row.passedItems == row.totalItems ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>{row.passedItems}</span>
                     <span className="text-gray-500 dark:text-gray-400"> / {row.totalItems}</span>
                 </div>
             )
@@ -305,12 +305,16 @@ export default function PMPCheckupHistory() {
             nowrap: true,
             renderCell: (value, row) => (
                 <div className="flex justify-center gap-2">
-                    <button
-                        onClick={() => handleOpenRepairRequest(Number(row.id))}
-                        className="px-3 py-1.5 text-xs font-medium text-white primary-root rounded-md transition-colors"
-                    >
-                        เปิดใบแจ้งซ่อม
-                    </button>
+                    {row.passedItems == row.totalItems ? (
+                        <div></div>
+                    ) : (
+                        <button
+                            onClick={() => handleOpenRepairRequest(Number(row.id))}
+                            className="px-3 py-1.5 text-xs font-medium text-white primary-root rounded-md transition-colors"
+                        >
+                            เปิดใบแจ้งซ่อม
+                        </button>
+                    )}
                 </div>
             )
         }
