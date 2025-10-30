@@ -8,6 +8,9 @@ import Select2 from '@/components/ui/select/Select2';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import { SERVICE_STATUS_PJ } from '@/components/pj/constant';
+import AsyncSelect from 'react-select/async';
+import { SingleValue } from 'react-select';
+import callApi, { API_BASE_URL } from '@/services/api';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -24,12 +27,20 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
+  const [statusFilter, setStatusFilter] = useState<string | null | undefined>('6');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [formKey, setFormKey] = useState<number>(0); // Key to force re-render
   const [priceStart, setPriceStart] = useState<string>('');
   const [priceEnd, setPriceEnd] = useState<string>('');
   const [supervisorFilter, setSupervisorFilter] = useState<string | null | undefined>(null);
+  type ReactSelectOption = { value: string; label: string };
+  const findStatusLabelByRunningNo = (runningNo: number) =>
+    SERVICE_STATUS_PJ.find((s) => s.running_no === runningNo)?.serviceStatus_name ?? '';
+  const [selectedOptionProject, setSelectedOptionProject] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionStatus, setSelectedOptionStatus] = useState<SingleValue<ReactSelectOption>>({
+    value: '6',
+    label: findStatusLabelByRunningNo(6),
+  });
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -102,12 +113,12 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       searchParams.ticket_no = searchTerm;
     }
 
-    if (serviceTypeFilter && serviceTypeFilter !== '0') {
-      searchParams.project_id = serviceTypeFilter;
+    if (selectedOptionProject?.value) {
+      searchParams.project_id = selectedOptionProject.value;
     }
 
-    if (statusFilter && statusFilter !== '0') {
-      searchParams.status = statusFilter;
+    if (selectedOptionStatus?.value && selectedOptionStatus.value !== 'all') {
+      searchParams.status = selectedOptionStatus.value;
     }
 
     if (supervisorFilter && supervisorFilter !== 'all') {
@@ -225,7 +236,9 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     // Reset all form states
     setSearchTerm('');
     setServiceTypeFilter(null);
-    setStatusFilter(null);
+    setStatusFilter('6');
+    setSelectedOptionProject(null);
+    setSelectedOptionStatus({ value: '6', label: findStatusLabelByRunningNo(6) });
     setSupervisorFilter(null);
     setPriceStart('');
     setPriceEnd('');
@@ -254,6 +267,46 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       onSearch(resetParams);
     }
   };
+
+  const loadProjectOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/project-information`,
+      'POST',
+      {
+        search: inputValue,
+      }
+    ).then((data) => {
+      const options = data.map((item: any) => ({
+        value: item.id,
+        label: item.text,
+      }));
+      callback(options);
+    });
+  };
+
+  const loadStatusOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    const baseOptions: ReactSelectOption[] = [
+      { value: 'all', label: 'ทั้งหมด' },
+      ...SERVICE_STATUS_PJ.filter((status) => status.serviceStatus_status === 0).map((status) => ({
+        value: status.running_no.toString(),
+        label: status.serviceStatus_name,
+      })),
+    ];
+
+    const filtered = inputValue
+      ? baseOptions.filter((opt) =>
+        opt.label.toLowerCase().includes(inputValue.toLowerCase())
+      )
+      : baseOptions;
+
+    callback(filtered);
+  };
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form key={formKey}>
@@ -269,34 +322,44 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
           </div>
           <div>
             <Label>โครงการ</Label>
-            <Select
-              placeholder="เลือกโครงการ"
-              value={serviceTypeFilter || undefined}
-              options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'PTG6612-00001 XXXXXXXXXXXXXX' },
-                { value: '2', label: 'PTG6612-00002 XXXXXXXXXXXXXX' },
-                { value: '3', label: 'PTG6612-00003 XXXXXXXXXXXXXX' },
-              ]}
-              onChange={(value) => setServiceTypeFilter(value)}
+            <AsyncSelect<ReactSelectOption, false>
+              instanceId="project-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={loadProjectOptions}
+              onChange={(option) => {
+                setSelectedOptionProject(option);
+                setServiceTypeFilter(option?.value ?? null);
+              }}
+              value={selectedOptionProject}
+              placeholder="ทั้งหมด"
+              isClearable={true}
+              menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
           <div>
             <Label>สถานะ</Label>
-            <Select
-              placeholder="สถานะ"
-              value={statusFilter || '6'}
-              options={[
-                // TODO: API ยังไม่รับ array คอมเมนต์ไว้ก่อน เดี๋ยวได้ใช้
-                { value: 'all', label: 'ทั้งหมด' },
-                ...SERVICE_STATUS_PJ.filter((status) => status.serviceStatus_status === 0)
-                  .filter((status) => status.serviceStatus_status === 0)
-                  .map((status) => ({
-                    value: status.running_no.toString(),
-                    label: status.serviceStatus_name,
-                  })),
-              ]}
-              onChange={(value) => setStatusFilter(value)}
+            <AsyncSelect<ReactSelectOption, false>
+              instanceId="status-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={loadStatusOptions}
+              onChange={(option) => {
+                setSelectedOptionStatus(option);
+                setStatusFilter(option?.value ?? null);
+              }}
+              value={selectedOptionStatus}
+              placeholder="ทั้งหมด"
+              isClearable={true}
+              menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
           <div>
