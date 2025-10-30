@@ -163,7 +163,7 @@ export interface ServiceReqListData {
   repair_type_id: string;
   serviceReq_id: string;
   is_assign: number;
-  FileData: (File | { file_name: string; linkFile?: string })[];
+  FileData: ({ file_name: string; linkFile?: string } | File)[];
   repair_list: RepairList[];
   latest_mileage: number | null;
   actual_mileage: number | null;
@@ -200,6 +200,8 @@ interface ServiceReqData {
   serviceReqListData: ServiceReqListData[];
 }
 
+type ExistingFile = { id?: number; name: string; url: string };
+
 /** =====================
  * Component
  * ===================== */
@@ -219,18 +221,17 @@ export default function BuildingNConstructionFormPage() {
   const [repairOptions, setRepairOptions] = useState<Option[]>([]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<(File | ExistingFile)[]>(
+    []
+  );
 
   const [selectedOptionRepairType, setSelectedOptionRepairType] =
     useState<SingleValue<ReactSelectOption>>(null);
   const [equipmentDetail, setEquipmentDetail] =
     useState<SingleValue<Equipment>>(null);
 
-  const [deletedProblemIds, setDeletedProblemIds] = useState<string[]>([]);
-  const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>(
-    []
-  );
   const [description, setDescription] = useState<string>("");
+  const [deletedFileIds, setDeletedFileIds] = React.useState<number[]>([]);
 
   /** Load current user */
   useEffect(() => {
@@ -258,6 +259,83 @@ export default function BuildingNConstructionFormPage() {
     const now = new Date();
     setFormattedCurrentDate(formatDateThai(now));
   }, []);
+
+  useEffect(() => {
+    const fetchEditData = async () => {
+      if (!isEditMode || id === "new") return;
+
+      try {
+        const res = await callApi<any>(
+          `${API_BASE_URL}/v1/repair-building-construct/view/${id}`,
+          "GET"
+        );
+        // API บางตัวใช้ serviceReqList หรือ serviceReqListData — รองรับทั้งคู่
+        const list: ServiceReqListData[] =
+          res.serviceReqList ?? res.serviceReqListData ?? [];
+
+        const first = list[0];
+        if (!first) return;
+
+        // 4.1 วันที่ (ถ้ามี serviceReq_date ให้แสดงแทน today)
+        if (res.serviceReq_date) {
+          const d = new Date(res.create_date);
+          setFormattedCurrentDate(formatDateThai(d));
+        }
+
+        // 4.2 ประเภทซ่อม
+        const repairTypeId =
+          first.repair_type_id ||
+          res.repair_type_id ||
+          selectedOptionRepairType?.value ||
+          "";
+        const rtype = await resolveRepairTypeOption(repairTypeId);
+        setSelectedOptionRepairType(rtype);
+
+        // preload รายการอาการซ่อม (options) ตามประเภทซ่อม เพื่อให้ checkbox แสดงเต็ม
+        if (rtype?.value) {
+          await loadRepairItemOptions(rtype.value);
+        }
+
+        // 4.3 อาคาร/อุปกรณ์ (ใช้ EquipID + EquipDescription)
+        const equipId = first.EquipID;
+        const equipLabel = first.EquipDescription || "";
+        const equip = await resolveEquipmentOption(
+          rtype?.value || "",
+          equipId,
+          equipLabel
+        );
+        setEquipmentDetail(equip);
+
+        // 4.4 รายการอาการที่เลือกไว้ (repair_list)
+        const selectedRepairItems: Option[] = (first.repair_list || []).map(
+          (r) => ({
+            id: String(r.repair_list_id),
+            text: r.repair_list_name || r.repair_list_id,
+          })
+        );
+        setRepairItems(selectedRepairItems);
+
+        // 4.5 รายละเอียดเพิ่มเติม
+        setDescription(first.problem_detail || "");
+
+        // 4.6 ไฟล์เดิมจาก API → normalize เป็น {name,url}
+        const existingFiles: ExistingFile[] = (first.FileData || [])
+          .filter((f: any) => !!f?.file_name)
+          .map((f: any) => ({
+            name: String(f.file_name),
+            url: String(f.linkFile ?? ""),
+            id: f.file_id
+          }));
+
+        // รวมไฟล์เดิม (ExistingFile) + ไฟล์ใหม่ (File) ที่อาจมีค้างอยู่
+        setAttachedFiles((prev) => [...existingFiles, ...prev]);
+      } catch (error) {
+        console.error("Error loading edit data:", error);
+      }
+    };
+
+    fetchEditData();
+  }, [id, isEditMode]);
 
   /** Async selects loaders */
   const loadRepairTypeOptions = (
@@ -353,7 +431,18 @@ export default function BuildingNConstructionFormPage() {
   };
 
   const removeFile = (index: number) => {
-    setAttachedFiles((prev) => prev.filter((_, i) => i !== index));
+    setAttachedFiles((prev) => {
+      const target = prev[index];
+
+      // ถ้าเป็นไฟล์เดิม (ExistingFile) และมี id → เก็บไว้ใน deletedFileIds
+      if (target && !(target instanceof File)) {
+        const ef = target as ExistingFile;
+        if (ef.id) {
+          setDeletedFileIds((ids) => Array.from(new Set([...ids, ef.id!])));
+        }
+      }
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -422,6 +511,10 @@ export default function BuildingNConstructionFormPage() {
       }
     });
 
+    if (isEditMode && deletedFileIds.length > 0) {
+      formData.append("file_delete", deletedFileIds.join(","));
+    }
+
     try {
       const resp = await callApi<any>(url, method, formData);
       if (resp) {
@@ -460,8 +553,22 @@ export default function BuildingNConstructionFormPage() {
   ];
 
   const fileObjectURLs = React.useMemo(() => {
-    return attachedFiles.map((f) => URL.createObjectURL(f));
+    return attachedFiles.map((f) =>
+      f instanceof File
+        ? URL.createObjectURL(f)
+        : (f as ExistingFile).url ?? undefined
+    );
   }, [attachedFiles]);
+
+  useEffect(() => {
+    return () => {
+      fileObjectURLs.forEach((u, i) => {
+        if (u && attachedFiles[i] instanceof File) {
+          URL.revokeObjectURL(u);
+        }
+      });
+    };
+  }, [fileObjectURLs, attachedFiles]);
 
   // cleanup: revoke URL เก่าทุกครั้งที่รายการเปลี่ยน/คอมโพเนนต์ unmount
   useEffect(() => {
@@ -474,21 +581,114 @@ export default function BuildingNConstructionFormPage() {
     idx: number,
     f: File | { name: string; url?: string }
   ) => {
-    // เลือก URL ตามลำดับความสำคัญ: external url -> objectURL (ถ้ามี)
     const externalUrl = (f as any).url;
     const blobUrl = fileObjectURLs?.[idx];
+
     let urlToOpen = externalUrl ?? blobUrl;
 
-    // เผื่อกรณีไม่มีทั้งสองแบบ แต่ f เป็น File จริง ๆ
+    // เผื่อกรณีเป็น File แต่ยังไม่มี objectURL (เช่น ปุ่มเรียกตรง)
     if (!urlToOpen && f instanceof File) {
       urlToOpen = URL.createObjectURL(f);
-      // revoke ภายหลังนิดหน่อย
       setTimeout(() => URL.revokeObjectURL(urlToOpen!), 30_000);
     }
 
     if (urlToOpen) {
       window.open(urlToOpen, "_blank", "noopener,noreferrer");
     }
+  };
+
+  // ดึง option ของประเภทซ่อมจาก API เพื่อหา label
+  const resolveRepairTypeOption = async (id: string | undefined | null) => {
+    if (!id) return null;
+    try {
+      const data = await callApi<any[]>(
+        `${API_BASE_URL}/v1/select/repair_type`,
+        "POST",
+        { search: "", is_flagtype: 3 }
+      );
+      const found = (data || []).find((x: any) => (x.id ?? x.value) === id);
+      if (found) {
+        return {
+          value: String(found.id ?? found.value),
+          label: String(
+            found.text ?? found.label ?? found.name ?? "ไม่ทราบชื่อ"
+          ),
+          is_flagtype: found.is_flagtype ?? null,
+        } as ReactSelectOption;
+      }
+    } catch {}
+    // fallback
+    return { value: id, label: id } as ReactSelectOption;
+  };
+
+  // ดึง option ของอุปกรณ์/อาคารจาก API เพื่อหา label (ถ้าไม่มี ใช้ของเดิมจาก response)
+  const resolveEquipmentOption = async (
+    repairTypeId: string,
+    equipId: string,
+    fallbackLabel: string
+  ): Promise<Equipment> => {
+    try {
+      const list = await loadEquipmentOptions("", repairTypeId);
+      const found = list.find(
+        (x) =>
+          x.option?.EquipID === equipId ||
+          x.id === equipId ||
+          x.value === equipId
+      );
+      if (found) return found;
+    } catch {}
+    // fallback สร้าง object พอให้ AsyncSelect แสดงผลได้
+    return {
+      id: equipId,
+      text: fallbackLabel,
+      option: {
+        Id: 0,
+        ref_company: "",
+        EquipID: equipId,
+        InActive: 0,
+        Description: fallbackLabel,
+        StatusID: "",
+        SerialNum: "",
+        Brand: "",
+        Model: "",
+        equipType_code: "",
+        Comments: null,
+        xBrand_c: "",
+        xFuelType_c: null,
+        xFuelType2_c: null,
+        xGasTank_c: null,
+        xgpS_c: null,
+        xHorsepower_c: null,
+        xrfiD_c: null,
+        xTow_c: null,
+        xTrafficCone_c: null,
+        xVehicleID_c: "",
+        xWheel_c: 0,
+        xWorkType_c: null,
+        xHead_c: null,
+        xTrail_c: 0,
+        xCarTail_c: null,
+        xTypeAcc_c: null,
+        xGasType_c: null,
+        xIsCrane_c: 0,
+        create_by: null,
+        create_date: null,
+        update_by: null,
+        update_date: null,
+        xColor_c: null,
+        company_id: "",
+        Equipments_id: "",
+        empCode: null,
+        repair_type_id: "",
+        xVehicleIDNGV_c: null,
+        XEquipTD_c: null,
+        equipType_name: "",
+        empPhone: "",
+        empName: "",
+      },
+      value: equipId,
+      label: fallbackLabel,
+    };
   };
 
   return (

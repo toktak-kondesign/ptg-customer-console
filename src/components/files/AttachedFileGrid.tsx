@@ -4,6 +4,8 @@
 import * as React from "react";
 import clsx from "clsx";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faTrashAlt } from "@fortawesome/free-solid-svg-icons";
 
 type GenericFile =
   | File
@@ -38,7 +40,11 @@ const getExtension = (name?: string) =>
 function FileIcon({ ext }: { ext: string }) {
   if (ext === "pdf") {
     return (
-      <svg className="h-8 w-8 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+      <svg
+        className="h-8 w-8 text-red-500"
+        fill="currentColor"
+        viewBox="0 0 20 20"
+      >
         <path
           fillRule="evenodd"
           d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
@@ -50,7 +56,11 @@ function FileIcon({ ext }: { ext: string }) {
 
   if (["jpg", "jpeg", "png", "gif", "bmp", "webp"].includes(ext)) {
     return (
-      <svg className="h-8 w-8 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+      <svg
+        className="h-8 w-8 text-blue-500"
+        fill="currentColor"
+        viewBox="0 0 20 20"
+      >
         <path
           fillRule="evenodd"
           d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z"
@@ -62,7 +72,11 @@ function FileIcon({ ext }: { ext: string }) {
 
   if (["doc", "docx", "txt", "rtf"].includes(ext)) {
     return (
-      <svg className="h-8 w-8 text-blue-700" fill="currentColor" viewBox="0 0 20 20">
+      <svg
+        className="h-8 w-8 text-blue-700"
+        fill="currentColor"
+        viewBox="0 0 20 20"
+      >
         <path
           fillRule="evenodd"
           d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
@@ -74,7 +88,11 @@ function FileIcon({ ext }: { ext: string }) {
 
   if (["xls", "xlsx", "csv"].includes(ext)) {
     return (
-      <svg className="h-8 w-8 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+      <svg
+        className="h-8 w-8 text-green-600"
+        fill="currentColor"
+        viewBox="0 0 20 20"
+      >
         <path
           fillRule="evenodd"
           d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z"
@@ -85,7 +103,11 @@ function FileIcon({ ext }: { ext: string }) {
   }
 
   return (
-    <svg className="h-8 w-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+    <svg
+      className="h-8 w-8 text-gray-500"
+      fill="currentColor"
+      viewBox="0 0 20 20"
+    >
       <path
         fillRule="evenodd"
         d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
@@ -139,7 +161,8 @@ export default function AttachedFileGrid({
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") handleTileClick(index, file);
+                if (e.key === "Enter" || e.key === " ")
+                  handleTileClick(index, file);
               }}
             >
               {/* Delete button (แบบที่คุณให้มา) */}
@@ -155,17 +178,7 @@ export default function AttachedFileGrid({
                   aria-label="ลบไฟล์นี้"
                 >
                   {/* ไอคอนถังขยะ */}
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth={2}
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 7h12M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2m-7 0h8m-9 4l.867 8.692A2 2 0 0012.853 21h2.294a2 2 0 001.986-1.308L18 11M10 11v6m4-6v6" />
-                  </svg>
+                  <FontAwesomeIcon icon={faTrashAlt} className="text-lg" />
                 </button>
               )}
 
