@@ -1676,7 +1676,7 @@ export default function PMPCheckSheetPage() {
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                        เลขที่เอกสารควบคุม <span className="text-red-500">*</span>
+                                        เลขที่เอกสารควบคุม
                                     </label>
                                     <input
                                         type="text"
