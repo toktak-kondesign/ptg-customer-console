@@ -1799,7 +1799,7 @@ export default function PMPCheckSheetPage() {
                                                         >
                                                             <option value="">เลือก</option>
                                                             <option value="choice">ปกติ/ไม่ปกติ</option>
-                                                            <option value="textNote">N/A</option>
+                                                            <option value="textNote">ระบุค่า</option>
                                                         </select>
                                                     </td>
                                                     <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
