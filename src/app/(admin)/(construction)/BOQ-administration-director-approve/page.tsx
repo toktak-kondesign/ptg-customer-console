@@ -44,7 +44,7 @@ export default function BOQAdministrationDirectorApprovePage() {
     includes_list: 1,
     perPage: 10,
     page: 1,
-    status: 1
+    status: 7
   });
 
   // Function to fetch BOQ data from API
