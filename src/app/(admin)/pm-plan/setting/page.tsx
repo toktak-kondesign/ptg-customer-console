@@ -9,13 +9,13 @@ export default function PMPlanPage() {
     const router = useRouter();
 
     const handleVehicleClick = (e: React.MouseEvent) => {
-        router.push(`/pm-plan/machine`);
+        router.push(`/pm-plan/vehicle/`);
         // Toggle active class on the element
         const currentTarget = e.currentTarget as HTMLElement;
         currentTarget.classList.toggle('active');
     };
     const handleMachineClick = (e: React.MouseEvent) => {
-        router.push(`/pm-plan/vehicle/`);
+        router.push(`/pm-plan/machine/`);
         // Toggle active class on the element
         const currentTarget = e.currentTarget as HTMLElement;
         currentTarget.classList.toggle('active');
