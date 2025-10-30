@@ -6,6 +6,7 @@ import 'dayjs/locale/th';
 import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
+import { SERVICE_STATUS_PJ, getServiceStatusByRunningNo, getServiceStatusesByIds, getServiceStatusesByRunningNos } from '@/components/pj/constant';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -266,8 +267,28 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               value={statusFilter || '1'}
               disabled={true}
               options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'รออนุมัติเปิดใบแจ้งซ่อม' },
+                { value: '1', label: getServiceStatusByRunningNo(1)?.serviceStatus_name ?? '' },
+                // ตัวอย่าง: แสดงทั้งหมด
+                ...SERVICE_STATUS_PJ.map((status) => ({
+                  value: status.serviceStatus_id,
+                  label: status.serviceStatus_name,
+                })),
+
+                // หรือกรองเฉพาะบาง ID (ยกตัวอย่าง: แสดงแค่ ID ที่ต้องการ)
+                // ...getServiceStatusesByIds([
+                //   'D66E88B6-8315-45FE-AD9B-BBE73DC52048', // รอผู้จัดการฝ่ายอนุมัติ
+                //   '15834871-90F3-42BA-B8A1-82E261E14A06', // อนุมัติ
+                //   'AAE173D0-2C9E-4211-8B58-73B38872783A', // ไม่อนุมัติ
+                // ]).map((status) => ({
+                //   value: status.serviceStatus_id,
+                //   label: status.serviceStatus_name,
+                // })),
+
+                // หรือกรองตาม running_no (ยกตัวอย่าง: แสดงแค่ running_no 1, 9, 10)
+                // ...getServiceStatusesByRunningNos([1, 9, 10]).map((status) => ({
+                //   value: status.serviceStatus_id,
+                //   label: status.serviceStatus_name,
+                // })),
               ]}
               onChange={(value) => setStatusFilter(value)}
             />

@@ -6,6 +6,7 @@ import 'dayjs/locale/th';
 import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
+import { getServiceStatusesByRunningNos } from '@/components/pj/constant';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -22,7 +23,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null | undefined>(null);
+  const [statusFilter, setStatusFilter] = useState<string | null | undefined>('8');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [formKey, setFormKey] = useState<number>(0); // Key to force re-render
 
@@ -101,8 +102,15 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       searchParams.project_id = serviceTypeFilter;
     }
 
-    if (statusFilter && statusFilter !== '0') {
-      searchParams.status = statusFilter;
+    if (statusFilter) {
+      // TODO: API ยังไม่รับ array ตอนนี้ใช้แค่ single value ก่อน
+      // if (statusFilter === 'all') {
+      //   // ส่งทั้ง 5, 6, 7, 8, 9, 10
+      //   searchParams.status = [5, 6, 7, 8, 9, 10];
+      // } else {
+      //   searchParams.status = parseInt(statusFilter);
+      // }
+      searchParams.status = parseInt(statusFilter);
     }
 
     let isoStartDate: string | null = null;
@@ -162,7 +170,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     // Reset all form states
     setSearchTerm('');
     setServiceTypeFilter(null);
-    setStatusFilter(null);
+    setStatusFilter('8');
     setStartDate('');
     setEndDate('');
 
@@ -175,7 +183,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
         includes_list: 1,
         perPage: 10,
         page: 1,
-        status: 1,
+        status: 8,
         // Explicitly set these to undefined to ensure they're not included
         ticket_no: undefined,
         project_id: undefined,
@@ -262,10 +270,14 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
             <Label>สถานะ</Label>
             <Select
               placeholder="สถานะ"
-              value={statusFilter || undefined}
+              value={statusFilter || '8'}
               options={[
-                { value: '0', label: 'ทั้งหมด' },
-                { value: '1', label: 'รออนุมัติเปิดใบแจ้งซ่อม' },
+                // TODO: API ยังไม่รับ array คอมเมนต์ไว้ก่อน เดี๋ยวได้ใช้
+                // { value: 'all', label: 'ทั้งหมด' },
+                ...getServiceStatusesByRunningNos([8, 9, 10]).map((status) => ({
+                  value: status.running_no.toString(),
+                  label: status.serviceStatus_name,
+                })),
               ]}
               onChange={(value) => setStatusFilter(value)}
             />

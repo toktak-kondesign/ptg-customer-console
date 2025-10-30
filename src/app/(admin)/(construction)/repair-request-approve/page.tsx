@@ -16,6 +16,7 @@ import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi from '@/services/api';
 import Swal from 'sweetalert2';
+import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 
 
 // Interface for API response
@@ -144,53 +145,61 @@ export default function RepairRequestApprovePage() {
       setSelectedRecord(response.data[0] || {});
 
       // Transform API data to match table format
-      const transformedData = response.data.map((item: any, index: number) => ({
-        id: item.id || index + 1,
-        serviceReq_id: item.serviceReq_id || '',
-        ticket_no: item.ticket_no || '',
-        ticket_no_assign: item.ticket_no_assign || '',
-        service_items: item.serviceReqList?.length || 1,
-        create_date: item.create_date || '',
-        service_contact: `
+      const transformedData = response.data.map((item: any, index: number) => {
+        // API ส่ง serviceStatus_id เป็น number (1, 2, 3...) ซึ่งตรงกับ running_no ใน constant
+        const serviceStatusIdFromApi = item.serviceStatus_id as number;
+        const statusData = getServiceStatusByRunningNo(serviceStatusIdFromApi);
+        const statusName = statusData?.serviceStatus_name ?? '';
+
+        return {
+          id: item.id || index + 1,
+          serviceReq_id: item.serviceReq_id || '',
+          ticket_no: item.ticket_no || '',
+          ticket_no_assign: item.ticket_no_assign || '',
+          service_items: item.serviceReqList?.length || 1,
+          create_date: item.create_date || '',
+          service_contact: `
         ${item.create_by_name ?? ''}<br/>
         ตำแหน่ง ${item.positions ?? '-'}<br/>
         <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
         <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
       `,
-        problem: (
-          <div className="text-start">
-            {item.serviceReqList && item.serviceReqList.length > 0 ? (
-              <>
-                {item.serviceReqList.map((reqItem: any, idx: number) => (
-                  <div key={idx}>
-                    <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
-                    </span>
-                    <div className="text-gray-700">โครงการ : {reqItem.project_name || 'ไม่ระบุโครงการ'}</div>
-                    <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
-                      {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
-                    </p>
-                    {/* คั่นระหว่างรายการ */}
-                    {idx < item.serviceReqList.length - 1 && (
-                      <hr className="my-2 border-t border-gray-200" />
-                    )}
-                  </div>
-                ))}
-              </>
-            ) : (
-              <div className="text-gray-500"></div>
-            )}
-          </div>
-        ),
-        repair_location: item.serviceReqList && item.serviceReqList.length > 0 ? item.serviceReqList[0].EquipDescription || '' : '',
-        approver: item.action_name ? `${item.action_name}<br /><span style="color:#858585;font-size:12px">วันที่ ${item.create_date?.split(' ')[0] || ''}<br />${item.create_date?.split(' ')[1] || ''}<span><br />` : '',
-        status: item.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม',
-        // Keep raw data for modal
-        create_by_name: item.create_by_name || '',
-        positions: item.positions || '',
-        department_name: item.department_name || '',
-        user_phone: item.user_phone || '',
-      }));
+          problem: (
+            <div className="text-start">
+              {item.serviceReqList && item.serviceReqList.length > 0 ? (
+                <>
+                  {item.serviceReqList.map((reqItem: any, idx: number) => (
+                    <div key={idx}>
+                      <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
+                      </span>
+                      <div className="text-gray-700">โครงการ : {reqItem.project_name || 'ไม่ระบุโครงการ'}</div>
+                      <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
+                        {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
+                      </p>
+                      {/* คั่นระหว่างรายการ */}
+                      {idx < item.serviceReqList.length - 1 && (
+                        <hr className="my-2 border-t border-gray-200" />
+                      )}
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <div className="text-gray-500"></div>
+              )}
+            </div>
+          ),
+          repair_location: item.serviceReqList && item.serviceReqList.length > 0 ? item.serviceReqList[0].EquipDescription || '' : '',
+          approver: item.action_name ? `${item.action_name}<br /><span style="color:#858585;font-size:12px">วันที่ ${item.create_date?.split(' ')[0] || ''}<br />${item.create_date?.split(' ')[1] || ''}<span><br />` : '',
+          // status: item.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม',
+          status: statusName,
+          // Keep raw data for modal
+          create_by_name: item.create_by_name || '',
+          positions: item.positions || '',
+          department_name: item.department_name || '',
+          user_phone: item.user_phone || '',
+        };
+      });
 
       setRepairRequestData(transformedData);
     } catch (err: any) {
@@ -379,13 +388,14 @@ export default function RepairRequestApprovePage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, verticalAlign: 'top', },
               {
                 id: 'ticket_no',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                verticalAlign: 'top',
                 renderCell: (_, row) => (
                   <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
                     {/* <a
@@ -416,6 +426,7 @@ export default function RepairRequestApprovePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                verticalAlign: 'top',
                 renderCell: (value) => <p style={{ marginTop: 0 }}>{value && `${value} น.`}</p>,
               },
               {
@@ -424,6 +435,7 @@ export default function RepairRequestApprovePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                verticalAlign: 'top',
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
 
               },
@@ -432,6 +444,7 @@ export default function RepairRequestApprovePage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
+                verticalAlign: 'top',
               },
               {
                 id: 'approver',
@@ -439,6 +452,7 @@ export default function RepairRequestApprovePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
+                verticalAlign: 'top',
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
@@ -446,6 +460,7 @@ export default function RepairRequestApprovePage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
+                verticalAlign: 'top',
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
@@ -454,6 +469,7 @@ export default function RepairRequestApprovePage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
+                verticalAlign: 'top',
                 renderCell: (_, row) => (
                   row.status === 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม' ? (
                     <TableActions

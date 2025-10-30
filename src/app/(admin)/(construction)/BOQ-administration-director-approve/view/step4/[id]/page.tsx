@@ -23,6 +23,8 @@ import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from "@/components/pj/constant";
+import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -30,6 +32,7 @@ dayjs.locale('th');
 
 interface EmployeeInfo {
     name: string;
+    create_by_name: string;
     employeeId: string;
     position: string;
     department: string;
@@ -37,6 +40,30 @@ interface EmployeeInfo {
     division: string;
     company: string;
     departmentGroup: string;
+    department_name: string;
+    company_name: string;
+    company_id: string;
+    part_id: string;
+    part_name: string;
+    department_id: string;
+    serviceStatus_id: number;
+    repair_type_id: string;
+    project_id: string | null;
+    bill_company_id: string | null;
+    estimate_start_date: string | null;
+    estimate_end_date: string | null;
+    actual_start_date: string | null;
+    actual_end_date: string | null;
+    estimated_cost: number;
+    actual_cost: number;
+    step_done: number;
+    user_prefix_name: string;
+    user_firstName_th: string;
+    user_lastName_th: string;
+    empCode: string;
+    ticket_no: string;
+    assessment_star: string | number | null;
+    assessment_remark: string | null;
 }
 
 interface EquipmentData {
@@ -128,11 +155,111 @@ interface ParentItem {
 }
 
 
+interface TicketLogItem {
+    running_no: number;
+    serviceReqLog_id: string;
+    serviceReq_id: string;
+    log_date: string;
+    log_by: number;
+    log_by_name: string;
+    log_title: string;
+    log_description: string;
+}
+interface TicketDetails extends SearchResultItem {
+    reqLog: TicketLogItem[];
+}
+interface SearchResultItem {
+    serviceReq_id: string;
+    ticket_no: string;
+    type_name: string | null;
+    equipInfo: string | null;
+}
+
+interface RepairRequestDetailResponse {
+    serviceReq_id: string;
+    running_no: number;
+    ticket_no: string;
+    serviceReq_date: string;
+    create_date: string;
+    create_by: number;
+    create_by_name: string;
+    empCode: string;
+    positions: string | null;
+    company_id: string;
+    part_id: string;
+    department_id: string;
+    serviceStatus_id: number;
+    repair_type_id: string;
+    project_id: string | null;
+    bill_company_id: string | null;
+    estimate_start_date: string | null;
+    estimate_end_date: string | null;
+    actual_start_date: string | null;
+    actual_end_date: string | null;
+    estimated_cost: number;
+    actual_cost: number;
+    step_done: number;
+    user_prefix_name: string;
+    user_firstName_th: string;
+    user_lastName_th: string;
+    department_name: string;
+    part_name: string;
+    action_name: string;
+    approve_date_step2: string | null;
+    approve_by_step2: string | null;
+    part_name_step2: string | null;
+    approve_remark_step2: string | null;
+    approve_date_step3: string | null;
+    approve_by_step3: string | null;
+    part_name_step3: string | null;
+    approve_remark_step3: string | null;
+    approve_date_step5: string | null;
+    approve_by_step5: string | null;
+    part_name_step5: string | null;
+    approve_remark_step5: string | null;
+    approve_date_step6: string | null;
+    approve_by_step6: string | null;
+    part_name_step6: string | null;
+    approve_remark_step6: string | null;
+    get_job_date: string | null;
+    engineer: string | null;
+    part_name_engineer: string | null;
+    engineer_name: string | null;
+    serviceReqList: Array<{
+        running_no: number;
+        serviceReqList_id: string;
+        EquipID: string;
+        EquipDescription: string;
+        xVehicleID_c: string;
+        EquipEmpCode: string | null;
+        repair_list_id: string;
+        problem_detail: string;
+        create_date: string;
+        create_by: number;
+        update_date: string | null;
+        update_by: number | null;
+        repair_type_id: string;
+        serviceReq_id: string;
+        fileData: Array<{
+            file_id: number;
+            serviceReqList_id: string;
+            file_name: string;
+            create_date: string | null;
+            create_by: number | null;
+            update_date: string | null;
+            update_by: number | null;
+            file_type: string;
+            file_size: number | null;
+        }>;
+    }>;
+}
+
+
 export default function BuildingNConstructionFormPage() {
     const router = useRouter();
     const params = useParams();
     const searchParams = useSearchParams();
-    const id = params.id as string;
+    const id = params?.id as string;
     const mode = searchParams?.get('mode');
     const isEditMode = id !== 'new';
     // const isViewMode = mode === 'view';
@@ -147,16 +274,7 @@ export default function BuildingNConstructionFormPage() {
     const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
     const [acceptTerms, setAcceptTerms] = useState(false);
-    const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({
-        name: 'John Doe',
-        employeeId: '12345',
-        position: 'Manager',
-        department: 'IT Development',
-        section: '',
-        division: 'กิจการ',
-        company: 'บริษัท ผาทองทุ่งสง จำกัด',
-        departmentGroup: '',
-    });
+    const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
 
     const [repairItems, setRepairItems] = useState<string[]>([]);
     const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
@@ -363,6 +481,57 @@ export default function BuildingNConstructionFormPage() {
         { value: 'PTG6612-00005', label: 'PTG6612-00005, โครงการปรับปรุงภูมิทัศน์' },
     ]);
 
+    const [loading, setLoading] = useState<boolean>(false);
+    const [error, setError] = useState<string | null>(null);
+    const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
+    const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
+
+
+    const fetchRepairRequestData = async (serviceReqId: string) => {
+        if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') {
+            return;
+        }
+
+        setLoading(true);
+        setError(null);
+
+        try {
+            const url = `/v1/brc/management-list-by-servicereq_id/${serviceReqId}`;
+            const response = await callApi<RepairRequestDetailResponse>(url, 'GET');
+
+            if (response && response) {
+                setRepairRequestData(response);
+
+                // Update employee info with API data
+                setEmployeeInfo(response as unknown as EmployeeInfo);
+
+                // Update formatted dates
+                if (response.create_date) {
+                    setFormattedRequestDate(response.create_date);
+                }
+                handleSelectResult(response.ticket_no);
+            }
+        } catch (err: any) {
+            console.error('Error fetching repair request data:', err);
+            setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSelectResult = async (ticket_no: string) => {
+        try {
+            const data = await callApi<TicketDetails>(
+                `${API_BASE_URL}/v1/brc/track-repair-status/view/${ticket_no}`,
+                'GET',
+            );
+            setTicketDetails(data);
+        } catch (err: any) {
+            // showApiErrorAlert(err);
+            setTicketDetails(null);
+        }
+    };
+
     // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
     const handleAddNewProject = (projectData: { name: string; code: string }) => {
         // สร้าง project ใหม่และเพิ่มลงใน options
@@ -443,7 +612,12 @@ export default function BuildingNConstructionFormPage() {
                 name: formValues.name,
                 quantity: formValues.quantity,
                 unit: formValues.unit || '',
-                totalPrice: 0,
+                pricePerUnit: 0,
+                total: 0,
+                laborPricePerUnit: 0,
+                laborTotal: 0,
+                sumAllTotal: 0,
+                description: '',
                 children: [],
             };
             setProjectItems([...projectItems, newParentItem]);
@@ -458,21 +632,21 @@ export default function BuildingNConstructionFormPage() {
     };
 
     // แก้ไข Parent Item
-    const handleUpdateParentItem = (itemId: string, field: keyof ParentItem, value: any) => {
-        setProjectItems(prevItems =>
-            prevItems.map(item => {
-                if (item.id === itemId) {
-                    const updatedItem = { ...item, [field]: value };
-                    // คำนวณ totalPrice ใหม่ถ้าจำเป็น
-                    if (field === 'quantity' || field === 'unit') {
-                        updatedItem.totalPrice = calculateParentTotal(updatedItem);
-                    }
-                    return updatedItem;
-                }
-                return item;
-            })
-        );
-    };
+    // const handleUpdateParentItem = (itemId: string, field: keyof ParentItem, value: any) => {
+    //     setProjectItems(prevItems =>
+    //         prevItems.map(item => {
+    //             if (item.id === itemId) {
+    //                 const updatedItem = { ...item, [field]: value };
+    //                 // คำนวณ totalPrice ใหม่ถ้าจำเป็น
+    //                 if (field === 'quantity' || field === 'unit') {
+    //                     updatedItem.totalPrice = calculateParentTotal(updatedItem);
+    //                 }
+    //                 return updatedItem;
+    //             }
+    //             return item;
+    //         })
+    //     );
+    // };
 
     // ลบ Parent Item (พร้อม Children)
     const handleDeleteParentItem = (itemId: string) => {
@@ -731,7 +905,7 @@ export default function BuildingNConstructionFormPage() {
 
     // คำนวณยอดรวมทั้งหมด
     const calculateGrandTotal = (): number => {
-        return projectItems.reduce((sum, parent) => sum + parent.totalPrice, 0);
+        return projectItems.reduce((sum, parent) => sum + parent.sumAllTotal, 0);
     };
 
     useEffect(() => {
@@ -744,21 +918,11 @@ export default function BuildingNConstructionFormPage() {
 
         // Load initial daily work data
         const mockData = [
-            { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 600 }
+            { id: 1, name: 'นายวรินทร์ เมืองลาย', activities: 1, wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 600 }
         ];
         setDailyWorkData(mockData);
 
-        setEmployeeInfo({
-            name: 'John Doe',
-            employeeId: '12345',
-            position: 'Manager',
-            department: 'IT',
-            section: 'Development',
-            division: 'Software',
-            departmentGroup: '',
-            company: 'บริษัท ผาทองทุ่งสง จำกัด',
-        });
-
+        setEmployeeInfo({} as EmployeeInfo);
         // Mark component as mounted to prevent hydration errors
         setIsMounted(true);
     }, []);
@@ -794,7 +958,8 @@ export default function BuildingNConstructionFormPage() {
             // Mock data for selected workers (ช่าง PTG)
             setChecked(0); // เลือกใช้คนงานของ PTG
             setSelectedOptions([
-                { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }]);
+                // { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }
+            ]);
 
             // Mock data for documents (ส่วนที่ 2)
             setConstructionDocs({
@@ -808,8 +973,8 @@ export default function BuildingNConstructionFormPage() {
                 },
                 safetyPlan: { checked: false, file: null },
                 certificate: { checked: false, file: null },
-                layout: { checked: false, file: null },
-                other: { checked: false, file: null },
+                // layout: { checked: false, file: null },
+                other: { checked: false, files: [] as File[], description: '' },
             });
         }
     }, [isViewMode]);
@@ -913,6 +1078,7 @@ export default function BuildingNConstructionFormPage() {
     useEffect(() => {
         if (isEditMode) {
         }
+        fetchRepairRequestData(id);
     }, [isEditMode, id]);
 
     // Format date as Buddhist Era (BE)
@@ -1121,6 +1287,59 @@ export default function BuildingNConstructionFormPage() {
         }));
     };
 
+    // Helper function to map repair_list_id from API to REPAIR_TYPE_PJ and determine checked states
+    const getCheckedRepairTypes = (): { [key: string]: boolean } => {
+        const repairListId = repairRequestData?.serviceReqList?.[0]?.repair_list_id;
+        if (!repairListId) {
+            return {
+                'type-boq': false,
+                'type-electric': false,
+                'type-water': false
+            };
+        }
+
+        // Split repair_list_id by '/' to get array of IDs
+        const repairIds = repairListId.split('/').map(id => id.trim());
+
+        // Get repair types from REPAIR_TYPE_PJ constant
+        const repairTypes = REPAIR_TYPE_PJ;
+
+        const checked: { [key: string]: boolean } = {
+            'type-boq': false,
+            'type-electric': false,
+            'type-water': false
+        };
+
+        // Map repair type names to checkbox IDs
+        const nameToCheckboxMap: { [name: string]: string } = {
+            'งานโครงสร้าง': 'type-boq',
+            'งานระบบไฟฟ้า': 'type-electric',
+            'งานระบบประปา': 'type-water',
+        };
+
+        // Check each repair ID against REPAIR_TYPE_PJ - only match with repair_list_id
+        repairIds.forEach(id => {
+            repairTypes.forEach(repairType => {
+                // Match with repair_list_id only (exact match or ignoring trailing I/D variants)
+                const repairListIdNormalized = repairType.repair_list_id.replace(/[ID]$/i, '');
+                const idNormalized = id.replace(/[ID]$/i, '');
+
+                if (
+                    id === repairType.repair_list_id || // Exact match
+                    idNormalized === repairListIdNormalized // Match ignoring trailing I/D
+                ) {
+                    const checkboxId = nameToCheckboxMap[repairType.repair_list_name];
+                    if (checkboxId) {
+                        checked[checkboxId] = true;
+                    }
+                }
+            });
+        });
+
+        return checked;
+    };
+
+
     // Handle construction document checkbox change
     const handleDocCheckChange = (docType: keyof typeof constructionDocs) => {
         setConstructionDocs(prev => ({
@@ -1265,50 +1484,62 @@ export default function BuildingNConstructionFormPage() {
     //     setAttachedFiles(attachedFiles.filter((_, i) => i !== index));
     //   };
     // สร้าง mock data สำหรับแสดงผลใน stepper
-    const serviceRequestSteps: StepData[] = [
-        {
-            stepNumber: 1,
-            title: 'แจ้งซ่อม',
-            name: 'หทัยชนก สังข์แก้ว',
-            position: '(พนักงานบริหารงานข้อมูล)',
-            dateTime: '14 มี.ค. 2568 14:08 น.',
-            isActive: true,
-        },
-        {
-            stepNumber: 2,
-            title: 'ผู้จัดการฝ่าย',
-            name: 'มานะ ทดสอบ',
-            position: '(ฝ่ายบริหารข้อมูล)',
-            dateTime: '14 มี.ค. 2568 16:00 น.',
-            isActive: true,
-        },
-        {
-            stepNumber: 3,
-            title: 'ผู้จัดการฝ่ายอำนวยการ',
-            name: 'ผู้อำนวยการทดสอบ',
-            position: '(ฝ่ายอำนวยการ)',
-            dateTime: '14 มี.ค. 2568 16:08 น.',
-            isActive: true,
-        },
-        {
-            stepNumber: 4,
-            title: 'วิศวกรที่ได้รับมอบหมาย',
-            name: 'นายวิศกร ทดสอบ',
-            position: '(ฝ่ายอำนวยการ)',
-            dateTime: '15 มี.ค. 2568 08:08 น.',
-            isActive: true,
-        },
-        {
-            stepNumber: 5,
-            title: 'ผู้จัดการฝ่ายอนุมัติ BOQ',
-            isActive: true,
-        },
-        {
-            stepNumber: 6,
-            title: 'MD อนุมัติ BOQ',
-            isActive: false,
-        },
-    ];
+    const getServiceRequestSteps = (): StepData[] => {
+        const stepDone = repairRequestData?.step_done || 0;
+
+        return [
+            {
+                stepNumber: 1,
+                title: "แจ้งซ่อม",
+                name: repairRequestData?.create_by_name || undefined,
+                position: repairRequestData?.part_name ? `(${repairRequestData.part_name})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.create_date),
+                isActive: stepDone >= 1,
+            },
+            {
+                stepNumber: 2,
+                title: "ผู้จัดการฝ่าย",
+                name: repairRequestData?.approve_by_step2 || undefined,
+                position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
+                isActive: repairRequestData?.part_name ? true : stepDone >= 2,
+            },
+            {
+                stepNumber: 3,
+                title: "ผู้จัดการฝ่ายอำนวยการ",
+                name: repairRequestData?.approve_by_step3 || undefined,
+                position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
+                isActive: repairRequestData?.part_name_step2 ? true : stepDone >= 3,
+            },
+            {
+                stepNumber: 4,
+                title: "วิศวกรที่ได้รับมอบหมาย",
+                name: repairRequestData?.engineer || undefined,
+                position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
+                isActive: repairRequestData?.approve_by_step3 ? true : stepDone >= 4,
+            },
+            {
+                stepNumber: 5,
+                title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
+                name: repairRequestData?.approve_by_step5 || undefined,
+                position: repairRequestData?.part_name_step5 ? `(${repairRequestData.part_name_step5})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step5),
+                isActive: repairRequestData?.part_name_engineer ? true : stepDone >= 5,
+            },
+            {
+                stepNumber: 6,
+                title: "MD อนุมัติ BOQ",
+                name: repairRequestData?.approve_by_step6 || undefined,
+                position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
+                dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
+                isActive: repairRequestData?.part_name_step5 ? true : stepDone >= 6,
+            },
+        ];
+    };
+
+    const serviceRequestSteps = getServiceRequestSteps();
 
     return (
         <div className="p-4">
@@ -1332,45 +1563,45 @@ export default function BuildingNConstructionFormPage() {
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-orange-100">ข้อมูลผู้แจ้งซ่อม</h2>
                             {/* Hidden inputs to store data */}
-                            <input type="hidden" name="employeeName" value={employeeInfo.name} />
-                            <input type="hidden" name="employeeId" value={employeeInfo.employeeId} />
-                            <input type="hidden" name="employeePosition" value={employeeInfo.position} />
-                            <input type="hidden" name="employeeCompany" value={employeeInfo.company} />
-                            <input type="hidden" name="employeeDivision" value={employeeInfo.division} />
-                            <input type="hidden" name="employeeSection" value={employeeInfo.section} />
-                            <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo.departmentGroup} />
+                            <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name} />
+                            <input type="hidden" name="employeeId" value={employeeInfo?.empCode} />
+                            <input type="hidden" name="employeePosition" value={employeeInfo?.position} />
+                            <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name} />
+                            <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name} />
+                            <input type="hidden" name="employeeSection" value={employeeInfo?.department_name} />
+                            <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo?.departmentGroup} />
 
                             {/* Clean text display of user information */}
                             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <div className="mb-1 py-1">
                                     <span className="text-sm font-medium text-gray-700">ชื่อผู้แจ้งซ่อม:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.name}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.create_by_name || '-'}</span>
                                 </div>
                                 <div className="py-1 flex">
                                     <div className="mr-6">
                                         <span className="text-sm font-medium text-gray-700">รหัสพนักงาน:</span>
-                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo.employeeId}</span>
+                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo?.empCode || '-'}</span>
                                     </div>
                                     <div>
                                         <span className="text-sm font-medium text-gray-700">ตำแหน่ง:</span>
-                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo.position}</span>
+                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo?.position || '-'}</span>
                                     </div>
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">บริษัท:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.company}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.company_name || '-'}</span>
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">ฝ่าย:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.division}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.part_name || '-'}</span>
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">แผนก:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.section || '-'}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.department_name || '-'}</span>
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">หน่วยงาน:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo.departmentGroup || '-'}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.departmentGroup || '-'}</span>
                                 </div>
                             </div>
                         </div>
@@ -1378,7 +1609,7 @@ export default function BuildingNConstructionFormPage() {
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
                                 <span>ส่วนที่ 1 : ข้อมูลโครงการ</span>
-                                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : รอผู้จัดการฝ่ายอำนวยการอนุมัติ BOQ</span>
+                                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : {getServiceStatusByRunningNo(repairRequestData?.serviceStatus_id as number)?.serviceStatus_name || '-'}</span>
                             </h2>
 
                             {/* Hidden inputs to store project data */}
@@ -1392,11 +1623,12 @@ export default function BuildingNConstructionFormPage() {
                                 <div className="py-1">
                                     <div>
                                         <span className="text-sm font-bold text-gray-700">วันที่แจ้งซ่อม:</span>
-                                        <span className="ml-2 text-sm text-gray-900">{formattedCurrentDate}</span>
-                                    </div>
+                                        <span className="ml-2 text-sm text-gray-900">
+                                            {formatThaiDateWithFullMonth(repairRequestData?.create_date) || '-'}
+                                        </span>                                    </div>
                                     <div className="mt-1">
                                         <span className="text-sm font-bold text-green-600">เลขที่แจ้งซ่อม:</span>
-                                        <span className="ml-2 text-sm text-gray-900">JR6810080001</span>
+                                        <span className="ml-2 text-sm text-gray-900">{repairRequestData?.ticket_no || '-'}</span>
                                     </div>
 
 
@@ -1441,60 +1673,68 @@ export default function BuildingNConstructionFormPage() {
                                     <div className="mt-2">
                                         <h3 className="text-sm font-bold text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
                                         <div className="space-y-2">
-                                            <div className="flex items-start gap-4">
-                                                <div className="flex items-center min-w-[400px]">
-                                                    <input
-                                                        type="checkbox"
-                                                        id="type-boq"
-                                                        disabled={isViewMode}
-                                                        checked={newProblem.type === 'boq'}
-                                                        onChange={(e) => handleTypeChange(e, 'boq')}
-                                                        className="h-4 w-4 rounded border-gray-300"
-                                                    />
-                                                    <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                        งานโครงสร้าง
-                                                    </label>
-                                                </div>
-                                            </div>
+                                            {(() => {
+                                                const checkedStates = getCheckedRepairTypes();
+                                                return (
+                                                    <>
+                                                        <div className="flex items-start gap-4">
+                                                            <div className="flex items-center min-w-[400px]">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    id="type-boq"
+                                                                    disabled={true}
+                                                                    checked={checkedStates['type-boq']}
+                                                                    onChange={(e) => handleTypeChange(e, 'boq')}
+                                                                    className="h-4 w-4 rounded border-gray-300"
+                                                                />
+                                                                <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                                    งานโครงสร้าง
+                                                                </label>
+                                                            </div>
+                                                        </div>
 
-                                            <div className="flex items-start gap-4">
-                                                <div className="flex items-center min-w-[400px]">
-                                                    <input
-                                                        type="checkbox"
-                                                        id="type-electric"
-                                                        disabled={isViewMode}
-                                                        checked={newProblem.type === 'electric'}
-                                                        onChange={(e) => handleTypeChange(e, 'electric')}
-                                                        className="h-4 w-4 rounded border-gray-300"
-                                                    />
-                                                    <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                        งานไฟฟ้า
-                                                    </label>
-                                                </div>
-                                            </div>
+                                                        <div className="flex items-start gap-4">
+                                                            <div className="flex items-center min-w-[400px]">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    id="type-electric"
+                                                                    disabled={true}
+                                                                    checked={checkedStates['type-electric']}
+                                                                    onChange={(e) => handleTypeChange(e, 'electric')}
+                                                                    className="h-4 w-4 rounded border-gray-300"
+                                                                />
+                                                                <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                                    งานไฟฟ้า
+                                                                </label>
+                                                            </div>
+                                                        </div>
 
-                                            <div className="flex items-start gap-4">
-                                                <div className="flex items-center min-w-[400px]">
-                                                    <input
-                                                        type="checkbox"
-                                                        id="type-water"
-                                                        disabled={isViewMode}
-                                                        checked={newProblem.type === 'water'}
-                                                        onChange={(e) => handleTypeChange(e, 'water')}
-                                                        className="h-4 w-4 rounded border-gray-300"
-                                                    />
-                                                    <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                        งานระบบประปา
-                                                    </label>
-                                                </div>
-                                            </div>
+                                                        <div className="flex items-start gap-4">
+                                                            <div className="flex items-center min-w-[400px]">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    id="type-water"
+                                                                    disabled={true}
+                                                                    checked={checkedStates['type-water']}
+                                                                    onChange={(e) => handleTypeChange(e, 'water')}
+                                                                    className="h-4 w-4 rounded border-gray-300"
+                                                                />
+                                                                <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                                    งานระบบประปา
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </>
+                                                );
+                                            })()}
                                         </div>
-                                        <div className="mt-2 p-3 bg-gray-50 rounded-md border border-gray-200 min-h-[200px]">
-                                            <p className="text-sm text-gray-900 whitespace-pre-wrap">
-                                                {newProblem.additionalDetails ||
-                                                    <span className="text-gray-400 italic">ไม่มีรายละเอียดเพิ่มเติม</span>}
-                                            </p>
-                                        </div>
+                                        <textarea
+                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900"
+                                            rows={9}
+                                            value={repairRequestData?.serviceReqList?.[0]?.problem_detail || ''}
+                                            readOnly
+                                            placeholder="-"
+                                        />
                                     </div>
                                 </div>
 
@@ -1723,59 +1963,120 @@ export default function BuildingNConstructionFormPage() {
 
 
                             <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
-                            <div className="mt-4">
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
-                                    {attachedFiles.map((file, index) => {
-                                        // Determine file type and icon
-                                        const getFileIcon = () => {
-                                            const extension = file.name.split('.').pop()?.toLowerCase();
+                            {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).length > 0 && (
+                                <div className="mt-4">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
+                                        {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).map((file: any, index: number) => {
+                                            const fileName = 'file_name' in file ? file.file_name : file.name;
+                                            // Determine file type and icon
+                                            const getFileIcon = () => {
+                                                const extension = fileName
+                                                    .split(".")
+                                                    .pop()
+                                                    ?.toLowerCase();
 
-                                            if (extension === 'pdf') {
-                                                return (
-                                                    <svg className="h-8 w-8 text-red-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension || '')) {
-                                                return (
-                                                    <svg className="h-8 w-8 text-blue-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            } else if (['doc', 'docx', 'txt', 'rtf'].includes(extension || '')) {
-                                                return (
-                                                    <svg className="h-8 w-8 text-blue-700" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            } else if (['xls', 'xlsx', 'csv'].includes(extension || '')) {
-                                                return (
-                                                    <svg className="h-8 w-8 text-green-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            } else {
-                                                return (
-                                                    <svg className="h-8 w-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                                                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
-                                                    </svg>
-                                                );
-                                            }
-                                        };
+                                                if (extension === "pdf") {
+                                                    return (
+                                                        <svg
+                                                            className="h-8 w-8 text-red-500"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                                                                clipRule="evenodd"
+                                                            />
+                                                        </svg>
+                                                    );
+                                                } else if (
+                                                    ["jpg", "jpeg", "png", "gif", "bmp", "webp"].includes(
+                                                        extension || ""
+                                                    )
+                                                ) {
+                                                    return (
+                                                        <svg
+                                                            className="h-8 w-8 text-blue-500"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z"
+                                                                clipRule="evenodd"
+                                                            />
+                                                        </svg>
+                                                    );
+                                                } else if (
+                                                    ["doc", "docx", "txt", "rtf"].includes(extension || "")
+                                                ) {
+                                                    return (
+                                                        <svg
+                                                            className="h-8 w-8 text-blue-700"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                                                                clipRule="evenodd"
+                                                            />
+                                                        </svg>
+                                                    );
+                                                } else if (
+                                                    ["xls", "xlsx", "csv"].includes(extension || "")
+                                                ) {
+                                                    return (
+                                                        <svg
+                                                            className="h-8 w-8 text-green-600"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z"
+                                                                clipRule="evenodd"
+                                                            />
+                                                        </svg>
+                                                    );
+                                                } else {
+                                                    return (
+                                                        <svg
+                                                            className="h-8 w-8 text-gray-500"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 20 20"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                        >
+                                                            <path
+                                                                fillRule="evenodd"
+                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+                                                                clipRule="evenodd"
+                                                            />
+                                                        </svg>
+                                                    );
+                                                }
+                                            };
 
-                                        return (
-                                            <Tooltip key={index} content={file.name}>
-                                                <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
-                                                    {getFileIcon()}
-                                                    <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
-                                                        {file.name.length > 15 ? `${file.name.substring(0, 12)}...` : file.name}
-                                                    </span>
-                                                </div>
-                                            </Tooltip>
-                                        );
-                                    })}
+                                            return (
+                                                <Tooltip key={index} content={fileName}>
+                                                    <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
+                                                        {getFileIcon()}
+                                                        <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
+                                                            {fileName.length > 15
+                                                                ? `${fileName.substring(0, 12)}...`
+                                                                : fileName}
+                                                        </span>
+                                                    </div>
+                                                </Tooltip>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
 
                         <div className="rounded-md border p-4">
@@ -2982,78 +3283,65 @@ export default function BuildingNConstructionFormPage() {
                                     <h3 className="text-md mb-2 font-semibold">
                                         ติดตามสถานะแจ้งซ่อม
                                     </h3>
-                                    {/* Mock data for demonstration */}
-                                    <ul
-                                        aria-label="Activity feed"
-                                        className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
-                                    >
-                                        <li className="relative pl-8">
-                                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    fill="none"
-                                                    viewBox="0 0 24 24"
-                                                    strokeWidth="1.5"
-                                                    stroke="currentColor"
-                                                    className="w-5 h-5"
-                                                    role="presentation"
+                                    {ticketDetails?.reqLog &&
+                                        ticketDetails.reqLog.length > 0 ? (
+                                        <ul
+                                            aria-label="Activity feed"
+                                            className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
+                                        >
+                                            {ticketDetails.reqLog.map((log) => (
+                                                <li
+                                                    key={log.serviceReqLog_id}
+                                                    className="relative pl-8"
                                                 >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                                                    />
-                                                </svg>
-                                            </span>
-                                            <div className="flex flex-col flex-1 gap-0">
-                                                <h4 className="text-base font-medium text-blue-500">
-                                                    สร้างรายการแจ้งซ่อม
-                                                    <span className="text-base text-green-500 ms-2">
-                                                        12/10/2567 14:30
+                                                    <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                                                        <svg
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                            fill="none"
+                                                            viewBox="0 0 24 24"
+                                                            strokeWidth="1.5"
+                                                            stroke="currentColor"
+                                                            className="w-5 h-5"
+                                                            role="presentation"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                                                            />
+                                                        </svg>
                                                     </span>
-                                                </h4>
-                                                <p className="text-sm text-slate-500">
-                                                    โดย: นายสมชาย ใจดี
-                                                </p>
-                                                <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
-                                                    สร้างรายการแจ้งซ่อมเรียบร้อยแล้ว
-                                                </p>
-                                            </div>
-                                        </li>
-                                        <li className="relative pl-8">
-                                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    fill="none"
-                                                    viewBox="0 0 24 24"
-                                                    strokeWidth="1.5"
-                                                    stroke="currentColor"
-                                                    className="w-5 h-5"
-                                                    role="presentation"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                                                    />
-                                                </svg>
-                                            </span>
-                                            <div className="flex flex-col flex-1 gap-0">
-                                                <h4 className="text-base font-medium text-blue-500">
-                                                    อนุมัติรายการ
-                                                    <span className="text-base text-green-500 ms-2">
-                                                        12/10/2567 15:00
-                                                    </span>
-                                                </h4>
-                                                <p className="text-sm text-slate-500">
-                                                    โดย: นายวิชัย ผู้จัดการ
-                                                </p>
-                                                <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
-                                                    อนุมัติรายการแจ้งซ่อมแล้ว
-                                                </p>
-                                            </div>
-                                        </li>
-                                    </ul>
+                                                    <div className="flex flex-col flex-1 gap-0">
+                                                        <h4 className="text-base font-medium text-blue-500">
+                                                            {log.log_title}
+                                                            <span className="text-base text-green-500 ms-2">
+                                                                {new Date(log.log_date).toLocaleDateString(
+                                                                    "th-TH",
+                                                                    {
+                                                                        year: "numeric",
+                                                                        month: "2-digit",
+                                                                        day: "2-digit",
+                                                                        hour: "2-digit",
+                                                                        minute: "2-digit",
+                                                                    }
+                                                                )}
+                                                            </span>
+                                                        </h4>
+                                                        <p className="text-sm text-slate-500">
+                                                            โดย: {log.log_by_name}
+                                                        </p>
+                                                        <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
+                                                            {log.log_description}
+                                                        </p>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <div className="py-12 text-center text-gray-500">
+                                            ไม่พบข้อมูลการดำเนินการ
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
@@ -3062,9 +3350,9 @@ export default function BuildingNConstructionFormPage() {
                                     <h3 className="text-md mb-2 font-semibold">
                                         การประเมินความพึงพอใจ
                                     </h3>
-                                    <Star rating={4} />
-                                    <p className="mt-2">
-                                        ความเห็นของผู้รับบริการ : บริการดีมาก งานรวดเร็ว
+                                    <Star rating={employeeInfo?.assessment_star ?? 0} />
+                                    <p>
+                                        ความเห็นของผู้รับบริการ : {employeeInfo?.assessment_remark ?? '-'}
                                     </p>
                                 </div>
                             </div>

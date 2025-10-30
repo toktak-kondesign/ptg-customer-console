@@ -15,8 +15,9 @@ import Select2 from "@/components/ui/select/Select2";
 import ProjectModal from "@/components/ui/modal/ProjectModal";
 import Radio from "@/components/form/input/Radio";
 import Star from "@/components/ui/badges/StarDisplay";
-import callApi from "@/services/api";
+import callApi, { API_BASE_URL } from "@/services/api";
 import { formatThaiDateWithAbbreviation } from "@/utils/dateTimeFormatUtils";
+import { getServiceStatusByRunningNo } from "@/components/pj/constant";
 
 interface EmployeeInfo {
   name: string;
@@ -49,6 +50,9 @@ interface EmployeeInfo {
   user_firstName_th: string;
   user_lastName_th: string;
   empCode: string;
+  ticket_no: string;
+  assessment_star: string | number | null;
+  assessment_remark: string | null;
 }
 
 interface EquipmentData {
@@ -147,6 +151,26 @@ interface RepairRequestDetailResponse {
   }>;
 }
 
+interface TicketLogItem {
+  running_no: number;
+  serviceReqLog_id: string;
+  serviceReq_id: string;
+  log_date: string;
+  log_by: number;
+  log_by_name: string;
+  log_title: string;
+  log_description: string;
+}
+interface TicketDetails extends SearchResultItem {
+  reqLog: TicketLogItem[];
+}
+interface SearchResultItem {
+  serviceReq_id: string;
+  ticket_no: string;
+  type_name: string | null;
+  equipInfo: string | null;
+}
+
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
   const params = useParams();
@@ -168,6 +192,8 @@ export default function BuildingNConstructionFormPage() {
   const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
+
 
   // ข้อมูล options สำหรับ โครงการ
   const [projectOptions, setProjectOptions] = useState<
@@ -183,28 +209,22 @@ export default function BuildingNConstructionFormPage() {
     { value: "project5", label: "project5, โครงการปรับปรุงภูมิทัศน์" },
   ]);
 
-  const ticketDetails = {
-    reqLog: [
-      {
-        serviceReqLog_id: 1,
-        log_title: "บันทึกใบแจ้งซ่อม",
-        log_date: "2025-10-08T17:44:00",
-        log_by_name: "นายคุปติกร ดำเนิน",
-        log_description: "บันทึกใบแจ้งซ่อมเลขที่ JR6810080001",
-      },
-      {
-        serviceReqLog_id: 2,
-        log_title: "ผจก.ฝ่ายอนุมัติใบแจ้งซ่อม",
-        log_date: "2025-10-08T17:54:00",
-        log_by_name: "นายคุปติกร ดำเนิน",
-        log_description: "อนุมัติใบแจ้งซ่อมเลขที่ JR6810080001",
-      },
-    ],
-  };
-
   const mainData = {
     assessment_star: 0,
     assessment_remark: "-",
+  };
+
+  const handleSelectResult = async (ticket_no: string) => {
+    try {
+      const data = await callApi<TicketDetails>(
+        `${API_BASE_URL}/v1/brc/track-repair-status/view/${ticket_no}`,
+        'GET',
+      );
+      setTicketDetails(data);
+    } catch (err: any) {
+      // showApiErrorAlert(err);
+      setTicketDetails(null);
+    }
   };
 
   // Function to fetch repair request data from API
@@ -232,6 +252,8 @@ export default function BuildingNConstructionFormPage() {
         if (response.create_date) {
           setFormattedRequestDate(response.create_date);
         }
+
+        handleSelectResult(response.ticket_no);
       }
     } catch (err: any) {
       console.error('Error fetching repair request data:', err);
@@ -423,7 +445,7 @@ export default function BuildingNConstructionFormPage() {
         name: repairRequestData?.approve_by_step3 || undefined,
         position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
-        isActive: stepDone >= 3,
+        isActive: repairRequestData?.approve_by_step2 ? true : stepDone >= 3,
       },
       {
         stepNumber: 4,
@@ -523,7 +545,7 @@ export default function BuildingNConstructionFormPage() {
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
                 <div> รายละเอียดการแจ้งซ่อม : <span className="text-base text-semibold text-sky-700">เลขที่ {repairRequestData?.ticket_no || '-'}</span></div>
-                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : {repairRequestData?.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ'}</span>
+                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : {getServiceStatusByRunningNo(repairRequestData?.serviceStatus_id as number)?.serviceStatus_name || '-'}</span>
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="mb-2">
@@ -783,9 +805,9 @@ export default function BuildingNConstructionFormPage() {
                     <h3 className="text-md mb-2 font-semibold">
                       การประเมินความพึงพอใจ
                     </h3>
-                    <Star rating={mainData.assessment_star} />
+                    <Star rating={employeeInfo?.assessment_star ?? 0} />
                     <p>
-                      ความเห็นของผู้รับบริการ : {mainData.assessment_remark}
+                      ความเห็นของผู้รับบริการ : {employeeInfo?.assessment_remark ?? '-'}
                     </p>
                   </div>
                 </div>

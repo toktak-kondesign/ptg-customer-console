@@ -23,6 +23,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
+import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ, getRepairTypeById } from '@/components/pj/constant';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -59,6 +60,9 @@ interface EmployeeInfo {
     user_firstName_th: string;
     user_lastName_th: string;
     empCode: string;
+    ticket_no: string;
+    assessment_star: string | number | null;
+    assessment_remark: string | null;
 }
 
 interface EquipmentData {
@@ -227,6 +231,26 @@ interface ParentItem {
     isEditing?: boolean;
 }
 
+interface TicketLogItem {
+    running_no: number;
+    serviceReqLog_id: string;
+    serviceReq_id: string;
+    log_date: string;
+    log_by: number;
+    log_by_name: string;
+    log_title: string;
+    log_description: string;
+}
+interface TicketDetails extends SearchResultItem {
+    reqLog: TicketLogItem[];
+}
+interface SearchResultItem {
+    serviceReq_id: string;
+    ticket_no: string;
+    type_name: string | null;
+    equipInfo: string | null;
+}
+
 export default function BuildingNConstructionFormPage() {
     const router = useRouter();
     const params = useParams();
@@ -249,7 +273,7 @@ export default function BuildingNConstructionFormPage() {
     const [repairItems, setRepairItems] = useState<string[]>([]);
     const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
     const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
-
+    const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
     // Daily work state
     const [dailyWorkData, setDailyWorkData] = useState<Array<{
         id: number;
@@ -597,6 +621,7 @@ export default function BuildingNConstructionFormPage() {
                 if (response.create_date) {
                     setFormattedRequestDate(response.create_date);
                 }
+                handleSelectResult(response.ticket_no);
             }
         } catch (err: any) {
             console.error('Error fetching repair request data:', err);
@@ -605,6 +630,20 @@ export default function BuildingNConstructionFormPage() {
             setLoading(false);
         }
     };
+
+    const handleSelectResult = async (ticket_no: string) => {
+        try {
+            const data = await callApi<TicketDetails>(
+                `${API_BASE_URL}/v1/brc/track-repair-status/view/${ticket_no}`,
+                'GET',
+            );
+            setTicketDetails(data);
+        } catch (err: any) {
+            // showApiErrorAlert(err);
+            setTicketDetails(null);
+        }
+    };
+
 
     // แก้ไข Parent Item
     // const handleUpdateParentItem = (itemId: string, field: keyof ParentItem, value: any) => {
@@ -1037,6 +1076,58 @@ export default function BuildingNConstructionFormPage() {
             type: type
         }));
     };
+
+    // Helper function to map repair_list_id from API to REPAIR_TYPE_PJ and determine checked states
+    const getCheckedRepairTypes = (): { [key: string]: boolean } => {
+        const repairListId = repairRequestData?.serviceReqList?.[0]?.repair_list_id;
+        if (!repairListId) {
+            return {
+                'type-boq': false,
+                'type-electric': false,
+                'type-water': false
+            };
+        }
+
+        // Split repair_list_id by '/' to get array of IDs
+        const repairIds = repairListId.split('/').map(id => id.trim());
+
+        // Get repair types from REPAIR_TYPE_PJ constant
+        const repairTypes = REPAIR_TYPE_PJ;
+
+        const checked: { [key: string]: boolean } = {
+            'type-boq': false,
+            'type-electric': false,
+            'type-water': false
+        };
+
+        // Map repair type names to checkbox IDs
+        const nameToCheckboxMap: { [name: string]: string } = {
+            'งานโครงสร้าง': 'type-boq',
+            'งานระบบไฟฟ้า': 'type-electric',
+            'งานระบบประปา': 'type-water',
+        };
+
+        // Check each repair ID against REPAIR_TYPE_PJ - only match with repair_list_id
+        repairIds.forEach(id => {
+            repairTypes.forEach(repairType => {
+                // Match with repair_list_id only (exact match or ignoring trailing I/D variants)
+                const repairListIdNormalized = repairType.repair_list_id.replace(/[ID]$/i, '');
+                const idNormalized = id.replace(/[ID]$/i, '');
+
+                if (
+                    id === repairType.repair_list_id || // Exact match
+                    idNormalized === repairListIdNormalized // Match ignoring trailing I/D
+                ) {
+                    const checkboxId = nameToCheckboxMap[repairType.repair_list_name];
+                    if (checkboxId) {
+                        checked[checkboxId] = true;
+                    }
+                }
+            });
+        });
+
+        return checked;
+    };
     // Format date as Buddhist Era (BE)
     const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
         if (!date) return '';
@@ -1355,18 +1446,63 @@ export default function BuildingNConstructionFormPage() {
     };
 
     // Handle form submission
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        // Show success message
-        Swal.fire({
-            title: 'บันทึกสำเร็จ!',
-            text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-            icon: 'success',
-            confirmButtonText: 'ตกลง',
-        }).then(() => {
-            // Navigate back to the list page
-            router.push('/approve-repair-request');
-        });
+
+        // If "ส่งตรวจสอบ" is checked, call API
+        if (acceptTerms) {
+            try {
+                const serviceReqId = repairRequestData?.serviceReq_id || id;
+                const ticketNo = repairRequestData?.ticket_no;
+
+                if (!serviceReqId || !ticketNo) {
+                    Swal.fire({
+                        title: 'เกิดข้อผิดพลาด!',
+                        text: 'ไม่พบข้อมูล serviceReq_id หรือ ticket_no',
+                        icon: 'error',
+                        confirmButtonText: 'ตกลง',
+                    });
+                    return;
+                }
+
+                // Call API to approve engineer
+                await callApi('/v1/brc/assign-task-inspection', 'POST', {
+                    serviceReq_id: serviceReqId,
+                    status: 6,
+                    ticket_no: ticketNo,
+                });
+
+                // Show success message
+                Swal.fire({
+                    title: 'บันทึกสำเร็จ!',
+                    text: 'ส่งตรวจสอบเรียบร้อยแล้ว',
+                    icon: 'success',
+                    confirmButtonText: 'ตกลง',
+                }).then(() => {
+                    // Navigate back to the list page
+                    router.push('/assign-task');
+                });
+            } catch (err: any) {
+                console.error('Error submitting form:', err);
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: err.message || 'ไม่สามารถบันทึกข้อมูลได้',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง',
+                });
+            }
+        } else {
+            // If "ส่งตรวจสอบ" is not checked, do the default action
+            Swal.fire({
+                title: 'บันทึกสำเร็จ!',
+                text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+                icon: 'success',
+                confirmButtonText: 'ตกลง',
+            }).then(() => {
+                // Navigate back to the list page
+                router.push('/assign-task');
+            });
+        }
     };
 
     // Handle cancel
@@ -1525,7 +1661,7 @@ export default function BuildingNConstructionFormPage() {
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
                                 <span>ส่วนที่ 1 : ข้อมูลโครงการ</span>
-                                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : รอตรวจสอบ BOQ</span>
+                                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : {getServiceStatusByRunningNo(repairRequestData?.serviceStatus_id as number)?.serviceStatus_name || '-'}</span>
                             </h2>
 
                             {/* Hidden inputs to store project data */}
@@ -1672,53 +1808,60 @@ export default function BuildingNConstructionFormPage() {
                             <div className="mt-4">
                                 <h3 className="text-sm font-bold text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
                                 <div className="space-y-2">
-                                    <div className="flex items-start gap-4">
-                                        <div className="flex items-center min-w-[400px]">
-                                            <input
-                                                type="checkbox"
-                                                id="type-boq"
-                                                disabled={true}
-                                                // checked={newProblem.type === 'boq'}
-                                                onChange={(e) => handleTypeChange(e, 'boq')}
-                                                className="h-4 w-4 rounded border-gray-300"
-                                            />
-                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                งานโครงสร้าง
-                                            </label>
-                                        </div>
-                                    </div>
+                                    {(() => {
+                                        const checkedStates = getCheckedRepairTypes();
+                                        return (
+                                            <>
+                                                <div className="flex items-start gap-4">
+                                                    <div className="flex items-center min-w-[400px]">
+                                                        <input
+                                                            type="checkbox"
+                                                            id="type-boq"
+                                                            disabled={true}
+                                                            checked={checkedStates['type-boq']}
+                                                            onChange={(e) => handleTypeChange(e, 'boq')}
+                                                            className="h-4 w-4 rounded border-gray-300"
+                                                        />
+                                                        <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                            งานโครงสร้าง
+                                                        </label>
+                                                    </div>
+                                                </div>
 
-                                    <div className="flex items-start gap-4">
-                                        <div className="flex items-center min-w-[400px]">
-                                            <input
-                                                type="checkbox"
-                                                id="type-electric"
-                                                disabled={true}
-                                                // checked={newProblem.type === 'electric'}
-                                                onChange={(e) => handleTypeChange(e, 'electric')}
-                                                className="h-4 w-4 rounded border-gray-300"
-                                            />
-                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                งานไฟฟ้า
-                                            </label>
-                                        </div>
-                                    </div>
+                                                <div className="flex items-start gap-4">
+                                                    <div className="flex items-center min-w-[400px]">
+                                                        <input
+                                                            type="checkbox"
+                                                            id="type-electric"
+                                                            disabled={true}
+                                                            checked={checkedStates['type-electric']}
+                                                            onChange={(e) => handleTypeChange(e, 'electric')}
+                                                            className="h-4 w-4 rounded border-gray-300"
+                                                        />
+                                                        <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                            งานระบบไฟฟ้า
+                                                        </label>
+                                                    </div>
+                                                </div>
 
-                                    <div className="flex items-start gap-4">
-                                        <div className="flex items-center min-w-[400px]">
-                                            <input
-                                                type="checkbox"
-                                                id="type-water"
-                                                disabled={true}
-                                                // checked={newProblem.type === 'water'}
-                                                onChange={(e) => handleTypeChange(e, 'water')}
-                                                className="h-4 w-4 rounded border-gray-300"
-                                            />
-                                            <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                งานระบบประปา
-                                            </label>
-                                        </div>
-                                    </div>
+                                                <div className="flex items-start gap-4">
+                                                    <div className="flex items-center min-w-[400px]">
+                                                        <input
+                                                            type="checkbox"
+                                                            id="type-water"
+                                                            disabled={true}
+                                                            checked={checkedStates['type-water']}
+                                                            onChange={(e) => handleTypeChange(e, 'water')}
+                                                            className="h-4 w-4 rounded border-gray-300"
+                                                        />
+                                                        <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
+                                                            งานระบบประปา
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </>
+                                        );
+                                    })()}
                                 </div>
                                 {/* <div className="mt-1 p-3 bg-gray-50 rounded-md border border-gray-200 min-h-[100px]">
                                     <p className="text-sm text-gray-900 whitespace-pre-wrap">
@@ -2673,7 +2816,8 @@ export default function BuildingNConstructionFormPage() {
                                     type="submit"
                                     className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
                                 >
-                                    {isEditMode ? 'บันทึก' : 'บันทึก'}
+                                    {/* {isEditMode ? 'บันทึก' : 'บันทึก'} */}
+                                    บันทึก
                                 </button>
 
                                 <button
@@ -2692,78 +2836,65 @@ export default function BuildingNConstructionFormPage() {
                                     <h3 className="text-md mb-2 font-semibold">
                                         ติดตามสถานะแจ้งซ่อม
                                     </h3>
-                                    {/* Mock data for demonstration */}
-                                    <ul
-                                        aria-label="Activity feed"
-                                        className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
-                                    >
-                                        <li className="relative pl-8">
-                                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    fill="none"
-                                                    viewBox="0 0 24 24"
-                                                    strokeWidth="1.5"
-                                                    stroke="currentColor"
-                                                    className="w-5 h-5"
-                                                    role="presentation"
+                                    {ticketDetails?.reqLog &&
+                                        ticketDetails.reqLog.length > 0 ? (
+                                        <ul
+                                            aria-label="Activity feed"
+                                            className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
+                                        >
+                                            {ticketDetails.reqLog.map((log) => (
+                                                <li
+                                                    key={log.serviceReqLog_id}
+                                                    className="relative pl-8"
                                                 >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                                                    />
-                                                </svg>
-                                            </span>
-                                            <div className="flex flex-col flex-1 gap-0">
-                                                <h4 className="text-base font-medium text-blue-500">
-                                                    สร้างรายการแจ้งซ่อม
-                                                    <span className="text-base text-green-500 ms-2">
-                                                        12/10/2567 14:30
+                                                    <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                                                        <svg
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                            fill="none"
+                                                            viewBox="0 0 24 24"
+                                                            strokeWidth="1.5"
+                                                            stroke="currentColor"
+                                                            className="w-5 h-5"
+                                                            role="presentation"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                                                            />
+                                                        </svg>
                                                     </span>
-                                                </h4>
-                                                <p className="text-sm text-slate-500">
-                                                    โดย: นายสมชาย ใจดี
-                                                </p>
-                                                <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
-                                                    สร้างรายการแจ้งซ่อมเรียบร้อยแล้ว
-                                                </p>
-                                            </div>
-                                        </li>
-                                        <li className="relative pl-8">
-                                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    fill="none"
-                                                    viewBox="0 0 24 24"
-                                                    strokeWidth="1.5"
-                                                    stroke="currentColor"
-                                                    className="w-5 h-5"
-                                                    role="presentation"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                                                    />
-                                                </svg>
-                                            </span>
-                                            <div className="flex flex-col flex-1 gap-0">
-                                                <h4 className="text-base font-medium text-blue-500">
-                                                    อนุมัติรายการ
-                                                    <span className="text-base text-green-500 ms-2">
-                                                        12/10/2567 15:00
-                                                    </span>
-                                                </h4>
-                                                <p className="text-sm text-slate-500">
-                                                    โดย: นายวิชัย ผู้จัดการ
-                                                </p>
-                                                <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
-                                                    อนุมัติรายการแจ้งซ่อมแล้ว
-                                                </p>
-                                            </div>
-                                        </li>
-                                    </ul>
+                                                    <div className="flex flex-col flex-1 gap-0">
+                                                        <h4 className="text-base font-medium text-blue-500">
+                                                            {log.log_title}
+                                                            <span className="text-base text-green-500 ms-2">
+                                                                {new Date(log.log_date).toLocaleDateString(
+                                                                    "th-TH",
+                                                                    {
+                                                                        year: "numeric",
+                                                                        month: "2-digit",
+                                                                        day: "2-digit",
+                                                                        hour: "2-digit",
+                                                                        minute: "2-digit",
+                                                                    }
+                                                                )}
+                                                            </span>
+                                                        </h4>
+                                                        <p className="text-sm text-slate-500">
+                                                            โดย: {log.log_by_name}
+                                                        </p>
+                                                        <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
+                                                            {log.log_description}
+                                                        </p>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <div className="py-12 text-center text-gray-500">
+                                            ไม่พบข้อมูลการดำเนินการ
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
@@ -2772,9 +2903,9 @@ export default function BuildingNConstructionFormPage() {
                                     <h3 className="text-md mb-2 font-semibold">
                                         การประเมินความพึงพอใจ
                                     </h3>
-                                    <Star rating={4} />
-                                    <p className="mt-2">
-                                        ความเห็นของผู้รับบริการ : บริการดีมาก งานรวดเร็ว
+                                    <Star rating={employeeInfo?.assessment_star ?? 0} />
+                                    <p>
+                                        ความเห็นของผู้รับบริการ : {employeeInfo?.assessment_remark ?? '-'}
                                     </p>
                                 </div>
                             </div>
