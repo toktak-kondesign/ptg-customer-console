@@ -94,7 +94,7 @@ export default function ProjectInformationPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [ refetchTrigger]
+    [refetchTrigger]
   );
 
   // Handler for deleting user groups
@@ -144,79 +144,79 @@ export default function ProjectInformationPage() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
         <form
-  onSubmit={(e) => {
-    e.preventDefault(); // ป้องกันการ reload หน้า
-    setRefetchTrigger((prev) => prev + 1); // ทำงานค้นหา
-  }}
->
-  <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-    <div className="relative w-6/12">
-      <Label>เลขที่โครงการ</Label>
-      <Input
-        placeholder=""
-        type="text"
-        value={searchCode}
-        onChange={(e) => setSearchCode(e.target.value)}
-      />
-    </div>
-    <div className="relative w-6/12">
-      <Label>ชื่อโครงการ</Label>
-      <Input
-        placeholder=""
-        type="text"
-        value={searchName}
-        onChange={(e) => setSearchName(e.target.value)}
-      />
-    </div>
-    <div className="w-2/12">
-      <Button
-        size="sm"
-        type="submit" // ★ เปลี่ยนเป็น submit
-        className="w-full mt-6 primary-root"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-          stroke="currentColor"
-          className="size-5"
+          onSubmit={(e) => {
+            e.preventDefault(); // ป้องกันการ reload หน้า
+            setRefetchTrigger((prev) => prev + 1); // ทำงานค้นหา
+          }}
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-          />
-        </svg>
-        ค้นหา
-      </Button>
-    </div>
-    <div className="w-auto">
-      <Button
-        size="sm"
-        type="button"
-        className="mt-6  w-full bg-orange-500 text-white hover:bg-orange-600"
-        onClick={handleResetForm}
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-5 h-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
-        <span className="text-sm whitespace-nowrap">ล้างค่า</span>
-      </Button>
-    </div>
-  </div>
-</form>
+          <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
+            <div className="relative w-6/12">
+              <Label>เลขที่โครงการ</Label>
+              <Input
+                placeholder=""
+                type="text"
+                value={searchCode}
+                onChange={(e) => setSearchCode(e.target.value)}
+              />
+            </div>
+            <div className="relative w-6/12">
+              <Label>ชื่อโครงการ</Label>
+              <Input
+                placeholder=""
+                type="text"
+                value={searchName}
+                onChange={(e) => setSearchName(e.target.value)}
+              />
+            </div>
+            <div className="w-2/12">
+              <Button
+                size="sm"
+                type="submit" // ★ เปลี่ยนเป็น submit
+                className="w-full mt-6 primary-root"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="size-5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                  />
+                </svg>
+                ค้นหา
+              </Button>
+            </div>
+            <div className="w-auto">
+              <Button
+                size="sm"
+                type="button"
+                className="mt-6  w-full bg-orange-500 text-white hover:bg-orange-600"
+                onClick={handleResetForm}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+                <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+              </Button>
+            </div>
+          </div>
+        </form>
         {/* Search and Filter */}
 
         <div className="flex justify-end">
@@ -250,6 +250,8 @@ export default function ProjectInformationPage() {
           <div className="mt-3">
             <DataTable
               key={refetchTrigger}
+              defaultSortColumn="create_date" // ★ ใช้วันที่บันทึกเป็นหลัก
+              defaultSortDirection="desc" // ★ จากใหม่ไปเก่า
               className="w-full text-sm"
               id="user-groups-table"
               columns={[
@@ -326,8 +328,6 @@ export default function ProjectInformationPage() {
               totalCount={totalCount}
               isLoading={loading}
               pageSizeOptions={[10, 25, 50, 100]}
-              defaultSortColumn="id" // เรียงลำดับเริ่มต้นด้วยคอลัมน์ที่มี id เป็น "name"
-              defaultSortDirection="desc" // เรียงลำดับแบบ descending
               stateSave={true}
               stateDuration={0}
             />

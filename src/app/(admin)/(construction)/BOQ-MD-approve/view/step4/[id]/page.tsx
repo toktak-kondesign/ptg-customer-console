@@ -25,6 +25,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from "@/components/pj/constant";
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
+import AsyncSelect from 'react-select/async';
+import { SingleValue } from 'react-select';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -75,6 +77,73 @@ interface EquipmentData {
     model: string;
     employeeId: string;
     name: string;
+}
+
+export interface ReactSelectOption {
+    value: string;
+    label: string;
+    option?: EquipmentOption;
+    is_flagtype?: string | null;
+}
+
+export interface EquipmentOption {
+    Id: number;
+    ref_company: string;
+    EquipID: string;
+    InActive: number;
+    Description: string;
+    StatusID: string;
+    SerialNum: string;
+    Brand: string;
+    Model: string;
+    equipType_code: string;
+    Comments: any;
+    xBrand_c: string;
+    xFuelType_c: any;
+    xFuelType2_c: any;
+    xGasTank_c: any;
+    xgpS_c: any;
+    xHorsepower_c: any;
+    xrfiD_c: any;
+    xTow_c: any;
+    xTrafficCone_c: any;
+    xVehicleID_c: string;
+    xWheel_c: number;
+    xWorkType_c: any;
+    xHead_c: any;
+    xTrail_c: number;
+    xCarTail_c: any;
+    xTypeAcc_c: any;
+    xGasType_c: any;
+    xIsCrane_c: number;
+    create_by: any;
+    create_date: any;
+    update_by: any;
+    update_date: any;
+    xColor_c: any;
+    company_id: string;
+    Equipments_id: string;
+    empCode: any;
+    repair_type_id: string;
+    xVehicleIDNGV_c: any;
+    XEquipTD_c: any;
+    equipType_name: string;
+    empPhone: string;
+    empName: string;
+}
+
+export interface Equipment {
+    id: string;
+    text: string;
+    option: EquipmentOption;
+    /** react-select compatibility fields */
+    value?: string;
+    label?: string;
+}
+
+export interface Option {
+    id: string;
+    text: string;
 }
 interface Problem {
     id: number;
@@ -274,7 +343,12 @@ export default function BuildingNConstructionFormPage() {
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
 
 
-    const [repairItems, setRepairItems] = useState<string[]>([]);
+    const [repairItems, setRepairItems] = useState<Option[]>([]);
+    const [repairOptions, setRepairOptions] = useState<Option[]>([]);
+    const [selectedOptionRepairType, setSelectedOptionRepairType] =
+        useState<SingleValue<ReactSelectOption>>(null);
+    const [equipmentDetail, setEquipmentDetail] =
+        useState<SingleValue<Equipment>>(null);
     const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
     const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
 
@@ -1022,13 +1096,6 @@ export default function BuildingNConstructionFormPage() {
         // ... รายการอุปกรณ์อื่น ๆ
     ];
 
-    const repairOptions: string[] = [
-        'เปลี่ยนถ่ายน้ำมันเครื่อง',
-        'เปลี่ยนถ่ายน้ำมันเกียร์',
-        'เปลี่ยนถ่ายน้ำมันเบรค',
-        'น้ำยาหม้อน้ำ',
-        'อื่นๆ',
-    ];
 
     const equipmentData: { [key: string]: EquipmentData } = {
         REG001: {
@@ -1078,9 +1145,198 @@ export default function BuildingNConstructionFormPage() {
 
     useEffect(() => {
         if (isEditMode) {
+            fetchRepairRequestData(id);
         }
-        fetchRepairRequestData(id);
     }, [isEditMode, id]);
+
+    const loadRepairTypeOptions = (
+        inputValue: string,
+        callback: (options: ReactSelectOption[]) => void
+    ) => {
+        callApi<any[]>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
+            search: inputValue,
+            is_flagtype: 3,
+        })
+            .then((data) => {
+                const options: ReactSelectOption[] = data.map((item: any) => ({
+                    value: item.id,
+                    label: item.text,
+                    is_flagtype: item.is_flagtype ?? null,
+                }));
+                callback(options);
+            })
+            .catch(() => callback([]));
+    };
+
+    const loadEquipmentOptions = async (
+        inputValue: string,
+        repairTypeId: string
+    ): Promise<Equipment[]> => {
+        if (!repairTypeId) return [];
+        const data = await callApi<Equipment[]>(
+            `${API_BASE_URL}/v1/select/PJEquipmentsByRepair_list/${repairTypeId}`,
+            'POST',
+            { search: inputValue, length: '-1' }
+        );
+        return data.map((item) => ({
+            ...item,
+            value: item.id,
+            label: `${item.text}`,
+        }));
+    };
+
+    const loadRepairItemOptions = async (repairTypeId: string) => {
+        if (!repairTypeId) return setRepairOptions([]);
+        const data = await callApi<any[]>(
+            `${API_BASE_URL}/v1/select/repairListByRepairType/${repairTypeId}`,
+            'POST'
+        );
+        const mapped: Option[] = data.map((d) => ({
+            id: String(d.id ?? d.value ?? ''),
+            text: d.text,
+        }));
+        setRepairOptions(mapped);
+    };
+
+    // ดึง option ของประเภทซ่อมจาก API เพื่อหา label
+    const resolveRepairTypeOption = async (id: string | undefined | null) => {
+        if (!id) return null;
+        try {
+            const data = await callApi<any[]>(
+                `${API_BASE_URL}/v1/select/repair_type`,
+                'POST',
+                { search: '', is_flagtype: 3 }
+            );
+            const found = (data || []).find((x: any) => (x.id ?? x.value) === id);
+            if (found) {
+                return {
+                    value: String(found.id ?? found.value),
+                    label: String(
+                        found.text ?? found.label ?? found.name ?? 'ไม่ทราบชื่อ'
+                    ),
+                    is_flagtype: found.is_flagtype ?? null,
+                } as ReactSelectOption;
+            }
+        } catch { }
+        // fallback
+        return { value: id, label: id } as ReactSelectOption;
+    };
+
+    // ดึง option ของอุปกรณ์/อาคารจาก API เพื่อหา label (ถ้าไม่มี ใช้ของเดิมจาก response)
+    const resolveEquipmentOption = async (
+        repairTypeId: string,
+        equipId: string,
+        fallbackLabel: string
+    ): Promise<Equipment> => {
+        try {
+            const list = await loadEquipmentOptions('', repairTypeId);
+            const found = list.find(
+                (x) =>
+                    x.option?.EquipID === equipId ||
+                    x.id === equipId ||
+                    x.value === equipId
+            );
+            if (found) return found;
+        } catch { }
+        // fallback สร้าง object พอให้ AsyncSelect แสดงผลได้
+        return {
+            id: equipId,
+            text: fallbackLabel,
+            option: {
+                Id: 0,
+                ref_company: '',
+                EquipID: equipId,
+                InActive: 0,
+                Description: fallbackLabel,
+                StatusID: '',
+                SerialNum: '',
+                Brand: '',
+                Model: '',
+                equipType_code: '',
+                Comments: null,
+                xBrand_c: '',
+                xFuelType_c: null,
+                xFuelType2_c: null,
+                xGasTank_c: null,
+                xgpS_c: null,
+                xHorsepower_c: null,
+                xrfiD_c: null,
+                xTow_c: null,
+                xTrafficCone_c: null,
+                xVehicleID_c: '',
+                xWheel_c: 0,
+                xWorkType_c: null,
+                xHead_c: null,
+                xTrail_c: 0,
+                xCarTail_c: null,
+                xTypeAcc_c: null,
+                xGasType_c: null,
+                xIsCrane_c: 0,
+                create_by: null,
+                create_date: null,
+                update_by: null,
+                update_date: null,
+                xColor_c: null,
+                company_id: '',
+                Equipments_id: '',
+                empCode: null,
+                repair_type_id: repairTypeId,
+                xVehicleIDNGV_c: null,
+                XEquipTD_c: null,
+                equipType_name: '',
+                empPhone: '',
+                empName: '',
+            },
+            value: equipId,
+            label: fallbackLabel,
+        };
+    };
+
+    // Set initial values for AsyncSelect when repairRequestData is loaded
+    useEffect(() => {
+        if (repairRequestData?.repair_type_id && repairRequestData?.serviceReqList?.[0]) {
+            (async () => {
+                // Resolve repair type option
+                const rtype = await resolveRepairTypeOption(repairRequestData.repair_type_id);
+                setSelectedOptionRepairType(rtype);
+
+                // Load repair item options
+                if (rtype?.value) {
+                    await loadRepairItemOptions(rtype.value);
+                }
+
+                // Resolve equipment option
+                const firstItem = repairRequestData.serviceReqList[0];
+                const equipLabel = `${firstItem.EquipID} | ${firstItem.EquipDescription}`;
+                const equip = await resolveEquipmentOption(
+                    repairRequestData.repair_type_id,
+                    firstItem.EquipID,
+                    equipLabel
+                );
+                setEquipmentDetail(equip);
+            })();
+        }
+    }, [repairRequestData]);
+
+    // Update repairItems when repairOptions are loaded
+    useEffect(() => {
+        if (repairRequestData?.serviceReqList?.[0]?.repair_list_id && repairOptions.length > 0) {
+            const repairListId = repairRequestData.serviceReqList[0].repair_list_id;
+            const repairIds = repairListId.split(/[,/]/).map(id => id.trim()).filter(id => id.length > 0);
+
+            const selectedRepairItems: Option[] = [];
+            repairIds.forEach(id => {
+                const found = repairOptions.find(opt =>
+                    opt.id === id ||
+                    opt.id.replace(/[ID]$/i, '') === id.replace(/[ID]$/i, '')
+                );
+                if (found) {
+                    selectedRepairItems.push(found);
+                }
+            });
+            setRepairItems(selectedRepairItems);
+        }
+    }, [repairOptions, repairRequestData]);
 
     // Format date as Buddhist Era (BE)
     // Format date as Buddhist Era (BE)
@@ -1279,65 +1535,6 @@ export default function BuildingNConstructionFormPage() {
         };
     }, [calendarOpen, activeCalendar]);
 
-    // Handle problem type change
-    const handleTypeChange = (e: React.ChangeEvent<HTMLInputElement>, type: string) => {
-        setNewProblem(prev => ({
-            ...prev,
-            type: type
-        }));
-    };
-
-    // Helper function to map repair_list_id from API to REPAIR_TYPE_PJ and determine checked states
-    const getCheckedRepairTypes = (): { [key: string]: boolean } => {
-        const repairListId = repairRequestData?.serviceReqList?.[0]?.repair_list_id;
-        if (!repairListId) {
-            return {
-                'type-boq': false,
-                'type-electric': false,
-                'type-water': false
-            };
-        }
-
-        // Split repair_list_id by '/' to get array of IDs
-        const repairIds = repairListId.split('/').map(id => id.trim());
-
-        // Get repair types from REPAIR_TYPE_PJ constant
-        const repairTypes = REPAIR_TYPE_PJ;
-
-        const checked: { [key: string]: boolean } = {
-            'type-boq': false,
-            'type-electric': false,
-            'type-water': false
-        };
-
-        // Map repair type names to checkbox IDs
-        const nameToCheckboxMap: { [name: string]: string } = {
-            'งานโครงสร้าง': 'type-boq',
-            'งานระบบไฟฟ้า': 'type-electric',
-            'งานระบบประปา': 'type-water',
-        };
-
-        // Check each repair ID against REPAIR_TYPE_PJ - only match with repair_list_id
-        repairIds.forEach(id => {
-            repairTypes.forEach(repairType => {
-                // Match with repair_list_id only (exact match or ignoring trailing I/D variants)
-                const repairListIdNormalized = repairType.repair_list_id.replace(/[ID]$/i, '');
-                const idNormalized = id.replace(/[ID]$/i, '');
-
-                if (
-                    id === repairType.repair_list_id || // Exact match
-                    idNormalized === repairListIdNormalized // Match ignoring trailing I/D
-                ) {
-                    const checkboxId = nameToCheckboxMap[repairType.repair_list_name];
-                    if (checkboxId) {
-                        checked[checkboxId] = true;
-                    }
-                }
-            });
-        });
-
-        return checked;
-    };
 
     // Handle construction document checkbox change
     const handleDocCheckChange = (docType: keyof typeof constructionDocs) => {
@@ -1672,60 +1869,30 @@ export default function BuildingNConstructionFormPage() {
                                     <div className="mt-2">
                                         <h3 className="text-sm font-bold text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
                                         <div className="space-y-2">
-                                            {(() => {
-                                                const checkedStates = getCheckedRepairTypes();
-                                                return (
-                                                    <>
-                                                        <div className="flex items-start gap-4">
+                                            {repairOptions.length > 0 ? (
+                                                repairOptions.map((item) => {
+                                                    const isChecked = repairItems.some((i) => i.id === item.id ||
+                                                        i.id.replace(/[ID]$/i, '') === item.id.replace(/[ID]$/i, ''));
+                                                    return (
+                                                        <div key={item.id} className="flex items-start gap-4">
                                                             <div className="flex items-center min-w-[400px]">
                                                                 <input
+                                                                    id={`opt-${item.id}`}
                                                                     type="checkbox"
-                                                                    id="type-boq"
                                                                     disabled={true}
-                                                                    checked={checkedStates['type-boq']}
-                                                                    onChange={(e) => handleTypeChange(e, 'boq')}
+                                                                    checked={isChecked}
                                                                     className="h-4 w-4 rounded border-gray-300"
                                                                 />
-                                                                <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                                    งานโครงสร้าง
+                                                                <label htmlFor={`opt-${item.id}`} className="ml-2 text-sm text-gray-700">
+                                                                    {item.text}
                                                                 </label>
                                                             </div>
                                                         </div>
-
-                                                        <div className="flex items-start gap-4">
-                                                            <div className="flex items-center min-w-[400px]">
-                                                                <input
-                                                                    type="checkbox"
-                                                                    id="type-electric"
-                                                                    disabled={true}
-                                                                    checked={checkedStates['type-electric']}
-                                                                    onChange={(e) => handleTypeChange(e, 'electric')}
-                                                                    className="h-4 w-4 rounded border-gray-300"
-                                                                />
-                                                                <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                                    งานไฟฟ้า
-                                                                </label>
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="flex items-start gap-4">
-                                                            <div className="flex items-center min-w-[400px]">
-                                                                <input
-                                                                    type="checkbox"
-                                                                    id="type-water"
-                                                                    disabled={true}
-                                                                    checked={checkedStates['type-water']}
-                                                                    onChange={(e) => handleTypeChange(e, 'water')}
-                                                                    className="h-4 w-4 rounded border-gray-300"
-                                                                />
-                                                                <label htmlFor="doc-boq" className="ml-2 text-sm text-gray-700">
-                                                                    งานระบบประปา
-                                                                </label>
-                                                            </div>
-                                                        </div>
-                                                    </>
-                                                );
-                                            })()}
+                                                    );
+                                                })
+                                            ) : (
+                                                <div className="text-sm text-gray-500">ไม่มีรายการ</div>
+                                            )}
                                         </div>
                                         <textarea
                                             className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900"
