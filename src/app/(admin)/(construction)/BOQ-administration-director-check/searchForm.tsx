@@ -317,7 +317,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               placeholder="ระบุเลขที่แจ้งซ่อม"
               type="text"
               value={searchTerm || ''}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearchTerm(e.target.value.trim())}
             />
           </div>
           <div>
