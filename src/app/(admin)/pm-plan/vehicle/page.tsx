@@ -24,6 +24,8 @@ interface MaintenanceRecord {
     lastCheckDate: string;
     nextDate: string;
     lastMileage: string;
+    settingMileage: string;
+    settingPeriod: string;
 }
 // Define type for license plate options
 interface LicensePlateOption {
@@ -143,11 +145,18 @@ export default function PMPlistPage() {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div className="flex items-start">
-                        <div><Image src="/images/pm-plan/engine-oil.svg" alt="Maintenance" width={64} height={64} className="mr-4" /> </div>
+                        {maintenanceRow.maintenanceItem === 'น้ำมันเครื่อง' && (
+                            <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/engine-oil.svg" alt="Maintenance" width={64} height={64} /> </div>
+                        )}
+                        {maintenanceRow.maintenanceItem === 'น้ำมันเบรค' && (
+                            <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/disc-brake.svg" alt="Maintenance" width={64} height={64} /> </div>
+                        )}
+
                         <div>
                             <div className="font-medium">{maintenanceRow.maintenanceItem}</div>
-                            <div className="text-xs text-blue-500">บริการล่าสุด : {formatDateThai(maintenanceRow.lastCheckDate)} </div>
-                            <div className="text-xs text-yellow-500">นัดหมายครั้งถัดไป : {formatDateThai(maintenanceRow.nextDate)} |  <span className="text-xs text-gray-400 ">{maintenanceRow.mileage}</span></div>
+                            <div className="text-md"><span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{maintenanceRow.settingPeriod}</span> <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{maintenanceRow.settingMileage}</span> </div>
+                            <div className="text-xs text-blue-500 mt-2">บริการล่าสุด : {formatDateThai(maintenanceRow.lastCheckDate)} </div>
+                            <div className="text-xs text-yellow-600">นัดหมายครั้งถัดไป : {formatDateThai(maintenanceRow.nextDate)} |  <span className="text-xs text-gray-400 ">{maintenanceRow.mileage}</span></div>
 
                         </div>
                     </div>
@@ -184,7 +193,9 @@ export default function PMPlistPage() {
             status: 'เปลี่ยนถ่ายครั้งถัดไป',
             nextDate: '2025-10-28',
             mileage: '60,0001 กม.',
-            lastMileage: '60,0001 กม.'
+            lastMileage: '60,0001 กม.',
+            settingMileage: '10,000',
+            settingPeriod: '6 เดือน'
         },
         {
             id: 2,
@@ -196,7 +207,23 @@ export default function PMPlistPage() {
             status: 'เปลี่ยนถ่ายครั้งถัดไป"',
             nextDate: '2025-10-28',
             mileage: '335,183 กม.',
-            lastMileage: '335,183 กม.'
+            lastMileage: '335,183 กม.',
+            settingMileage: '10,000',
+            settingPeriod: '6 เดือน'
+        },
+        {
+            id: 3,
+            registrationNumber: 'กฉ 4488 นศ',
+            vehicleType: 'C7-11 : เก๋ง',
+            responsiblePerson: 'พขร.วิมล ไชยศร',
+            maintenanceItem: 'น้ำมันเบรค',
+            lastCheckDate: '2025-10-28',
+            status: 'เปลี่ยนถ่ายครั้งถัดไป"',
+            nextDate: '2025-10-28',
+            mileage: '335,183 กม.',
+            lastMileage: '335,183 กม.',
+            settingMileage: '10,000',
+            settingPeriod: '6 เดือน'
         }
     ];
 
