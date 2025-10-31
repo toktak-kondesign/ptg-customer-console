@@ -7,7 +7,8 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import { Input } from "antd";
-
+import Image from "next/image";
+import Swal, { SweetAlertResult } from "sweetalert2";
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
@@ -25,6 +26,7 @@ interface CheckupTask {
     workOrderNo: string;
     location: string;
     status: 'pending' | 'completed';
+    imageUrl: string;
 }
 
 interface InspectionItem {
@@ -37,6 +39,7 @@ interface InspectionItem {
     standard: string;
     method: string;
     abnormalAction: string;
+    imgEquip: string;
     images: string[]; // Array of image URLs
 }
 
@@ -69,7 +72,8 @@ export default function PMCheckupToday() {
             department: '-',
             workOrderNo: 'PM_29/10/2025_0008',
             location: 'โรงโม่ 1',
-            status: 'completed'
+            status: 'completed',
+            imageUrl: '/images/pm-plan/images/img_test003.jpg'
         },
         {
             id: 2,
@@ -83,7 +87,8 @@ export default function PMCheckupToday() {
             department: 'แผนกซ่อมบำรุง',
             workOrderNo: 'PM_29/10/2025_0009',
             location: 'โรงโม่ 2',
-            status: 'pending'
+            status: 'pending',
+            imageUrl: '/images/pm-plan/images/img_test003.jpg'
         },
         {
             id: 3,
@@ -97,7 +102,8 @@ export default function PMCheckupToday() {
             department: 'แผนกผลิต',
             workOrderNo: 'PM_29/10/2025_0010',
             location: 'โรงโม่ 3',
-            status: 'pending'
+            status: 'pending',
+            imageUrl: '/images/pm-plan/images/img_test003.jpg'
         }
     ]);
 
@@ -126,6 +132,52 @@ export default function PMCheckupToday() {
         setModalStep('inspection');
     };
 
+    const handleSaveData = () => {
+        const summary = calculateSummary();
+        
+        if (summary.fail > 0) {
+            Swal.fire({
+                title: "พบรายการผิดปกติ",
+                text: `มีรายการผิดปกติ ${summary.fail} รายการ ต้องการดำเนินการส่งซ่อมหรือไม่?`,
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#3085d6",
+                cancelButtonColor: "#d33",
+                confirmButtonText: "ใช่, ส่งซ่อม",
+                cancelButtonText: "ไม่ส่ง",
+            }).then((result: SweetAlertResult) => {
+                if (result.isConfirmed) {
+                    // TODO: Implement repair request logic here
+                    console.log('ส่งซ่อม', summary.fail, 'รายการ');
+                    Swal.fire(
+                        "บันทึกสำเร็จ!",
+                        "ข้อมูลถูกบันทึกและส่งคำขอซ่อมเรียบร้อยแล้ว",
+                        "success"
+                    );
+                }
+                
+                // Close modal and reset
+                setIsModalOpen(false);
+                setSelectedTask(null);
+                setModalStep('inspection');
+                setSummaryText('');
+            });
+        } else {
+            // No failed items, just save and show success
+            Swal.fire(
+                "บันทึกสำเร็จ!",
+                "ข้อมูลถูกบันทึกเรียบร้อยแล้ว",
+                "success"
+            );
+            
+            // Close modal and reset
+            setIsModalOpen(false);
+            setSelectedTask(null);
+            setModalStep('inspection');
+            setSummaryText('');
+        }
+    };
+
     const calculateSummary = () => {
         const total = inspectionItems.length;
         const pass = inspectionItems.filter(item => item.status === 'pass').length;
@@ -146,6 +198,7 @@ export default function PMCheckupToday() {
             method: 'ตรวจสอบด้วยสายตา ใช้มือทดสอบความตึง',
             abnormalAction: 'แจ้งช่างซ่อมทันที หยุดการใช้งาน',
             value: '',
+            imgEquip: '/images/pm-plan/images/equip01.jpg',
             images: [],
         },
         {
@@ -158,6 +211,7 @@ export default function PMCheckupToday() {
             method: 'ตรวจสอบด้วยสายตาและเครื่องมือวัด',
             abnormalAction: 'ทำความสะอาดและทาสีกันสนิม',
             value: '',
+            imgEquip: '/images/pm-plan/images/equip02.jpg',
             images: [],
         },
         {
@@ -170,6 +224,7 @@ export default function PMCheckupToday() {
             method: 'ฟังเสียง วัดอุณหภูมิด้วย Thermometer',
             abnormalAction: 'หยุดเครื่อง ตรวจสอบสาเหตุ แจ้งช่างทันที',
             value: '10.5',
+            imgEquip: '/images/pm-plan/images/equip03.jpg',
             images: [],
         },
         {
@@ -182,6 +237,7 @@ export default function PMCheckupToday() {
             method: 'ตรวจสอบการหมุน ทดสอบการทำงาน',
             abnormalAction: 'ตรวจสอบและหล่อลื่นตามกำหนด',
             value: '',
+            imgEquip: '/images/pm-plan/images/equip04.jpg',
             images: [],
         },
     ]);
@@ -536,28 +592,41 @@ export default function PMCheckupToday() {
                                     </svg>
                                 </button>
                             </div>
+                            <div className="grid grid-cols-2 gap-6">
+                                <div className="w-full">
+                                    <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mb-3">
+                                        {selectedTask.checksheetName}
+                                    </h3>
 
-                            <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mb-3">
-                                {selectedTask.checksheetName}
-                            </h3>
+                                    <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
+                                        <div className="flex">
+                                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่ใบงาน PM</span>
+                                            <span className="text-gray-800 dark:text-gray-200">: {selectedTask.workOrderNo}</span>
+                                        </div>
+                                        <div className="flex">
+                                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">ผู้รับผิดชอบ</span>
+                                            <span className="text-gray-800 dark:text-gray-200">: {selectedTask.companyName}</span>
+                                        </div>
+                                        <div className="flex">
+                                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่อุปกรณ์</span>
+                                            <span className="text-gray-800 dark:text-gray-200">: {selectedTask.qrCode}</span>
+                                        </div>
 
-                            <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
-                                <div className="flex">
-                                    <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่ใบงาน PM</span>
-                                    <span className="text-gray-800 dark:text-gray-200">: {selectedTask.workOrderNo}</span>
+                                        <div className="flex">
+                                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
+                                            <span className="text-gray-800 dark:text-gray-200">: {selectedTask.department}</span>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="flex">
-                                    <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">ผู้รับผิดชอบ</span>
-                                    <span className="text-gray-800 dark:text-gray-200">: {selectedTask.companyName}</span>
-                                </div>
-                                <div className="flex">
-                                    <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่อุปกรณ์</span>
-                                    <span className="text-gray-800 dark:text-gray-200">: {selectedTask.qrCode}</span>
-                                </div>
-
-                                <div className="flex">
-                                    <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
-                                    <span className="text-gray-800 dark:text-gray-200">: {selectedTask.department}</span>
+                                <div className="flex justify-between items-center -mt-4">
+                                    <Image
+                                        src={selectedTask.imageUrl}
+                                        alt="Image"
+                                        width={400}
+                                        height={400}
+                                        onClick={() => handleImageClick([selectedTask.imageUrl], 0)}
+                                        className="cursor-pointer hover:opacity-80 transition-opacity"
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -571,8 +640,18 @@ export default function PMCheckupToday() {
                                             <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
                                                 <div className="flex items-start justify-between p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
                                                     <div className="flex-1">
-                                                        <h4 className="font-medium text-gray-900 dark:text-gray-100">
-                                                            {item.id}. {item.name}
+                                                        <h4 className="flex gap-4 font-medium text-gray-900 dark:text-gray-100">
+                                                            {item.imgEquip && (
+                                                                <Image
+                                                                    src={item.imgEquip}
+                                                                    alt="Image"
+                                                                    width={60}
+                                                                    height={60}
+                                                                    onClick={() => handleImageClick([item.imgEquip], 0)}
+                                                                    className="rounded-lg cursor-pointer hover:opacity-80 transition-opacity"
+                                                                />
+                                                            )}
+                                                            <span> {item.id}. {item.name}</span>
                                                         </h4>
                                                     </div>
 
@@ -794,7 +873,7 @@ export default function PMCheckupToday() {
                                 <>
                                     <Button
                                         variant="primary"
-                                        onClick={handleCloseModal}
+                                        onClick={handleSaveData}
                                         className="primary-root text-white"
                                     >
                                         บันทึก
