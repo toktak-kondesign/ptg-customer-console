@@ -51,6 +51,7 @@ export default function ListCheckPage() {
     const [endCalendarOpen, setEndCalendarOpen] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [selectedEvent, setSelectedEvent] = useState<CheckListData | null>(null);
+    const [showSearchForm, setShowSearchForm] = useState(false);
 
     // Mock data for check list - October 2025
     const [checkListData] = useState<CheckListData[]>([
@@ -475,215 +476,231 @@ export default function ListCheckPage() {
                     ]}
                 />
             </div>
-            <div className="w-full p-4 mt-0">
+            <div className="w-full p-4 -mt-4">
+                {/* Filter Toggle Button */}
+                <div className="flex justify-end mb-4 items-end">
+                    <Button
+                        variant="outline"
+                        onClick={() => setShowSearchForm(!showSearchForm)}
+                        className="flex items-center gap-2"
+                    >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                        </svg>
+                        {showSearchForm ? 'ซ่อนตัวกรอง' : 'กรองข้อมูลค้นหา'}
+                    </Button>
+                </div>
+
                 {/* Search Form */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {/* คำค้น */}
-                        <div>
-                            <Label className="block text-sm font-medium mb-2">
-                                คำค้น
-                            </Label>
-                            <input
-                                type="text"
-                                value={searchParams.searchTerm}
-                                onChange={(e) => setSearchParams(prev => ({ ...prev, searchTerm: e.target.value }))}
-                                placeholder="ระบุเลขที่ใบงาน PM, เลขอุปกรณ์"
-                                className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                            />
-                        </div>
+                {showSearchForm && (
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {/* คำค้น */}
+                            <div>
+                                <Label className="block text-sm font-medium mb-2">
+                                    คำค้น
+                                </Label>
+                                <input
+                                    type="text"
+                                    value={searchParams.searchTerm}
+                                    onChange={(e) => setSearchParams(prev => ({ ...prev, searchTerm: e.target.value }))}
+                                    placeholder="ระบุเลขที่ใบงาน PM, เลขอุปกรณ์"
+                                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                                />
+                            </div>
 
-                        {/* ประเภทอุปกรณ์ */}
-                        <div>
-                            <Label className="block text-sm font-medium mb-2">
-                                ประเภทอุปกรณ์
-                            </Label>
-                            <Select2
-                                options={[
-                                    { value: '', label: 'ทั้งหมด' },
-                                    { value: 'MT001', label: 'MT001 - ฟีดเดอร์' },
-                                    { value: 'MT002', label: 'MT002 - Jaw crusher' },
-                                    { value: 'MT003', label: 'MT003 - Cone Crusher' },
-                                    { value: 'MT004', label: 'MT004 - สายพานลำเลียง' }
-                                ]}
-                                value={searchParams.equipmentType}
-                                onChange={(value) => setSearchParams(prev => ({ ...prev, equipmentType: value }))}
-                                placeholder="เลือกประเภทอุปกรณ์"
-                                isSearchable={true}
-                            />
-                        </div>
-                        <div>
-                            <Label className="block text-sm font-medium mb-2">
-                                สถานะ
-                            </Label>
-                            <Select2
-                                options={[
-                                    { value: '', label: 'ทั้งหมด' },
-                                    { value: 'completed', label: 'ดำเนินการเรียบร้อย' },
-                                    { value: 'pending', label: 'รอดำเนินการตามแผน' },
-                                    { value: 'not_performed', label: 'ไม่ได้ดำเนินการ' }
-                                ]}
-                                value={searchParams.status}
-                                onChange={(value) => setSearchParams(prev => ({ ...prev, status: value }))}
-                                placeholder="เลือกสถานะ"
-                                isSearchable={false}
-                            />
-                        </div>
-                        {/* บริษัท */}
-                        <div>
-                            <Label className="block text-sm font-medium mb-2">
-                                บริษัท
-                            </Label>
-                            <Select2
-                                options={[
-                                    { value: '', label: 'ทั้งหมด' },
-                                    { value: 'PTG001', label: 'บริษัท เอกทรานสปอร์ต 2016 จำกัด' },
-                                    { value: 'PTG002', label: 'บริษัท ผาทองทุ่งสง จำกัด' },
-                                    { value: 'PTG003', label: 'บริษัท ผาทอง24 จำกัด' }
-                                ]}
-                                value={searchParams.company}
-                                onChange={(value) => setSearchParams(prev => ({ ...prev, company: value }))}
-                                placeholder="เลือกบริษัท"
-                                isSearchable={true}
-                            />
-                        </div>
+                            {/* ประเภทอุปกรณ์ */}
+                            <div>
+                                <Label className="block text-sm font-medium mb-2">
+                                    ประเภทอุปกรณ์
+                                </Label>
+                                <Select2
+                                    options={[
+                                        { value: '', label: 'ทั้งหมด' },
+                                        { value: 'MT001', label: 'MT001 - ฟีดเดอร์' },
+                                        { value: 'MT002', label: 'MT002 - Jaw crusher' },
+                                        { value: 'MT003', label: 'MT003 - Cone Crusher' },
+                                        { value: 'MT004', label: 'MT004 - สายพานลำเลียง' }
+                                    ]}
+                                    value={searchParams.equipmentType}
+                                    onChange={(value) => setSearchParams(prev => ({ ...prev, equipmentType: value }))}
+                                    placeholder="เลือกประเภทอุปกรณ์"
+                                    isSearchable={true}
+                                />
+                            </div>
+                            <div>
+                                <Label className="block text-sm font-medium mb-2">
+                                    สถานะ
+                                </Label>
+                                <Select2
+                                    options={[
+                                        { value: '', label: 'ทั้งหมด' },
+                                        { value: 'completed', label: 'ดำเนินการเรียบร้อย' },
+                                        { value: 'pending', label: 'รอดำเนินการตามแผน' },
+                                        { value: 'not_performed', label: 'ไม่ได้ดำเนินการ' }
+                                    ]}
+                                    value={searchParams.status}
+                                    onChange={(value) => setSearchParams(prev => ({ ...prev, status: value }))}
+                                    placeholder="เลือกสถานะ"
+                                    isSearchable={false}
+                                />
+                            </div>
+                            {/* บริษัท */}
+                            <div>
+                                <Label className="block text-sm font-medium mb-2">
+                                    บริษัท
+                                </Label>
+                                <Select2
+                                    options={[
+                                        { value: '', label: 'ทั้งหมด' },
+                                        { value: 'PTG001', label: 'บริษัท เอกทรานสปอร์ต 2016 จำกัด' },
+                                        { value: 'PTG002', label: 'บริษัท ผาทองทุ่งสง จำกัด' },
+                                        { value: 'PTG003', label: 'บริษัท ผาทอง24 จำกัด' }
+                                    ]}
+                                    value={searchParams.company}
+                                    onChange={(value) => setSearchParams(prev => ({ ...prev, company: value }))}
+                                    placeholder="เลือกบริษัท"
+                                    isSearchable={true}
+                                />
+                            </div>
 
-                        {/* ฝ่าย */}
-                        <div>
-                            <Label className="block text-sm font-medium mb-2">
-                                ฝ่าย
-                            </Label>
-                            <Select2
-                                options={[
-                                    { value: '', label: 'ทั้งหมด' },
-                                    { value: 'DEPT001', label: 'ฝ่ายผลิต' },
-                                    { value: 'DEPT002', label: 'ฝ่ายบำรุงรักษา' },
-                                    { value: 'DEPT003', label: 'ฝ่ายวิศวกรรม' },
-                                    { value: 'DEPT004', label: 'ฝ่ายโลจิสติกส์' }
-                                ]}
-                                value={searchParams.department}
-                                onChange={(value) => setSearchParams(prev => ({ ...prev, department: value }))}
-                                placeholder="เลือกฝ่าย"
-                                isSearchable={true}
-                            />
-                        </div>
+                            {/* ฝ่าย */}
+                            <div>
+                                <Label className="block text-sm font-medium mb-2">
+                                    ฝ่าย
+                                </Label>
+                                <Select2
+                                    options={[
+                                        { value: '', label: 'ทั้งหมด' },
+                                        { value: 'DEPT001', label: 'ฝ่ายผลิต' },
+                                        { value: 'DEPT002', label: 'ฝ่ายบำรุงรักษา' },
+                                        { value: 'DEPT003', label: 'ฝ่ายวิศวกรรม' },
+                                        { value: 'DEPT004', label: 'ฝ่ายโลจิสติกส์' }
+                                    ]}
+                                    value={searchParams.department}
+                                    onChange={(value) => setSearchParams(prev => ({ ...prev, department: value }))}
+                                    placeholder="เลือกฝ่าย"
+                                    isSearchable={true}
+                                />
+                            </div>
 
-                        {/* แผนก */}
-                        <div>
-                            <Label className="block text-sm font-medium mb-2">
-                                แผนก
-                            </Label>
-                            <Select2
-                                options={[
-                                    { value: '', label: 'ทั้งหมด' },
-                                    { value: 'DIV001', label: 'แผนกเครื่องจักร' },
-                                    { value: 'DIV002', label: 'แผนกไฟฟ้า' },
-                                    { value: 'DIV003', label: 'แผนกซ่อมบำรุง' },
-                                    { value: 'DIV004', label: 'แผนกคลังอะไหล่' }
-                                ]}
-                                value={searchParams.division}
-                                onChange={(value) => setSearchParams(prev => ({ ...prev, division: value }))}
-                                placeholder="เลือกแผนก"
-                                isSearchable={true}
-                            />
-                        </div>
-                        {viewMode === 'list' ? (
-                            // วันที่ตรวจเช็ค (เริ่มต้น)
-                            <>
-                                <div>
-                                    <Label className="block text-sm font-medium mb-2">
-                                        วันที่เริ่มต้น
-                                    </Label>
-                                    <div className="relative">
-                                        <input
-                                            type="text"
-                                            value={searchParams.startDate}
-                                            readOnly
-                                            onClick={() => setStartCalendarOpen(true)}
-                                            placeholder="เลือกวันที่"
-                                            className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                        />
-                                        <div
-                                            className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                                            onClick={() => setStartCalendarOpen(true)}
-                                        >
-                                            <svg
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                width="20"
-                                                height="20"
-                                                fill="currentColor"
-                                                viewBox="0 0 16 16"
+                            {/* แผนก */}
+                            <div>
+                                <Label className="block text-sm font-medium mb-2">
+                                    แผนก
+                                </Label>
+                                <Select2
+                                    options={[
+                                        { value: '', label: 'ทั้งหมด' },
+                                        { value: 'DIV001', label: 'แผนกเครื่องจักร' },
+                                        { value: 'DIV002', label: 'แผนกไฟฟ้า' },
+                                        { value: 'DIV003', label: 'แผนกซ่อมบำรุง' },
+                                        { value: 'DIV004', label: 'แผนกคลังอะไหล่' }
+                                    ]}
+                                    value={searchParams.division}
+                                    onChange={(value) => setSearchParams(prev => ({ ...prev, division: value }))}
+                                    placeholder="เลือกแผนก"
+                                    isSearchable={true}
+                                />
+                            </div>
+                            {viewMode === 'list' ? (
+                                // วันที่ตรวจเช็ค (เริ่มต้น)
+                                <>
+                                    <div>
+                                        <Label className="block text-sm font-medium mb-2">
+                                            วันที่เริ่มต้น
+                                        </Label>
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={searchParams.startDate}
+                                                readOnly
+                                                onClick={() => setStartCalendarOpen(true)}
+                                                placeholder="เลือกวันที่"
+                                                className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            />
+                                            <div
+                                                className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                                                onClick={() => setStartCalendarOpen(true)}
                                             >
-                                                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                            </svg>
+                                                <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    width="20"
+                                                    height="20"
+                                                    fill="currentColor"
+                                                    viewBox="0 0 16 16"
+                                                >
+                                                    <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                </svg>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                {/* วันที่ตรวจเช็ค (สิ้นสุด) */}
-                                <div>
-                                    <Label className="block text-sm font-medium mb-2">
-                                        วันที่สิ้นสุด
-                                    </Label>
-                                    <div className="relative">
-                                        <input
-                                            type="text"
-                                            value={searchParams.endDate}
-                                            readOnly
-                                            onClick={() => setEndCalendarOpen(true)}
-                                            placeholder="เลือกวันที่"
-                                            className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                        />
-                                        <div
-                                            className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                                            onClick={() => setEndCalendarOpen(true)}
-                                        >
-                                            <svg
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                width="20"
-                                                height="20"
-                                                fill="currentColor"
-                                                viewBox="0 0 16 16"
+                                    {/* วันที่ตรวจเช็ค (สิ้นสุด) */}
+                                    <div>
+                                        <Label className="block text-sm font-medium mb-2">
+                                            วันที่สิ้นสุด
+                                        </Label>
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={searchParams.endDate}
+                                                readOnly
+                                                onClick={() => setEndCalendarOpen(true)}
+                                                placeholder="เลือกวันที่"
+                                                className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            />
+                                            <div
+                                                className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                                                onClick={() => setEndCalendarOpen(true)}
                                             >
-                                                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                            </svg>
+                                                <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    width="20"
+                                                    height="20"
+                                                    fill="currentColor"
+                                                    viewBox="0 0 16 16"
+                                                >
+                                                    <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                </svg>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            </>
+                                </>
 
-                        ) : (
-                            <>
-                                <div></div><div></div>
-                            </>
-                        )}
+                            ) : (
+                                <>
+                                    <div></div><div></div>
+                                </>
+                            )}
 
-                        {/* สถานะ */}
-                        {/* Action Buttons */}
-                        <div className="flex justify-end gap-3 mt-6">
+                            {/* สถานะ */}
+                            {/* Action Buttons */}
+                            <div className="flex justify-end gap-3 mt-6">
 
-                            <Button
-                                type="button"
-                                variant="primary"
-                                onClick={handleSearch}
-                                className="primary-root text-white px-6 py-2.5"
-                            >
-                                <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
-                                ค้นหา
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={handleReset}
-                                className="px-6 py-2.5 !bg-orange-500 !text-white"
-                            >
-                                ล้างข้อมูล
-                            </Button>
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    onClick={handleSearch}
+                                    className="primary-root text-white px-6 py-2.5"
+                                >
+                                    <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                    </svg>
+                                    ค้นหา
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleReset}
+                                    className="px-6 py-2.5 !bg-orange-500 !text-white"
+                                >
+                                    ล้างข้อมูล
+                                </Button>
+                            </div>
                         </div>
                     </div>
-                </div>
+                )}
 
                 {/* View Toggle Buttons */}
                 <div className="flex justify-end gap-2 mb-6">
