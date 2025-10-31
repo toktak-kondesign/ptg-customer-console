@@ -1462,7 +1462,7 @@ export default function PMPCheckSheetPage() {
                                     </div>
 
                                     {/* กำหนดวันที่ Checkbox */}
-                                    <div>
+                                    {/* <div>
                                         <div className="flex items-center">
                                             <input
                                                 type="checkbox"
@@ -1475,104 +1475,104 @@ export default function PMPCheckSheetPage() {
                                                 กำหนดวันที่
                                             </label>
                                         </div>
-                                    </div>
+                                    </div> */}
 
                                     {/* Schedule Fields - แสดงเมื่อติ๊ก checkbox */}
-                                    {individualFormData.enableSchedule && (
-                                        <div className="bg-white dark:bg-gray-700 p-6 rounded-lg border border-gray-300 dark:border-gray-600 space-y-6">
-                                            {/* เริ่มต้นตั้งแต่วันที่ */}
+                                    {/* {individualFormData.enableSchedule && ( */}
+                                    <div className="bg-white dark:bg-gray-700 p-6 rounded-lg border border-gray-300 dark:border-gray-600 space-y-6">
+                                        {/* เริ่มต้นตั้งแต่วันที่ */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
+                                            </Label>
+                                            <div className="relative">
+                                                <input
+                                                    type="text"
+                                                    value={individualFormData.startDate}
+                                                    readOnly
+                                                    onClick={() => setIndividualCalendarOpen(true)}
+                                                    placeholder="เลือกวันที่"
+                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                />
+                                                <div
+                                                    className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                                                    onClick={() => setIndividualCalendarOpen(true)}
+                                                >
+                                                    <svg
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        width="20"
+                                                        height="20"
+                                                        fill="currentColor"
+                                                        viewBox="0 0 16 16"
+                                                    >
+                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* ความถี่ (วัน) */}
+                                        <div className="space-y-2 grid grid-cols-2 gap-4">
                                             <div>
                                                 <Label className="block text-sm font-medium mb-2">
-                                                    เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
+                                                    ความถี่ (วัน) <span className="text-red-500">*</span>
                                                 </Label>
-                                                <div className="relative">
-                                                    <input
-                                                        type="text"
-                                                        value={individualFormData.startDate}
-                                                        readOnly
-                                                        onClick={() => setIndividualCalendarOpen(true)}
-                                                        placeholder="เลือกวันที่"
-                                                        className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                                    />
-                                                    <div
-                                                        className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                                                        onClick={() => setIndividualCalendarOpen(true)}
-                                                    >
-                                                        <svg
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            width="20"
-                                                            height="20"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 16 16"
-                                                        >
-                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
+                                                <Select2
+                                                    options={frequencyOptions}
+                                                    value={individualFormData.frequency}
+                                                    onChange={(value) => setIndividualFormData(prev => ({ ...prev, frequency: value }))}
+                                                    placeholder="เลือกความถี่"
+                                                    isSearchable={false}
+                                                />
                                             </div>
 
-                                            {/* ความถี่ (วัน) */}
-                                            <div className="space-y-2 grid grid-cols-2 gap-4">
-                                                <div>
-                                                    <Label className="block text-sm font-medium mb-2">
-                                                        ความถี่ (วัน) <span className="text-red-500">*</span>
-                                                    </Label>
-                                                    <Select2
-                                                        options={frequencyOptions}
-                                                        value={individualFormData.frequency}
-                                                        onChange={(value) => setIndividualFormData(prev => ({ ...prev, frequency: value }))}
-                                                        placeholder="เลือกความถี่"
-                                                        isSearchable={false}
-                                                    />
-                                                </div>
-
-                                                {/* แจ้งเตือน */}
-                                                <div>
-                                                    <Label className="block text-sm font-medium mb-2">
-                                                        แจ้งเตือน <span className="text-red-500">*</span>
-                                                    </Label>
-                                                    <Select2
-                                                        options={notificationOptions}
-                                                        value={individualFormData.notification}
-                                                        onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
-                                                        placeholder="เลือกการแจ้งเตือน"
-                                                        isSearchable={false}
-                                                    />
-                                                </div>
+                                            {/* แจ้งเตือน */}
+                                            <div>
+                                                <Label className="block text-sm font-medium mb-2">
+                                                    แจ้งเตือน <span className="text-red-500">*</span>
+                                                </Label>
+                                                <Select2
+                                                    options={notificationOptions}
+                                                    value={individualFormData.notification}
+                                                    onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
+                                                    placeholder="เลือกการแจ้งเตือน"
+                                                    isSearchable={false}
+                                                />
                                             </div>
-                                            {/* กำหนดวันในรอบ - แสดงเมื่อเลือก specify_weekday */}
-                                            {individualFormData.frequency === 'specify_weekday' && (
-                                                <div>
-                                                    <Label className="block text-sm font-medium mb-2">
-                                                        กำหนดวันในรอบ <span className="text-red-500">*</span>
-                                                    </Label>
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {[
-                                                            { value: 'Monday', label: 'จ' },
-                                                            { value: 'Tuesday', label: 'อ' },
-                                                            { value: 'Wednesday', label: 'พ' },
-                                                            { value: 'Thursday', label: 'พฤ' },
-                                                            { value: 'Friday', label: 'ศ' },
-                                                            { value: 'Saturday', label: 'ส' },
-                                                            { value: 'Sunday', label: 'อา' }
-                                                        ].map((day) => (
-                                                            <button
-                                                                key={day.value}
-                                                                type="button"
-                                                                onClick={() => handleToggleIndividualWeekday(day.value)}
-                                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${individualFormData.weekdays.includes(day.value)
-                                                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                                                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500'
-                                                                    }`}
-                                                            >
-                                                                {day.label}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
                                         </div>
-                                    )}
+                                        {/* กำหนดวันในรอบ - แสดงเมื่อเลือก specify_weekday */}
+                                        {individualFormData.frequency === 'specify_weekday' && (
+                                            <div>
+                                                <Label className="block text-sm font-medium mb-2">
+                                                    กำหนดวันในรอบ <span className="text-red-500">*</span>
+                                                </Label>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {[
+                                                        { value: 'Monday', label: 'จ' },
+                                                        { value: 'Tuesday', label: 'อ' },
+                                                        { value: 'Wednesday', label: 'พ' },
+                                                        { value: 'Thursday', label: 'พฤ' },
+                                                        { value: 'Friday', label: 'ศ' },
+                                                        { value: 'Saturday', label: 'ส' },
+                                                        { value: 'Sunday', label: 'อา' }
+                                                    ].map((day) => (
+                                                        <button
+                                                            key={day.value}
+                                                            type="button"
+                                                            onClick={() => handleToggleIndividualWeekday(day.value)}
+                                                            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${individualFormData.weekdays.includes(day.value)
+                                                                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500'
+                                                                }`}
+                                                        >
+                                                            {day.label}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                    {/* )} */}
 
                                     {/* Submit Button */}
                                     <div className="flex justify-end gap-3 pt-4">
