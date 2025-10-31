@@ -355,20 +355,20 @@ export default function RepairBuildingConstructPage() {
     [refetchTrigger]
   );
 
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    setSearch((prevData) => ({
-      ...prevData,
-      [name]:
-        type === "radio"
-          ? parseInt(value)
-          : type === "checkbox"
-          ? checked
-            ? 1
-            : 0
-          : value,
-    }));
-  };
+const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const { name, value, type, checked } = e.target;
+  setSearch((prevData) => ({
+    ...prevData,
+    [name]:
+      type === "radio"
+        ? parseInt(value)
+        : type === "checkbox"
+        ? checked
+          ? 1
+          : 0
+        : value.trim(), // ★ ตัดช่องว่างหน้าและหลังทุกครั้งที่พิมพ์
+  }));
+};
 
   const loadProjectOptions = (
     inputValue: string,
