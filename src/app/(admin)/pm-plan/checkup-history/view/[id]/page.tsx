@@ -219,6 +219,7 @@ export default function PMCheckupReportView() {
                                                         alt="ผ่าน"
                                                         width={18}
                                                         height={18}
+                                                        className="brightness-75"
                                                     />
                                                 </div>
                                             )}

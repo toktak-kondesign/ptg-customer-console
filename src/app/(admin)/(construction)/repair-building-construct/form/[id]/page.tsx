@@ -254,6 +254,51 @@ export default function BuildingNConstructionFormPage() {
     })();
   }, [user]);
 
+  // === VALIDATION (SweetAlert) ===
+  // วางไว้ใต้โค้ด useState/useEffect ต่าง ๆ (ก่อน handleSubmit)
+  const isProblemValid = React.useMemo(() => {
+    const hasChecked = repairItems.length > 0;
+    const hasDesc = !!(description && description.trim().length > 0);
+    return hasChecked || hasDesc;
+  }, [repairItems, description]);
+
+  const validateBeforeSubmit = async () => {
+    // 1) ประเภทซ่อม
+    if (!selectedOptionRepairType?.value) {
+      await Swal.fire({
+        icon: "warning",
+        title: "กรุณาเลือกประเภทซ่อม",
+        text: "โปรดระบุประเภทงานซ่อมก่อนดำเนินการต่อ",
+        confirmButtonText: "ตกลง",
+      });
+      return false;
+    }
+
+    // 2) อาคาร/ก่อสร้าง
+    if (!equipmentDetail?.option?.EquipID) {
+      await Swal.fire({
+        icon: "warning",
+        title: "กรุณาเลือกอาคาร/อุปกรณ์",
+        text: "โปรดระบุอาคารหรืออุปกรณ์ที่ต้องการแจ้งซ่อม",
+        confirmButtonText: "ตกลง",
+      });
+      return false;
+    }
+
+    // 3) อาการ >= 1 หรือมีรายละเอียดเพิ่มเติม
+    if (!isProblemValid) {
+      await Swal.fire({
+        icon: "warning",
+        title: "กรุณาระบุรายละเอียดงานซ่อม",
+        text: "เลือกอาการอย่างน้อย 1 รายการ หรือกรอกรายละเอียดเพิ่มเติม",
+        confirmButtonText: "ตกลง",
+      });
+      return false;
+    }
+
+    return true;
+  };
+
   /** Friendly Thai date */
   useEffect(() => {
     const now = new Date();
@@ -277,7 +322,7 @@ export default function BuildingNConstructionFormPage() {
         if (!first) return;
 
         // 4.1 วันที่ (ถ้ามี serviceReq_date ให้แสดงแทน today)
-        if (res.serviceReq_date) {
+        if (res.create_date) {
           const d = new Date(res.create_date);
           setFormattedCurrentDate(formatDateThai(d));
         }
@@ -324,7 +369,7 @@ export default function BuildingNConstructionFormPage() {
           .map((f: any) => ({
             name: String(f.file_name),
             url: String(f.linkFile ?? ""),
-            id: f.file_id
+            id: f.file_id,
           }));
 
         // รวมไฟล์เดิม (ExistingFile) + ไฟล์ใหม่ (File) ที่อาจมีค้างอยู่
@@ -447,6 +492,10 @@ export default function BuildingNConstructionFormPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // ใช้ SweetAlert validation ทั้งหมด
+    const ok = await validateBeforeSubmit();
+    if (!ok) return;
 
     // ====== Validations (ขั้นต่ำที่ต้องมี) ======
     if (!selectedOptionRepairType?.value) {
