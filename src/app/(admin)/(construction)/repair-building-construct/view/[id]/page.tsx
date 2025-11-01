@@ -172,6 +172,66 @@ export interface ServiceReqListData {
   working_hours: number | null;
 }
 
+export interface ServiceReqLog {
+  serviceReqLog_id: number | string;
+  log_title: string;
+  log_date: string;
+  log_by_name: string;
+  log_description: string;
+}
+
+export interface ServiceReqLog {
+  running_no: number;
+  serviceReqList_id: string;
+  EquipID: string;
+  EquipDescription: string;
+  xVehicleID_c: string;
+  EquipEmpCode: string;
+  repair_list_id: string;
+  problem_detail: string;
+  repair_type_id: string;
+  serviceReq_id: string;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: any;
+  FileData: LogFile[];
+  repair_list: LogRepairList[];
+  empName: string;
+  empPhone: string;
+}
+
+export interface LogFile {
+  file_id: number;
+  serviceReqList_id: string;
+  file_name: string;
+  create_date: string;
+  create_by: any;
+  update_date: string;
+  update_by: any;
+  file_type: string;
+  file_size: number;
+  linkFile: string;
+}
+
+export interface LogRepairList {
+  running_no: number;
+  repair_list_id: string;
+  repair_type_id: string;
+  repair_list_name: string;
+  image_name: string;
+  hour: number;
+  minute: number;
+  status: number;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: any;
+  is_delete: number;
+  delete_date: any;
+  delete_by: any;
+}
+
 type StatusOption = { id: number; text: string };
 
 /** ============== Component ============== */
@@ -210,6 +270,7 @@ export default function BuildingNConstructionFormPage() {
   const [statusOptions, setStatusOptions] = useState<StatusOption[]>([]);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
   const [selectedProject, setSelectedProject] = useState<string>("");
+  const [serviceReqLogs, setServiceReqLogs] = useState<ServiceReqLog[]>([]);
   const [projectOptions, setProjectOptions] = useState([
     { value: "project1", label: "project1, โครงการปรับปรุงอาคารสำนักงานใหญ่" },
     {
@@ -512,6 +573,10 @@ export default function BuildingNConstructionFormPage() {
         );
         setEquipmentDetail(equip);
 
+        if (Array.isArray(res.serviceReqLog) && res.serviceReqLog.length > 0) {
+          setServiceReqLogs(res.serviceReqLog);
+        }
+
         // 4.4 รายการอาการที่เลือกไว้ (repair_list)
         const selectedRepairItems: Option[] = (first.repair_list || []).map(
           (r) => ({
@@ -768,7 +833,6 @@ export default function BuildingNConstructionFormPage() {
                     value={equipmentDetail}
                     placeholder="กรุณาพิมพ์คำค้น"
                     isDisabled={true}
-                    
                   />
                 </div>
               </div>
@@ -961,65 +1025,70 @@ export default function BuildingNConstructionFormPage() {
                     <h3 className="text-md mb-2 font-semibold">
                       ติดตามสถานะแจ้งซ่อม
                     </h3>
-                    {ticketDetails?.reqLog &&
-                    ticketDetails.reqLog.length > 0 ? (
-                      <ul
-                        aria-label="Activity feed"
-                        className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
-                      >
-                        {ticketDetails.reqLog.map((log) => (
-                          <li
-                            key={log.serviceReqLog_id}
-                            className="relative pl-8"
+                    {(() => {
+                      // Use API logs if available, otherwise fall back to the mock
+                      if (serviceReqLogs && serviceReqLogs.length > 0) {
+                        return (
+                          <ul
+                            aria-label="Activity feed"
+                            className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
                           >
-                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth="1.5"
-                                stroke="currentColor"
-                                className="w-5 h-5"
-                                role="presentation"
+                            {serviceReqLogs.map((log: ServiceReqLog) => (
+                              <li
+                                key={log.serviceReq_id}
+                                className="relative pl-8"
                               >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                                />
-                              </svg>
-                            </span>
-                            <div className="flex flex-col flex-1 gap-0">
-                              <h4 className="text-base font-medium text-blue-500">
-                                {log.log_title}
-                                <span className="text-base text-green-500 ms-2">
-                                  {new Date(log.log_date).toLocaleDateString(
-                                    "th-TH",
-                                    {
-                                      year: "numeric",
-                                      month: "2-digit",
-                                      day: "2-digit",
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    }
-                                  )}
+                                <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="1.5"
+                                    stroke="currentColor"
+                                    className="w-5 h-5"
+                                    role="presentation"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                                    />
+                                  </svg>
                                 </span>
-                              </h4>
-                              <p className="text-sm text-slate-500">
-                                โดย: {log.log_by_name}
-                              </p>
-                              <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
-                                {log.log_description}
-                              </p>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <div className="py-12 text-center text-gray-500">
-                        ไม่พบข้อมูลการดำเนินการ
-                      </div>
-                    )}
+                                <div className="flex flex-col flex-1 gap-0">
+                                  <h4 className="text-base font-medium text-blue-500">
+                                    บันทึกใบแจ้งซ่อม
+                                    <span className="text-base text-green-500 ms-2">
+                                      {new Date(
+                                        log?.create_date
+                                      ).toLocaleDateString("th-TH", {
+                                        year: "numeric",
+                                        month: "2-digit",
+                                        day: "2-digit",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      })}
+                                    </span>
+                                  </h4>
+                                  <p className="text-sm text-slate-500">
+                                    โดย: {log?.empName ?? ""}
+                                  </p>
+                                  <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
+                                    บันทึกใบแจ้งซ่อมเลขที่ {ticketNoText}
+                                  </p>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        );
+                      } else {
+                        return (
+                          <div className="py-12 text-center text-gray-500">
+                            ไม่พบข้อมูลการดำเนินการ
+                          </div>
+                        );
+                      }
+                    })()}
                   </div>
                 </div>
 
