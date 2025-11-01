@@ -5,50 +5,171 @@ import { useRouter, useParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Swal from "sweetalert2";
 import { formatDateThai } from "@/utils/dateUtils";
-import TableActions from "@/components/ui/table/TableActions";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import DynamicStepper, {
   StepData,
 } from "@/components/ui/stepper/DynamicStepper";
-import Select2 from "@/components/ui/select/Select2";
 import ProjectModal from "@/components/ui/modal/ProjectModal";
-import Radio from "@/components/form/input/Radio";
-import { Checkbox } from "antd";
 import Star from "@/components/ui/badges/StarDisplay";
+import AsyncSelect from "react-select/async";
+import { SingleValue } from "react-select";
+import TextArea from "@/components/form/input/TextArea";
+import { showApiErrorAlert } from "@/utils/errorHandler";
 
 /** ========= เพิ่มสำหรับดึงข้อมูลแบบหน้า view ด้านล่าง ========= */
 import callApi, { API_BASE_URL } from "@/services/api";
 import { useAuth } from "@/context/auth/AuthContext";
 
-/** ==== Types (ย่อให้พอใช้งาน) ==== */
-type ExistingFile = { name: string; path: string };
+type ExistingFile = { id?: number; name: string; url: string };
 
-interface ServiceReqListItem {
-  EquipID: string;
-  EquipDescription: string;
-  repair_type_id: string;
-  repair_list_id?: string; // อาจมาเป็น "repairTypeId/repairListId"
-  problem_detail?: string;
-  repair_list?: { repair_list_id: string; repair_list_name?: string }[];
-  FileData?: { file_id?: number; file_name: string; linkFile?: string }[];
+export interface User {
+  running_no: number;
+  user_id: string;
+  prefix_id: string;
+  prefix_name: string;
+  firstName_th: string;
+  lastName_th: string;
+  firstName_en: string;
+  lastName_en: string;
+  fullName_th: string;
+  fullName_en: string;
+  company_id: string;
+  company_code: string;
+  company_name: string;
+  is_mainCompany: number;
+  part_id: string | null;
+  part_name: string | null;
+  department_id: string | null;
+  department_name: string | null;
+  subdepartment_id: string | null;
+  subdepartment_name: string | null;
+  positions: string | null;
+  phone: string | null;
+  email: string;
+  password: string;
+  username: string | null;
+  group_id: string;
+  group_name: string;
+  hascode: string | null;
+  status: number;
+  last_visit_date: string;
+  create_date: string | null;
+  create_by: string | null;
+  createByfullName: string | null;
+  update_date: string | null;
+  update_by: string | null;
+  electronic_signature: string | null;
+  action_name: string | null;
+  empCode: string;
 }
 
-interface ViewApiShape {
-  ticket_no?: string;
-  serviceReq_date?: string; // "YYYY-MM-DD"
-  create_by?: number;
-  create_by_name?: string;
-  create_date?: string;
-  empCode?: string;
-  positions?: string | null;
-  serviceReqList?: ServiceReqListItem[];
-  serviceReqListData?: ServiceReqListItem[];
+export interface Option {
+  id: string;
+  text: string;
+}
+
+export interface ReactSelectOption {
+  value: string;
+  label: string;
+  option?: EquipmentOption;
+  is_flagtype?: string | null;
+}
+
+export interface EquipmentOption {
+  Id: number;
+  ref_company: string;
+  EquipID: string;
+  InActive: number;
+  Description: string;
+  StatusID: string;
+  SerialNum: string;
+  Brand: string;
+  Model: string;
+  equipType_code: string;
+  Comments: any;
+  xBrand_c: string;
+  xFuelType_c: any;
+  xFuelType2_c: any;
+  xGasTank_c: any;
+  xgpS_c: any;
+  xHorsepower_c: any;
+  xrfiD_c: any;
+  xTow_c: any;
+  xTrafficCone_c: any;
+  xVehicleID_c: string;
+  xWheel_c: number;
+  xWorkType_c: any;
+  xHead_c: any;
+  xTrail_c: number;
+  xCarTail_c: any;
+  xTypeAcc_c: any;
+  xGasType_c: any;
+  xIsCrane_c: number;
+  create_by: any;
+  create_date: any;
+  update_by: any;
+  update_date: any;
+  xColor_c: any;
+  company_id: string;
+  Equipments_id: string;
+  empCode: any;
+  repair_type_id: string;
+  xVehicleIDNGV_c: any;
+  XEquipTD_c: any;
+  equipType_name: string;
+  empPhone: string;
+  empName: string;
+}
+
+export interface Equipment {
+  id: string;
+  text: string;
+  option: EquipmentOption;
+  /** react-select compatibility fields */
+  value?: string;
+  label?: string;
+}
+
+export interface RepairList {
+  running_no?: number;
+  repair_list_id: string;
   repair_type_id?: string;
-  serviceStatus_id?: number;
-  approve_date_step2?: string | null;
-  approve_date_step3?: string | null;
-  approve_date_step5?: string | null;
-  approve_date_step6?: string | null;
+  repair_list_name: string;
+  image_name?: string;
+  hour?: number;
+  minute?: number;
+  status?: number;
+  create_date?: any;
+  create_by?: any;
+  update_date?: string;
+  update_by?: number;
+  is_delete?: number;
+  delete_date?: any;
+  delete_by?: any;
+}
+
+export interface ServiceReqListData {
+  running_no: number;
+  serviceReqList_id: string;
+  EquipID: string;
+  EquipDescription: string;
+  xVehicleID_c: string;
+  EquipEmpCode: string;
+  empName: string;
+  repair_list_id: string;
+  problem_detail: string;
+  create_date: string;
+  create_by: number;
+  update_date: string;
+  update_by: any;
+  repair_type_id: string;
+  serviceReq_id: string;
+  is_assign: number;
+  FileData: ({ file_name: string; linkFile?: string } | File)[];
+  repair_list: RepairList[];
+  latest_mileage: number | null;
+  actual_mileage: number | null;
+  working_hours: number | null;
 }
 
 type StatusOption = { id: number; text: string };
@@ -67,6 +188,7 @@ export default function BuildingNConstructionFormPage() {
     electrical: false,
     plumbing: false,
   });
+
   const handleCheck = (key: string) => {
     setChecked((prev) => ({ ...prev, [key]: !prev[key as keyof typeof prev] }));
   };
@@ -82,7 +204,7 @@ export default function BuildingNConstructionFormPage() {
     departmentGroup: "",
   });
 
-  const [repairItems, setRepairItems] = useState<string[]>([]);
+  const [repairItems, setRepairItems] = useState<Option[]>([]);
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>("");
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>("");
   const [statusOptions, setStatusOptions] = useState<StatusOption[]>([]);
@@ -114,72 +236,38 @@ export default function BuildingNConstructionFormPage() {
     });
   };
 
-  const [equipmentType, setEquipmentType] = useState<string>(
-    "building-n-contruction"
-  );
-  const [selectedEquipment, setSelectedEquipment] = useState<string>("");
-
-  type EquipmentData = {
-    registrationNumber: string;
-    engineNumber: string;
-    equipmentType: string;
-    phoneNumber: string;
-    brand: string;
-    model: string;
-    employeeId: string;
-    name: string;
-  };
-  const [equipmentDetails, setEquipmentDetails] =
-    useState<EquipmentData | null>(null);
-
-  type Problem = {
-    id: number;
-    equipment: EquipmentData | null;
-    description: string;
-    additionalDetails: string;
-  };
-  const [problemDetails, setProblemDetails] = useState<Problem[]>([]);
-  const [newProblem, setNewProblem] = useState<Problem>({
-    id: 0,
-    equipment: null,
-    description: "",
-    additionalDetails: "",
-  });
-
   // mock เริ่มต้น (จะถูกแทนด้วย API)
-  const [attachedFiles, setAttachedFiles] = useState<ExistingFile[]>([
-    { name: "แบบแปลนก่อสร้าง_1.pdf", path: "" },
-    { name: "แบบแปลนก่อสร้าง_2.pdf", path: "" },
-    { name: "แบบแปลนก่อสร้าง_3.pdf", path: "" },
-    { name: "บริเวณหน้าอาคาร.jpg", path: "" },
-  ]);
+  const [attachedFiles, setAttachedFiles] = useState<ExistingFile[]>([]);
 
   // stepper mock (จะ mark active ตาม approve step ให้บางส่วน)
-   const serviceRequestSteps: StepData[] = [
-     {
-       stepNumber: 1,
-       title: "แจ้งซ่อม",
-       name: employeeInfo?.name,
-       position: employeeInfo?.position ?? "-",
-       dateTime: formattedCurrentDate,
-       isActive: true,
-     },
-     { stepNumber: 2, title: "ผู้จัดการฝ่าย", isActive: false },
-     { stepNumber: 3, title: "ผู้จัดการฝ่ายอำนวยการ", isActive: false },
-     { stepNumber: 4, title: "วิศวกรที่ได้รับมอบหมาย", isActive: false },
-     { stepNumber: 5, title: "ผู้จัดการฝ่ายอนุมัติ BOQ", isActive: false },
-     { stepNumber: 6, title: "MD อนุมัติ BOQ", isActive: false },
-   ];
+  const serviceRequestSteps: StepData[] = [
+    {
+      stepNumber: 1,
+      title: "แจ้งซ่อม",
+      name: employeeInfo?.name,
+      position: employeeInfo?.position ?? "-",
+      dateTime: formattedCurrentDate,
+      isActive: true,
+    },
+    { stepNumber: 2, title: "ผู้จัดการฝ่าย", isActive: false },
+    { stepNumber: 3, title: "ผู้จัดการฝ่ายอำนวยการ", isActive: false },
+    { stepNumber: 4, title: "วิศวกรที่ได้รับมอบหมาย", isActive: false },
+    { stepNumber: 5, title: "ผู้จัดการฝ่ายอนุมัติ BOQ", isActive: false },
+    { stepNumber: 6, title: "MD อนุมัติ BOQ", isActive: false },
+  ];
 
   // แสดงเลขที่เอกสาร/สถานะบนหัวข้อ (คง UI เดิมไว้ แค่เปลี่ยนค่าข้างใน)
-  const [ticketNoText, setTicketNoText] = useState<string>("JR6803300001");
-  const [statusText, setStatusText] = useState<string>(
-    "รออนุมัติเปิดใบแจ้งซ่อม"
-  );
-
+  const [ticketNoText, setTicketNoText] = useState<string>("");
+  const [statusText, setStatusText] = useState<string>("");
   const [serviceStatusId, setServiceStatusId] = useState<number | undefined>(
     undefined
   );
+  const [description, setDescription] = useState<string>("");
+  const [selectedOptionRepairType, setSelectedOptionRepairType] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [equipmentDetail, setEquipmentDetail] =
+    useState<SingleValue<Equipment>>(null);
+  const [repairOptions, setRepairOptions] = useState<Option[]>([]);
 
   /** ====== เหมือนหน้า view ด้านล่าง: โหลด user ปัจจุบัน ====== */
   const { user } = useAuth();
@@ -246,65 +334,213 @@ export default function BuildingNConstructionFormPage() {
     }
   }, [serviceStatusId, statusOptions]);
 
+  const resolveRepairTypeOption = async (id: string | undefined | null) => {
+    if (!id) return null;
+    try {
+      const data = await callApi<any[]>(
+        `${API_BASE_URL}/v1/select/repair_type`,
+        "POST",
+        { search: "", is_flagtype: 3 }
+      );
+      const found = (data || []).find((x: any) => (x.id ?? x.value) === id);
+      if (found) {
+        return {
+          value: String(found.id ?? found.value),
+          label: String(
+            found.text ?? found.label ?? found.name ?? "ไม่ทราบชื่อ"
+          ),
+          is_flagtype: found.is_flagtype ?? null,
+        } as ReactSelectOption;
+      }
+    } catch {}
+    // fallback
+    return { value: id, label: id } as ReactSelectOption;
+  };
+
+  const loadRepairItemOptions = async (repairTypeId: string) => {
+    if (!repairTypeId) return setRepairOptions([]);
+    const data = await callApi<any[]>(
+      `${API_BASE_URL}/v1/select/repairListByRepairType/${repairTypeId}`,
+      "POST"
+    );
+    const mapped: Option[] = data.map((d) => ({
+      id: String(d.id ?? d.value ?? ""),
+      text: d.text,
+    }));
+    setRepairOptions(mapped);
+  };
+
+  const loadEquipmentOptions = async (
+    inputValue: string,
+    repairTypeId: string
+  ): Promise<Equipment[]> => {
+    if (!repairTypeId) return [];
+    const data = await callApi<Equipment[]>(
+      `${API_BASE_URL}/v1/select/PJEquipmentsByRepair_list/${repairTypeId}`,
+      "POST",
+      { search: inputValue, length: "-1" }
+    );
+    return data.map((item) => ({
+      ...item,
+      value: item.id,
+      label: `${item.option.xVehicleID_c} | ${item.text}`,
+    }));
+  };
+
+  // ดึง option ของอุปกรณ์/อาคารจาก API เพื่อหา label (ถ้าไม่มี ใช้ของเดิมจาก response)
+  const resolveEquipmentOption = async (
+    repairTypeId: string,
+    equipId: string,
+    fallbackLabel: string
+  ): Promise<Equipment> => {
+    try {
+      const list = await loadEquipmentOptions("", repairTypeId);
+      const found = list.find(
+        (x) =>
+          x.option?.EquipID === equipId ||
+          x.id === equipId ||
+          x.value === equipId
+      );
+      if (found) return found;
+    } catch {}
+    // fallback สร้าง object พอให้ AsyncSelect แสดงผลได้
+    return {
+      id: equipId,
+      text: fallbackLabel,
+      option: {
+        Id: 0,
+        ref_company: "",
+        EquipID: equipId,
+        InActive: 0,
+        Description: fallbackLabel,
+        StatusID: "",
+        SerialNum: "",
+        Brand: "",
+        Model: "",
+        equipType_code: "",
+        Comments: null,
+        xBrand_c: "",
+        xFuelType_c: null,
+        xFuelType2_c: null,
+        xGasTank_c: null,
+        xgpS_c: null,
+        xHorsepower_c: null,
+        xrfiD_c: null,
+        xTow_c: null,
+        xTrafficCone_c: null,
+        xVehicleID_c: "",
+        xWheel_c: 0,
+        xWorkType_c: null,
+        xHead_c: null,
+        xTrail_c: 0,
+        xCarTail_c: null,
+        xTypeAcc_c: null,
+        xGasType_c: null,
+        xIsCrane_c: 0,
+        create_by: null,
+        create_date: null,
+        update_by: null,
+        update_date: null,
+        xColor_c: null,
+        company_id: "",
+        Equipments_id: "",
+        empCode: null,
+        repair_type_id: "",
+        xVehicleIDNGV_c: null,
+        XEquipTD_c: null,
+        equipType_name: "",
+        empPhone: "",
+        empName: "",
+      },
+      value: equipId,
+      label: fallbackLabel,
+    };
+  };
+
   /** ====== ดึงข้อมูลแจ้งซ่อมจริง (แบบเดียวกับหน้า view ด้านล่าง) ====== */
   useEffect(() => {
-    if (!isEditMode || !id || id === "new") return;
+    const fetchEditData = async () => {
+      if (!isEditMode || id === "new") return;
 
-    (async () => {
       try {
-        const res = await callApi<ViewApiShape>(
+        const res = await callApi<any>(
           `${API_BASE_URL}/v1/repair-building-construct/view/${id}`,
           "GET"
         );
+        // API บางตัวใช้ serviceReqList หรือ serviceReqListData — รองรับทั้งคู่
+        const list: ServiceReqListData[] =
+          res.serviceReqList ?? res.serviceReqListData ?? [];
 
-        // วันที่
-        if (res?.create_date) {
-          const d = new Date(res.create_date.replace(" ", "T"));
+        const first = list[0];
+        if (!first) return;
+
+        // 4.1 วันที่ (ถ้ามี serviceReq_date ให้แสดงแทน today)
+        if (res.create_date) {
+          const d = new Date(res.create_date);
           setFormattedCurrentDate(formatDateThai(d));
         }
-
-        // เลขที่ใบงาน
-        if (res?.ticket_no) setTicketNoText(res.ticket_no);
 
         // สถานะ (แปลงแบบง่าย ๆ จาก serviceStatus_id)
         if (typeof res?.serviceStatus_id === "number") {
           setServiceStatusId(res.serviceStatus_id);
         }
 
-        // ดึง list รายการ (รองรับ 2 key)
-        const list = (res.serviceReqList ??
-          res.serviceReqListData ??
-          []) as ServiceReqListItem[];
-        const first = list[0];
-        if (first) {
-          // รายละเอียดปัญหา
-          setNewProblem((p) => ({
-            ...p,
-            additionalDetails: first.problem_detail || "",
-          }));
+        // เลขที่ใบงาน
+        if (res?.ticket_no) setTicketNoText(res.ticket_no);
 
-          // ติ๊กหมวดหมู่ (ดัดแปลงแบบ heuristic ถ้ายังไม่มี mapping จริง)
-          // คุณสามารถ map จาก repair_type_id -> structure/electrical/plumbing ได้เองภายหลัง
-          setChecked((prev) => ({
-            structure: true,
-            electrical: false,
-            plumbing: false,
-          }));
+        // 4.2 ประเภทซ่อม
+        const repairTypeId =
+          first.repair_type_id ||
+          res.repair_type_id ||
+          selectedOptionRepairType?.value ||
+          "";
+        const rtype = await resolveRepairTypeOption(repairTypeId);
+        setSelectedOptionRepairType(rtype);
 
-          // ไฟล์แนบ
-          const files: ExistingFile[] =
-            (first.FileData ?? [])
-              .filter((f) => !!f.file_name)
-              .map((f) => ({
-                name: String(f.file_name),
-                path: String(f.linkFile ?? ""),
-              })) ?? [];
-          if (files.length) setAttachedFiles(files);
+        // preload รายการอาการซ่อม (options) ตามประเภทซ่อม เพื่อให้ checkbox แสดงเต็ม
+        if (rtype?.value) {
+          await loadRepairItemOptions(rtype.value);
         }
-      } catch (err) {
-        console.error("load view error:", err);
+
+        // 4.3 อาคาร/อุปกรณ์ (ใช้ EquipID + EquipDescription)
+        const equipId = first.EquipID;
+        const equipLabel = first.EquipDescription || "";
+        const equip = await resolveEquipmentOption(
+          rtype?.value || "",
+          equipId,
+          equipLabel
+        );
+        setEquipmentDetail(equip);
+
+        // 4.4 รายการอาการที่เลือกไว้ (repair_list)
+        const selectedRepairItems: Option[] = (first.repair_list || []).map(
+          (r) => ({
+            id: String(r.repair_list_id),
+            text: r.repair_list_name || r.repair_list_id,
+          })
+        );
+        setRepairItems(selectedRepairItems);
+
+        // 4.5 รายละเอียดเพิ่มเติม
+        setDescription(first.problem_detail || "");
+
+        // 4.6 ไฟล์เดิมจาก API → normalize เป็น {name,url}
+        const existingFiles: ExistingFile[] = (first.FileData || [])
+          .filter((f: any) => !!f?.file_name)
+          .map((f: any) => ({
+            name: String(f.file_name),
+            url: String(f.linkFile ?? ""),
+            id: f.file_id,
+          }));
+
+        // รวมไฟล์เดิม (ExistingFile) + ไฟล์ใหม่ (File) ที่อาจมีค้างอยู่
+        setAttachedFiles((prev) => [...existingFiles, ...prev]);
+      } catch (error) {
+        console.error("Error loading edit data:", error);
       }
-    })();
+    };
+
+    fetchEditData();
   }, [id, isEditMode]);
 
   /** ====== ที่เหลือคง UI เดิมทั้งหมด ====== */
@@ -324,17 +560,24 @@ export default function BuildingNConstructionFormPage() {
 
   const mainData = { assessment_star: 0, assessment_remark: "-" };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    Swal.fire({
-      title: "บันทึกสำเร็จ!",
-      text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      icon: "success",
-      confirmButtonText: "ตกลง",
-    }).then(() => router.push("/repair-building-construct"));
+  const loadRepairTypeOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<any[]>(`${API_BASE_URL}/v1/select/repair_type`, "POST", {
+      search: inputValue,
+      is_flagtype: 3,
+    })
+      .then((data) => {
+        const options: ReactSelectOption[] = data.map((item: any) => ({
+          value: item.id,
+          label: item.text,
+          is_flagtype: item.is_flagtype ?? null,
+        }));
+        callback(options);
+      })
+      .catch(() => callback([]));
   };
-
-  const handleCancel = () => router.push("/repair-building-construct");
 
   return (
     <div className="p-4">
@@ -353,7 +596,7 @@ export default function BuildingNConstructionFormPage() {
       </div>
 
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
-        <form onSubmit={handleSubmit}>
+        <form>
           <div className="space-y-6">
             {/* ข้อมูลผู้แจ้งซ่อม */}
             <div className="rounded-md border p-4">
@@ -475,96 +718,98 @@ export default function BuildingNConstructionFormPage() {
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="mb-2">
-                  <div className="mb-2">
-                    <label className="mb-1 block text-sm font-medium">
-                      วันที่แจ้งซ่อม:
-                    </label>
-                    <input
-                      type="text"
-                      value={formattedCurrentDate}
-                      disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
-                    />
-                  </div>
-                </div>
-
-                {/* ช่องเลือกเดิม ทั้งหมด disabled คงเดิม */}
-                <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
-                    ระบุประเภท: <span className="text-red-500"> *</span>
+                    วันที่แจ้งซ่อม:
                   </label>
-                  <select
-                    value={equipmentType}
+                  <input
+                    type="text"
+                    value={formattedCurrentDate}
                     disabled
-                    onChange={(e) => setEquipmentType(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                  >
-                    <option value="">เลือกประเภท</option>
-                    <option value="building-n-contruction">
-                      อาคาร & ก่อสร้าง
-                    </option>
-                  </select>
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
                 </div>
 
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
-                    อาคาร & ก่อสร้าง: <span className="text-red-500"> *</span>
+                    ระบุประเภท: <span className="text-red-500">*</span>
                   </label>
-                  <select
-                    value={equipmentType}
-                    disabled
-                    onChange={(e) => setEquipmentType(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                  >
-                    <option value="">เลขที่/ชื่ออาคาร</option>
-                  </select>
+                  <AsyncSelect<ReactSelectOption, false>
+                    instanceId="repair-type-select"
+                    cacheOptions
+                    defaultOptions
+                    loadOptions={loadRepairTypeOptions}
+                    onChange={(option) => {
+                      setSelectedOptionRepairType(option);
+                      setEquipmentDetail(null);
+                      loadRepairItemOptions(option?.value || "");
+                    }}
+                    value={selectedOptionRepairType}
+                    placeholder="กรุณาพิมพ์คำค้น"
+                    isDisabled={true}
+                  />
+                </div>
+
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    อาคาร & ก่อสร้าง: <span className="text-red-500">*</span>
+                  </label>
+                  <AsyncSelect<Equipment, false>
+                    instanceId="repair-item-select"
+                    key={selectedOptionRepairType?.value || "no-type"}
+                    cacheOptions
+                    defaultOptions={!!selectedOptionRepairType}
+                    loadOptions={(inputValue) =>
+                      loadEquipmentOptions(
+                        inputValue,
+                        selectedOptionRepairType?.value || ""
+                      )
+                    }
+                    onChange={setEquipmentDetail}
+                    value={equipmentDetail}
+                    placeholder="กรุณาพิมพ์คำค้น"
+                    isDisabled={true}
+                    
+                  />
                 </div>
               </div>
-
               <div className="mt-4">
+                <h2 className="mb-1 text-sm font-medium">
+                  รายละเอียดของปัญหาที่แจ้งซ่อม{" "}
+                  <span className="text-red-500">*</span>
+                </h2>
                 <div className="flex flex-col gap-2">
-                  <label className="flex items-center gap-2">
-                    <Checkbox
-                      id="structure"
-                      disabled
-                      checked={checked.structure}
-                      onChange={() => handleCheck("structure")}
-                    />
-                    <span>งานโครงสร้าง</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <Checkbox
-                      id="electrical"
-                      disabled
-                      checked={checked.electrical}
-                      onChange={() => handleCheck("electrical")}
-                    />
-                    <span>งานระบบไฟฟ้า</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <Checkbox
-                      id="plumbing"
-                      disabled
-                      checked={checked.plumbing}
-                      onChange={() => handleCheck("plumbing")}
-                    />
-                    <span>งานระบบประปา</span>
-                  </label>
-                </div>
+                  {repairOptions.map((item) => {
+                    const isChecked = repairItems.some((i) => i.id === item.id);
+                    return (
+                      <div key={item.id} className="flex items-center gap-2">
+                        <input
+                          id={`opt-${item.id}`}
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            if (e.target.checked)
+                              setRepairItems((prev) => [...prev, item]);
+                            else
+                              setRepairItems((prev) =>
+                                prev.filter((i) => i.id !== item.id)
+                              );
+                          }}
+                          disabled
+                        />
+                        <label htmlFor={`opt-${item.id}`} className="ml-1">
+                          {item.text}
+                        </label>
+                      </div>
+                    );
+                  })}
 
-                <div className="mt-4">
-                  <h3 className="text-sm font-bold text-gray-700 mb-1">
-                    รายละเอียดของปัญหาที่แจ้งซ่อม :
-                  </h3>
-                  <div className="mt-1 p-3 bg-gray-50 rounded-md border border-gray-200 min-h-[100px]">
-                    <p className="text-sm text-gray-900 whitespace-pre-wrap">
-                      {newProblem.additionalDetails || (
-                        <span className="text-gray-400 italic">
-                          ไม่มีรายละเอียดเพิ่มเติม
-                        </span>
-                      )}
-                    </p>
-                  </div>
+                  <TextArea
+                    placeholder="ระบุรายละเอียดเพิ่มเติม"
+                    value={description || ""}
+                    onChange={(value) => setDescription(value)}
+                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                    disabled
+                  />
                 </div>
               </div>
             </div>
@@ -576,6 +821,19 @@ export default function BuildingNConstructionFormPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
                   {attachedFiles.map((file, index) => {
                     const extension = file.name.split(".").pop()?.toLowerCase();
+
+                    // --- NEW: Define image extensions and check if file is an image ---
+                    const imageExtensions = [
+                      "jpg",
+                      "jpeg",
+                      "png",
+                      "gif",
+                      "bmp",
+                      "webp",
+                    ];
+                    const isImage = imageExtensions.includes(extension || "");
+                    // --- End of new code ---
+
                     const getFileIcon = () => {
                       if (extension === "pdf") {
                         return (
@@ -592,6 +850,7 @@ export default function BuildingNConstructionFormPage() {
                           </svg>
                         );
                       } else if (
+                        // This logic is now a bit redundant but fine to keep as a fallback
                         ["jpg", "jpeg", "png", "gif", "bmp", "webp"].includes(
                           extension || ""
                         )
@@ -662,15 +921,26 @@ export default function BuildingNConstructionFormPage() {
                         <div
                           className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150"
                           onClick={() => {
-                            if (file.path)
+                            if (file.url)
                               window.open(
-                                file.path,
+                                file.url,
                                 "_blank",
                                 "noopener,noreferrer"
                               );
                           }}
                         >
-                          {getFileIcon()}
+                          {/* --- MODIFIED: Conditionally show <img> or icon --- */}
+                          {isImage && file.url ? (
+                            <img
+                              src={file.url}
+                              alt={file.name}
+                              className="h-10 w-10 object-cover rounded-md"
+                            />
+                          ) : (
+                            getFileIcon()
+                          )}
+                          {/* --- End of modification --- */}
+
                           <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
                             {file.name.length > 15
                               ? `${file.name.substring(0, 12)}...`
@@ -767,11 +1037,6 @@ export default function BuildingNConstructionFormPage() {
               </div>
             )}
           </div>
-
-          {/* ปุ่มเดิม */}
-          {/* <div className="flex justify-end space-x-4 border-t pt-6">
-            ...
-          </div> */}
         </form>
       </div>
 

@@ -5,7 +5,6 @@ import { useRouter, useParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Swal from "sweetalert2";
 import { formatDateThai } from "@/utils/dateUtils";
-import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import callApi, { API_BASE_URL } from "@/services/api";
 import { useAuth } from "@/context/auth/AuthContext";
 import AsyncSelect from "react-select/async";
@@ -168,36 +167,6 @@ export interface ServiceReqListData {
   latest_mileage: number | null;
   actual_mileage: number | null;
   working_hours: number | null;
-}
-
-interface ServiceReqData {
-  running_no: number;
-  serviceReq_id: string;
-  ticket_no: string;
-  serviceReq_date: string;
-  create_date: string;
-  create_by: number;
-  create_by_name: string;
-  empCode: string;
-  positions: string;
-  company_id: string;
-  part_id: string;
-  department_id: string;
-  update_date: string;
-  update_by: any;
-  cancel_date_date: any;
-  cancel_date_by: any;
-  cancel_reason: string;
-  is_assessment: any;
-  serviceStatus_id: number;
-  repair_type_id: string;
-  approve_date: any;
-  approve_by: any;
-  approve_remark: any;
-  send_back_date: string;
-  send_back_by: number;
-  send_back_reason: string;
-  serviceReqListData: ServiceReqListData[];
 }
 
 type ExistingFile = { id?: number; name: string; url: string };
@@ -415,7 +384,7 @@ export default function BuildingNConstructionFormPage() {
     return data.map((item) => ({
       ...item,
       value: item.id,
-      label: `${item.text}`,
+      label: `${item.option.xVehicleID_c} | ${item.text}`,
     }));
   };
 
