@@ -1035,7 +1035,7 @@ export default function BuildingNConstructionFormPage() {
                           >
                             {serviceReqLogs.map((log: ServiceReqLog) => (
                               <li
-                                key={log.serviceReq_id}
+                                key={log.running_no}
                                 className="relative pl-8"
                               >
                                 <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
@@ -1057,10 +1057,10 @@ export default function BuildingNConstructionFormPage() {
                                 </span>
                                 <div className="flex flex-col flex-1 gap-0">
                                   <h4 className="text-base font-medium text-blue-500">
-                                    บันทึกใบแจ้งซ่อม
+                                    {log.log_title}
                                     <span className="text-base text-green-500 ms-2">
                                       {new Date(
-                                        log?.create_date
+                                        log?.log_date
                                       ).toLocaleDateString("th-TH", {
                                         year: "numeric",
                                         month: "2-digit",
@@ -1071,10 +1071,10 @@ export default function BuildingNConstructionFormPage() {
                                     </span>
                                   </h4>
                                   <p className="text-sm text-slate-500">
-                                    โดย: {log?.empName ?? ""}
+                                    โดย: {log?.log_by_name ?? ""}
                                   </p>
                                   <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
-                                    บันทึกใบแจ้งซ่อมเลขที่ {ticketNoText}
+                                    {log.log_description}
                                   </p>
                                 </div>
                               </li>
