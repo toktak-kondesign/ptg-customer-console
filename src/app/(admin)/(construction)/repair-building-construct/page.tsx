@@ -333,7 +333,7 @@ export default function RepairBuildingConstructPage() {
         perPage: pageSize.toString(),
         order: sortColumn || "",
         sort: sortDirection,
-        search: search.search ?? "",
+        search: search.search.trim() ?? "",
         project_id: search.project_id ?? "",
         serviceStatus_id: search.status ?? "",
         start_date: search.start_date ?? "",
