@@ -1011,7 +1011,7 @@ export default function RepairBuildingConstructPage() {
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs
                       viewHref={
-                        read_p ? "/repair-service-records/view" : undefined
+                        read_p ? "/repair-building-construct/view" : undefined
                       }
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
                       onRate={update_p ? (id) => handleRate(id) : undefined}
