@@ -235,13 +235,14 @@ export default function AssignTaskPage() {
 
         const response = await callApi('/v1/brc/engineer-receive-task', 'POST', requestData);
 
-        if (response) {
+        // Check if response is successful (response can be truthy object/array even if empty)
+        if (response !== null && response !== undefined) {
           // Close modal
           setIsModalOpen(false);
           setSelectedTask(null);
 
-          // Refresh data
-          fetchAssignTaskData();
+          // Redirect to form page - use serviceReq_id directly (same as TableActions acceptHref)
+          router.push(`/assign-task/form/step4/${selectedTask.serviceReq_id}`);
         }
       } catch (error: any) {
         console.error('Error assigning engineer:', error);

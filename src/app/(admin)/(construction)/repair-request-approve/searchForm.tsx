@@ -300,7 +300,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               placeholder="ระบุเลขที่แจ้งซ่อม"
               type="text"
               value={searchTerm || ''}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearchTerm(e.target.value.trim())}
               className="h-8"
             />
           </div>
@@ -339,7 +339,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               value={selectedOptionRepairStatus}
               placeholder="ทั้งหมด"
               isClearable={false}
-              isDisabled={true}
+              // isDisabled={true}
               menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
               styles={{
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),

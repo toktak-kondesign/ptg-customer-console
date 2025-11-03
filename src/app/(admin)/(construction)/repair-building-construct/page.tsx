@@ -333,7 +333,7 @@ export default function RepairBuildingConstructPage() {
         perPage: pageSize.toString(),
         order: sortColumn || "",
         sort: sortDirection,
-        search: search.search ?? "",
+        search: search.search.trim() ?? "",
         project_id: search.project_id ?? "",
         serviceStatus_id: search.status ?? "",
         start_date: search.start_date ?? "",
@@ -355,20 +355,20 @@ export default function RepairBuildingConstructPage() {
     [refetchTrigger]
   );
 
-const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-  const { name, value, type, checked } = e.target;
-  setSearch((prevData) => ({
-    ...prevData,
-    [name]:
-      type === "radio"
-        ? parseInt(value)
-        : type === "checkbox"
-        ? checked
-          ? 1
-          : 0
-        : value.trim(), // ★ ตัดช่องว่างหน้าและหลังทุกครั้งที่พิมพ์
-  }));
-};
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked } = e.target;
+    setSearch((prevData) => ({
+      ...prevData,
+      [name]:
+        type === "radio"
+          ? parseInt(value)
+          : type === "checkbox"
+          ? checked
+            ? 1
+            : 0
+          : value.trim(), // ★ ตัดช่องว่างหน้าและหลังทุกครั้งที่พิมพ์
+    }));
+  };
 
   const loadProjectOptions = (
     inputValue: string,
@@ -761,28 +761,30 @@ const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
         </div>
         {/* Search and Filter */}
         <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mt-6"
-            onClick={() => router.push("/repair-building-construct/form/new")}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="size-6"
+          {add_p === 1 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="mt-6"
+              onClick={() => router.push("/repair-building-construct/form/new")}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
-            </svg>
-            เพิ่มรายการแจ้งซ่อม
-          </Button>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="size-6"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4.5v15m7.5-7.5h-15"
+                />
+              </svg>
+              เพิ่มรายการแจ้งซ่อม
+            </Button>
+          )}
         </div>
         รายการแจ้งซ่อม
         <div className="mt-3">
@@ -966,7 +968,8 @@ const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
                       ""
                     )}
 
-                    <div className="relative group max-w-[200px]">
+                    {/* MODIFIED: Added mx-auto to center this div block */}
+                    <div className="relative group max-w-[200px] mx-auto">
                       <div
                         className="truncate text-center text-xs text-red-600"
                         dangerouslySetInnerHTML={{
@@ -1004,14 +1007,18 @@ const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) =>
-                  row.status === "ดำเนินการเสร็จแล้ว" ? (
+                  row.projectStatus_id == 3 ? (
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs
                       viewHref={
-                        read_p ? "/repair-service-records/view" : undefined
+                        read_p ? "/repair-building-construct/view" : undefined
                       }
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
-                      onRate={update_p ? (id) => handleRate(id) : undefined}
+                      onRate={
+                        update_p && !row.is_assessment
+                          ? (id) => handleRate(id)
+                          : undefined
+                      }
                     />
                   ) : (
                     <TableActions
@@ -1020,10 +1027,16 @@ const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
                         read_p ? "/repair-building-construct/view" : undefined
                       }
                       editHref={
-                        update_p ? "/repair-building-construct/form" : undefined
+                        update_p && row.serviceStatus_id <= 3
+                          ? "/repair-building-construct/form"
+                          : undefined
                       }
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
-                      onCancel={update_p ? (id) => onCancel(row) : undefined}
+                      onCancel={
+                        update_p && row.serviceStatus_id <= 3
+                          ? (id) => onCancel(row)
+                          : undefined
+                      }
                     />
                   ),
               },

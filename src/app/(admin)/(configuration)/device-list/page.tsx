@@ -434,7 +434,7 @@ export default function DeviceListPage() {
               },
               {
                 id: 'EquipID',
-                label: 'EquioID',
+                label: 'EquipID',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
