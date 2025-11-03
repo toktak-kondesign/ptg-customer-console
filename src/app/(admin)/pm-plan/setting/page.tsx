@@ -55,8 +55,6 @@ export default function PMPlanPage() {
             </div>
             <div className="mt-6 w-full h-72">
                 <PlanCheckDashboard
-                    pending={0}
-                    closedPerDay={7}
                     stationName="Mobil Station"
                     total={440}
                     data={[

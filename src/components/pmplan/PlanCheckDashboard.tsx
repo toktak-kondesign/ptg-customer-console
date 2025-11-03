@@ -11,17 +11,13 @@ interface Category {
 }
 
 interface PlanCheckDashboardProps {
-  pending: number;
-  closedPerDay: number;
   stationName: string;
   total: number;
   data: Category[];
 }
 
 export default function PlanCheckDashboard({
-  pending,
-  closedPerDay,
-  // stationName,
+  stationName,
   total,
   data,
 }: PlanCheckDashboardProps) {
@@ -34,28 +30,27 @@ export default function PlanCheckDashboard({
       <div className="border-t border-[#8bc53f] my-2" />
       {/* Donut Chart (Highcharts) */}
       <div className="relative flex justify-center items-center">
-        <div className="w-full">
+        <div className="w-full h-full">
           <HighchartsReact
             highcharts={Highcharts}
-            containerProps={{ style: { width: '100%' } }}
+            containerProps={{ className: 'w-full h-full' }}
             options={{
               chart: {
                 type: 'pie',
+                height: '70%',
+                // width: '100%',
                 backgroundColor: 'transparent',
                 spacing: [0, 0, 0, 0],
-                reflow: true,
-                styledMode: true,
               },
               title: { text: undefined },
               plotOptions: {
                 pie: {
-                  size: '100%',
-                  innerSize: '55%',
+                  innerSize: '50%',
                   dataLabels: {
                     enabled: true,
                     format: '{point.y}',
                     style: { fontSize: '16px', fontWeight: 'bold', textOutline: 'none' },
-                    distance: -25
+                    distance: -80
                   },
                   borderWidth: 0,
                   startAngle: 0,
