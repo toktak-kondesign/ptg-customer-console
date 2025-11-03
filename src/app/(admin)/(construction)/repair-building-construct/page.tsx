@@ -1014,7 +1014,11 @@ export default function RepairBuildingConstructPage() {
                         read_p ? "/repair-building-construct/view" : undefined
                       }
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
-                      onRate={update_p ? (id) => handleRate(id) : undefined}
+                      onRate={
+                        update_p && !row.is_assessment
+                          ? (id) => handleRate(id)
+                          : undefined
+                      }
                     />
                   ) : (
                     <TableActions
