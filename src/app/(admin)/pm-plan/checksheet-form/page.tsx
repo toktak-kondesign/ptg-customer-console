@@ -114,6 +114,10 @@ export default function PMPCheckSheetPage() {
     const [showSettingsModal, setShowSettingsModal] = useState(false);
     const [checksheetConfigs, setChecksheetConfigs] = useState<CheckSheetConfig[]>([]);
 
+    // State for error modal
+    const [showErrorModal, setShowErrorModal] = useState(false);
+    const [errorMessage, setErrorMessage] = useState('');
+
     // State for PM Plan list
     const [pmPlanList, setPmPlanList] = useState<PMPlanData[]>([]);
 
@@ -130,6 +134,7 @@ export default function PMPCheckSheetPage() {
 
     // State for modal
     const [showModal, setShowModal] = useState(false);
+    const [editingChecksheetId, setEditingChecksheetId] = useState<number | null>(null);
 
     // State for view details modal
     const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -149,6 +154,11 @@ export default function PMPCheckSheetPage() {
     const [showClosePlanModal, setShowClosePlanModal] = useState(false);
     const [closingPlanId, setClosingPlanId] = useState<number | null>(null);
     const [closePlanReason, setClosePlanReason] = useState('');
+
+    // State for delete checksheet modal
+    const [showDeleteChecksheetModal, setShowDeleteChecksheetModal] = useState(false);
+    const [deletingChecksheetId, setDeletingChecksheetId] = useState<number | null>(null);
+    const [deleteReason, setDeleteReason] = useState('');
 
     // State for individual PM plan setup form
     const [individualFormData, setIndividualFormData] = useState({
@@ -181,7 +191,7 @@ export default function PMPCheckSheetPage() {
             priority: '',
             inspectionType: '',
             photo: null,
-            photoRequired: 'บังคับ',
+            photoRequired: 'ไม่บังคับ',
             measurementRequired: 'บังคับ'
         }],
         spareParts: [{
@@ -358,7 +368,7 @@ export default function PMPCheckSheetPage() {
                 <div className="bg-white dark:bg-gray-800 flex justify-center">
                     <TableActions
                         id={row.id}
-                        onEdit={(id) => alert(`แก้ไขรายการ ID: ${row.id}`)}
+                        onEdit={(id) => handleEditChecksheet(Number(id))}
                         onDelete={(id) => handleDelete(id)}
                         onView={(id) => handleView(id)}
                         onCopCheckSheet={() => alert(`คัดลอกรายการ ID: ${row.id}`)}
@@ -433,11 +443,26 @@ export default function PMPCheckSheetPage() {
     };
 
     const handleDelete = (id: string | number) => {
-        if (confirm('คุณต้องการลบเช็คชีทนี้หรือไม่?')) {
-            setCheckSheets(prev => prev.filter(sheet => sheet.id !== Number(id)));
-            console.log('Delete checksheet:', id);
+        setDeletingChecksheetId(Number(id));
+        setDeleteReason('');
+        setShowDeleteChecksheetModal(true);
+    };
+
+    // Handle confirm delete checksheet
+    const handleConfirmDeleteChecksheet = () => {
+        if (!deleteReason.trim()) {
+            return; // Button should be disabled, but just in case
+        }
+
+        if (deletingChecksheetId !== null) {
+            setCheckSheets(prev => prev.filter(sheet => sheet.id !== deletingChecksheetId));
+            console.log('Delete checksheet ID:', deletingChecksheetId, 'Reason:', deleteReason);
             // TODO: Call API to delete
         }
+
+        setShowDeleteChecksheetModal(false);
+        setDeletingChecksheetId(null);
+        setDeleteReason('');
     };
 
     const handleViewDetails = (checksheet: CheckSheetData) => {
@@ -446,6 +471,83 @@ export default function PMPCheckSheetPage() {
     };
 
     const handleAddChecksheet = () => {
+        setEditingChecksheetId(null);
+        // Reset form data
+        setFormData({
+            name: '',
+            revisionNo: '',
+            documentNo: '',
+            inspectionImage: null,
+            inspectionItems: [{
+                id: '1',
+                point: '',
+                standard: '',
+                method: '',
+                abnormalAction: '',
+                priority: '',
+                inspectionType: '',
+                photo: null,
+                photoRequired: 'ไม่บังคับ',
+                measurementRequired: 'บังคับ'
+            }],
+            spareParts: [{
+                id: '1',
+                name: '',
+                quantity: 0
+            }],
+            estimatedTime: {
+                hours: '0',
+                minutes: '0'
+            }
+        });
+        setInspectionImagePreview(null);
+        setShowModal(true);
+    };
+
+    // Handle edit checksheet
+    const handleEditChecksheet = (id: number) => {
+        const checksheetToEdit = checkSheets.find(sheet => sheet.id === id);
+        if (!checksheetToEdit) return;
+
+        // Set editing mode
+        setEditingChecksheetId(id);
+
+        // Load mock data for editing (ในกรณีจริงจะดึงจาก API)
+        // สมมติว่ามีข้อมูลเต็มรูปแบบของ checksheet
+        setFormData({
+            name: checksheetToEdit.name,
+            revisionNo: '01', // Mock data
+            documentNo: `DOC-${checksheetToEdit.id}`, // Mock data
+            inspectionImage: null,
+            inspectionItems: Array.from({ length: checksheetToEdit.itemCount }, (_, index) => ({
+                id: (index + 1).toString(),
+                point: `จุดตรวจสอบ ${index + 1}`, // Mock data
+                standard: 'มาตรฐานการตรวจสอบ', // Mock data
+                method: 'วิธีการตรวจสอบ', // Mock data
+                abnormalAction: 'การปฏิบัติเมื่อพบความผิดปกติ', // Mock data
+                priority: 'สูง', // Mock data
+                inspectionType: 'การตรวจสอบปกติ', // Mock data
+                photo: null,
+                photoRequired: 'ไม่บังคับ',
+                measurementRequired: 'บังคับ'
+            })),
+            spareParts: checksheetToEdit.useSpareParts ? [
+                {
+                    id: '1',
+                    name: 'อะไหล่ 1', // Mock data
+                    quantity: 1
+                }
+            ] : [{
+                id: '1',
+                name: '',
+                quantity: 0
+            }],
+            estimatedTime: {
+                hours: '1',
+                minutes: '30'
+            }
+        });
+        setInspectionImagePreview(null);
         setShowModal(true);
     };
 
@@ -496,7 +598,7 @@ export default function PMPCheckSheetPage() {
             priority: '',
             inspectionType: '',
             photo: null,
-            photoRequired: 'บังคับ',
+            photoRequired: 'ไม่บังคับ',
             measurementRequired: 'บังคับ'
         };
         setFormData(prev => ({
@@ -550,13 +652,82 @@ export default function PMPCheckSheetPage() {
         }));
     };
 
+    // Validation function for main form
+    const isMainFormValid = () => {
+        // Check required fields: name, revisionNo
+        if (!formData.name.trim() || !formData.revisionNo.trim()) {
+            return false;
+        }
+        // Check inspectionItems: must have at least one item and each item must have all required fields filled
+        if (formData.inspectionItems.length === 0) {
+            return false;
+        }
+        // Check each inspection item has all required fields filled
+        // Required fields: point, standard, method, abnormalAction, inspectionType
+        for (const item of formData.inspectionItems) {
+            if (!item.point.trim() ||
+                !item.standard.trim() ||
+                !item.method.trim() ||
+                !item.abnormalAction.trim() ||
+                !item.inspectionType.trim()) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    // Validation function for individual form
+    const isIndividualFormValid = () => {
+        // Check required fields
+        if (!individualFormData.selectedEquipment || !individualFormData.selectedChecksheet) {
+            return false;
+        }
+        // Schedule fields are always required (always shown)
+        if (!individualFormData.startDate || !individualFormData.frequency || !individualFormData.notification) {
+            return false;
+        }
+        // If frequency is specify_weekday, weekdays must have at least one selected
+        if (individualFormData.frequency === 'specify_weekday' && individualFormData.weekdays.length === 0) {
+            return false;
+        }
+        return true;
+    };
+
     // Handle form submission
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         console.log('Form Data:', formData);
+
+        if (editingChecksheetId) {
+            // Update existing checksheet
+            setCheckSheets(prev => prev.map(sheet =>
+                sheet.id === editingChecksheetId
+                    ? {
+                        ...sheet,
+                        name: formData.name,
+                        itemCount: formData.inspectionItems.length,
+                        useSpareParts: formData.spareParts.some(part => part.name.trim() !== '')
+                    }
+                    : sheet
+            ));
+        } else {
+            // Add new checksheet
+            const newChecksheet: CheckSheetData = {
+                id: Math.max(...checkSheets.map(s => s.id), 0) + 1,
+                name: formData.name,
+                itemCount: formData.inspectionItems.length,
+                useSpareParts: formData.spareParts.some(part => part.name.trim() !== ''),
+                createdDate: new Date().toISOString().split('T')[0],
+                createdBy: 'ผู้ใช้ปัจจุบัน' // TODO: Get from auth context
+            };
+            setCheckSheets(prev => [...prev, newChecksheet]);
+        }
+
         // TODO: Send data to API
+
+        // Close modal and reset
         setShowModal(false);
-        // Reset form and cleanup preview
+        setEditingChecksheetId(null);
         setInspectionImagePreview(null);
         setFormData({
             name: '',
@@ -572,7 +743,7 @@ export default function PMPCheckSheetPage() {
                 priority: '',
                 inspectionType: '',
                 photo: null,
-                photoRequired: 'บังคับ',
+                photoRequired: 'ไม่บังคับ',
                 measurementRequired: 'บังคับ'
             }],
             spareParts: [{
@@ -590,37 +761,63 @@ export default function PMPCheckSheetPage() {
     // Handle modal close
     const handleModalClose = () => {
         setShowModal(false);
+        setEditingChecksheetId(null);
         setInspectionImagePreview(null);
     };
 
     // Handle open settings modal
     const handleOpenSettings = () => {
-        if (selectedChecksheets.length === 0) {
-            alert('กรุณาเลือกเช็คชีทอย่างน้อย 1 อย่าง');
-            return;
-        }
+        // ตรวจสอบประเภทอุปกรณ์ก่อน
         if (selectedEquipmentCategory.length === 0) {
-            alert('กรุณาเลือกประเภทอุปกรณ์');
+            setErrorMessage('กรุณาเลือกประเภทอุปกรณ์');
+            setShowErrorModal(true);
             return;
         }
 
+        // ถ้า selectedChecksheets ว่าง
+        if (selectedChecksheets.length === 0) {
+            // ถ้า checksheetConfigs ว่างด้วย (กรณีที่ยังไม่ได้เลือกเลย หรือลบหมดแล้ว)
+            if (checksheetConfigs.length === 0) {
+                // ถ้ายังไม่ได้เลือกเลย (modal ยังไม่เปิด) ให้แสดง error
+                setErrorMessage('กรุณาเลือกเช็คชีทอย่างน้อย 1 อย่าง');
+                setShowErrorModal(true);
+                return;
+            } else {
+                // ถ้า checksheetConfigs ยังมีรายการ แต่ selectedChecksheets ว่าง ให้แสดง error
+                setErrorMessage('กรุณาเลือกเช็คชีทอย่างน้อย 1 อย่าง');
+                setShowErrorModal(true);
+                return;
+            }
+        }
 
-        // Mock data - สมมติใช้ 3 เช็คชีท
-        const mockConfigs: CheckSheetConfig[] = selectedChecksheets.slice(0, 3).map((sheet, index) => ({
-            id: `config_${index + 1}`,
-            name: sheet.label,
-            type: 'PM',
-            frequency: index === 0 ? 'ทุกวัน(ยกเว้นเสาร์-อาทิตย์)' : index === 1 ? 'ทุกวัน' : 'ไม่ระบุ',
-            notification: index === 0 ? '8 โมงเช้าของวันนั้น' : 'ไม่ระบุ',
-            weekdays: index === 0 ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] : []
-        }));
+        // ถ้ามี selectedChecksheets ให้สร้าง mock configs ใหม่
+        if (selectedChecksheets.length > 0) {
+            // Mock data - สมมติใช้ 3 เช็คชีท
+            const mockConfigs: CheckSheetConfig[] = selectedChecksheets.slice(0, 3).map((sheet, index) => ({
+                id: `config_${index + 1}`,
+                name: sheet.label,
+                type: 'PM',
+                frequency: 'ไม่ระบุ',
+                notification: 'ไม่ระบุ',
+                weekdays: []
+            }));
 
-        setChecksheetConfigs(mockConfigs);
+            setChecksheetConfigs(mockConfigs);
+        }
+
         setShowSettingsModal(true);
     };
 
     // Handle save settings
     const handleSaveSettings = () => {
+        // Validate notification days < frequency days for each config
+        for (const config of checksheetConfigs) {
+            if (hasValidationError(config)) {
+                alert(`เช็คชีท "${config.name}": ความถี่ต้องไม่น้อยกว่าแจ้งเตือน`);
+                return;
+            }
+        }
+
         console.log('Saved configs:', checksheetConfigs);
 
         // สร้าง mock data สำหรับอุปกรณ์ 1 รายการ
@@ -807,7 +1004,26 @@ export default function PMPCheckSheetPage() {
 
     // Handle delete config
     const handleDeleteConfig = (id: string) => {
-        setChecksheetConfigs(prev => prev.filter(config => config.id !== id));
+        setChecksheetConfigs(prev => {
+            // หา config ที่ถูกลบเพื่อเอา name ไปลบใน selectedChecksheets
+            const configToDelete = prev.find(config => config.id === id);
+            if (configToDelete) {
+                // ลบรายการใน selectedChecksheets ที่มี label ตรงกับ name ของ config
+                setSelectedChecksheets(current =>
+                    current.filter(sheet => sheet.label !== configToDelete.name)
+                );
+            }
+            // ลบ config จาก checksheetConfigs
+            const updatedConfigs = prev.filter(config => config.id !== id);
+
+            // ถ้าลบหมดแล้วให้ปิด modal และเคลียร์ selectedEquipmentCategory
+            if (updatedConfigs.length === 0) {
+                setShowSettingsModal(false);
+                setSelectedEquipmentCategory('');
+            }
+
+            return updatedConfigs;
+        });
     };
 
     // Handle individual form date select from calendar
@@ -902,8 +1118,75 @@ export default function PMPCheckSheetPage() {
         { value: '3_months_before', label: 'ล่วงหน้า 3 เดือน (90 วัน)' }
     ];
 
+    // Helper function to convert frequency label to value
+    const getFrequencyValueFromLabel = (label: string): string => {
+        if (!label || label === 'ไม่ระบุ') return 'none';
+        const option = frequencyOptions.find(opt => opt.label === label);
+        return option ? option.value : 'none';
+    };
+
+    // Helper function to convert notification label to value
+    const getNotificationValueFromLabel = (label: string): string => {
+        if (!label || label === 'ไม่ระบุ') return '';
+        const option = notificationOptions.find(opt => opt.label === label);
+        return option ? option.value : '';
+    };
+
+    // Helper function to convert frequency value to number of days
+    const getFrequencyDays = (frequencyValue: string): number => {
+        const frequencyMap: { [key: string]: number } = {
+            'none': 0,
+            'daily': 1,
+            'daily_weekday': 1,
+            'every_2_days': 2,
+            'every_3_days': 3,
+            'every_5_days': 5,
+            'every_7_days': 7,
+            'twice_week': 3.5,
+            'specify_weekday': 7,
+            'every_14_days': 14,
+            'every_15_days': 15,
+            'every_21_days': 21,
+            'every_28_days': 28,
+            'every_30_days': 30,
+            'specify_monthly': 30
+        };
+        return frequencyMap[frequencyValue] || 0;
+    };
+
+    // Helper function to convert notification value to number of days
+    const getNotificationDays = (notificationValue: string): number => {
+        const notificationMap: { [key: string]: number } = {
+            '8am_same_day': 0,
+            '1_day_before': 1,
+            '2_days_before': 2,
+            '7_days_before': 7,
+            '15_days_before': 15,
+            '1_month_before': 30,
+            '2_months_before': 60,
+            '3_months_before': 90
+        };
+        return notificationMap[notificationValue] || 0;
+    };
+
+    // Function to check if notification days >= frequency days (validation error)
+    const hasValidationError = (config: CheckSheetConfig): boolean => {
+        if (!config.frequency || config.frequency === 'ไม่ระบุ') return false;
+        if (!config.notification || config.notification === 'ไม่ระบุ') return false;
+
+        const frequencyValue = getFrequencyValueFromLabel(config.frequency);
+        const notificationValue = getNotificationValueFromLabel(config.notification);
+
+        if (!frequencyValue || !notificationValue) return false;
+
+        const frequencyDays = getFrequencyDays(frequencyValue);
+        const notificationDays = getNotificationDays(notificationValue);
+
+        return frequencyDays > 0 && notificationDays >= frequencyDays;
+    };
+
     // PM Plan columns definition
-    const pmPlanColumns: Column<PMPlanData>[] = [
+    const pmPlanColumns: Column[] = [
         {
             id: 'index',
             label: 'ลำดับ',
@@ -976,7 +1259,6 @@ export default function PMPCheckSheetPage() {
                 <div className="whitespace-nowrap text-center">{value}</div>
             ),
             sortable: true,
-            className: 'text-center',
             nowrap: true
         },
         {
@@ -986,7 +1268,6 @@ export default function PMPCheckSheetPage() {
                 <div className="whitespace-nowrap text-center">{value}</div>
             ),
             sortable: true,
-            className: 'text-center',
             nowrap: true
         },
         // {
@@ -1010,7 +1291,6 @@ export default function PMPCheckSheetPage() {
                 );
             },
             sortable: true,
-            className: 'text-center',
             nowrap: true
         },
         {
@@ -1020,7 +1300,6 @@ export default function PMPCheckSheetPage() {
                 <div className="whitespace-nowrap text-center">{value}</div>
             ),
             sortable: true,
-            className: 'text-center',
             nowrap: true
         },
         {
@@ -1035,7 +1314,6 @@ export default function PMPCheckSheetPage() {
                 );
             },
             sortable: true,
-            className: 'text-center',
             nowrap: true
         },
         {
@@ -1045,24 +1323,22 @@ export default function PMPCheckSheetPage() {
                 <div className="whitespace-nowrap text-center">{value}</div>
             ),
             sortable: true,
-            className: 'text-center',
             nowrap: true
         },
         {
             id: 'actions',
             label: 'ดำเนินการ',
-            renderCell: (value: unknown, row: { id: string | number; }) => (
+            renderCell: (value: unknown, row: RowData) => (
                 <div className="bg-white sticky dark:bg-gray-800 flex justify-center">
                     <TableActions
                         id={row.id}
-                        onViewClose={(id) => handleClosePlan(id)}
-                        onEdit={(id) => handleEdit(id)}
+                        onViewClose={(id) => handleClosePlan(Number(id))}
+                        onEdit={(id) => handleEdit(Number(id))}
                     />
                 </div>
             ),
             sortable: false,
             width: '100px',
-            className: 'text-center',
             nowrap: true
         }
     ];
@@ -1148,7 +1424,27 @@ export default function PMPCheckSheetPage() {
                     </h2>
                     <div className="grid w-6/12 gap-6 md:grid-cols-2">
                         <button
-                            onClick={() => setPmPlanSetupType('group')}
+                            onClick={() => {
+                                // ล้างข้อมูลเฉพาะรายการเมื่อเปลี่ยนไปแบบกลุ่ม
+                                if (pmPlanSetupType === 'individual') {
+                                    setIndividualFormData({
+                                        selectedEquipment: '',
+                                        selectedChecksheet: '',
+                                        enableSchedule: false,
+                                        startDate: '',
+                                        frequency: '',
+                                        notification: '',
+                                        weekdays: []
+                                    });
+                                    setIndividualCalendarOpen(false);
+                                }
+                                // ล้างข้อมูลแบบกลุ่มเพื่อเริ่มต้นใหม่
+                                setChecksheetConfigs([]);
+                                setSelectedEquipmentCategory('');
+                                setSelectedChecksheets([]);
+                                setShowSettingsModal(false);
+                                setPmPlanSetupType('group');
+                            }}
                             className={`inline-flex items-center justify-between w-full px-5 py-2 border rounded-lg cursor-pointer transition-all ${pmPlanSetupType === 'group'
                                 ? 'text-white bg-blue-600 border-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-600'
                                 : 'text-gray-500 bg-gray-200 border-gray-200 hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600'
@@ -1165,7 +1461,16 @@ export default function PMPCheckSheetPage() {
                             </svg>
                         </button>
                         <button
-                            onClick={() => setPmPlanSetupType('individual')}
+                            onClick={() => {
+                                // ล้างข้อมูลแบบกลุ่มเมื่อเปลี่ยนไปเฉพาะรายการ
+                                if (pmPlanSetupType === 'group') {
+                                    setChecksheetConfigs([]);
+                                    setSelectedEquipmentCategory('');
+                                    setSelectedChecksheets([]);
+                                    setShowSettingsModal(false);
+                                }
+                                setPmPlanSetupType('individual');
+                            }}
                             className={`inline-flex items-center justify-between w-full px-5 py-2 border rounded-lg cursor-pointer transition-all ${pmPlanSetupType === 'individual'
                                 ? 'text-white bg-blue-600 border-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-600'
                                 : 'text-gray-500 bg-gray-200 border-gray-200 hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600'
@@ -1200,7 +1505,11 @@ export default function PMPCheckSheetPage() {
                                                 { value: 'MT004', label: 'MT004 - สายพานลำเลียง' }
                                             ]}
                                             value={selectedEquipmentCategory}
-                                            onChange={(value) => setSelectedEquipmentCategory(value)}
+                                            onChange={(value) => {
+                                                setSelectedEquipmentCategory(value);
+                                                // เคลียร์ checksheetConfigs เมื่อเปลี่ยนประเภทอุปกรณ์
+                                                setChecksheetConfigs([]);
+                                            }}
                                             placeholder="เลือกประเภทอุปกรณ์"
                                             isSearchable={true}
                                         />
@@ -1220,7 +1529,11 @@ export default function PMPCheckSheetPage() {
                                                 { value: 'fm_mt04_motor_monthly', label: 'FM-MT-04 Rev.01 Motor ( ทุกเดือน )' }
                                             ]}
                                             value={selectedChecksheets}
-                                            onChange={(selected) => setSelectedChecksheets(selected)}
+                                            onChange={(selected) => {
+                                                setSelectedChecksheets(selected);
+                                                // เคลียร์ checksheetConfigs เมื่อเปลี่ยนเช็คชีทที่เลือก
+                                                setChecksheetConfigs([]);
+                                            }}
                                             classNamePrefix="select"
                                             placeholder="เลือกเช็คชีท..."
                                             noOptionsMessage={() => 'ไม่พบข้อมูลเช็คชีท'}
@@ -1407,7 +1720,7 @@ export default function PMPCheckSheetPage() {
                                     <DataTable
                                         columns={pmPlanColumns}
                                         data={pmPlanList}
-                                        itemsPerPage={10}
+                                        initialPageSize={10}
                                     />
                                 </div>
                             </div>
@@ -1598,7 +1911,8 @@ export default function PMPCheckSheetPage() {
                                             type="button"
                                             variant="primary"
                                             onClick={handleSubmitIndividualForm}
-                                            className="primary-root text-white px-6 py-2.5"
+                                            disabled={!isIndividualFormValid()}
+                                            className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                             บันทึก
                                         </Button>
@@ -1612,7 +1926,7 @@ export default function PMPCheckSheetPage() {
                                     <DataTable
                                         columns={pmPlanColumns}
                                         data={pmPlanList}
-                                        itemsPerPage={10}
+                                        initialPageSize={10}
                                     />
                                 </div>
                             </div>
@@ -1631,7 +1945,7 @@ export default function PMPCheckSheetPage() {
                         {/* Modal Header */}
                         <div className="flex items-center justify-between mb-6 border-b pb-4">
                             <h3 className="text-2xl font-semibold text-gray-900 dark:text-white">
-                                เพิ่มเช็คชีทใหม่
+                                {editingChecksheetId ? 'แก้ไขเช็คชีท' : 'เพิ่มเช็คชีทใหม่'}
                             </h3>
                             <button
                                 type="button"
@@ -1657,6 +1971,7 @@ export default function PMPCheckSheetPage() {
                                         className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
                                         value={formData.name}
                                         onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                                        onBlur={(e) => setFormData(prev => ({ ...prev, name: e.target.value.trim() }))}
                                         required
                                         placeholder="ระบุชื่อเช็คชีท"
                                     />
@@ -1670,6 +1985,7 @@ export default function PMPCheckSheetPage() {
                                         className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
                                         value={formData.revisionNo}
                                         onChange={(e) => setFormData(prev => ({ ...prev, revisionNo: e.target.value }))}
+                                        onBlur={(e) => setFormData(prev => ({ ...prev, revisionNo: e.target.value.trim() }))}
                                         required
                                         placeholder="ระบุ Revision No."
                                     />
@@ -1683,6 +1999,7 @@ export default function PMPCheckSheetPage() {
                                         className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
                                         value={formData.documentNo}
                                         onChange={(e) => setFormData(prev => ({ ...prev, documentNo: e.target.value }))}
+                                        onBlur={(e) => setFormData(prev => ({ ...prev, documentNo: e.target.value.trim() }))}
                                         required
                                         placeholder="ระบุ เลขที่ควบคุมเอกสาร"
                                     />
@@ -1785,6 +2102,7 @@ export default function PMPCheckSheetPage() {
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             value={item.point}
                                                             onChange={(e) => updateInspectionItem(item.id, 'point', e.target.value)}
+                                                            onBlur={(e) => updateInspectionItem(item.id, 'point', e.target.value.trim())}
                                                             placeholder="ระบุจุดที่ต้องการตรวจสอบ"
                                                         />
                                                     </td>
@@ -1794,6 +2112,7 @@ export default function PMPCheckSheetPage() {
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             value={item.standard}
                                                             onChange={(e) => updateInspectionItem(item.id, 'standard', e.target.value)}
+                                                            onBlur={(e) => updateInspectionItem(item.id, 'standard', e.target.value.trim())}
                                                             placeholder="ระบุมาตรฐาน"
                                                         />
                                                     </td>
@@ -1803,6 +2122,7 @@ export default function PMPCheckSheetPage() {
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             value={item.method}
                                                             onChange={(e) => updateInspectionItem(item.id, 'method', e.target.value)}
+                                                            onBlur={(e) => updateInspectionItem(item.id, 'method', e.target.value.trim())}
                                                             placeholder="ระบุวิธีการและเครื่องมือ"
                                                         />
                                                     </td>
@@ -1812,6 +2132,7 @@ export default function PMPCheckSheetPage() {
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             value={item.abnormalAction}
                                                             onChange={(e) => updateInspectionItem(item.id, 'abnormalAction', e.target.value)}
+                                                            onBlur={(e) => updateInspectionItem(item.id, 'abnormalAction', e.target.value.trim())}
                                                             placeholder="ระบุข้อปฏิบัติ"
                                                         />
                                                     </td>
@@ -1873,9 +2194,9 @@ export default function PMPCheckSheetPage() {
                                                             value={item.photoRequired}
                                                             onChange={(e) => updateInspectionItem(item.id, 'photoRequired', e.target.value)}
                                                         >
-                                                            <option value="บังคับ">บังคับ</option>
-                                                            <option value="บังคับเฉพาะกรณีไม่ผ่าน">บังคับเฉพาะกรณีไม่ผ่าน</option>
                                                             <option value="ไม่บังคับ">ไม่บังคับ</option>
+                                                            <option value="บังคับเฉพาะกรณีไม่ผ่าน">บังคับเฉพาะกรณีไม่ผ่าน</option>
+                                                            <option value="บังคับ">บังคับ</option>
                                                         </select>
                                                     </td>
                                                     {/* <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 w-[75px]">
@@ -1937,6 +2258,7 @@ export default function PMPCheckSheetPage() {
                                                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                     value={part.name}
                                                     onChange={(e) => updateSparePart(part.id, 'name', e.target.value)}
+                                                    onBlur={(e) => updateSparePart(part.id, 'name', e.target.value.trim())}
                                                     placeholder="ระบุชื่ออะไหล่"
                                                 />
                                             </div>
@@ -2010,9 +2332,10 @@ export default function PMPCheckSheetPage() {
                             <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
                                 <button
                                     type="submit"
-                                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
+                                    disabled={!isMainFormValid()}
+                                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
                                 >
-                                    บันทึกข้อมูล
+                                    {editingChecksheetId ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
                                 </button>
                                 <button
                                     type="button"
@@ -2174,72 +2497,91 @@ export default function PMPCheckSheetPage() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {checksheetConfigs.map((config) => (
-                                            <tr key={config.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
-                                                <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">
-                                                    {config.name}
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    <select
-                                                        value={config.frequency}
-                                                        onChange={(e) => handleUpdateConfig(config.id, 'frequency', e.target.value)}
-                                                        className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                    >
-                                                        {frequencyOptions.map(opt => (
-                                                            <option key={opt.value} value={opt.label}>{opt.label}</option>
-                                                        ))}
-                                                    </select>
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    <select
-                                                        value={config.notification}
-                                                        onChange={(e) => handleUpdateConfig(config.id, 'notification', e.target.value)}
-                                                        className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                    >
-                                                        <option value="ไม่ระบุ">ไม่ระบุ</option>
-                                                        {notificationOptions.map(opt => (
-                                                            <option key={opt.value} value={opt.label}>{opt.label}</option>
-                                                        ))}
-                                                    </select>
-                                                </td>
-                                                {/* <td className="px-4 py-3">
-                                                    {config.frequency === 'ทุกวัน(ยกเว้นเสาร์-อาทิตย์)' || config.frequency === 'ระบุวันในสัปดาห์' ? (
-                                                        <div className="flex gap-2 flex-wrap">
-                                                            {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => (
-                                                                <button
-                                                                    key={day}
-                                                                    type="button"
-                                                                    onClick={() => handleToggleWeekday(config.id, day)}
-                                                                    className={`px-3 py-1 text-xs rounded border ${config.weekdays.includes(day)
-                                                                        ? 'bg-blue-500 text-white border-blue-500'
-                                                                        : 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'
-                                                                        }`}
-                                                                >
-                                                                    {day.substring(0, 3)}
-                                                                </button>
-                                                            ))}
+                                        {checksheetConfigs.map((config) => {
+                                            const hasError = hasValidationError(config);
+                                            return (
+                                                <tr key={config.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
+                                                    <td className="px-4 py-3 font-medium text-gray-900 dark:text-white align-top">
+                                                        <div className={`${hasError ? 'min-h-[60px]' : ''} flex items-center`}>
+                                                            {config.name}
                                                         </div>
-                                                    ) : (
-                                                        <div className="flex justify-center">
-                                                            <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                            </svg>
+                                                    </td>
+                                                    <td className="px-4 py-3 align-top">
+                                                        <div className={hasError ? 'min-h-[60px]' : ''}>
+                                                            <select
+                                                                value={config.frequency}
+                                                                onChange={(e) => handleUpdateConfig(config.id, 'frequency', e.target.value)}
+                                                                className={`w-full px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white ${hasError
+                                                                    ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+                                                                    : 'border-gray-300 dark:border-gray-600'
+                                                                    }`}
+                                                            >
+                                                                {frequencyOptions.map(opt => (
+                                                                    <option key={opt.value} value={opt.label}>{opt.label}</option>
+                                                                ))}
+                                                            </select>
+                                                            {hasError && (
+                                                                <p className="text-red-500 text-xs mt-1">
+                                                                    ความถี่ต้องไม่น้อยกว่าแจ้งเตือน
+                                                                </p>
+                                                            )}
                                                         </div>
-                                                    )}
-                                                </td> */}
-                                                <td className="px-4 py-3 text-center">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleDeleteConfig(config.id)}
-                                                        className="text-red-600 hover:text-red-700 dark:text-red-500 dark:hover:text-red-400"
-                                                    >
-                                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                        </svg>
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
+                                                    </td>
+                                                    <td className="px-4 py-3 align-top">
+                                                        <div className={hasError ? 'min-h-[60px]' : ''}>
+                                                            <select
+                                                                value={config.notification}
+                                                                onChange={(e) => handleUpdateConfig(config.id, 'notification', e.target.value)}
+                                                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            >
+                                                                <option value="ไม่ระบุ">ไม่ระบุ</option>
+                                                                {notificationOptions.map(opt => (
+                                                                    <option key={opt.value} value={opt.label}>{opt.label}</option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
+                                                    </td>
+                                                    {/* <td className="px-4 py-3">
+                                                        {config.frequency === 'ทุกวัน(ยกเว้นเสาร์-อาทิตย์)' || config.frequency === 'ระบุวันในสัปดาห์' ? (
+                                                            <div className="flex gap-2 flex-wrap">
+                                                                {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => (
+                                                                    <button
+                                                                        key={day}
+                                                                        type="button"
+                                                                        onClick={() => handleToggleWeekday(config.id, day)}
+                                                                        className={`px-3 py-1 text-xs rounded border ${config.weekdays.includes(day)
+                                                                            ? 'bg-blue-500 text-white border-blue-500'
+                                                                            : 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'
+                                                                            }`}
+                                                                    >
+                                                                        {day.substring(0, 3)}
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex justify-center">
+                                                                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                                </svg>
+                                                            </div>
+                                                        )}
+                                                    </td> */}
+                                                    <td className="px-4 py-3 text-center align-top">
+                                                        <div className={`${hasError ? 'min-h-[60px]' : ''} flex items-center justify-center`}>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDeleteConfig(config.id)}
+                                                                className="text-red-600 hover:text-red-700 dark:text-red-500 dark:hover:text-red-400"
+                                                            >
+                                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                </svg>
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
                                     </tbody>
                                 </table>
                                 <div className="mt-4 text-sm text-gray-600 dark:text-gray-400">
@@ -2260,6 +2602,52 @@ export default function PMPCheckSheetPage() {
                             <button
                                 type="button"
                                 onClick={handleSaveSettings}
+                                disabled={checksheetConfigs.some(config => hasValidationError(config))}
+                                className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
+                            >
+                                ตกลง
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Error Modal */}
+            {showErrorModal && (
+                <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
+                        {/* Header */}
+                        <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-700">
+                            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                แจ้งเตือน
+                            </h2>
+                            <button
+                                onClick={() => setShowErrorModal(false)}
+                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        {/* Body */}
+                        <div className="p-6">
+                            <div className="flex items-start gap-3">
+                                <svg className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <p className="text-gray-700 dark:text-gray-300">
+                                    {errorMessage}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="flex justify-end gap-3 p-3  border-t border-gray-200 dark:border-gray-700">
+                            <button
+                                type="button"
+                                onClick={() => setShowErrorModal(false)}
                                 className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
                             >
                                 ตกลง
@@ -2293,6 +2681,7 @@ export default function PMPCheckSheetPage() {
                             <textarea
                                 value={closePlanReason}
                                 onChange={(e) => setClosePlanReason(e.target.value)}
+                                onBlur={(e) => setClosePlanReason(e.target.value.trim())}
                                 placeholder="กรอกเหตุผล..."
                                 rows={4}
                                 className="w-full px-3 py-2 border border-blue-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white resize-none"
@@ -2311,6 +2700,67 @@ export default function PMPCheckSheetPage() {
                             <button
                                 type="button"
                                 onClick={() => setShowClosePlanModal(false)}
+                                className="px-8 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
+                            >
+                                ยกเลิก
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Checksheet Modal ลบเช็คชีท */}
+            {showDeleteChecksheetModal && (
+                <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
+                        {/* Header */}
+                        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                โปรดกรอกเหตุผล
+                            </h2>
+                            <button
+                                onClick={() => {
+                                    setShowDeleteChecksheetModal(false);
+                                    setDeletingChecksheetId(null);
+                                    setDeleteReason('');
+                                }}
+                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        {/* Body */}
+                        <div className="p-6">
+                            <textarea
+                                value={deleteReason}
+                                onChange={(e) => setDeleteReason(e.target.value)}
+                                onBlur={(e) => setDeleteReason(e.target.value.trim())}
+                                placeholder="กรอกเหตุผล..."
+                                rows={4}
+                                className="w-full px-3 py-2 border border-blue-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white resize-none"
+                            />
+                        </div>
+
+                        {/* Footer */}
+                        <div className="flex justify-center gap-3 p-6 pt-0">
+                            <button
+                                type="button"
+                                onClick={handleConfirmDeleteChecksheet}
+                                disabled={!deleteReason.trim()}
+                                className="px-8 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
+                            >
+                                บันทึก
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowDeleteChecksheetModal(false);
+                                    setDeletingChecksheetId(null);
+                                    setDeleteReason('');
+                                }}
                                 className="px-8 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
                             >
                                 ยกเลิก

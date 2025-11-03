@@ -98,8 +98,8 @@ export default function EvaluationScorePage() {
                                         .map((remark: any) => ({
                                             id: remark.id.toString(),
                                             text: remark.comment,
-                                            date: remark.remark_create_dat
-                                                ? new Date(remark.remark_create_dat).toLocaleDateString('th-TH', {
+                                            date: remark.remark_create_date
+                                                ? new Date(remark.remark_create_date).toLocaleDateString('th-TH', {
                                                     year: 'numeric',
                                                     month: 'short',
                                                     day: 'numeric',
