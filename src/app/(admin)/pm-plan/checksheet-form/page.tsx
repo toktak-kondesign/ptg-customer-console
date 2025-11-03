@@ -14,6 +14,8 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
+import callApi from '@/services/api';
+import Swal from 'sweetalert2';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -22,11 +24,17 @@ dayjs.locale('th');
 
 interface CheckSheetData {
     id: number;
+    checksheetId: string; // UUID จาก checksheet_id
     name: string;
     itemCount: number;
     useSpareParts: boolean;
     createdDate: string;
-    createdBy: string;
+    createdBy: string; // ใช้ create_by_name
+    updateDate?: string; // update_date
+    updateBy?: string; // update_by (อาจเป็นชื่อผู้แก้ไข)
+    docNo?: string; // เลขที่เอกสารควบคุม
+    revisionNo?: string; // Revision No.
+    rawData?: any; // เก็บข้อมูลเต็มจาก API สำหรับใช้ตอน edit
 }
 
 interface InspectionItem {
@@ -176,6 +184,9 @@ export default function PMPCheckSheetPage() {
     // State for image previews
     const [inspectionImagePreview, setInspectionImagePreview] = useState<string | null>(null);
 
+    // State for loading checksheet data
+    const [isLoadingChecksheets, setIsLoadingChecksheets] = useState<boolean>(false);
+
     // State for form data
     const [formData, setFormData] = useState<CheckSheetFormData>({
         name: '',
@@ -206,32 +217,67 @@ export default function PMPCheckSheetPage() {
     });
 
     // Sample data for checksheet list
-    const [checkSheets, setCheckSheets] = useState<CheckSheetData[]>([
-        {
-            id: 1,
-            name: "เช็คชีทรถยนต์ประจำเดือน",
-            itemCount: 15,
-            useSpareParts: true,
-            createdDate: "2025-01-15",
-            createdBy: "สมชาย ใจดี"
-        },
-        {
-            id: 2,
-            name: "เช็คชีทเครื่องจักรโรงงาน",
-            itemCount: 20,
-            useSpareParts: false,
-            createdDate: "2025-01-10",
-            createdBy: "สมหญิง ดีมาก"
-        },
-        {
-            id: 3,
-            name: "เช็คชีทระบบไฟฟ้า",
-            itemCount: 12,
-            useSpareParts: true,
-            createdDate: "2025-01-05",
-            createdBy: "สมศักดิ์ เก่งการ"
+    const [checkSheets, setCheckSheets] = useState<CheckSheetData[]>([]);
+
+    // Fetch checksheet list from API
+    const fetchChecksheetList = async () => {
+        setIsLoadingChecksheets(true);
+        try {
+            const response = await callApi<{
+                total: number;
+                perPage: number | null;
+                page: number | null;
+                data: Array<{
+                    checksheet_id: string;
+                    running_no: number;
+                    checksheet_name: string;
+                    revision_no: string;
+                    doc_no: string;
+                    checkpoint_image: string;
+                    is_use_spare_parts: number; // 0 or 1
+                    create_date: string;
+                    create_by: number;
+                    create_by_name: string; // ชื่อผู้บันทึก
+                    update_date: string | null;
+                    update_by: number | null;
+                    checksheetList: Array<any>;
+                }>;
+            }>('/v1/maintenance-plan/list-check-sheet', 'GET');
+
+            if (response && response.data && Array.isArray(response.data)) {
+                // Transform API response to CheckSheetData format
+                const transformedData: CheckSheetData[] = response.data.map((item) => ({
+                    id: item.running_no, // ใช้ running_no เป็น id
+                    checksheetId: item.checksheet_id || '', // เก็บ UUID
+                    name: item.checksheet_name || '',
+                    itemCount: item.checksheetList?.length || 0, // นับจำนวนรายการจาก checksheetList array
+                    useSpareParts: item.is_use_spare_parts === 1, // แปลง 1/0 เป็น boolean
+                    createdDate: item.create_date || new Date().toISOString(),
+                    createdBy: item.create_by_name || item.create_by?.toString() || '', // ใช้ create_by_name แทน create_by
+                    updateDate: item.update_date || undefined, // update_date
+                    updateBy: item.update_by ? item.update_by.toString() : undefined, // update_by (แปลงเป็น string)
+                    docNo: item.doc_no || '', // เลขที่เอกสารควบคุม
+                    revisionNo: item.revision_no || '', // Revision No.
+                    rawData: item // เก็บข้อมูลเต็มสำหรับใช้ตอน edit
+                }));
+                setCheckSheets(transformedData);
+            } else {
+                console.error('API response error: Invalid data structure');
+                setCheckSheets([]);
+            }
+        } catch (error: any) {
+            console.error('Error fetching checksheet list:', error);
+            // Keep empty array on error, or you can show error message
+            setCheckSheets([]);
+        } finally {
+            setIsLoadingChecksheets(false);
         }
-    ]);
+    };
+
+    // Fetch checksheet list on component mount
+    useEffect(() => {
+        fetchChecksheetList();
+    }, []);
 
     // Mock data for PM Plan list - initialize with empty array or sample data
     React.useEffect(() => {
@@ -348,8 +394,24 @@ export default function PMPCheckSheetPage() {
             align: 'center',
             sortable: true,
             renderCell: (value) => {
-                const date = new Date(value as string);
-                return <div className="whitespace-nowrap">{`${date.toLocaleDateString('th-TH')} ${date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`}</div>;
+                // ถ้าเป็น format จาก API (DD/MM/BBBB HH:mm) แล้ว ให้ใช้ตรงๆ
+                if (typeof value === 'string' && value.match(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)) {
+                    return <div className="whitespace-nowrap">{value}</div>;
+                }
+                // ถ้าไม่ใช่ ให้แปลงด้วย dayjs
+                try {
+                    // ลอง parse วันที่จาก format ต่างๆ
+                    let parsedDate = dayjs(value as string, 'DD/MM/BBBB HH:mm', true);
+                    if (!parsedDate.isValid()) {
+                        parsedDate = dayjs(value as string);
+                    }
+                    if (parsedDate.isValid()) {
+                        return <div className="whitespace-nowrap">{parsedDate.format('DD/MM/BBBB HH:mm')}</div>;
+                    }
+                } catch (error) {
+                    console.error('Error parsing date:', error);
+                }
+                return <div className="whitespace-nowrap">{String(value)}</div>;
             }
         },
         {
@@ -449,15 +511,27 @@ export default function PMPCheckSheetPage() {
     };
 
     // Handle confirm delete checksheet
-    const handleConfirmDeleteChecksheet = () => {
+    const handleConfirmDeleteChecksheet = async () => {
         if (!deleteReason.trim()) {
             return; // Button should be disabled, but just in case
         }
 
         if (deletingChecksheetId !== null) {
-            setCheckSheets(prev => prev.filter(sheet => sheet.id !== deletingChecksheetId));
-            console.log('Delete checksheet ID:', deletingChecksheetId, 'Reason:', deleteReason);
-            // TODO: Call API to delete
+            try {
+                // TODO: Call API to delete checksheet
+                // await callApi(`/v1/maintenance-plan/delete-check-sheet/${deletingChecksheetId}`, 'DELETE', { reason: deleteReason });
+
+                // Remove from local state
+                setCheckSheets(prev => prev.filter(sheet => sheet.id !== deletingChecksheetId));
+                console.log('Delete checksheet ID:', deletingChecksheetId, 'Reason:', deleteReason);
+
+                // Refresh list from API after successful deletion
+                await fetchChecksheetList();
+            } catch (error) {
+                console.error('Error deleting checksheet:', error);
+                alert('เกิดข้อผิดพลาดในการลบเช็คชีท');
+                return;
+            }
         }
 
         setShowDeleteChecksheetModal(false);
@@ -507,44 +581,64 @@ export default function PMPCheckSheetPage() {
     // Handle edit checksheet
     const handleEditChecksheet = (id: number) => {
         const checksheetToEdit = checkSheets.find(sheet => sheet.id === id);
-        if (!checksheetToEdit) return;
+        if (!checksheetToEdit || !checksheetToEdit.rawData) return;
 
         // Set editing mode
         setEditingChecksheetId(id);
 
-        // Load mock data for editing (ในกรณีจริงจะดึงจาก API)
-        // สมมติว่ามีข้อมูลเต็มรูปแบบของ checksheet
+        // ใช้ข้อมูลจริงจาก API
+        const rawData = checksheetToEdit.rawData;
+
+        // แปลง inspection items จาก checksheetList
+        const inspectionItems: InspectionItem[] = rawData.checksheetList?.map((item: any, index: number) => ({
+            id: item.checksheetList_id || (index + 1).toString(),
+            point: item.checkpoint_name || '',
+            standard: item.standards || '',
+            method: item.inspection_methods || '',
+            abnormalAction: item.abnormal_behavior || '',
+            priority: '', // ไม่มีข้อมูลใน API
+            inspectionType: item.check_results === 1 ? 'choice' : item.check_results === 2 ? 'textNote' : 'choice',
+            photo: null, // TODO: ถ้ามี images จาก API
+            photoRequired: item.is_require_images === 1 ? 'ไม่บังคับ' :
+                item.is_require_images === 2 ? 'บังคับเฉพาะกรณีไม่ผ่าน' :
+                    item.is_require_images === 3 ? 'บังคับ' : 'ไม่บังคับ',
+            measurementRequired: 'บังคับ' // Default value
+        })) || [];
+
+        // TODO: ดึงข้อมูล spare parts จาก API ถ้ามี
+        const spareParts: SparePart[] = checksheetToEdit.useSpareParts ? [
+            {
+                id: rawData.part_id || '1',
+                name: rawData.part_code || '',
+                quantity: 0 // TODO: ดึงจาก API ถ้ามี
+            }
+        ] : [{
+            id: '1',
+            name: '',
+            quantity: 0
+        }];
+
         setFormData({
-            name: checksheetToEdit.name,
-            revisionNo: '01', // Mock data
-            documentNo: `DOC-${checksheetToEdit.id}`, // Mock data
-            inspectionImage: null,
-            inspectionItems: Array.from({ length: checksheetToEdit.itemCount }, (_, index) => ({
-                id: (index + 1).toString(),
-                point: `จุดตรวจสอบ ${index + 1}`, // Mock data
-                standard: 'มาตรฐานการตรวจสอบ', // Mock data
-                method: 'วิธีการตรวจสอบ', // Mock data
-                abnormalAction: 'การปฏิบัติเมื่อพบความผิดปกติ', // Mock data
-                priority: 'สูง', // Mock data
-                inspectionType: 'การตรวจสอบปกติ', // Mock data
+            name: checksheetToEdit.name || '',
+            revisionNo: checksheetToEdit.revisionNo || rawData.revision_no || '', // ใช้จาก API
+            documentNo: checksheetToEdit.docNo || rawData.doc_no || '', // ใช้จาก API
+            inspectionImage: null, // TODO: ถ้ามี checkpoint_image จาก API
+            inspectionItems: inspectionItems.length > 0 ? inspectionItems : [{
+                id: '1',
+                point: '',
+                standard: '',
+                method: '',
+                abnormalAction: '',
+                priority: '',
+                inspectionType: '',
                 photo: null,
                 photoRequired: 'ไม่บังคับ',
                 measurementRequired: 'บังคับ'
-            })),
-            spareParts: checksheetToEdit.useSpareParts ? [
-                {
-                    id: '1',
-                    name: 'อะไหล่ 1', // Mock data
-                    quantity: 1
-                }
-            ] : [{
-                id: '1',
-                name: '',
-                quantity: 0
             }],
+            spareParts: spareParts,
             estimatedTime: {
-                hours: '1',
-                minutes: '30'
+                hours: '0',
+                minutes: '0'
             }
         });
         setInspectionImagePreview(null);
@@ -693,37 +787,120 @@ export default function PMPCheckSheetPage() {
         return true;
     };
 
+    // Helper function to convert photoRequired string to number
+    const convertPhotoRequiredToNumber = (photoRequired: string): number => {
+        if (photoRequired === 'ไม่บังคับ') return 1;
+        if (photoRequired === 'บังคับเฉพาะกรณีไม่ผ่าน') return 2;
+        if (photoRequired === 'บังคับ') return 3;
+        return 1; // default
+    };
+
+    // Helper function to convert inspectionType to check_results
+    const convertInspectionTypeToCheckResults = (inspectionType: string): number => {
+        if (inspectionType === 'choice') return 1; // ปกติ/ไม่ปกติ
+        if (inspectionType === 'textNote') return 2; // ระบุค่า
+        return 1; // default
+    };
+
     // Handle form submission
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         console.log('Form Data:', formData);
 
-        if (editingChecksheetId) {
-            // Update existing checksheet
-            setCheckSheets(prev => prev.map(sheet =>
-                sheet.id === editingChecksheetId
-                    ? {
-                        ...sheet,
-                        name: formData.name,
-                        itemCount: formData.inspectionItems.length,
-                        useSpareParts: formData.spareParts.some(part => part.name.trim() !== '')
-                    }
-                    : sheet
-            ));
-        } else {
-            // Add new checksheet
-            const newChecksheet: CheckSheetData = {
-                id: Math.max(...checkSheets.map(s => s.id), 0) + 1,
-                name: formData.name,
-                itemCount: formData.inspectionItems.length,
-                useSpareParts: formData.spareParts.some(part => part.name.trim() !== ''),
-                createdDate: new Date().toISOString().split('T')[0],
-                createdBy: 'ผู้ใช้ปัจจุบัน' // TODO: Get from auth context
-            };
-            setCheckSheets(prev => [...prev, newChecksheet]);
-        }
+        try {
+            if (editingChecksheetId) {
+                // TODO: Call API to update checksheet
+                // await callApi(`/v1/maintenance-plan/update-check-sheet/${editingChecksheetId}`, 'PUT', formData);
 
-        // TODO: Send data to API
+                // Update existing checksheet in local state
+                setCheckSheets(prev => prev.map(sheet =>
+                    sheet.id === editingChecksheetId
+                        ? {
+                            ...sheet,
+                            name: formData.name,
+                            itemCount: formData.inspectionItems.length,
+                            useSpareParts: formData.spareParts.some(part => part.name.trim() !== '')
+                        }
+                        : sheet
+                ));
+
+                // Refresh list from API after successful update
+                await fetchChecksheetList();
+            } else {
+                // Get user data from localStorage
+                let userData: any = null;
+                if (typeof window !== 'undefined') {
+                    const storedUser = localStorage.getItem('user');
+                    if (storedUser) {
+                        try {
+                            userData = JSON.parse(storedUser);
+                        } catch (error) {
+                            console.error('Error parsing user data from localStorage:', error);
+                        }
+                    }
+                }
+
+                // Prepare request body according to API format
+                const hasSpareParts = formData.spareParts.some(part => part.name.trim() !== '');
+                const firstSparePart = formData.spareParts.find(part => part.name.trim() !== '');
+
+                const requestBody = {
+                    checksheet_name: formData.name,
+                    revision_no: formData.revisionNo,
+                    doc_no: formData.documentNo,
+                    checkpoint_image: formData.inspectionImage ? '' : '', // TODO: Handle image upload if needed
+                    is_use_spare_parts: hasSpareParts ? 1 : 0,
+                    // part_id => สังกัดฝ่าย (เอามาจาก localStorage user)
+                    part_id: userData?.part_id || null,
+                    // part_code => รหัสอะไหล่ที่กรอกในฟอร์ม (name ของ sparePart)
+                    part_code: firstSparePart?.name || null,
+                    // department_id => สังกัดแผนก (เอามาจาก localStorage user)
+                    department_id: userData?.department_id || null,
+                    // company_id => สังกัดบริษัท (เอามาจาก localStorage user)
+                    company_id: userData?.company_id || null,
+                    checksheetList: formData.inspectionItems.map(item => ({
+                        checkpoint_name: item.point,
+                        standards: item.standard,
+                        abnormal_behavior: item.abnormalAction,
+                        check_results: convertInspectionTypeToCheckResults(item.inspectionType),
+                        images: '', // TODO: Handle item photo upload if needed
+                        is_require_images: convertPhotoRequiredToNumber(item.photoRequired),
+                        inspection_methods: item.method
+                    }))
+                };
+
+                console.log('Request Body:', requestBody);
+
+                // Call API to create checksheet
+                const response = await callApi<{
+                    status?: boolean;
+                    message?: string;
+                    data?: any;
+                }>('/v1/maintenance-plan/create-check-sheet', 'POST', requestBody);
+
+                console.log('Create checksheet response:', response);
+
+                // Refresh list from API after successful creation
+                await fetchChecksheetList();
+            }
+
+            // Show success message
+            Swal.fire({
+                title: 'สำเร็จ!',
+                text: 'บันทึกข้อมูลสำเร็จ',
+                icon: 'success',
+                confirmButtonText: 'ตกลง',
+            });
+        } catch (error: any) {
+            console.error('Error saving checksheet:', error);
+            const errorMessage = error?.response?.data?.message || error?.message || 'เกิดข้อผิดพลาดในการบันทึกเช็คชีท';
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: errorMessage,
+            });
+            return;
+        }
 
         // Close modal and reset
         setShowModal(false);
@@ -1410,7 +1587,7 @@ export default function PMPCheckSheetPage() {
                                 data={tableData}
                                 hasPagination={true}
                                 initialPageSize={10}
-                                isLoading={false}
+                                isLoading={isLoadingChecksheets}
                                 emptyMessage="ไม่พบข้อมูลเช็คชีท"
                             />
                         </div>
@@ -2380,7 +2557,27 @@ export default function PMPCheckSheetPage() {
                                 <div className="flex gap-4 text-sm text-gray-600 dark:text-gray-400">
                                     <span>จำนวนรายการ: <strong className="text-gray-900 dark:text-white">{selectedCheckSheet.itemCount}</strong></span>
                                     <span>สร้างโดย: <strong className="text-gray-900 dark:text-white">{selectedCheckSheet.createdBy}</strong></span>
-                                    <span>วันที่สร้าง: <strong className="text-gray-900 dark:text-white">{new Date(selectedCheckSheet.createdDate).toLocaleDateString('th-TH')}</strong></span>
+                                    <span>วันที่สร้าง: <strong className="text-gray-900 dark:text-white">
+                                        {(() => {
+                                            // ถ้าเป็น format จาก API (DD/MM/BBBB HH:mm) แล้ว ให้ใช้ตรงๆ
+                                            if (typeof selectedCheckSheet.createdDate === 'string' && selectedCheckSheet.createdDate.match(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)) {
+                                                return selectedCheckSheet.createdDate;
+                                            }
+                                            // ถ้าไม่ใช่ ให้แปลงด้วย dayjs
+                                            try {
+                                                let parsedDate = dayjs(selectedCheckSheet.createdDate, 'DD/MM/BBBB HH:mm', true);
+                                                if (!parsedDate.isValid()) {
+                                                    parsedDate = dayjs(selectedCheckSheet.createdDate);
+                                                }
+                                                if (parsedDate.isValid()) {
+                                                    return parsedDate.format('DD/MM/BBBB HH:mm');
+                                                }
+                                            } catch (error) {
+                                                console.error('Error parsing date:', error);
+                                            }
+                                            return selectedCheckSheet.createdDate;
+                                        })()}
+                                    </strong></span>
                                 </div>
                             </div>
 
@@ -2407,27 +2604,37 @@ export default function PMPCheckSheetPage() {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {/* Mock Data - Replace with actual data from API */}
-                                        {selectedCheckSheet.itemCount > 0 ? (
-                                            Array.from({ length: Math.min(selectedCheckSheet.itemCount, 15) }, (_, index) => (
-                                                <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
-                                                        ตรวจสภาพหน้าที่{index + 1} โดยรวม
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
-                                                        ไม่เสียหาย, รั่ว
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
-                                                        {index % 3 === 0 ? '[ดู,ฟัง]' : index % 3 === 1 ? 'ไฟนิ่ง,เสถียร ความยาวเหมาะสมตามมาตรฐาน' : 'ไม่มากกว่าหรือน้อยกว่ามาตรฐาน'}
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
-                                                        แจ้งผู้เกี่ยวข้อง/{index % 2 === 0 ? 'ปิดระบบหากรั่วมาก' : 'ปิดระบบหากเสียหายหนัก'}
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white text-center">
-                                                        {index % 2 === 0 ? 'บังคับเฉพาะกรณีไม่ผ่าน' : 'บังคับ'}
-                                                    </td>
-                                                </tr>
-                                            ))
+                                        {/* ใช้ข้อมูลจริงจาก checksheetList */}
+                                        {selectedCheckSheet.rawData?.checksheetList && selectedCheckSheet.rawData.checksheetList.length > 0 ? (
+                                            selectedCheckSheet.rawData.checksheetList.map((item: any, index: number) => {
+                                                // แปลง is_require_images เป็นข้อความ
+                                                const getPhotoRequiredText = (value: number): string => {
+                                                    if (value === 1) return 'ไม่บังคับ';
+                                                    if (value === 2) return 'บังคับเฉพาะกรณีไม่ผ่าน';
+                                                    if (value === 3) return 'บังคับ';
+                                                    return 'ไม่บังคับ';
+                                                };
+
+                                                return (
+                                                    <tr key={item.checksheetList_id || index} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                            {item.checkpoint_name || '-'}
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                            {item.standards || '-'}
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                            {item.inspection_methods || '-'}
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                            {item.abnormal_behavior || '-'}
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white text-center">
+                                                            {getPhotoRequiredText(item.is_require_images || 1)}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })
                                         ) : (
                                             <tr>
                                                 <td colSpan={5} className="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center text-gray-500 dark:text-gray-400">
