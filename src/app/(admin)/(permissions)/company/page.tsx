@@ -234,7 +234,7 @@ export default function CompanyPage() {
             <Button
               size="sm"
               variant="secondary"
-              className="primary-root text-white"
+              className="mt-6"
               onClick={() => router.push("/company/form/new")}
             >
               <AddIcon />
