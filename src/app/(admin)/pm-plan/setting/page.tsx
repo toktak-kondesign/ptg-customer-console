@@ -21,6 +21,9 @@ export default function PMPlanPage() {
         currentTarget.classList.toggle('active');
     };
 
+    const handleLabelClick = (item: { typeCode: string; label: string }) => {
+        router.push(`/pm-plan/setting/listByClassified/${item.typeCode}?label=${encodeURIComponent(item.label)}`);
+    };
 
     return (
         <div className="w-full p-4">
@@ -58,14 +61,13 @@ export default function PMPlanPage() {
                     stationName="Mobil Station"
                     total={440}
                     data={[
-                        { value: 60, label: "รถส่วนบุคคล", color: "#2DC2EE", icon: "/icons/car.svg" },
-                        { value: 175, label: "รถเชิงพาณิชย์", color: "#8BC53F", icon: "/icons/bus.svg" },
-                        { value: 88, label: "เครื่องจักร", color: "#EC008C", icon: "/icons/machine.svg" },
-                        { value: 117, label: "เครื่องจักรโรงงาน", color: "#efcd06", icon: "/icons/factory.svg" },
+                        { value: 60, typeCode: 'EQ01', label: "ยานพาหนะ ยานยนต์ (รถบริการและรถบรรทุก)", color: "#2DC2EE", icon: "/icons/car.svg" },
+                        { value: 175, typeCode: 'EQ02', label: "ยานพาหนะ เครื่องจักรกลหนัก", color: "#8BC53F", icon: "/icons/bus.svg" },
+                        { value: 88, typeCode: 'EQ03', label: "เครื่องจักรกล ฝ่ายบริหารการผลิต (เครื่องจักรกล-ไฟฟ้า)", color: "#EC008C", icon: "/icons/machine.svg" },
                     ]}
+                    onLabelClick={handleLabelClick} // Pass click handler
                 />
             </div>
         </div >
     );
 }
-

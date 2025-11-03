@@ -6,6 +6,7 @@ import HighchartsReact from "highcharts-react-official";
 interface Category {
   value: number;
   label: string;
+  typeCode: string;
   color: string;
   icon: string;
 }
@@ -14,12 +15,14 @@ interface PlanCheckDashboardProps {
   stationName: string;
   total: number;
   data: Category[];
+  onLabelClick?: (item: { typeCode: string; label: string }) => void;
 }
 
 export default function PlanCheckDashboard({
   stationName,
   total,
   data,
+  onLabelClick,
 }: PlanCheckDashboardProps) {
 
   return (
@@ -37,15 +40,24 @@ export default function PlanCheckDashboard({
             options={{
               chart: {
                 type: 'pie',
-                height: '70%',
-                // width: '100%',
+                height: '60%',
                 backgroundColor: 'transparent',
                 spacing: [0, 0, 0, 0],
+                events: {
+                  load: function (this: Highcharts.Chart) {
+                    // Add cursor pointer to chart segments
+                    this.series[0].points.forEach((point: Highcharts.Point) => {
+                      if (point.graphic && point.graphic.element) {
+                        point.graphic.element.style.cursor = 'pointer';
+                      }
+                    });
+                  }
+                }
               },
               title: { text: undefined },
               plotOptions: {
                 pie: {
-                  innerSize: '50%',
+                  innerSize: '60%',
                   dataLabels: {
                     enabled: true,
                     format: '{point.y}',
@@ -55,16 +67,27 @@ export default function PlanCheckDashboard({
                   borderWidth: 0,
                   startAngle: 0,
                   endAngle: 360,
+                  point: {
+                    events: {
+                      click: function (this: Highcharts.Point) {
+                        // Pass classification ID and label to handler
+                        if (onLabelClick) {
+                          onLabelClick({ typeCode: this.options.id as string, label: this.options.name as string });
+                        }
+                      }
+                    }
+                  }
                 },
               },
-              tooltip: { enabled: false },
+              tooltip: { enabled: true },
               legend: { enabled: false },
               series: [{
                 name: 'จำนวน',
                 data: data.map(d => ({
                   name: d.label,
                   y: d.value,
-                  color: d.color
+                  color: d.color,
+                  id: d.typeCode // Use typeCode as ID
                 })),
                 type: 'pie',
               }],
@@ -84,9 +107,13 @@ export default function PlanCheckDashboard({
             <div className="mb-1">
               <Image src={d.icon} alt={d.label} width={32} height={32} />
             </div>
-            <span style={{ color: d.color }} className="font-bold">
+            <button
+              onClick={() => onLabelClick?.({ typeCode: d.typeCode, label: d.label })} // Pass object
+              style={{ color: d.color }}
+              className="font-bold hover:underline cursor-pointer"
+            >
               {d.label}
-            </span>
+            </button>
           </div>
         ))}
       </div>

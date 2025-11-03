@@ -120,6 +120,12 @@ export default function PMPlistPage() {
     const [animateGroupModal, setAnimateGroupModal] = useState(false);
     const [animateItemModal, setAnimateItemModal] = useState(false);
     const [, setSelectedMaintenanceType] = useState("");
+    const [selectedEquipmentType, setSelectedEquipmentType] = useState<string>('');
+    const equipmentOptions = [
+        { value: 'C3-P4', label: 'C3-P4 | ปั้มน้ำใต้โคนตัวใหญ่ โรงโม่ 3' },
+        { value: 'C310', label: 'C310 | 3CV.หิน3/8"ตะแกรง8*20F3ชั้นใหม่24”*41m20HP1450RPM' },
+        { value: 'CC26', label: 'CC26 | 2ConeCrusherVS4000MC340HP1450RPM' },
+    ];
     const router = useRouter();
 
     const handleHistoryBack = () => {
@@ -128,8 +134,20 @@ export default function PMPlistPage() {
     // Define table columns
     const columns: Column[] = [
         { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
-        { id: 'registrationNumber', label: 'เลขทะเบียนรถ/เลขเครื่องยนต์', align: 'left', sortable: true },
-        { id: 'vehicleType', label: 'เบอร์', align: 'left', sortable: true },
+        {
+            id: 'registrationNumber', label: 'เลขทะเบียนรถ/เลขเครื่องยนต์', align: 'left', sortable: true,
+            renderCell: (value, row: RowData) => {
+                // Use type assertion to access MaintenanceRecord properties
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return (
+                    <div>
+                        <div>{maintenanceRow.registrationNumber}</div>
+                        <div className="text-xs text-yellow-500">[{maintenanceRow.status}]</div>
+                    </div>
+                );
+            },
+        },
+
         { id: 'responsiblePerson', label: 'ผู้รับผิดชอบ', align: 'left', sortable: true },
         {
             id: 'maintenanceItem',
@@ -277,13 +295,22 @@ export default function PMPlistPage() {
                                 ย้อนกลับ
                             </Button>
                         </h1>
-                        <h2 className="text-sm dark:text-white/90 mt-2">ประเภทอุปกรณ์ :: EQ01 รถบรรทุก/รถพ่วง</h2>
+                        <h2 className="text-sm dark:text-white/90 mt-2 flex items-center">
+                            ประเภทอุปกรณ์ ::
+                            <SelectComponent
+                                options={equipmentOptions}
+                                value={selectedEquipmentType}
+                                onChange={(value) => setSelectedEquipmentType(value as string)}
+                                placeholder="เลือกหมวดหมู่"
+                                className="w-80 ml-2"
+                            />
+                        </h2>
                         <div className="mt-6">
 
                             <div className="flex justify-end">
                                 <div className="grid w-6/12 gap-6 md:grid-cols-1 mr-4">
                                     <SearchForm
-                                        placeholder="ค้นหาทะเบียนรถ/เลขเครื่องยนต์"
+                                        placeholder="ค้นหาเลขที่/ชื่ีออุปกรณ์ "
                                         onSearch={(term) => console.log("Searching for:", term)}
                                         className="my-custom-class"
                                     />
