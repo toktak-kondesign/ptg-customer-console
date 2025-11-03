@@ -111,6 +111,7 @@ interface InsertItem {
   XcarReportGroup_c: string;
   xVehicleIDNGV_c: string;
   fuel_type: string;
+  locName: string;
   userData?: {
     text: string;
     option: EmployeeOption;
@@ -223,6 +224,7 @@ export default function UserGroupFormPage() {
     XcarReportGroup_c: "",
     xVehicleIDNGV_c: "",
     fuel_type: "",
+    locName: "",
   });
 
   useEffect(() => {
@@ -443,7 +445,7 @@ export default function UserGroupFormPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.equipType_code ) return;
+    if (!formData.equipType_code) return;
     if (!formData.StatusID) return;
 
     setIsLoading(true);
@@ -642,6 +644,22 @@ export default function UserGroupFormPage() {
                   id="xVehicleID_c"
                   name="xVehicleID_c"
                   defaultValue={formData.xVehicleID_c}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <label
+                htmlFor="xVehicleID_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
+                สถานที่ตั้ง :
+              </label>
+              <div className="w-3/12 md:w-3/12">
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="locName"
+                  name="locName"
+                  defaultValue={formData.locName}
                   onChange={handleInputChange}
                 />
               </div>
