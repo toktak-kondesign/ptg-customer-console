@@ -111,6 +111,7 @@ interface InsertItem {
   XcarReportGroup_c: string;
   xVehicleIDNGV_c: string;
   fuel_type: string;
+  locName: string;
   userData?: {
     text: string;
     option: EmployeeOption;
@@ -223,6 +224,7 @@ export default function UserGroupFormPage() {
     XcarReportGroup_c: "",
     xVehicleIDNGV_c: "",
     fuel_type: "",
+    locName: "",
   });
 
   useEffect(() => {
@@ -443,6 +445,9 @@ export default function UserGroupFormPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.equipType_code) return;
+    if (!formData.StatusID) return;
+
     setIsLoading(true);
 
     const method = "POST";
@@ -576,6 +581,7 @@ export default function UserGroupFormPage() {
                   name="StatusID"
                   value={formData.StatusID}
                   onChange={handleSelectInputChange}
+                  required
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
                   <option value="">เลือก</option>
@@ -641,13 +647,29 @@ export default function UserGroupFormPage() {
                   onChange={handleInputChange}
                 />
               </div>
+              <label
+                htmlFor="xVehicleID_c"
+                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
+              >
+                สถานที่ตั้ง :
+              </label>
+              <div className="w-3/12 md:w-3/12">
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  id="locName"
+                  name="locName"
+                  defaultValue={formData.locName}
+                  onChange={handleInputChange}
+                />
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <label
                 htmlFor="equipType_code"
                 className="w-2/12 md:w-2/12 text-sm font-medium"
               >
-                Type :
+                Type : <span className="text-red-500"> *</span>
               </label>
               <div className="w-3/12 md:w-3/12">
                 <Select2
@@ -661,7 +683,7 @@ export default function UserGroupFormPage() {
                   fetchOptions={fetchDeviceTypeData}
                   isSearchable={true}
                   placeholder="เลือกประเภทอุปกรณ์"
-                  required={false}
+                  required={true}
                 />
               </div>
               <label
@@ -1209,9 +1231,7 @@ export default function UserGroupFormPage() {
               รูปภาพ
             </h1>
             <div className="flex items-center gap-4">
-              <label className="w-2/12 md:w-2/12 text-sm font-medium self-start pt-1">
-                
-              </label>
+              <label className="w-2/12 md:w-2/12 text-sm font-medium self-start pt-1"></label>
               <div className="w-10/12 md:w-10/12">
                 <ImageUpload
                   insertData={{ images: formData.images }}

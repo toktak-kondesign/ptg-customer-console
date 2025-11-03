@@ -329,6 +329,10 @@ export default function BuildingNConstructionFormPage() {
   const [equipmentDetail, setEquipmentDetail] =
     useState<SingleValue<Equipment>>(null);
   const [repairOptions, setRepairOptions] = useState<Option[]>([]);
+  const [assessment, setAssessment] = useState({
+    assessment_star: null, // Or 0, depending on your data type
+    assessment_remark: "",
+  });
 
   /** ====== เหมือนหน้า view ด้านล่าง: โหลด user ปัจจุบัน ====== */
   const { user } = useAuth();
@@ -598,6 +602,10 @@ export default function BuildingNConstructionFormPage() {
             id: f.file_id,
           }));
 
+        setAssessment({
+          assessment_star: res.assessment_star,
+          assessment_remark: res.assessment_remark,
+        });
         // รวมไฟล์เดิม (ExistingFile) + ไฟล์ใหม่ (File) ที่อาจมีค้างอยู่
         setAttachedFiles((prev) => [...existingFiles, ...prev]);
       } catch (error) {
@@ -607,23 +615,6 @@ export default function BuildingNConstructionFormPage() {
 
     fetchEditData();
   }, [id, isEditMode]);
-
-  /** ====== ที่เหลือคง UI เดิมทั้งหมด ====== */
-
-  // ticket log mock (เดิม)
-  const ticketDetails = {
-    reqLog: [
-      {
-        serviceReqLog_id: 1,
-        log_title: "บันทึกใบแจ้งซ่อม",
-        log_date: "2025-10-08T17:44:00",
-        log_by_name: "นายบุญกิจ อ่ำขัน",
-        log_description: `บันทึกใบแจ้งซ่อมเลขที่ ${ticketNoText}`,
-      },
-    ],
-  };
-
-  const mainData = { assessment_star: 0, assessment_remark: "-" };
 
   const loadRepairTypeOptions = (
     inputValue: string,
@@ -1097,9 +1088,9 @@ export default function BuildingNConstructionFormPage() {
                     <h3 className="text-md mb-2 font-semibold">
                       การประเมินความพึงพอใจ
                     </h3>
-                    <Star rating={mainData.assessment_star} />
+                    <Star rating={assessment.assessment_star ?? 0} />
                     <p>
-                      ความเห็นของผู้รับบริการ : {mainData.assessment_remark}
+                      ความเห็นของผู้รับบริการ : {assessment.assessment_remark}
                     </p>
                   </div>
                 </div>
