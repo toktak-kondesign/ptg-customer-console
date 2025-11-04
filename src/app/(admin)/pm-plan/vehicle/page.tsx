@@ -194,8 +194,8 @@ export default function PMPlistPage() {
             nextDate: '2025-10-28',
             mileage: '60,0001 กม.',
             lastMileage: '60,0001 กม.',
-            settingMileage: '10,000',
-            settingPeriod: '6 เดือน'
+            settingMileage: '10,000 กม.',
+            settingPeriod: '1000 วัน'
         },
         {
             id: 2,
@@ -208,8 +208,8 @@ export default function PMPlistPage() {
             nextDate: '2025-10-28',
             mileage: '335,183 กม.',
             lastMileage: '335,183 กม.',
-            settingMileage: '10,000',
-            settingPeriod: '6 เดือน'
+            settingMileage: '10,000 กม.',
+            settingPeriod: '1000 วัน'
         },
         {
             id: 3,
@@ -222,8 +222,8 @@ export default function PMPlistPage() {
             nextDate: '2025-10-28',
             mileage: '335,183 กม.',
             lastMileage: '335,183 กม.',
-            settingMileage: '10,000',
-            settingPeriod: '6 เดือน'
+            settingMileage: '10,000 กม.',
+            settingPeriod: '1000 วัน'
         }
     ];
 
@@ -529,31 +529,6 @@ export default function PMPlistPage() {
                                         </span>
                                     </div>
                                 </div>
-                                <div className="mb-4 mt-4 rounded-md border shadow-sm bg-amber-50 border-amber-100 dark:bg-yellow-600">
-                                    <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900">
-                                        เปลี่ยนถ่ายครั้งล่าสุด:
-                                    </label>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="flex items-center w-full justify-center">
-                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
-                                                <span className="items-center text-sm font-medium flex">
-                                                    ระยะเวลา/กม.
-                                                    <span className="ml-2 text-emerald-600 text-2xl">460,000</span>
-                                                    <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center w-full justify-center">
-                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
-                                                <span className="items-center text-sm font-medium flex">
-                                                    วันที่ :
-                                                    <span className="ml-2 text-emerald-600 text-2xl">{formatDateThai('05/03/2025')}</span>
-                                                    <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
                                 <div className="mb-4">
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                         กำหนดการเปลี่ยนถ่าย:
@@ -590,6 +565,31 @@ export default function PMPlistPage() {
                                                 />
                                                 <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
                                                     วัน
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="mb-4 mt-4 rounded-md border shadow-sm bg-amber-50 border-amber-100 dark:bg-yellow-600">
+                                    <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900">
+                                        เปลี่ยนถ่ายครั้งล่าสุด:
+                                    </label>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="flex items-center w-full justify-center">
+                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
+                                                <span className="items-center text-sm font-medium flex">
+                                                    ระยะเวลา/กม.
+                                                    <span className="ml-2 text-emerald-600 text-2xl">460,000</span>
+                                                    <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center w-full justify-center">
+                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
+                                                <span className="items-center text-sm font-medium flex">
+                                                    วันที่ :
+                                                    <span className="ml-2 text-emerald-600 text-2xl">{formatDateThai('05/03/2025')}</span>
+                                                    <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
                                                 </span>
                                             </div>
                                         </div>

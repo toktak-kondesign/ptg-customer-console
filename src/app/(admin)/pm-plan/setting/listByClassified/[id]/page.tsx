@@ -72,7 +72,7 @@ export default function ListByClassified() {
     const columns: Column[] = [
         { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
         {
-            id: 'registrationNumber', label: 'เลขทะเบียนรถ/เบอร์', align: 'left', sortable: true, renderCell: (value, row: RowData) => {
+            id: 'registrationNumber', label: 'เลขที่/ชื่ออุปกรณ์', align: 'left', sortable: true, renderCell: (value, row: RowData) => {
                 return (
                     <div>
                         <div>{row.registrationNumber}</div>
@@ -218,15 +218,29 @@ export default function ListByClassified() {
                         <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
                             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                 {/* คำค้น - ขยายให้กว้างขึ้น */}
-                                <div className="md:col-span-10">
+                                <div className="md:col-span-7">
                                     <Label className="block text-sm font-medium mb-2">คำค้น</Label>
                                     <div className="relative">
                                         <input
                                             type="text"
-                                            placeholder="ค้นหารหัส/รายชื่ออุปกรณ์"
+                                            placeholder="ค้นหาจากเลขที่/ชื่ออุปกรณ์"
                                             onChange={(e) => console.log("Searching for:", e.target.value)}
                                             className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-3 pl-2 pr-2 text-sm"
                                         />
+                                    </div>
+                                </div>
+                                <div className="md:col-span-3">
+                                    <Label className="block text-sm font-medium mb-2">สถานะ</Label>
+                                    <div className="relative">
+                                        <select
+                                            onChange={(e) => console.log("Searching for:", e.target.value)}
+                                            className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-3 pl-2 pr-2 text-sm"
+                                        >
+                                            <option value="">ทั้งหมด</option>
+                                            <option value="no-change">ยังไม่มีรายการเปลี่ยน</option>
+                                            <option value="close-change">ใกล้ถึงกำหนดเปลี่ยน</option>
+                                            <option value="must-change">ครบกำหนดเปลี่ยน</option>
+                                        </select>
                                     </div>
                                 </div>
 

@@ -35,6 +35,28 @@ interface SearchFormProps {
     className?: string;
 }
 
+
+// Helper function to allow only numbers and decimal point
+const handleNumericInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    const key = e.key;
+
+    // Allow special keys
+    if (allowedKeys.includes(key)) return;
+
+    // Allow Ctrl/Cmd + A, C, V, X
+    if ((e.ctrlKey || e.metaKey) && ['a', 'c', 'v', 'x'].includes(key.toLowerCase())) return;
+
+    // Allow numbers
+    if (/^[0-9]$/.test(key)) return;
+
+    // Allow decimal point only once
+    if (key === '.' && !(e.currentTarget as HTMLInputElement).value.includes('.')) return;
+
+    // Prevent all other keys
+    e.preventDefault();
+};
+
 // SearchForm Component with TypeScript props
 function SearchForm({ placeholder = "ค้นหา", onSearch, className = "" }: SearchFormProps) {
     const [search, setSearch] = useState('');
@@ -107,8 +129,8 @@ function LicensePlateMultiSelect() {
             value={selectedOptions}
             onChange={handleChange}
             classNamePrefix="select"
-            placeholder="เลือกทะเบียนรถ..."
-            noOptionsMessage={() => "ไม่พบข้อมูลทะเบียนรถ"}
+            placeholder="เลือกอุปกรณ์..."
+            noOptionsMessage={() => "ไม่พบข้อมูลอุปกรณ์"}
             className="basic-multi-select text-sm"
         />
     );
@@ -135,14 +157,14 @@ export default function PMPlistPage() {
     const columns: Column[] = [
         { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
         {
-            id: 'registrationNumber', label: 'เลขทะเบียนรถ/เลขเครื่องยนต์', align: 'left', sortable: true,
+            id: 'registrationNumber', label: 'เลขที่/ชื่ออุปกรณ์', align: 'left', sortable: true,
             renderCell: (value, row: RowData) => {
                 // Use type assertion to access MaintenanceRecord properties
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div>
+                        <div className="text-xs text-gray-500">[{maintenanceRow.vehicleType}]</div>
                         <div>{maintenanceRow.registrationNumber}</div>
-                        <div className="text-xs text-yellow-500">[{maintenanceRow.status}]</div>
                     </div>
                 );
             },
@@ -166,6 +188,8 @@ export default function PMPlistPage() {
                 );
             }
         },
+        { id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true },
+        { id: 'createdBy', label: 'ผู้บันทึก', align: 'left', sortable: true },
         {
             id: 'actions',
             label: 'จัดการ',
@@ -193,7 +217,9 @@ export default function PMPlistPage() {
             responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
             maintenanceItem: 'น้ำมันเครื่อง',
             status: 'เปลี่ยนถ่ายครั้งถัดไป',
-            mileage: '60,0001 กม.'
+            mileage: '60,0001 กม.',
+            createdDate: '2023-06-01',
+            createdBy: 'พขร.พงศ์พันธ์ รัตนมุสิก'
         },
         {
             id: 2,
@@ -202,7 +228,9 @@ export default function PMPlistPage() {
             responsiblePerson: 'พขร.วิมล ไชยศร',
             maintenanceItem: 'น้ำมันเครื่อง',
             status: 'เปลี่ยนถ่ายครั้งถัดไป"',
-            mileage: '335,183 กม.'
+            mileage: '335,183 กม.',
+            createdDate: '2023-06-01',
+            createdBy: 'พขร.วิมล ไชยศร'
         }
     ];
 
@@ -232,6 +260,15 @@ export default function PMPlistPage() {
         setShowItemModal(true);
     };
 
+    // Helper function to format date from YYYY-MM-DD to DD/MM/YYYY
+    const formatDateThai = (dateString: string): string => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        const day = date.getDate().toString().padStart(2, '0');
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const year = date.getFullYear() + 543; // Convert to Buddhist year
+        return `${day}/${month}/${year}`;
+    };
     const closeModals = () => {
         // Trigger animation out first
         setAnimateGroupModal(false);
@@ -302,7 +339,7 @@ export default function PMPlistPage() {
                                 value={selectedEquipmentType}
                                 onChange={(value) => setSelectedEquipmentType(value as string)}
                                 placeholder="เลือกหมวดหมู่"
-                                className="w-80 ml-2"
+                                className="!w-105 ml-2"
                             />
                         </h2>
                         <div className="mt-6">
@@ -310,7 +347,7 @@ export default function PMPlistPage() {
                             <div className="flex justify-end">
                                 <div className="grid w-6/12 gap-6 md:grid-cols-1 mr-4">
                                     <SearchForm
-                                        placeholder="ค้นหาเลขที่/ชื่ีออุปกรณ์ "
+                                        placeholder="ค้นหาเลขที่/ชื่ออุปกรณ์"
                                         onSearch={(term) => console.log("Searching for:", term)}
                                         className="my-custom-class"
                                     />
@@ -420,10 +457,10 @@ export default function PMPlistPage() {
                                             </div>
                                             <div className="mb-4">
                                                 {/* Modal content for item settings goes here */}
-                                                <div className="space-y-4">
+                                                <div className="space-y-4 overflow-y-auto h-[calc(100vh-200px)]">
                                                     <div>
                                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                            เลือกทะเบียนรถ (สามารถเลือกได้หลายรายการ)
+                                                            เลือกอุปกรณ์ (สามารถเลือกได้หลายรายการ)
                                                         </label>
                                                         <LicensePlateMultiSelect />
                                                     </div>
@@ -432,9 +469,14 @@ export default function PMPlistPage() {
                                                         <div className="relative">
                                                             <SelectComponent
                                                                 options={[
-                                                                    { value: 'fuel', label: 'น้ำมันเครื่อง' },
-                                                                    { value: 'gear', label: 'น้ำมันเกียร์' },
-                                                                    { value: 'brake', label: 'น้ำมันเบรค' }
+                                                                    { value: 'MT0001', label: 'น้ำมันเกียร์' },
+                                                                    { value: 'MT0002', label: 'น้ำมันไฮดรอลิค' },
+                                                                    { value: 'MT0003', label: 'จาระบี' },
+                                                                    { value: 'MT0004', label: 'เทอร์ไบน์' },
+                                                                    { value: 'MT0005', label: 'Compressor' },
+                                                                    { value: 'MT0006', label: 'Gas Engine' },
+                                                                    { value: 'MT0007', label: 'น้ำมันเครื่อง' },
+                                                                    { value: 'MT0008', label: 'Hot oil' },
                                                                 ]}
                                                                 placeholder="เลือกประเภทการบำรุงรักษา"
                                                                 onChange={(value) => setSelectedMaintenanceType(value)}
@@ -447,31 +489,6 @@ export default function PMPlistPage() {
                                                             </span>
                                                         </div>
                                                     </div>
-                                                    <div className="mb-4 mt-4 rounded-md border shadow-sm bg-yellow-100 dark:bg-yellow-900 p-4">
-                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                            เปลี่ยนถ่ายครั้งล่าสุด:
-                                                        </label>
-                                                        <div className="grid grid-cols-2 gap-4">
-                                                            <div className="flex items-center w-full justify-center">
-                                                                <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm bg-yellow-50 dark:bg-gray-800 flex">
-                                                                    <span className="text-sm font-medium flex">
-                                                                        ระยะเวลา/กม.
-                                                                        <strong className="ml-2 text-emerald-600">460,000</strong>
-                                                                        <Image src="/images/miles_icon.svg" alt="miles" width={24} height={24} className="ml-2" />
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex items-center w-full justify-center">
-                                                                <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm bg-yellow-50 dark:bg-gray-800 flex">
-                                                                    <span className="text-sm font-medium flex">
-                                                                        วันที่ :
-                                                                        <strong className="ml-2 text-emerald-600">05/03/2025</strong>
-                                                                        <Image src="/images/calendar_icon.svg" alt="calendar" width={24} height={24} className="ml-2" />
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
                                                     <div className="mb-4">
                                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                                             กำหนดการเปลี่ยนถ่าย:
@@ -479,28 +496,34 @@ export default function PMPlistPage() {
                                                         <div className="grid grid-cols-1 gap-2 text-sm">
                                                             <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
                                                                 <span className="min-w-[120px]">
-                                                                    <Image src="/images/road_icon.svg" alt="road" width={32} height={32} />
+                                                                    <Image src="/images/road_icon.svg" alt="road" width={48} height={48} />
                                                                     ตามระยะทาง (กม.)</span>
                                                                 <div className="relative flex-1">
                                                                     <input
-                                                                        type="number"
-                                                                        className="bg-white w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                                        type="text"
+                                                                        inputMode="decimal"
+                                                                        pattern="[0-9]*\.?[0-9]*"
+                                                                        onKeyDown={handleNumericInput}
+                                                                        className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
-                                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                                    <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
                                                                         กม.
                                                                     </span>
                                                                 </div>
                                                             </div>
                                                             <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
                                                                 <span className="min-w-[120px]">
-                                                                    <Image src="/images/time_calendar_icon.svg" alt="time" width={32} height={32} />
+                                                                    <Image src="/images/time_calendar_icon.svg" alt="time" width={48} height={48} />
                                                                     ตามระยะเวลา (วัน)</span>
                                                                 <div className="relative flex-1">
                                                                     <input
-                                                                        type="number"
-                                                                        className="bg-white w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                                        type="text"
+                                                                        inputMode="decimal"
+                                                                        pattern="[0-9]*\.?[0-9]*"
+                                                                        onKeyDown={handleNumericInput}
+                                                                        className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
-                                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                                    <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
                                                                         วัน
                                                                     </span>
                                                                 </div>
@@ -516,6 +539,31 @@ export default function PMPlistPage() {
                                                             rows={3}
                                                             placeholder="ระบุรายละเอียดการซ่อมบำรุง..."
                                                         />
+                                                    </div>
+                                                    <div className="mb-4 mt-4 rounded-md border shadow-sm bg-amber-50 border-amber-100 dark:bg-yellow-600">
+                                                        <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900">
+                                                            เปลี่ยนถ่ายครั้งล่าสุด:
+                                                        </label>
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div className="flex items-center w-full justify-center">
+                                                                <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
+                                                                    <span className="items-center text-sm font-medium flex">
+                                                                        ระยะเวลา/กม.
+                                                                        <span className="ml-2 text-emerald-600 text-2xl">460,000</span>
+                                                                        <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center w-full justify-center">
+                                                                <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
+                                                                    <span className="items-center text-sm font-medium flex">
+                                                                        วันที่ :
+                                                                        <span className="ml-2 text-emerald-600 text-2xl">{formatDateThai('05/03/2025')}</span>
+                                                                        <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>

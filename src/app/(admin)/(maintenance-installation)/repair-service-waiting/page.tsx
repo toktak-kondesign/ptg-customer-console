@@ -105,17 +105,18 @@ export default function RepairServiceWaitingPage() {
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
                 id: 'regisNumber',
-                label: 'เลขทะเบียนรถ/เลขเครื่องยนต์',
+                label: 'เลขที่/ชื่ออุปกรณ์',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-              },
-              {
-                id: 'number',
-                label: 'เบอร์',
-                align: 'left',
-                nowrap: true,
-                sortable: true,
+                renderCell: (value, row) => {
+                  // Use type assertion to access MaintenanceRecord properties
+                  return (
+                    <div>
+                      <span className=" text-gray-500">{row.number}</span> | <span>{row.regisNumber}</span>
+                    </div>
+                  );
+                },
               },
               { id: 'responPerson', label: 'ผู้รับผิดชอบ', align: 'left', nowrap: true, sortable: true },
               {
