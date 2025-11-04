@@ -204,7 +204,6 @@ export default function PMCheckupReportView() {
                                     <th className="border border-gray-300 p-2 text-center">มาตรฐานการตรวจสอบ</th>
                                     <th className="border border-gray-300 p-2 text-center">วิธีการตรวจสอบ</th>
                                     <th className="border border-gray-300 p-2 text-center">ค่าที่วัดได้</th>
-                                    <th className="border border-gray-300 p-2 text-center">หมายเหตุ</th>
                                 </tr>
 
                             </thead>
@@ -252,7 +251,6 @@ export default function PMCheckupReportView() {
                                         <td className="border border-gray-300 p-2">{item.standard}</td>
                                         <td className="border border-gray-300 p-2">{item.method}</td>
                                         <td className="border border-gray-300 p-2">{item.resultName}</td>
-                                        <td className="border border-gray-300 p-2">{item.resultValue}</td>
                                     </tr>
                                 ))}
                             </tbody>

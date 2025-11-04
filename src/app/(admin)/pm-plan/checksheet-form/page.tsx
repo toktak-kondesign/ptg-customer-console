@@ -429,7 +429,7 @@ export default function PMPCheckSheetPage() {
             renderCell: (value, row) => (
                 <div className="bg-white dark:bg-gray-800 flex justify-center">
                     <TableActions
-                        id={row.id}
+                        id={row.checksheetId!}
                         onEdit={(id) => handleEditChecksheet(Number(id))}
                         onDelete={(id) => handleDelete(id)}
                         onView={(id) => handleView(id)}
@@ -443,6 +443,7 @@ export default function PMPCheckSheetPage() {
     // Convert data for DataTable
     const tableData: RowData[] = checkSheets.map(sheet => ({
         id: sheet.id,
+        checksheetId: sheet.checksheetId,
         name: sheet.name,
         itemCount: sheet.itemCount,
         useSpareParts: sheet.useSpareParts,
@@ -500,7 +501,7 @@ export default function PMPCheckSheetPage() {
 
     const handleView = (id: string | number) => {
         console.log('View checksheet:', id);
-        window.open(`/pm-plan/checkup-history/view/${id}`, '_blank');
+        window.open(`/pm-plan/checkup-history/view-checksheet/${id}`, '_blank');
         // TODO: Implement view functionality
     };
 

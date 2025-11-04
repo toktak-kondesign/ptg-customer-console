@@ -1,0 +1,361 @@
+'use client';
+import * as React from "react";
+import { useParams } from "next/navigation";
+import Image from "next/image";
+import Button from "@/components/ui/button/Button";
+import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import 'dayjs/locale/th';
+import callApi, { API_BASE_URL } from "@/services/api";
+
+// Configure dayjs
+dayjs.extend(buddhistEra);
+dayjs.locale('th');
+
+interface InspectionItem {
+    no: number;
+    item: string;
+    standard: string;
+    method: string;
+    resultName: string;
+    resultValue: string;
+    minValue: string;
+    maxValue: string;
+    result: string;
+    note: string;
+    img: string;
+}
+
+interface CheckupReportData {
+    id: number;
+    workOrderNo: string;
+    equipmentCode: string;
+    equipmentName: string;
+    equipmentType: string;
+    location: string;
+    department: string;
+    checksheetName: string;
+    operatedBy: string;
+    employee: string;
+    performedBy: string;
+    completionDate: string;
+    startTime: string;
+    endTime: string;
+    usedTime: string;
+    calculatedTime: string;
+    inspectionItems: InspectionItem[];
+    signature: string;
+}
+
+interface CheckpointItem {
+    checksheetList_id: string;
+    checkpoint_name: string;
+    standards: string;
+    abnormal_behavior: string;
+    check_results: number;
+    images: string;
+    is_require_images: number;
+    inspection_methods: string;
+}
+
+interface ApiResponse {
+    checksheet_id: string;
+    checksheet_name: string;
+    running_no: number;
+    revision_no: string;
+    doc_no: string;
+    checkpoint_image: string;
+    is_use_spare_parts: number;
+    part_id: string;
+    part_code: string;
+    department_id: string;
+    company_id: string;
+    create_date: string;
+    create_by: number;
+    update_date: string | null;
+    update_by: number | null;
+    checksheetList: CheckpointItem[];
+}
+
+export default function PMCheckupReportView() {
+    const params = useParams();
+    const id = params.id as string;
+    const [isLoading, setIsLoading] = React.useState(true);
+    const [reportData, setReportData] = React.useState<CheckupReportData>({
+        id: 0,
+        workOrderNo: '-',
+        equipmentCode: '-',
+        equipmentName: '-',
+        equipmentType: '-',
+        location: '-',
+        department: 'แผนก',
+        checksheetName: 'กำลังโหลด...',
+        operatedBy: '-',
+        employee: '-',
+        performedBy: '',
+        completionDate: '-',
+        startTime: '-',
+        endTime: '-',
+        usedTime: '-',
+        calculatedTime: '-',
+        inspectionItems: [],
+        signature: ''
+    });
+
+    React.useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const response = await callApi<ApiResponse>(
+                    `${API_BASE_URL}/v1/maintenance-plan/view-check-sheet/${id}`,
+                    "GET"
+                );
+
+                console.log('res:', response);
+                if (response) {
+                    // Transform API response to match your CheckupReportData type
+                    setReportData({
+                        id: response.running_no || 0,
+                        workOrderNo: response.doc_no || '-',
+                        equipmentCode: response.part_code || '-',
+                        equipmentName: response.checksheet_name || '-',
+                        equipmentType: response.part_code ? `Part: ${response.part_code}` : '-',
+                        location: response.department_id ? `Department: ${response.department_id}` : '-',
+                        department: 'แผนก',
+                        checksheetName: response.checksheet_name || 'ไม่ระบุ',
+                        operatedBy: response.create_by ? `User ${response.create_by}` : '-',
+                        employee: response.update_by ? `User ${response.update_by}` : '-',
+                        performedBy: response.create_date ? new Date(response.create_date).toLocaleDateString('th-TH') : '-',
+                        completionDate: response.create_date || '-',
+                        startTime: response.create_date ? new Date(response.create_date).toLocaleTimeString('th-TH') : '-',
+                        endTime: response.update_date ? new Date(response.update_date).toLocaleTimeString('th-TH') : '-',
+                        usedTime: '-',
+                        calculatedTime: '-',
+                        inspectionItems: response.checksheetList?.map((item, index) => ({
+                            no: index + 1,
+                            item: item.checkpoint_name || '',
+                            standard: item.standards || '',
+                            method: item.inspection_methods || '',
+                            resultName: '',
+                            resultValue: '',
+                            minValue: '',
+                            maxValue: '',
+                            result: item.check_results === 1 ? 'pass' : 'fail',
+                            note: item.abnormal_behavior || '',
+                            img: item.images || ''
+                        })) || [],
+                        signature: response.create_by ? `User ${response.create_by}` : ''
+                    });
+                }
+            } catch (error) {
+                console.error('Error fetching check sheet data:', error);
+                // Optionally set some error state here
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        if (id) {
+            fetchData();
+        }
+    }, [id]);
+
+    const handlePrint = () => {
+        window.print();
+    };
+
+    const handleClose = () => {
+        window.close();
+    };
+
+    return (
+        <div className="min-h-screen bg-gray-100">
+            {/* Print Controls - Hidden when printing */}
+            <div className="bg-white shadow-sm p-4 no-print sticky top-0 z-10">
+                <div className="max-w-7xl mx-auto flex justify-between items-center">
+                    <h1 className="text-lg font-semibold text-gray-900">ใบบันทึกผล PM</h1>
+                    <div className="flex gap-3">
+                        <Button
+                            variant="outline"
+                            onClick={handleClose}
+                            className="px-4 py-2"
+                        >
+                            ปิด
+                        </Button>
+                        <Button
+                            variant="primary"
+                            onClick={handlePrint}
+                            className="primary-root text-white px-4 py-2"
+                        >
+                            <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            พิมพ์
+                        </Button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Report Content */}
+            <div className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
+                <div className="p-3 text-xs text-end">
+                    <span className="font-medium">เลขที่ใบ PM : </span>
+                    <span>{reportData.workOrderNo}</span>
+                </div>
+                <div className="-mt-3 p-8 print:p-6">
+                    {/* Header */}
+                    <div className="text-center mb-6">
+                        <h1 className="text-2xl font-bold text-gray-900 mb-2">ผาทองทุ่งสง จำกัด</h1>
+                        <h2 className="text-lg font-semibold text-cyan-600">ใบบันทึกผล PM</h2>
+                    </div>
+
+                    {/* Work Order Info */}
+                    <div className="mb-6 text-xs">
+
+
+                        <div className="grid grid-cols-3 gap-4 mb-3">
+                            <div>
+                                <span className="font-medium text-cyan-600">ประเภทอุปกรณ์</span>
+                                <div>{reportData.equipmentType}</div>
+                            </div>
+                            <div>
+                                <span className="font-medium text-cyan-600">อุปกรณ์</span>
+                                <div>{reportData.equipmentCode} - {reportData.equipmentName}</div>
+                            </div>
+                            <div>
+                                <span className="font-medium text-cyan-600">ตำแหน่งที่ตั้ง</span>
+                                <div>{reportData.location}</div>
+                                <div className="text-gray-600">{reportData.department}</div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-4 mb-3">
+                            <div>
+                                <span className="font-medium text-cyan-600">ชื่อเช็คชีท</span>
+                                <div>{reportData.checksheetName}</div>
+                            </div>
+                            <div>
+                                <span className="font-medium text-cyan-600">บันทึกผลโดย</span>
+                                <div>{reportData.operatedBy || '-'}</div>
+                            </div>
+                            <div>
+                                <span className="font-medium text-cyan-600">มอบหมายโดย</span>
+                                <div>{reportData.employee}</div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-4 mb-3">
+                            <div>
+                                <span className="font-medium text-cyan-600">วันที่กำหนดการตรวจ</span>
+                                <div>{reportData.completionDate}</div>
+                            </div>
+                            <div>
+                                <span className="font-medium text-cyan-600">วันเวลาที่ดำเนินการจริง</span>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div><span className="text-blue-600"></span> {reportData.startTime}</div>
+                                </div>
+                            </div>
+                            <div></div>
+                        </div>
+
+                        <div className="w-full mb-3">
+                            <div className="flex-1">
+                                <span className="font-medium text-cyan-600">ผลการปฏิบัติงาน/เสนอแนะ</span>
+                                <div>{reportData.performedBy || '-'}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Inspection Table */}
+                    <div className="mb-8 text-xs">
+                        <table className="w-full border-collapse border border-gray-300 text-xs">
+                            <thead>
+                                <tr className="bg-gray-100">
+                                    <th className="border border-gray-300 p-2 text-center">ผลลัพธ์</th>
+                                    <th className="border border-gray-300 p-2 text-center">รายการ</th>
+                                    <th className="border border-gray-300 p-2 text-center">มาตรฐานการตรวจสอบ</th>
+                                    <th className="border border-gray-300 p-2 text-center">วิธีการตรวจสอบ</th>
+                                    <th className="border border-gray-300 p-2 text-center">ค่าที่วัดได้</th>
+                                </tr>
+
+                            </thead>
+                            <tbody>
+                                {reportData.inspectionItems.map((item) => (
+                                    <tr key={item.no}>
+                                        <td className="border border-gray-300 p-2 text-center">
+                                            {item.result === 'pass' && (
+                                                <div className="flex justify-center">
+                                                    <Image
+                                                        src="/images/approved.svg"
+                                                        alt="ผ่าน"
+                                                        width={18}
+                                                        height={18}
+                                                        className="brightness-75"
+                                                    />
+                                                </div>
+                                            )}
+                                            {item.result === 'fail' && (
+                                                <div className="flex justify-center">
+                                                    <Image
+                                                        src="/images/cancel.svg"
+                                                        alt="ไม่ผ่าน"
+                                                        width={18}
+                                                        height={18}
+                                                    />
+                                                </div>
+                                            )}
+                                            {!item.result && <span>-</span>}
+                                        </td>
+                                        <td className="border border-gray-300 p-2">{item.item}
+
+                                            {item.img && (
+                                                <div className="flex justify-center">
+                                                    <Image
+                                                        src={item.img}
+                                                        alt="รูปภาพ"
+                                                        width={100}
+                                                        height={100}
+                                                        className="max-w-full max-h-24 object-contain mt-2"
+                                                    />
+                                                </div>
+                                            )}
+                                        </td>
+                                        <td className="border border-gray-300 p-2">{item.standard}</td>
+                                        <td className="border border-gray-300 p-2">{item.method}</td>
+                                        <td className="border border-gray-300 p-2">{item.resultName}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Signature Section */}
+                    <div className="mt-12 text-right text-sm">
+                        <div className="inline-block">
+                            <div className="mb-16">ลายชื่อผู้บันทึก</div>
+                            <div className="border-t border-gray-400 pt-2">
+                                เลขที่เอกสารควบคุมใบ PM : {reportData.signature || '-'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Print Styles */}
+            <style jsx global>{`
+                @media print {
+                    .no-print {
+                        display: none !important;
+                    }
+                    body {
+                        print-color-adjust: exact;
+                        -webkit-print-color-adjust: exact;
+                    }
+                    @page {
+                        margin: 1cm;
+                        size: A4;
+                    }
+                }
+            `}</style>
+        </div>
+    );
+}
