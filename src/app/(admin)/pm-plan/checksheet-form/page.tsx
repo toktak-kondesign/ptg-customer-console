@@ -501,7 +501,7 @@ export default function PMPCheckSheetPage() {
 
     const handleView = (id: string | number) => {
         console.log('View checksheet:', id);
-        window.open(`/pm-plan/checkup-history/view-checksheet/${id}`, '_blank');
+        window.open(`/pm-plan/checksheet-form/view-checksheet/${id}`, '_blank');
         // TODO: Implement view functionality
     };
 
@@ -524,7 +524,7 @@ export default function PMPCheckSheetPage() {
         if (result.isConfirmed) {
             setDeletingChecksheetId(Number(id));
             setDeleteReason('');
-            // setShowDeleteChecksheetModal(true); //กรณีให้กรอกเหตุผลในการลบ
+            // setShowDeleteChecksheetModal(true); //กรณีให้กรอกเหตุผล
         }
     };
 
