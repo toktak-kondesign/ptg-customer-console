@@ -116,16 +116,16 @@ export default function PMCheckupReportView() {
                     setReportData({
                         id: response.running_no || 0,
                         workOrderNo: response.doc_no || '-',
-                        equipmentCode: response.part_code || '-',
-                        equipmentName: response.checksheet_name || '-',
-                        equipmentType: response.part_code ? `Part: ${response.part_code}` : '-',
-                        location: response.department_id ? `Department: ${response.department_id}` : '-',
-                        department: 'แผนก',
+                        equipmentCode: '',
+                        equipmentName: '',
+                        equipmentType: '-',
+                        location: '-',
+                        department: '',
                         checksheetName: response.checksheet_name || 'ไม่ระบุ',
                         operatedBy: '-',
                         employee: response.update_by ? `User ${response.update_by}` : '-',
                         performedBy: '-',
-                        completionDate: response.create_date || '-',
+                        completionDate: '-',
                         startTime: '-',
                         endTime: '-',
                         usedTime: '-',
@@ -282,7 +282,7 @@ export default function PMCheckupReportView() {
                                 {reportData.inspectionItems.map((item) => (
                                     <tr key={item.no}>
                                         <td className="border border-gray-300 p-2 text-center">
-                                            {item.result === 'pass' && (
+                                            {/* {item.result === 'pass' && (
                                                 <div className="flex justify-center">
                                                     <Image
                                                         src="/images/approved.svg"
@@ -303,7 +303,7 @@ export default function PMCheckupReportView() {
                                                     />
                                                 </div>
                                             )}
-                                            {!item.result && <span>-</span>}
+                                            {!item.result && <span>-</span>} */}
                                         </td>
                                         <td className="border border-gray-300 p-2">{item.item}
 
@@ -333,7 +333,7 @@ export default function PMCheckupReportView() {
                         <div className="inline-block">
                             <div className="mb-16">ลายชื่อผู้บันทึก</div>
                             <div className="border-t border-gray-400 pt-2">
-                                เลขที่เอกสารควบคุมใบ PM : {reportData.signature || '-'}
+                                เลขที่เอกสารควบคุมใบ PM : {reportData.workOrderNo || '-'}
                             </div>
                         </div>
                     </div>
