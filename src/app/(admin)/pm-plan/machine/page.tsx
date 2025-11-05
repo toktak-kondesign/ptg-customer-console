@@ -6,7 +6,7 @@ import Image from "next/image";
 import Button from "@/components/ui/button/Button";
 import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
 import TableActions from '@/components/ui/table/TableActions';
-import Select, { MultiValue } from 'react-select';
+import Select, { SingleValue } from 'react-select';
 import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
 import Label from "@/components/form/Label";
@@ -117,14 +117,14 @@ function LicensePlateMultiSelect() {
         loadData();
     }, []);
 
-    const handleChange = (newValue: MultiValue<LicensePlateOption>) => {
-        // Create a new array from the readonly MultiValue to avoid type errors
-        setSelectedOptions([...newValue]);
+    const handleChange = (newValue: SingleValue<LicensePlateOption>) => {
+        // Handle single value selection by wrapping it in an array
+        setSelectedOptions(newValue ? [newValue] : []);
     };
 
     return (
         <Select
-            isMulti
+            isMulti={false}
             options={options}
             value={selectedOptions}
             onChange={handleChange}
@@ -460,7 +460,7 @@ export default function PMPlistPage() {
                                                 <div className="space-y-4 overflow-y-auto h-[calc(100vh-200px)]">
                                                     <div>
                                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                            เลือกอุปกรณ์ (สามารถเลือกได้หลายรายการ)
+                                                            เลือกอุปกรณ์
                                                         </label>
                                                         <LicensePlateMultiSelect />
                                                     </div>
@@ -496,8 +496,8 @@ export default function PMPlistPage() {
                                                         <div className="grid grid-cols-1 gap-2 text-sm">
                                                             <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
                                                                 <span className="min-w-[120px]">
-                                                                    <Image src="/images/road_icon.svg" alt="road" width={48} height={48} />
-                                                                    ตามระยะทาง (กม.)</span>
+                                                                    <Image src="/images/time_icon.svg" alt="Time" width={48} height={48} />
+                                                                    ตามชั่วโมงการทำงาน (ชม.)</span>
                                                                 <div className="relative flex-1">
                                                                     <input
                                                                         type="text"
@@ -530,27 +530,17 @@ export default function PMPlistPage() {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    <div className="mb-4">
-                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                            รายละเอียดการซ่อมบำรุง
-                                                        </label>
-                                                        <textarea
-                                                            className="w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
-                                                            rows={3}
-                                                            placeholder="ระบุรายละเอียดการซ่อมบำรุง..."
-                                                        />
-                                                    </div>
                                                     <div className="mb-4 mt-4 rounded-md border shadow-sm bg-amber-50 border-amber-100 dark:bg-yellow-600">
                                                         <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900">
-                                                            เปลี่ยนถ่ายครั้งล่าสุด:
+                                                            ค่าที่บันทึกล่าสุด:
                                                         </label>
                                                         <div className="grid grid-cols-2 gap-4">
                                                             <div className="flex items-center w-full justify-center">
                                                                 <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
                                                                     <span className="items-center text-sm font-medium flex">
-                                                                        ระยะเวลา/กม.
-                                                                        <span className="ml-2 text-emerald-600 text-2xl">460,000</span>
-                                                                        <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
+                                                                        ชั่วโมงการทำงาน (ชม.)
+                                                                        <span className="ml-2 text-emerald-600 text-2xl">4000</span>
+                                                                        <Image src="/images/time_calendar_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
                                                                     </span>
                                                                 </div>
                                                             </div>

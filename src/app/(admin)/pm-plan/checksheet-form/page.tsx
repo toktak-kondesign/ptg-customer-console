@@ -429,10 +429,10 @@ export default function PMPCheckSheetPage() {
             renderCell: (value, row) => (
                 <div className="bg-white dark:bg-gray-800 flex justify-center">
                     <TableActions
-                        id={row.checksheetId!}
+                        id={row.id}
                         onEdit={(id) => handleEditChecksheet(Number(id))}
                         onDelete={(id) => handleDelete(id)}
-                        onView={(id) => handleView(id)}
+                        onView={(id) => handleView(row.checksheetId!)}
                         onCopCheckSheet={() => alert(`คัดลอกรายการ ID: ${row.id}`)}
                     />
                 </div>
@@ -505,10 +505,27 @@ export default function PMPCheckSheetPage() {
         // TODO: Implement view functionality
     };
 
-    const handleDelete = (id: string | number) => {
-        setDeletingChecksheetId(Number(id));
-        setDeleteReason('');
-        setShowDeleteChecksheetModal(true);
+    const handleDelete = async (id: string | number) => {
+        const result = await Swal.fire({
+            title: 'ยืนยันการลบ',
+            text: 'คุณแน่ใจหรือไม่ที่ต้องการลบรายการนี้?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'ตกลง',
+            cancelButtonText: 'ยกเลิก',
+            customClass: {
+                confirmButton: 'swal2-confirm',
+                cancelButton: 'swal2-cancel'
+            }
+        });
+
+        if (result.isConfirmed) {
+            setDeletingChecksheetId(Number(id));
+            setDeleteReason('');
+            // setShowDeleteChecksheetModal(true); //กรณีให้กรอกเหตุผลในการลบ
+        }
     };
 
     // Handle confirm delete checksheet
