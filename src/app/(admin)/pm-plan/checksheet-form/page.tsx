@@ -150,6 +150,8 @@ export default function PMPCheckSheetPage() {
 
     const [selecteOptionsEquipType, setSelecteOptionsEquipType] = useState<any[]>([]);
     const [selecteOptionsCheckSheet, setSelecteOptionsCheckSheet] = useState<any[]>([]);
+    const [selecteOptionsFrequency, setSelecteOptionsFrequency] = useState<any[]>([]);
+    const [selecteOptionsAlert, setSelecteOptionsAlert] = useState<any[]>([]);
 
     // State for edit PM plan modal
     const [showEditModal, setShowEditModal] = useState(false);
@@ -282,6 +284,7 @@ export default function PMPCheckSheetPage() {
         fetchChecksheetList();
         fetchSelectEquipType();
         fetchSelectCheckSheet();
+        fetchSelectFrequency();
     }, []);
 
     // Mock data for PM Plan list - initialize with empty array or sample data
@@ -1441,6 +1444,20 @@ export default function PMPCheckSheetPage() {
             }));
             setSelecteOptionsCheckSheet(optionsCheckSheet);
             console.log("fetchSelectCheckSheet : ", optionsCheckSheet);
+        }
+    }
+
+    const fetchSelectFrequency = async () => {
+        const response = await callApi<any>('/v1/select/pm-frequency', 'POST');
+        console.log("fetchSelectFrequency : ", response);
+
+        if (response.length > 0) {
+            const optionsFrequency = response.map((item: any) => ({
+                value: item.frequency_id,
+                label: `${item.frequency_name}`
+            }));
+            setSelecteOptionsFrequency(optionsFrequency);
+            console.log("fetchSelectFrequency : ", optionsFrequency);
         }
     }
 
