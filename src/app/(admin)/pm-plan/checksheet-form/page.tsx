@@ -148,6 +148,9 @@ export default function PMPCheckSheetPage() {
     const [showDetailsModal, setShowDetailsModal] = useState(false);
     const [selectedCheckSheet, setSelectedCheckSheet] = useState<CheckSheetData | null>(null);
 
+    const [selecteOptionsEquipType, setSelecteOptionsEquipType] = useState<any[]>([]);
+    const [selecteOptionsCheckSheet, setSelecteOptionsCheckSheet] = useState<any[]>([]);
+
     // State for edit PM plan modal
     const [showEditModal, setShowEditModal] = useState(false);
     const [editingPlan, setEditingPlan] = useState<PMPlanData | null>(null);
@@ -277,6 +280,8 @@ export default function PMPCheckSheetPage() {
     // Fetch checksheet list on component mount
     useEffect(() => {
         fetchChecksheetList();
+        fetchSelectEquipType();
+        fetchSelectCheckSheet();
     }, []);
 
     // Mock data for PM Plan list - initialize with empty array or sample data
@@ -1364,6 +1369,33 @@ export default function PMPCheckSheetPage() {
         return notificationMap[notificationValue] || 0;
     };
 
+    const fetchSelectEquipType = async () => {
+        const response = await callApi<any>('/v1/select/equipType', 'POST');
+
+        if (response.length > 0) {
+            const optionsEquipType = response.map((item: any) => ({
+                value: item.code,
+                label: `${item.code}-${item.text}`
+            }));
+            setSelecteOptionsEquipType(optionsEquipType);
+            console.log("fetchSelectEquipType : ", optionsEquipType);
+        }
+    }
+
+    const fetchSelectCheckSheet = async () => {
+        const response = await callApi<any>('/v1/select/pm-check-sheet', 'POST');
+        console.log("fetchSelectCheckSheet : ", response);
+
+        if (response.length > 0) {
+            const optionsCheckSheet = response.map((item: any) => ({
+                value: item.checksheet_id,
+                label: `${item.checksheet_name}`
+            }));
+            setSelecteOptionsCheckSheet(optionsCheckSheet);
+            console.log("fetchSelectCheckSheet : ", optionsCheckSheet);
+        }
+    }
+
     // Function to check if notification days >= frequency days (validation error)
     const hasValidationError = (config: CheckSheetConfig): boolean => {
         if (!config.frequency || config.frequency === 'ไม่ระบุ') return false;
@@ -1694,10 +1726,7 @@ export default function PMPCheckSheetPage() {
                                         <Select2
                                             options={[
                                                 { value: '', label: 'ทั้งหมด' },
-                                                { value: 'MT001', label: 'MT001 - ฟีดเดอร์' },
-                                                { value: 'MT002', label: 'MT002 - Jaw crusher' },
-                                                { value: 'MT003', label: 'MT003 - Cone Crusher' },
-                                                { value: 'MT004', label: 'MT004 - สายพานลำเลียง' }
+                                                ...selecteOptionsEquipType
                                             ]}
                                             value={selectedEquipmentCategory}
                                             onChange={(value) => {
