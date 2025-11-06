@@ -39,7 +39,7 @@ const getApiBaseUrl = () => {
     const hostname = window.location.hostname;
 
     if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
-      return `https://www.${DOMAIN_DEV}/api/`;
+      return `http://www.${DOMAIN_DEV}/`;
     } else if (hostname.includes(DOMAIN_DEV)) {
       return `https://www.${DOMAIN_DEV}/api/`;
     } else {

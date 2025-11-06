@@ -56,6 +56,15 @@ const handleNumericInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
     // Prevent all other keys
     e.preventDefault();
 };
+// Helper function to format date from YYYY-MM-DD to DD/MM/YYYY
+const formatDateThai = (dateString: string): string => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear() + 543; // Convert to Buddhist year
+    return `${day}/${month}/${year}`;
+};
 
 // SearchForm Component with TypeScript props
 function SearchForm({ placeholder = "ค้นหา", onSearch, className = "" }: SearchFormProps) {
@@ -136,6 +145,54 @@ function LicensePlateMultiSelect() {
     );
 }
 
+function EquipmentTypeSelect() {
+    const [options, setOptions] = useState<LicensePlateOption[]>([]);
+    const [selectedOptions, setSelectedOptions] = useState<LicensePlateOption[]>([]);
+
+    useEffect(() => {
+        // Load equipment type data - you can replace this with actual data fetching
+        const loadData = async () => {
+            try {
+                // This is a placeholder - replace with actual data source
+                const equipmentTypes = [
+                    { id: 'type1', name: 'เครื่องจักรกลหนัก' },
+                    { id: 'type2', name: 'เครื่องมือไฟฟ้า' },
+                    { id: 'type3', name: 'อุปกรณ์สำนักงาน' },
+                    // Add more equipment types as needed
+                ];
+
+                const formattedOptions = equipmentTypes.map(item => ({
+                    value: item.id,
+                    label: item.name
+                }));
+
+                setOptions(formattedOptions);
+            } catch (error) {
+                console.error('Error loading equipment type data:', error);
+            }
+        };
+
+        loadData();
+    }, []);
+
+    const handleChange = (newValue: SingleValue<LicensePlateOption>) => {
+        setSelectedOptions(newValue ? [newValue] : []);
+    };
+
+    return (
+        <Select
+            isMulti={false}
+            options={options}
+            value={selectedOptions}
+            onChange={handleChange}
+            classNamePrefix="select"
+            placeholder="เลือกประเภทอุปกรณ์"
+            noOptionsMessage={() => "ไม่พบข้อมูลประเภทอุปกรณ์"}
+            className="basic-multi-select text-sm"
+        />
+    );
+}
+
 export default function PMPlistPage() {
     const [showGroupModal, setShowGroupModal] = useState(false);
     const [showItemModal, setShowItemModal] = useState(false);
@@ -188,7 +245,16 @@ export default function PMPlistPage() {
                 );
             }
         },
-        { id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true },
+        {
+            id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            renderCell: (value, row: RowData) => {
+                // Use type assertion to access MaintenanceRecord properties
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return (
+                    <div>{formatDateThai(maintenanceRow.createdDate)}</div>
+                );
+            }
+        },
         { id: 'createdBy', label: 'ผู้บันทึก', align: 'left', sortable: true },
         {
             id: 'actions',
@@ -382,7 +448,7 @@ export default function PMPlistPage() {
                                 {/* Group Modal */}
                                 {showGroupModal && (
                                     <div
-                                        className="fixed inset-0 z-99999 flex items-center justify-center transition-all duration-350 ease-in-out"
+                                        className="fixed inset-0 z-[1060] flex items-center justify-center transition-all duration-350 ease-in-out"
                                         style={{
                                             backgroundColor: '#101828BE',
                                             opacity: animateGroupModal ? 1 : 0,
@@ -391,13 +457,13 @@ export default function PMPlistPage() {
                                         onClick={closeModals}
                                     >
                                         <div
-                                            className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-md transition-all duration-350 ease-in-out"
+                                            className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-3xl transition-all duration-350 ease-in-out"
                                             style={{
                                                 transform: animateGroupModal ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(10px)',
                                                 opacity: animateGroupModal ? 1 : 0
                                             }}
                                             onClick={(e) => e.stopPropagation()}>
-                                            <div className="flex justify-between items-center mb-4">
+                                            <div className="flex justify-between items-center mb-4 border-b border-gray-200 dark:border-gray-700">
                                                 <h3 className="text-lg font-medium">ตั้งค่าแบบกลุ่ม</h3>
                                                 <button
                                                     onClick={closeModals}
@@ -409,18 +475,92 @@ export default function PMPlistPage() {
                                                 </button>
                                             </div>
                                             <div className="mb-4">
-                                                {/* Modal content for group settings goes here */}
-                                                <p>ฟอร์มตั้งค่าแบบกลุ่ม</p>
+                                                {/* Modal content for item settings goes here */}
+                                                <div className="space-y-4 overflow-y-auto h-[calc(100vh-200px)]">
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                            เลือกประเภทอุปกรณ์
+                                                        </label>
+                                                        <EquipmentTypeSelect />
+                                                    </div>
+                                                    <div className="mt-4">
+                                                        <Label>รายการซ่อมบำรุง</Label>
+                                                        <div className="relative">
+                                                            <SelectComponent
+                                                                options={[
+                                                                    { value: 'MT0001', label: 'น้ำมันเกียร์' },
+                                                                    { value: 'MT0002', label: 'น้ำมันไฮดรอลิค' },
+                                                                    { value: 'MT0003', label: 'จาระบี' },
+                                                                    { value: 'MT0004', label: 'เทอร์ไบน์' },
+                                                                    { value: 'MT0005', label: 'Compressor' },
+                                                                    { value: 'MT0006', label: 'Gas Engine' },
+                                                                    { value: 'MT0007', label: 'น้ำมันเครื่อง' },
+                                                                    { value: 'MT0008', label: 'Hot oil' },
+                                                                ]}
+                                                                placeholder="เลือกประเภทการบำรุงรักษา"
+                                                                onChange={(value) => setSelectedMaintenanceType(value)}
+                                                                className="dark:bg-dark-900"
+                                                            />
+                                                            <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                                                </svg>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="mb-4">
+                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                            กำหนดการเปลี่ยนถ่าย:
+                                                        </label>
+                                                        <div className="grid grid-cols-1 gap-2 text-sm">
+                                                            <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
+                                                                <span className="min-w-[120px]">
+                                                                    <Image src="/images/time_icon.svg" alt="Time" width={48} height={48} />
+                                                                    ตามชั่วโมงการทำงาน (ชม.)</span>
+                                                                <div className="relative flex-1">
+                                                                    <input
+                                                                        type="text"
+                                                                        inputMode="decimal"
+                                                                        pattern="[0-9]*\.?[0-9]*"
+                                                                        onKeyDown={handleNumericInput}
+                                                                        className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                                    />
+                                                                    <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                                        กม.
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
+                                                                <span className="min-w-[120px]">
+                                                                    <Image src="/images/time_calendar_icon.svg" alt="time" width={48} height={48} />
+                                                                    ตามระยะเวลา (วัน)</span>
+                                                                <div className="relative flex-1">
+                                                                    <input
+                                                                        type="text"
+                                                                        inputMode="decimal"
+                                                                        pattern="[0-9]*\.?[0-9]*"
+                                                                        onKeyDown={handleNumericInput}
+                                                                        className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                                    />
+                                                                    <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                                        วัน
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                </div>
                                             </div>
                                             <div className="flex justify-end">
+                                                <Button>บันทึก</Button>
                                                 <Button
                                                     onClick={closeModals}
                                                     variant="outline"
-                                                    className="mr-2"
+                                                    className="ml-2"
                                                 >
                                                     ยกเลิก
                                                 </Button>
-                                                <Button>บันทึก</Button>
                                             </div>
                                         </div>
                                     </div>
