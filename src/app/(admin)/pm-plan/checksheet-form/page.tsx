@@ -143,10 +143,14 @@ export default function PMPCheckSheetPage() {
     // State for modal
     const [showModal, setShowModal] = useState(false);
     const [editingChecksheetId, setEditingChecksheetId] = useState<number | null>(null);
+    const [editingChecksheetIdString, setEditingChecksheetIdString] = useState<string | null>(null);
 
     // State for view details modal
     const [showDetailsModal, setShowDetailsModal] = useState(false);
     const [selectedCheckSheet, setSelectedCheckSheet] = useState<CheckSheetData | null>(null);
+
+    const [selecteOptionsEquipType, setSelecteOptionsEquipType] = useState<any[]>([]);
+    const [selecteOptionsCheckSheet, setSelecteOptionsCheckSheet] = useState<any[]>([]);
 
     // State for edit PM plan modal
     const [showEditModal, setShowEditModal] = useState(false);
@@ -277,6 +281,8 @@ export default function PMPCheckSheetPage() {
     // Fetch checksheet list on component mount
     useEffect(() => {
         fetchChecksheetList();
+        fetchSelectEquipType();
+        fetchSelectCheckSheet();
     }, []);
 
     // Mock data for PM Plan list - initialize with empty array or sample data
@@ -430,10 +436,10 @@ export default function PMPCheckSheetPage() {
                 <div className="bg-white dark:bg-gray-800 flex justify-center">
                     <TableActions
                         id={row.id}
-                        onEdit={(id) => handleEditChecksheet(Number(id))}
+                        onEdit={(id) => handleEditChecksheet(Number(id),row?.checksheetId as string)}
                         onDelete={(id) => handleDelete(id)}
-                        onView={(id) => handleView(row.checksheetId!)}
-                        onCopCheckSheet={() => alert(`คัดลอกรายการ ID: ${row.id}`)}
+                        onView={(id) => handleView(row.checksheetId as string)}
+                        onCopCheckSheet={(id) => handleCopCheckSheet(row?.checksheetId as string)}
                     />
                 </div>
             )
@@ -562,6 +568,54 @@ export default function PMPCheckSheetPage() {
         setShowDetailsModal(true);
     };
 
+    const handleCopCheckSheet = async (id: string | number) => {
+        console.log('CopCheckSheet:', id);
+        try {
+            // Swal loading
+            Swal.fire({
+                title: 'กำลังคัดลอกรายการ...',
+                text: 'กรุณารอสักครู่',
+                icon: 'info',
+                showConfirmButton: false,
+                showCancelButton: false,
+                allowOutsideClick: false,
+            });
+        const response = await callApi('/v1/maintenance-plan/copy-check-sheet', 'POST', {
+            checksheet_id: id
+        })
+        console.log('response:', response);
+        if (response) {
+            // alert('คัดลอกรายการสำเร็จ');
+            Swal.fire({
+                title: 'สำเร็จ!',
+                text: 'คัดลอกรายการสำเร็จ',
+                icon: 'success',
+                confirmButtonText: 'ตกลง',
+            });
+            
+        } else {
+            // alert('เกิดข้อผิดพลาดในการคัดลอกรายการ');
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด!',
+                text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
+                icon: 'error',
+                confirmButtonText: 'ตกลง',
+            });
+        }
+        setTimeout(async () => {
+            await fetchChecksheetList();
+        }, 1000);
+    } catch (error) {
+        console.error('Error copying checksheet:', error);
+        Swal.fire({
+            title: 'เกิดข้อผิดพลาด!',
+            text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
+            icon: 'error',
+            confirmButtonText: 'ตกลง',
+        });
+    }
+    };
+
     const handleAddChecksheet = () => {
         setEditingChecksheetId(null);
         // Reset form data
@@ -597,12 +651,13 @@ export default function PMPCheckSheetPage() {
     };
 
     // Handle edit checksheet
-    const handleEditChecksheet = (id: number) => {
+    const handleEditChecksheet = (id: number, checksheetId: string) => {
         const checksheetToEdit = checkSheets.find(sheet => sheet.id === id);
         if (!checksheetToEdit || !checksheetToEdit.rawData) return;
 
         // Set editing mode
         setEditingChecksheetId(id);
+        setEditingChecksheetIdString(checksheetId);
 
         // ใช้ข้อมูลจริงจาก API
         const rawData = checksheetToEdit.rawData;
@@ -828,8 +883,35 @@ export default function PMPCheckSheetPage() {
         try {
             if (editingChecksheetId) {
                 // TODO: Call API to update checksheet
+                // curl --location 'http://localhost/v1/maintenance-plan/update-check-sheet' \
+                    // --header 'Content-Type: application/json' \
+                    // --header 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX3J1bm5pbmdfbm8iOjE2NzIsImdyb3VwX2lkIjoiMTRBODZDNjMtRDcxQy1GMDExLUI4NEItQjE3MjYyQUNEMURDIiwiZ3JvdXBfbGV2ZWwiOjUsInByb2ZpbGVfaW1hZ2UiOiIiLCJ1aWQiOiJCOTAyNDQzRS1GMzZCLTE0MTAtODk3Qy0wMDM4NTRENDdCNzMiLCJlbWFpbCI6bnVsbCwidXNlcl9uYW1lIjoiXHUwZTE5XHUwZTMyXHUwZTIyXHUwZTQwXHUwZTJhXHUwZTIzXHUwZTM1XHUwZTIwXHUwZTMyXHUwZTFlIFx1MGUxNFx1MGUzM1x1MGUxNFx1MGU0OVx1MGUyN1x1MGUwN1x1MGU0Mlx1MGUyM1x1MGUyMSIsImdyb3VwX25hbWUiOiJcdTBlMWNcdTBlMzlcdTBlNDlcdTBlMTRcdTBlMzlcdTBlNDFcdTBlMjVcdTBlMjNcdTBlMzBcdTBlMWFcdTBlMWEgKFN1cGVyIEFkbWluKSIsImlzX2FkbWluIjoxLCJkZXBhcnRtZW50X2lkIjoiRjk4M0Y2RUUtNjIzMi1GMDExLUI4NEMtREMyMDgxMTg5MzFBIiwiZGVwYXJ0bWVudF9uYW1lIjoiXHUwZTQxXHUwZTFjXHUwZTE5XHUwZTAxIElUIERldmVsb3BtZW50IiwiY29tcGFueV9pZCI6IjQxQzYwMEVBLTA4RTItNEZCMi04NzEwLUJBRTZGRURGMkY2NyIsInBhcnRfaWQiOiIxMTBBREMwQS02MDMyLUYwMTEtQjg0Qy1EQzIwODExODkzMUEiLCJjb21wYW55X25hbWUiOiJcdTBlMWFcdTBlMjNcdTBlMzRcdTBlMjlcdTBlMzFcdTBlMTcgXHUwZTFjXHUwZTMyXHUwZTE3XHUwZTJkXHUwZTA3XHUwZTE3XHUwZTM4XHUwZTQ4XHUwZTA3XHUwZTJhXHUwZTA3IFx1MGUwOFx1MGUzM1x1MGUwMVx1MGUzMVx1MGUxNCIsImlzX21haW5Db21wYW55IjoxLCJwYXJlbnRfY29tcGFueV9pZCI6bnVsbCwicGFydF9jb2RlIjoiT1UtMDAxIiwiaXNfQ29tcGFueUJ5UFRHIjoiUFRHIiwiaWF0IjoxNzYyMjU5ODQwLCJleHAiOjE3NjIyNjM0NDB9.Zy0amcTewLk58x-4o1NQSPxeZEKwYse78y11Eh4RLTk' \
+                    // --data '{
+                    //     "checksheet_id": "82FF8320-C3D4-4AB4-987A-8DD45AFB143E",
+                    //     "checksheet_name": "เช็คชีทตรวจสอบรถยนต์ (ปรับปรุง)",
+                    //     "revision_no": "Rev.02",
+                    //     "checksheetList": [
+                    //       {
+                    //         "checksheetList_id": "AA2CFB25-6C08-4ACF-B938-881D98118B7E",
+                    //         "checkpoint_name": "ตรวจสอบน้ำมันเครื่อง (แก้ไข)",
+                    //         "standards": "ระดับน้ำมันอยู่ระหว่างขีด Min-Max (แก้ไข)"
+                    //       }
+                    //     ]
+                    // }'
+
                 // await callApi(`/v1/maintenance-plan/update-check-sheet/${editingChecksheetId}`, 'PUT', formData);
 
+                let bodyData: any = {
+                    checksheet_id: editingChecksheetIdString,
+                    checksheet_name: formData.name,
+                    revision_no: formData.revisionNo,
+                    checksheetList: formData.inspectionItems.map(item => ({
+                        checksheetList_id: item.id,
+                        checkpoint_name: item.point,
+                        standards: item.standard
+                    }))
+                };
+                await callApi(`/v1/maintenance-plan/update-check-sheet`, 'PUT', bodyData);
                 // Update existing checksheet in local state
                 setCheckSheets(prev => prev.map(sheet =>
                     sheet.id === editingChecksheetId
@@ -1364,6 +1446,33 @@ export default function PMPCheckSheetPage() {
         return notificationMap[notificationValue] || 0;
     };
 
+    const fetchSelectEquipType = async () => {
+        const response = await callApi<any>('/v1/select/equipType', 'POST');
+
+        if (response.length > 0) {
+            const optionsEquipType = response.map((item: any) => ({
+                value: item.code,
+                label: `${item.code}-${item.text}`
+            }));
+            setSelecteOptionsEquipType(optionsEquipType);
+            console.log("fetchSelectEquipType : ", optionsEquipType);
+        }
+    }
+
+    const fetchSelectCheckSheet = async () => {
+        const response = await callApi<any>('/v1/select/pm-check-sheet', 'POST');
+        console.log("fetchSelectCheckSheet : ", response);
+
+        if (response.length > 0) {
+            const optionsCheckSheet = response.map((item: any) => ({
+                value: item.checksheet_id,
+                label: `${item.checksheet_name}`
+            }));
+            setSelecteOptionsCheckSheet(optionsCheckSheet);
+            console.log("fetchSelectCheckSheet : ", optionsCheckSheet);
+        }
+    }
+
     // Function to check if notification days >= frequency days (validation error)
     const hasValidationError = (config: CheckSheetConfig): boolean => {
         if (!config.frequency || config.frequency === 'ไม่ระบุ') return false;
@@ -1694,10 +1803,7 @@ export default function PMPCheckSheetPage() {
                                         <Select2
                                             options={[
                                                 { value: '', label: 'ทั้งหมด' },
-                                                { value: 'MT001', label: 'MT001 - ฟีดเดอร์' },
-                                                { value: 'MT002', label: 'MT002 - Jaw crusher' },
-                                                { value: 'MT003', label: 'MT003 - Cone Crusher' },
-                                                { value: 'MT004', label: 'MT004 - สายพานลำเลียง' }
+                                                ...selecteOptionsEquipType
                                             ]}
                                             value={selectedEquipmentCategory}
                                             onChange={(value) => {

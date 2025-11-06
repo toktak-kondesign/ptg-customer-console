@@ -20,6 +20,7 @@ import Cookies from "js-cookie";
 
 // ตรวจสอบโดเมนแทน environment variable
 const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com";
+
 const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com";
 
 const logger = {
