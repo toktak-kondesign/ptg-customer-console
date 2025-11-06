@@ -125,14 +125,17 @@ export default function PMPlistPage() {
     const columns: Column[] = [
         { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
         {
-            id: 'registrationNumber', label: 'เลขทะเบียนรถ/เบอร์', align: 'left', sortable: true, renderCell: (value, row: RowData) => {
+            id: 'registrationNumber', label: 'เลขทะเบียนรถ/เบอร์', align: 'left', sortable: true,
+            renderCell: (value, row: RowData) => {
+                // Use type assertion to access MaintenanceRecord properties
+                const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div>
-                        <div>{row.registrationNumber}</div>
-                        <div className="text-xs text-blue-500">{row.vehicleType}</div>
+                        <div className="text-xs text-gray-500">[{maintenanceRow.vehicleType}]</div>
+                        <div>{maintenanceRow.registrationNumber}</div>
                     </div>
                 );
-            }
+            },
         },
         { id: 'responsiblePerson', label: 'พนักงาน', align: 'left', sortable: true },
         {
@@ -164,6 +167,17 @@ export default function PMPlistPage() {
             }
         },
         {
+            id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            renderCell: (value, row: RowData) => {
+                // Use type assertion to access MaintenanceRecord properties
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return (
+                    <div>{formatDateThai(maintenanceRow.createdDate)}</div>
+                );
+            }
+        },
+        { id: 'createdBy', label: 'ผู้บันทึก', align: 'left', sortable: true },
+        {
             id: 'actions',
             label: 'จัดการ',
             align: 'center',
@@ -189,10 +203,12 @@ export default function PMPlistPage() {
             vehicleType: 'A10-40 : เก๋ง',
             responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
             maintenanceItem: 'น้ำมันเครื่อง',
-            lastCheckDate: '2025-10-28',
             status: 'เปลี่ยนถ่ายครั้งถัดไป',
-            nextDate: '2025-10-28',
             mileage: '60,0001 กม.',
+            createdDate: '2023-06-01',
+            createdBy: 'พขร.พงศ์พันธ์ รัตนมุสิก',
+            lastCheckDate: '2025-10-28',
+            nextDate: '2025-10-28',
             lastMileage: '60,0001 กม.',
             settingMileage: '10,000 กม.',
             settingPeriod: '1000 วัน'
@@ -203,25 +219,13 @@ export default function PMPlistPage() {
             vehicleType: 'C7-11 : เก๋ง',
             responsiblePerson: 'พขร.วิมล ไชยศร',
             maintenanceItem: 'น้ำมันเครื่อง',
-            lastCheckDate: '2025-10-28',
-            status: 'เปลี่ยนถ่ายครั้งถัดไป"',
-            nextDate: '2025-10-28',
+            status: 'เปลี่ยนถ่ายครั้งถัดไป',
             mileage: '335,183 กม.',
-            lastMileage: '335,183 กม.',
-            settingMileage: '10,000 กม.',
-            settingPeriod: '1000 วัน'
-        },
-        {
-            id: 3,
-            registrationNumber: 'กฉ 4488 นศ',
-            vehicleType: 'C7-11 : เก๋ง',
-            responsiblePerson: 'พขร.วิมล ไชยศร',
-            maintenanceItem: 'น้ำมันเบรค',
+            createdDate: '2023-06-01',
+            createdBy: 'พขร.วิมล ไชยศร',
             lastCheckDate: '2025-10-28',
-            status: 'เปลี่ยนถ่ายครั้งถัดไป"',
             nextDate: '2025-10-28',
-            mileage: '335,183 กม.',
-            lastMileage: '335,183 กม.',
+            lastMileage: '60,0001 กม.',
             settingMileage: '10,000 กม.',
             settingPeriod: '1000 วัน'
         }
