@@ -20,6 +20,7 @@ import Cookies from "js-cookie";
 
 // ตรวจสอบโดเมนแทน environment variable
 const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com";
+
 const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com";
 
 const logger = {
@@ -39,7 +40,7 @@ const getApiBaseUrl = () => {
     const hostname = window.location.hostname;
 
     if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
-      return `http://www.${DOMAIN_DEV}/`;
+      return `https://www.${DOMAIN_DEV}/api/`;
     } else if (hostname.includes(DOMAIN_DEV)) {
       return `https://www.${DOMAIN_DEV}/api/`;
     } else {
