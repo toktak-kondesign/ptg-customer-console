@@ -432,8 +432,8 @@ export default function PMPCheckSheetPage() {
                         id={row.id}
                         onEdit={(id) => handleEditChecksheet(Number(id))}
                         onDelete={(id) => handleDelete(id)}
-                        onView={(id) => handleView(row.checksheetId!)}
-                        onCopCheckSheet={() => alert(`คัดลอกรายการ ID: ${row.id}`)}
+                        onView={(id) => handleView(row.checksheetId as string)}
+                        onCopCheckSheet={(id) => handleCopCheckSheet(row?.checksheetId as string)}
                     />
                 </div>
             )
@@ -560,6 +560,54 @@ export default function PMPCheckSheetPage() {
     const handleViewDetails = (checksheet: CheckSheetData) => {
         setSelectedCheckSheet(checksheet);
         setShowDetailsModal(true);
+    };
+
+    const handleCopCheckSheet = async (id: string | number) => {
+        console.log('CopCheckSheet:', id);
+        try {
+            // Swal loading
+            Swal.fire({
+                title: 'กำลังคัดลอกรายการ...',
+                text: 'กรุณารอสักครู่',
+                icon: 'info',
+                showConfirmButton: false,
+                showCancelButton: false,
+                allowOutsideClick: false,
+            });
+        const response = await callApi('/v1/maintenance-plan/copy-check-sheet', 'POST', {
+            checksheet_id: id
+        })
+        console.log('response:', response);
+        if (response) {
+            // alert('คัดลอกรายการสำเร็จ');
+            Swal.fire({
+                title: 'สำเร็จ!',
+                text: 'คัดลอกรายการสำเร็จ',
+                icon: 'success',
+                confirmButtonText: 'ตกลง',
+            });
+            
+        } else {
+            // alert('เกิดข้อผิดพลาดในการคัดลอกรายการ');
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด!',
+                text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
+                icon: 'error',
+                confirmButtonText: 'ตกลง',
+            });
+        }
+        setTimeout(async () => {
+            await fetchChecksheetList();
+        }, 1000);
+    } catch (error) {
+        console.error('Error copying checksheet:', error);
+        Swal.fire({
+            title: 'เกิดข้อผิดพลาด!',
+            text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
+            icon: 'error',
+            confirmButtonText: 'ตกลง',
+        });
+    }
     };
 
     const handleAddChecksheet = () => {
