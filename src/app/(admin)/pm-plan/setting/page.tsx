@@ -41,15 +41,18 @@ export default function PMPlanPage() {
                     count: number;
                 }>>(`${API_BASE_URL}/v1/pm-plan-setting/dashboard`);
 
+                const colorPalette = ['#2DC2EE', '#8BC53F', '#EC008C', '#A635DAFF', '#0BD3E1FF', '#F79600FF'];
+                // Use provided color or get a color from the palette based on index
                 // Transform the response to match your component's data structure
-                const transformedData = response.map((item) => ({
+                const transformedData = response.map((item, index) => ({
+
                     company_id: item.company_id,
                     typeCode: item.repair_type_id,
                     label: item.type_name,
+                    color: colorPalette[index % colorPalette.length],
                     value: item.count,
                     // Add default color and icon if needed
-                    color: '#1a2747', // Default color
-                    icon: (item.image_name) ? `${process.env.NEXT_PUBLIC_DOMAIN_PROD}/api/public/uploads/service-type/${item.company_id}/${item.image_name}` : '/images/no-image.png' // Default icon
+                    icon: (item.image_name) ? `https://www.${process.env.NEXT_PUBLIC_DOMAIN_PROD}/api/public/uploads/service-type/${item.company_id}/${item.image_name}` : '/images/no-image.png' // Default icon
                 }));
                 console.log('dashBoard DATA :', transformedData);
                 setData(transformedData);
