@@ -298,6 +298,16 @@ export default function PMPCheckupHistory() {
             )
         },
         {
+            id: 'performedBy',
+            label: 'ผู้บันทึก',
+            align: 'center',
+            verticalAlign: 'top',
+            nowrap: true,
+            renderCell: (value, row) => (
+                <div className="whitespace-nowrap">{value}</div>
+            )
+        },
+        {
             id: 'actions',
             label: 'ดำเนินการ',
             align: 'center',
@@ -495,7 +505,7 @@ export default function PMPCheckupHistory() {
                     <DataTable
                         columns={columns}
                         data={checkupHistory}
-                        itemsPerPage={10}
+                        initialPageSize={10}
                         hasPagination={true}
                         isLoading={false}
                         emptyMessage="ไม่พบข้อมูลประวัติการตรวจเช็ค"

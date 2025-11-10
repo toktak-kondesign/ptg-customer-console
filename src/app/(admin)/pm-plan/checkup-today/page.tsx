@@ -117,6 +117,29 @@ export default function PMCheckupToday() {
         setIsModalOpen(true);
     };
 
+    const handleReturnWork = (task: CheckupTask) => {
+        Swal.fire({
+            title: 'ยืนยันการคืนงาน',
+            text: `คุณต้องการคืนงาน "${task.checksheetName}" หรือไม่?`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#f97316',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'ใช่, คืนงาน',
+            cancelButtonText: 'ยกเลิก',
+        }).then((result: SweetAlertResult) => {
+            if (result.isConfirmed) {
+                // TODO: Call API to return work
+                console.log('คืนงาน:', task.id);
+                Swal.fire(
+                    'คืนงานสำเร็จ!',
+                    'งานถูกคืนเรียบร้อยแล้ว',
+                    'success'
+                );
+            }
+        });
+    };
+
     const handleCloseModal = () => {
         if (modalStep === 'inspection') {
             setModalStep('summary');
@@ -134,7 +157,7 @@ export default function PMCheckupToday() {
 
     const handleSaveData = () => {
         const summary = calculateSummary();
-        
+
         if (summary.fail > 0) {
             Swal.fire({
                 title: "พบรายการผิดปกติ",
@@ -155,7 +178,7 @@ export default function PMCheckupToday() {
                         "success"
                     );
                 }
-                
+
                 // Close modal and reset
                 setIsModalOpen(false);
                 setSelectedTask(null);
@@ -169,7 +192,7 @@ export default function PMCheckupToday() {
                 "ข้อมูลถูกบันทึกเรียบร้อยแล้ว",
                 "success"
             );
-            
+
             // Close modal and reset
             setIsModalOpen(false);
             setSelectedTask(null);
@@ -455,6 +478,16 @@ export default function PMCheckupToday() {
                                         </svg>
                                         เริ่มบันทึก
                                     </Button>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => handleReturnWork(task)}
+                                        className="flex items-center gap-2 !py-1 !px-3 !text-xs !rounded-sm !border-orange-500 !text-orange-600 hover:!bg-orange-50 dark:hover:!bg-orange-900/20"
+                                    >
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                        </svg>
+                                        คืนงาน
+                                    </Button>
                                 </div>
                             </div>
                         </div>
@@ -554,7 +587,16 @@ export default function PMCheckupToday() {
                                                 </svg>
                                                 พิมพ์
                                             </Button>
-
+                                            <Button
+                                                variant="outline"
+                                                onClick={() => handleReturnWork(task)}
+                                                className="flex items-center gap-2 text-sm !border-orange-500 !text-orange-600 hover:!bg-orange-50 dark:hover:!bg-orange-900/20"
+                                            >
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                </svg>
+                                                คืนงาน
+                                            </Button>
                                         </div>
                                     </div>
                                 </div>
