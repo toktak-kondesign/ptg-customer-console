@@ -436,7 +436,7 @@ export default function PMPCheckSheetPage() {
                 <div className="bg-white dark:bg-gray-800 flex justify-center">
                     <TableActions
                         id={row.id}
-                        onEdit={(id) => handleEditChecksheet(Number(id),row?.checksheetId as string)}
+                        onEdit={(id) => handleEditChecksheet(Number(id), row?.checksheetId as string)}
                         onDelete={(id) => handleDelete(id)}
                         onView={(id) => handleView(row.checksheetId as string)}
                         onCopCheckSheet={(id) => handleCopCheckSheet(row?.checksheetId as string)}
@@ -580,21 +580,33 @@ export default function PMPCheckSheetPage() {
                 showCancelButton: false,
                 allowOutsideClick: false,
             });
-        const response = await callApi('/v1/maintenance-plan/copy-check-sheet', 'POST', {
-            checksheet_id: id
-        })
-        console.log('response:', response);
-        if (response) {
-            // alert('คัดลอกรายการสำเร็จ');
-            Swal.fire({
-                title: 'สำเร็จ!',
-                text: 'คัดลอกรายการสำเร็จ',
-                icon: 'success',
-                confirmButtonText: 'ตกลง',
-            });
-            
-        } else {
-            // alert('เกิดข้อผิดพลาดในการคัดลอกรายการ');
+            const response = await callApi('/v1/maintenance-plan/copy-check-sheet', 'POST', {
+                checksheet_id: id
+            })
+            console.log('response:', response);
+            if (response) {
+                // alert('คัดลอกรายการสำเร็จ');
+                Swal.fire({
+                    title: 'สำเร็จ!',
+                    text: 'คัดลอกรายการสำเร็จ',
+                    icon: 'success',
+                    confirmButtonText: 'ตกลง',
+                });
+
+            } else {
+                // alert('เกิดข้อผิดพลาดในการคัดลอกรายการ');
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง',
+                });
+            }
+            setTimeout(async () => {
+                await fetchChecksheetList();
+            }, 1000);
+        } catch (error) {
+            console.error('Error copying checksheet:', error);
             Swal.fire({
                 title: 'เกิดข้อผิดพลาด!',
                 text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
@@ -602,18 +614,6 @@ export default function PMPCheckSheetPage() {
                 confirmButtonText: 'ตกลง',
             });
         }
-        setTimeout(async () => {
-            await fetchChecksheetList();
-        }, 1000);
-    } catch (error) {
-        console.error('Error copying checksheet:', error);
-        Swal.fire({
-            title: 'เกิดข้อผิดพลาด!',
-            text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
-            icon: 'error',
-            confirmButtonText: 'ตกลง',
-        });
-    }
     };
 
     const handleAddChecksheet = () => {
@@ -884,20 +884,20 @@ export default function PMPCheckSheetPage() {
             if (editingChecksheetId) {
                 // TODO: Call API to update checksheet
                 // curl --location 'http://localhost/v1/maintenance-plan/update-check-sheet' \
-                    // --header 'Content-Type: application/json' \
-                    // --header 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX3J1bm5pbmdfbm8iOjE2NzIsImdyb3VwX2lkIjoiMTRBODZDNjMtRDcxQy1GMDExLUI4NEItQjE3MjYyQUNEMURDIiwiZ3JvdXBfbGV2ZWwiOjUsInByb2ZpbGVfaW1hZ2UiOiIiLCJ1aWQiOiJCOTAyNDQzRS1GMzZCLTE0MTAtODk3Qy0wMDM4NTRENDdCNzMiLCJlbWFpbCI6bnVsbCwidXNlcl9uYW1lIjoiXHUwZTE5XHUwZTMyXHUwZTIyXHUwZTQwXHUwZTJhXHUwZTIzXHUwZTM1XHUwZTIwXHUwZTMyXHUwZTFlIFx1MGUxNFx1MGUzM1x1MGUxNFx1MGU0OVx1MGUyN1x1MGUwN1x1MGU0Mlx1MGUyM1x1MGUyMSIsImdyb3VwX25hbWUiOiJcdTBlMWNcdTBlMzlcdTBlNDlcdTBlMTRcdTBlMzlcdTBlNDFcdTBlMjVcdTBlMjNcdTBlMzBcdTBlMWFcdTBlMWEgKFN1cGVyIEFkbWluKSIsImlzX2FkbWluIjoxLCJkZXBhcnRtZW50X2lkIjoiRjk4M0Y2RUUtNjIzMi1GMDExLUI4NEMtREMyMDgxMTg5MzFBIiwiZGVwYXJ0bWVudF9uYW1lIjoiXHUwZTQxXHUwZTFjXHUwZTE5XHUwZTAxIElUIERldmVsb3BtZW50IiwiY29tcGFueV9pZCI6IjQxQzYwMEVBLTA4RTItNEZCMi04NzEwLUJBRTZGRURGMkY2NyIsInBhcnRfaWQiOiIxMTBBREMwQS02MDMyLUYwMTEtQjg0Qy1EQzIwODExODkzMUEiLCJjb21wYW55X25hbWUiOiJcdTBlMWFcdTBlMjNcdTBlMzRcdTBlMjlcdTBlMzFcdTBlMTcgXHUwZTFjXHUwZTMyXHUwZTE3XHUwZTJkXHUwZTA3XHUwZTE3XHUwZTM4XHUwZTQ4XHUwZTA3XHUwZTJhXHUwZTA3IFx1MGUwOFx1MGUzM1x1MGUwMVx1MGUzMVx1MGUxNCIsImlzX21haW5Db21wYW55IjoxLCJwYXJlbnRfY29tcGFueV9pZCI6bnVsbCwicGFydF9jb2RlIjoiT1UtMDAxIiwiaXNfQ29tcGFueUJ5UFRHIjoiUFRHIiwiaWF0IjoxNzYyMjU5ODQwLCJleHAiOjE3NjIyNjM0NDB9.Zy0amcTewLk58x-4o1NQSPxeZEKwYse78y11Eh4RLTk' \
-                    // --data '{
-                    //     "checksheet_id": "82FF8320-C3D4-4AB4-987A-8DD45AFB143E",
-                    //     "checksheet_name": "เช็คชีทตรวจสอบรถยนต์ (ปรับปรุง)",
-                    //     "revision_no": "Rev.02",
-                    //     "checksheetList": [
-                    //       {
-                    //         "checksheetList_id": "AA2CFB25-6C08-4ACF-B938-881D98118B7E",
-                    //         "checkpoint_name": "ตรวจสอบน้ำมันเครื่อง (แก้ไข)",
-                    //         "standards": "ระดับน้ำมันอยู่ระหว่างขีด Min-Max (แก้ไข)"
-                    //       }
-                    //     ]
-                    // }'
+                // --header 'Content-Type: application/json' \
+                // --header 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX3J1bm5pbmdfbm8iOjE2NzIsImdyb3VwX2lkIjoiMTRBODZDNjMtRDcxQy1GMDExLUI4NEItQjE3MjYyQUNEMURDIiwiZ3JvdXBfbGV2ZWwiOjUsInByb2ZpbGVfaW1hZ2UiOiIiLCJ1aWQiOiJCOTAyNDQzRS1GMzZCLTE0MTAtODk3Qy0wMDM4NTRENDdCNzMiLCJlbWFpbCI6bnVsbCwidXNlcl9uYW1lIjoiXHUwZTE5XHUwZTMyXHUwZTIyXHUwZTQwXHUwZTJhXHUwZTIzXHUwZTM1XHUwZTIwXHUwZTMyXHUwZTFlIFx1MGUxNFx1MGUzM1x1MGUxNFx1MGU0OVx1MGUyN1x1MGUwN1x1MGU0Mlx1MGUyM1x1MGUyMSIsImdyb3VwX25hbWUiOiJcdTBlMWNcdTBlMzlcdTBlNDlcdTBlMTRcdTBlMzlcdTBlNDFcdTBlMjVcdTBlMjNcdTBlMzBcdTBlMWFcdTBlMWEgKFN1cGVyIEFkbWluKSIsImlzX2FkbWluIjoxLCJkZXBhcnRtZW50X2lkIjoiRjk4M0Y2RUUtNjIzMi1GMDExLUI4NEMtREMyMDgxMTg5MzFBIiwiZGVwYXJ0bWVudF9uYW1lIjoiXHUwZTQxXHUwZTFjXHUwZTE5XHUwZTAxIElUIERldmVsb3BtZW50IiwiY29tcGFueV9pZCI6IjQxQzYwMEVBLTA4RTItNEZCMi04NzEwLUJBRTZGRURGMkY2NyIsInBhcnRfaWQiOiIxMTBBREMwQS02MDMyLUYwMTEtQjg0Qy1EQzIwODExODkzMUEiLCJjb21wYW55X25hbWUiOiJcdTBlMWFcdTBlMjNcdTBlMzRcdTBlMjlcdTBlMzFcdTBlMTcgXHUwZTFjXHUwZTMyXHUwZTE3XHUwZTJkXHUwZTA3XHUwZTE3XHUwZTM4XHUwZTQ4XHUwZTA3XHUwZTJhXHUwZTA3IFx1MGUwOFx1MGUzM1x1MGUwMVx1MGUzMVx1MGUxNCIsImlzX21haW5Db21wYW55IjoxLCJwYXJlbnRfY29tcGFueV9pZCI6bnVsbCwicGFydF9jb2RlIjoiT1UtMDAxIiwiaXNfQ29tcGFueUJ5UFRHIjoiUFRHIiwiaWF0IjoxNzYyMjU5ODQwLCJleHAiOjE3NjIyNjM0NDB9.Zy0amcTewLk58x-4o1NQSPxeZEKwYse78y11Eh4RLTk' \
+                // --data '{
+                //     "checksheet_id": "82FF8320-C3D4-4AB4-987A-8DD45AFB143E",
+                //     "checksheet_name": "เช็คชีทตรวจสอบรถยนต์ (ปรับปรุง)",
+                //     "revision_no": "Rev.02",
+                //     "checksheetList": [
+                //       {
+                //         "checksheetList_id": "AA2CFB25-6C08-4ACF-B938-881D98118B7E",
+                //         "checkpoint_name": "ตรวจสอบน้ำมันเครื่อง (แก้ไข)",
+                //         "standards": "ระดับน้ำมันอยู่ระหว่างขีด Min-Max (แก้ไข)"
+                //       }
+                //     ]
+                // }'
 
                 // await callApi(`/v1/maintenance-plan/update-check-sheet/${editingChecksheetId}`, 'PUT', formData);
 
@@ -1663,7 +1663,7 @@ export default function PMPCheckSheetPage() {
             />
 
             {/* Tab Navigation */}
-            <div className="flex items-center gap-0.5 rounded-lg bg-orange-50 border border-orange-100 p-0.5 dark:bg-gray-900 mb-6">
+            {/*  <div className="flex items-center gap-0.5 rounded-lg bg-orange-50 border border-orange-100 p-0.5 dark:bg-gray-900 mb-6">
                 <button
                     onClick={() => setActiveTab('checksheet')}
                     className={`px-4 py-2 font-medium w-full rounded-md text-lg hover:text-gray-900 dark:hover:text-white transition-all ${activeTab === 'checksheet'
@@ -1683,6 +1683,7 @@ export default function PMPCheckSheetPage() {
                     สร้างแผน PM
                 </button>
             </div>
+            */ }
 
             {/* Tab Content */}
             {activeTab === 'checksheet' ? (
