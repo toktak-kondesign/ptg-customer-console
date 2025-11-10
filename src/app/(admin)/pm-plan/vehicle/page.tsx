@@ -10,9 +10,11 @@ import Select, { SingleValue } from 'react-select';
 import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
 import Select2 from "@/components/ui/select/Select2Api";
+import { formatNumThousand } from "@/utils/numberUtils";
 import Label from "@/components/form/Label";
 import PMPlanCard from '@/components/pmplan/PMPlanCard';
 import callApi, { API_BASE_URL } from "@/services/api";
+import Swal from 'sweetalert2';
 
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
@@ -71,16 +73,20 @@ export default function PMPlistPage() {
     const [showItemModal, setShowItemModal] = useState(false);
     const [animateGroupModal, setAnimateGroupModal] = useState(false);
     const [animateItemModal, setAnimateItemModal] = useState(false);
-    const [, setSelectedMaintenanceType] = useState("");
+    const [selectedMaintenanceType, setSelectedMaintenanceType] = useState("");
     const [selectedEquipmentType, setSelectedEquipmentType] = useState<string>('');
     const [selectedCategory, setSelectedCategory] = useState<string>('');
     const [repairListOptions, setRepairListOptions] = useState<Array<{ value: string; label: string }>>([]);
     const [lastestByDistance, setLastestByDistance] = useState<string>('-');
     const [latestServiceDate, setLatestServiceDate] = useState<string>('');
+    const [byDistanceValue, setByDistanceValue] = useState<number>(0);
+    const [byTimePeriodDaysValue, setByTimePeriodDaysValue] = useState<number>(0);
+    const [isSaving, setIsSaving] = useState(false);
 
     const [carListData, setCarListData] = useState<Array<{
         id: string;
         EquipID: string;
+        Description: string;
         text: string;
         repair_list: Array<{
             running_no: number;
@@ -98,6 +104,11 @@ export default function PMPlistPage() {
     const handleCarSelect = (value: string) => {
         setSelectedCategory(value);
 
+        // Clear maintenance items when vehicle is deselected
+        if (!value) {
+            clearModalForm();
+            return;
+        }
         // Find the selected car in the last fetched data
         const selectedCar = carListData.find(car => car.id === value);
 
@@ -113,10 +124,46 @@ export default function PMPlistPage() {
         }
     };
 
-    const handleRepairListSelect = (value: string) => {
+    const handleRepairListSelect = async (value: string) => {
         setSelectedMaintenanceType(value);
+        if (selectedCategory && value) {
+            try {
+                const urlObj = new URL(`${API_BASE_URL}/v1/pm-plan-vehicle/getLastestSettingByEquipments`);
 
+                // Add query parameters
+                urlObj.searchParams.append('equipments_id', selectedCategory);
+                urlObj.searchParams.append('repair_list_id', value);
 
+                // Clean double slashes
+                const cleanedUrl = urlObj.toString().replace(/([^:]\/)\/+/g, '$1');
+
+                const response = await callApi<{
+                    by_distance: number;
+                    latest_serviceDate: string;
+                    // Other fields from the response
+                }>(cleanedUrl, 'GET');
+
+                // Update state with the response data
+                setLastestByDistance(response.by_distance?.toString() || '-');
+                setLatestServiceDate(response.latest_serviceDate || '');
+            } catch (error: any) {
+                // Handle 404 error specifically
+                if (error.response?.status === 404) {
+                    // Expected case: no data found
+                    setLastestByDistance('-');
+                    setLatestServiceDate('');
+                } else {
+                    // Log other errors
+                    console.error('Error fetching latest settings:', error);
+                    setLastestByDistance('-');
+                    setLatestServiceDate('');
+                }
+            }
+        } else {
+            setSelectedMaintenanceType('');
+            setLastestByDistance('-');
+            setLatestServiceDate('');
+        }
     };
 
     // Define table columns
@@ -235,6 +282,7 @@ export default function PMPlistPage() {
             const response = await callApi<Array<{
                 id: string;
                 EquipID: string;
+                Description: string;
                 text: string;
                 repair_list: Array<{
                     running_no: number;
@@ -256,10 +304,11 @@ export default function PMPlistPage() {
 
             return response.map(item => ({
                 value: item.id,
-                label: `${item.EquipID} - ${item.text}`
+                label: `${item.text} | ${item.Description}`
             }));
         } catch (error) {
             console.error('Error fetching equipment categories:', error);
+            setCarListData([]);
             return [];
         }
     }, []);
@@ -336,6 +385,7 @@ export default function PMPlistPage() {
     };
 
     const closeModals = () => {
+        clearModalForm();
         // Trigger animation out first
         setAnimateGroupModal(false);
         setAnimateItemModal(false);
@@ -347,7 +397,13 @@ export default function PMPlistPage() {
             setShowItemModal(false);
         }, 350);
     };
-
+    const clearModalForm = () => {
+        setSelectedCategory('');
+        setSelectedMaintenanceType('');
+        setLastestByDistance('-');
+        setLatestServiceDate('');
+        setRepairListOptions([]);
+    }
     const handleVehicleClick = (e: React.MouseEvent) => {
         router.push(`/pm-plan/vehicle`);
         // Toggle active class on the element
@@ -359,6 +415,68 @@ export default function PMPlistPage() {
         // Toggle active class on the element
         const currentTarget = e.currentTarget as HTMLElement;
         currentTarget.classList.toggle('active');
+    };
+
+    const handleSave = async () => {
+        if (!selectedCategory || !selectedMaintenanceType || !byDistanceValue || !byTimePeriodDaysValue) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+        setIsSaving(true); // Disable button
+        // Find the selected vehicle to get EquipID
+        const selectedVehicle = carListData.find(vehicle => vehicle.id === selectedCategory);
+
+        // Prepare payload
+        const payload = {
+            equipments_id: selectedCategory,
+            EquipID: selectedVehicle?.EquipID || '',
+            repair_list_id: selectedMaintenanceType,
+            by_distance: byDistanceValue || 0,
+            by_timePeriodDays: byTimePeriodDaysValue || 0
+        };
+
+        //  console.log('debug value ::', payload);
+        //   return false;
+        try {
+            const response = await callApi(
+                `${API_BASE_URL}/v1/pm-plan-vehicle/insert`,
+                'POST',
+                payload,
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+
+            // Handle success
+            console.log('Save successful', response);
+
+            // Success alert
+            Swal.fire({
+                icon: 'success',
+                title: 'บันทึกสำเร็จ',
+                text: 'บันทึกข้อมูลเรียบร้อยแล้ว',
+                confirmButtonText: 'ตกลง'
+            });
+            clearModalForm();
+            closeModals();
+        } catch (error) {
+            console.error('Error saving data:', error);
+            // Error alert
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
+                confirmButtonText: 'ตกลง'
+            });
+        }
+        finally {
+            setIsSaving(false); // Re-enable button
+        }
     };
 
     return (
@@ -590,6 +708,7 @@ export default function PMPlistPage() {
                                     <Label>รายการซ่อมบำรุง</Label>
                                     <div className="relative">
                                         <SelectComponent
+                                            value={selectedMaintenanceType}
                                             options={repairListOptions}
                                             placeholder="เลือกประเภทการบำรุงรักษา"
                                             onChange={handleRepairListSelect}
@@ -617,6 +736,8 @@ export default function PMPlistPage() {
                                                     inputMode="decimal"
                                                     pattern="[0-9]*\.?[0-9]*"
                                                     onKeyDown={handleNumericInput}
+                                                    value={byDistanceValue}
+                                                    onChange={(e) => setByDistanceValue(Number(e.target.value))}
                                                     className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                 />
                                                 <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
@@ -634,6 +755,8 @@ export default function PMPlistPage() {
                                                     inputMode="decimal"
                                                     pattern="[0-9]*\.?[0-9]*"
                                                     onKeyDown={handleNumericInput}
+                                                    value={byTimePeriodDaysValue}
+                                                    onChange={(e) => setByTimePeriodDaysValue(Number(e.target.value))}
                                                     className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                 />
                                                 <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
@@ -645,14 +768,14 @@ export default function PMPlistPage() {
                                 </div>
                                 <div className="mb-4 mt-4 rounded-md border shadow-sm bg-amber-50 border-amber-100 dark:bg-yellow-600">
                                     <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900">
-                                        บันทึกผลครั้งล่าสุด:
+                                        เปลี่ยนถ่ายครั้งล่าสุด:
                                     </label>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="flex items-center w-full justify-center">
                                             <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
                                                 <span className="items-center text-sm font-medium flex">
                                                     ระยะเวลา/กม.
-                                                    <span className="ml-2 text-emerald-600 text-2xl">{lastestByDistance}</span>
+                                                    <span className="ml-2 text-emerald-600 text-2xl">{formatNumThousand(parseInt(lastestByDistance) || 0)}</span>
                                                     <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
                                                 </span>
                                             </div>
@@ -681,7 +804,7 @@ export default function PMPlistPage() {
                             </div>
                         </div>
                         <div className="flex justify-end">
-                            <Button>บันทึก</Button>
+                            <Button onClick={handleSave}>บันทึก</Button>
                             <Button
                                 onClick={closeModals}
                                 variant="outline"
