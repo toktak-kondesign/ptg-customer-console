@@ -233,6 +233,12 @@ export default function PMPCheckSheetPage() {
     const fetchChecksheetList = async () => {
         setIsLoadingChecksheets(true);
         try {
+            // Add query parameters for sorting
+            const queryParams = new URLSearchParams({
+                order: 'create_date',
+                sort: 'desc'
+            });
+
             const response = await callApi<{
                 total: number;
                 perPage: number | null;
@@ -252,7 +258,7 @@ export default function PMPCheckSheetPage() {
                     update_by: number | null;
                     checksheetList: Array<any>;
                 }>;
-            }>('/v1/maintenance-plan/list-check-sheet', 'GET');
+            }>(`/v1/maintenance-plan/list-check-sheet?${queryParams.toString()}`, 'GET');
 
             if (response && response.data && Array.isArray(response.data)) {
                 // Transform API response to CheckSheetData format
@@ -991,7 +997,7 @@ export default function PMPCheckSheetPage() {
                         standards: item.standard
                     }))
                 };
-                await callApi(`/v1/maintenance-plan/update-check-sheet`, 'PUT', bodyData);
+                await callApi(`/v1/maintenance-plan/update-check-sheet`, 'POST', bodyData);
                 // Update existing checksheet in local state
                 setCheckSheets(prev => prev.map(sheet =>
                     sheet.id === editingChecksheetId
@@ -1763,10 +1769,10 @@ export default function PMPCheckSheetPage() {
     return (
         <div>
             <PageBreadCrumb
-                pageTitle="สร้างเช็คชีท/สร้างแผน PM"
+                pageTitle="สร้างเช็คชีท"
                 pageName={[
                     "วางแผนการบำรุงรักษา",
-                    "สร้างเช็คชีท/สร้างแผน PM"
+                    "สร้างเช็คชีท"
                 ]}
                 paths={[
                     '',
