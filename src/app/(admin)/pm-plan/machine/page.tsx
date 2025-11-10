@@ -300,13 +300,13 @@ export default function PMPlistPage() {
             responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
             maintenanceItem: 'น้ำมันเครื่อง',
             status: 'เปลี่ยนถ่ายครั้งถัดไป',
-            mileage: '60,0001 กม.',
+            mileage: '60,0001 ชม.',
             createdDate: '2023-06-01',
             createdBy: 'พขร.พงศ์พันธ์ รัตนมุสิก',
             lastCheckDate: '2025-10-28',
             nextDate: '2025-10-28',
-            lastMileage: '60,0001 กม.',
-            settingMileage: '10,000 กม.',
+            lastMileage: '60,0001 ชม.',
+            settingMileage: '10,000 ชม.',
             settingPeriod: '1000 วัน'
         },
         {
@@ -316,13 +316,13 @@ export default function PMPlistPage() {
             responsiblePerson: 'พขร.วิมล ไชยศร',
             maintenanceItem: 'น้ำมันเครื่อง',
             status: 'เปลี่ยนถ่ายครั้งถัดไป',
-            mileage: '335,183 กม.',
+            mileage: '335,183 ชม.',
             createdDate: '2023-06-01',
             createdBy: 'พขร.วิมล ไชยศร',
             lastCheckDate: '2025-10-28',
             nextDate: '2025-10-28',
-            lastMileage: '60,0001 กม.',
-            settingMileage: '10,000 กม.',
+            lastMileage: '60,0001 ชม.',
+            settingMileage: '10,000 ชม.',
             settingPeriod: '1000 วัน'
         }
     ];
@@ -553,7 +553,7 @@ export default function PMPlistPage() {
                                                                         className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
                                                                     <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
-                                                                        กม.
+                                                                        ชม.
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -674,7 +674,7 @@ export default function PMPlistPage() {
                                                                         className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
                                                                     <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
-                                                                        กม.
+                                                                        ชม.
                                                                     </span>
                                                                 </div>
                                                             </div>

@@ -12,6 +12,7 @@ export default function PMPlanPage() {
     const [data, setData] = useState([]);
     const [totalCount, setTotalCount] = useState(0);
 
+
     const handleVehicleClick = (e: React.MouseEvent) => {
         router.push(`/pm-plan/vehicle/`);
         // Toggle active class on the element
