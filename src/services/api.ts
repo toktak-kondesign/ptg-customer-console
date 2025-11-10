@@ -49,9 +49,7 @@ const getApiBaseUrl = () => {
   } else {
     // กรณีอยู่ใน server-side
 
-    // ใช้งาน
-    logger.log("is dev", process.env.NEXT_PUBLIC_ENV);
-
+    // Removed problematic logger call
     return process.env.NEXT_PUBLIC_ENV === "development"
       ? `https://www.${DOMAIN_DEV}/api/`
       : `https://www.${DOMAIN_PROD}/api/`;

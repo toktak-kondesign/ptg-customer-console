@@ -21,6 +21,12 @@ interface MaintenanceRecord {
     maintenanceItem: string;
     status: string;
     mileage: string;
+    lastCheckDate: string;
+    nextDate: string;
+    lastMileage: string;
+    settingMileage: string;
+    settingPeriod: string;
+
 }
 // Define type for license plate options
 interface LicensePlateOption {
@@ -237,10 +243,21 @@ export default function PMPlistPage() {
                 // Use type assertion to access MaintenanceRecord properties
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
-                    <div>
-                        <div>{maintenanceRow.maintenanceItem}</div>
-                        <div className="text-xs text-yellow-500">[{maintenanceRow.status}]</div>
-                        <div className="text-xs text-gray-500">{maintenanceRow.mileage}</div>
+                    <div className="flex items-start">
+                        {maintenanceRow.maintenanceItem === 'น้ำมันเครื่อง' && (
+                            <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/engine-oil.svg" alt="Maintenance" width={64} height={64} /> </div>
+                        )}
+                        {maintenanceRow.maintenanceItem === 'น้ำมันเบรค' && (
+                            <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/disc-brake.svg" alt="Maintenance" width={64} height={64} /> </div>
+                        )}
+
+                        <div>
+                            <div className="font-medium">{maintenanceRow.maintenanceItem}</div>
+                            <div className="text-md"><span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{maintenanceRow.settingPeriod}</span> <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{maintenanceRow.settingMileage}</span> </div>
+                            <div className="text-xs text-blue-500 mt-2">บริการล่าสุด : {formatDateThai(maintenanceRow.lastCheckDate)} </div>
+                            <div className="text-xs text-yellow-600">นัดหมายครั้งถัดไป : {formatDateThai(maintenanceRow.nextDate)} |  <span className="text-xs text-gray-400 ">{maintenanceRow.mileage}</span></div>
+
+                        </div>
                     </div>
                 );
             }
@@ -283,9 +300,14 @@ export default function PMPlistPage() {
             responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
             maintenanceItem: 'น้ำมันเครื่อง',
             status: 'เปลี่ยนถ่ายครั้งถัดไป',
-            mileage: '60,0001 กม.',
+            mileage: '60,0001 ชม.',
             createdDate: '2023-06-01',
-            createdBy: 'พขร.พงศ์พันธ์ รัตนมุสิก'
+            createdBy: 'พขร.พงศ์พันธ์ รัตนมุสิก',
+            lastCheckDate: '2025-10-28',
+            nextDate: '2025-10-28',
+            lastMileage: '60,0001 ชม.',
+            settingMileage: '10,000 ชม.',
+            settingPeriod: '1000 วัน'
         },
         {
             id: 2,
@@ -293,10 +315,15 @@ export default function PMPlistPage() {
             vehicleType: 'C7-11 : เก๋ง',
             responsiblePerson: 'พขร.วิมล ไชยศร',
             maintenanceItem: 'น้ำมันเครื่อง',
-            status: 'เปลี่ยนถ่ายครั้งถัดไป"',
-            mileage: '335,183 กม.',
+            status: 'เปลี่ยนถ่ายครั้งถัดไป',
+            mileage: '335,183 ชม.',
             createdDate: '2023-06-01',
-            createdBy: 'พขร.วิมล ไชยศร'
+            createdBy: 'พขร.วิมล ไชยศร',
+            lastCheckDate: '2025-10-28',
+            nextDate: '2025-10-28',
+            lastMileage: '60,0001 ชม.',
+            settingMileage: '10,000 ชม.',
+            settingPeriod: '1000 วัน'
         }
     ];
 
@@ -526,7 +553,7 @@ export default function PMPlistPage() {
                                                                         className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
                                                                     <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
-                                                                        กม.
+                                                                        ชม.
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -647,7 +674,7 @@ export default function PMPlistPage() {
                                                                         className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
                                                                     <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
-                                                                        กม.
+                                                                        ชม.
                                                                     </span>
                                                                 </div>
                                                             </div>

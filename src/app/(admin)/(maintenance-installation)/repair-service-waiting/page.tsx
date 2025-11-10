@@ -21,7 +21,7 @@ export default function RepairServiceWaitingPage() {
     {
       id: 1,
       regisNumber: 'กฉ 4488',
-      number: 'รA10-40 : เก๋ง',
+      number: 'A10-40 : เก๋ง',
       responPerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
       list: 'น้ำมันเครื่อง<br/><span style="color:red"> ครบกำหนดเปลี่ยน</span><br/>60,0001 กม.',
     },
@@ -57,7 +57,7 @@ export default function RepairServiceWaitingPage() {
           <div className="relative w-7/12">
             <Label>คำค้น</Label>
             <Input
-              placeholder="ระบุเลขทะเบียน"
+              placeholder="ระบุเลขที่/ชื่ออุปกรณ์"
               type="text"
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -113,7 +113,8 @@ export default function RepairServiceWaitingPage() {
                   // Use type assertion to access MaintenanceRecord properties
                   return (
                     <div>
-                      <span className=" text-gray-500">{row.number}</span> | <span>{row.regisNumber}</span>
+                      <div className="text-xs text-gray-500">[{row.number}]</div>
+                      <div>{row.regisNumber}</div>
                     </div>
                   );
                 },
