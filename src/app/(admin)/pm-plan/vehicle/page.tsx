@@ -19,10 +19,10 @@ import Swal from 'sweetalert2';
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
     id: number;
-    registrationNumber: string;
-    vehicleType: string;
+    xVehicleID_c: string;
+    Description: string;
     responsiblePerson: string;
-    maintenanceItem: string;
+    repair_list_name: string;
     status: string;
     mileage: string;
     lastCheckDate: string;
@@ -170,21 +170,21 @@ export default function PMPlistPage() {
     const columns: Column[] = [
         { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
         {
-            id: 'registrationNumber', label: 'เลขทะเบียนรถ/เบอร์', align: 'left', sortable: true,
+            id: 'xVehicleID_c', label: 'เลขทะเบียนรถ/เบอร์', align: 'left', sortable: true,
             renderCell: (value, row: RowData) => {
                 // Use type assertion to access MaintenanceRecord properties
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div>
-                        <div className="text-xs text-gray-500">[{maintenanceRow.vehicleType}]</div>
-                        <div>{maintenanceRow.registrationNumber}</div>
+                        <div className="text-xs text-gray-500">[{maintenanceRow.Description}]</div>
+                        <div>{maintenanceRow.xVehicleID_c}</div>
                     </div>
                 );
             },
         },
         { id: 'responsiblePerson', label: 'พนักงาน', align: 'left', sortable: true },
         {
-            id: 'maintenanceItem',
+            id: 'repair_list_name',
             label: 'รายการ',
             align: 'left',
             sortable: true,
@@ -193,15 +193,15 @@ export default function PMPlistPage() {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div className="flex items-start">
-                        {maintenanceRow.maintenanceItem === 'น้ำมันเครื่อง' && (
+                        {maintenanceRow.repair_list_name === 'น้ำมันเครื่อง' && (
                             <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/engine-oil.svg" alt="Maintenance" width={64} height={64} /> </div>
                         )}
-                        {maintenanceRow.maintenanceItem === 'น้ำมันเบรค' && (
+                        {maintenanceRow.repair_list_name === 'น้ำมันเบรค' && (
                             <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/disc-brake.svg" alt="Maintenance" width={64} height={64} /> </div>
                         )}
 
                         <div>
-                            <div className="font-medium">{maintenanceRow.maintenanceItem}</div>
+                            <div className="font-medium">{maintenanceRow.repair_list_name}</div>
                             <div className="text-md"><span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{maintenanceRow.settingPeriod}</span> <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{maintenanceRow.settingMileage}</span> </div>
                             <div className="text-xs text-blue-500 mt-2">บริการล่าสุด : {formatDateThai(maintenanceRow.lastCheckDate)} </div>
                             <div className="text-xs text-yellow-600">นัดหมายครั้งถัดไป : {formatDateThai(maintenanceRow.nextDate)} |  <span className="text-xs text-gray-400 ">{maintenanceRow.mileage}</span></div>
@@ -244,10 +244,10 @@ export default function PMPlistPage() {
     const tableData: RowData[] = [
         {
             id: 1,
-            registrationNumber: 'กฉ 4488',
-            vehicleType: 'A10-40 : เก๋ง',
+            xVehicleID_c: 'กฉ 4488',
+            Description: 'A10-40 : เก๋ง',
             responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
-            maintenanceItem: 'น้ำมันเครื่อง',
+            repair_list_name: 'น้ำมันเครื่อง',
             status: 'เปลี่ยนถ่ายครั้งถัดไป',
             mileage: '60,0001 กม.',
             createdDate: '2023-06-01',
@@ -260,10 +260,10 @@ export default function PMPlistPage() {
         },
         {
             id: 2,
-            registrationNumber: 'กฉ 4488 นศ',
-            vehicleType: 'C7-11 : เก๋ง',
+            xVehicleID_c: 'กฉ 4488 นศ',
+            Description: 'C7-11 : เก๋ง',
             responsiblePerson: 'พขร.วิมล ไชยศร',
-            maintenanceItem: 'น้ำมันเครื่อง',
+            repair_list_name: 'น้ำมันเครื่อง',
             status: 'เปลี่ยนถ่ายครั้งถัดไป',
             mileage: '335,183 กม.',
             createdDate: '2023-06-01',
