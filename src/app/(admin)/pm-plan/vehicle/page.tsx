@@ -456,7 +456,7 @@ export default function PMPlistPage() {
             setEquipmentListData(response);
 
             return response.map(item => ({
-                value: item.id,
+                value: item.code,
                 label: `${item.code} - ${item.text}`
             }));
         } catch (error) {
@@ -862,7 +862,7 @@ export default function PMPlistPage() {
 
                             {/* คำค้น - ขยายให้กว้างขึ้น */}
                             <div className="md:col-span-3">
-                                <Label className="block text-sm font-medium mb-2">คำค้น</Label>
+                                <Label className="block text-sm font-medium mb-2">เลขทะเบียนรถ/เบอร์</Label>
                                 <Select2
                                     value={keysearch}
                                     onChange={handleSearchVehicleSelect}
