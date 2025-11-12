@@ -71,14 +71,9 @@ export default function PMCheckupToday() {
     const [selectedTaskForReturn, setSelectedTaskForReturn] = useState<CheckupTask | null>(null);
     const [returnReason, setReturnReason] = useState<string>('');
 
-    // Mockup data for assignees (will be replaced with API later)
-    const assignees = [
-        { id: '1', name: 'นาย สมชาย สมสิงห์' },
-        { id: '2', name: 'นาย วิชัย ใจดี' },
-        { id: '3', name: 'นาง สมศรี รักงาน' },
-        { id: '4', name: 'นาย ประเสริฐ ดีมาก' },
-        { id: '5', name: 'นางสาว มาลี สวยงาม' },
-    ];
+    // Assignees data from API
+    const [assignees, setAssignees] = useState<Array<{ id: string; name: string }>>([]);
+    const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
 
     // Mock data for today's tasks
     // const [tasks] = useState<CheckupTask[]>([
@@ -278,9 +273,59 @@ export default function PMCheckupToday() {
         }
     };
 
+    // Fetch assignees from API
+    const fetchAssignees = async () => {
+        try {
+            // Get part_id from localStorage
+            if (typeof window === 'undefined') return;
+
+            const userStr = localStorage.getItem('user');
+            if (!userStr) {
+                console.error('User data not found in localStorage');
+                return;
+            }
+
+            const user = JSON.parse(userStr);
+            const partId = user?.part_id;
+
+            if (!partId) {
+                console.error('part_id not found in user data');
+                return;
+            }
+
+            setIsLoadingAssignees(true);
+            const response = await callApi<{
+                data?: Array<{
+                    user_id?: string;
+                    user_name?: string;
+                    name?: string;
+                    [key: string]: any;
+                }>;
+            }>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
+
+            if (response && response.data && Array.isArray(response.data)) {
+                const transformedAssignees = response.data.map((item) => ({
+                    id: item.user_id || '',
+                    name: item.user_name || item.name || ''
+                })).filter(item => item.id && item.name); // Filter out empty values
+
+                setAssignees(transformedAssignees);
+            } else {
+                console.error('API response error: Invalid data structure');
+                setAssignees([]);
+            }
+        } catch (error: any) {
+            console.error('Error fetching assignees:', error);
+            setAssignees([]);
+        } finally {
+            setIsLoadingAssignees(false);
+        }
+    };
+
     // Fetch data on component mount
     useEffect(() => {
         fetchTodayTasks();
+        fetchAssignees();
     }, []);
 
     const handleCardClick = (taskId: number) => {
@@ -337,6 +382,10 @@ export default function PMCheckupToday() {
         setSelectedTaskForAssign(task);
         setSelectedAssignee('');
         setIsAssignModalOpen(true);
+        // Fetch assignees if not already loaded
+        if (assignees.length === 0) {
+            fetchAssignees();
+        }
     };
 
     const handleCloseAssignModal = () => {
@@ -1291,10 +1340,18 @@ export default function PMCheckupToday() {
                                 <Select
                                     value={selectedAssignee || undefined}
                                     onChange={(value) => setSelectedAssignee(value)}
-                                    placeholder="กรุณาเลือกผู้รับผิดชอบ"
+                                    placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
                                     className="w-full"
                                     size="large"
                                     showSearch
+                                    loading={isLoadingAssignees}
+                                    disabled={isLoadingAssignees}
+                                    getPopupContainer={(trigger) => {
+                                        // Find the modal container
+                                        const modal = trigger.closest('[class*="fixed"]');
+                                        return modal || document.body;
+                                    }}
+                                    dropdownStyle={{ zIndex: 1070 }}
                                     filterOption={(input, option) =>
                                         (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
                                     }

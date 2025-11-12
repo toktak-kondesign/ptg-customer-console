@@ -175,7 +175,7 @@ export default function PMPCheckSheetPage() {
 
     // State for delete checksheet modal
     const [showDeleteChecksheetModal, setShowDeleteChecksheetModal] = useState(false);
-    const [deletingChecksheetId, setDeletingChecksheetId] = useState<number | null>(null);
+    const [deletingChecksheetId, setDeletingChecksheetId] = useState<string | null>(null);
     const [deleteReason, setDeleteReason] = useState('');
 
     // State for individual PM plan setup form
@@ -449,7 +449,7 @@ export default function PMPCheckSheetPage() {
                     <TableActions
                         id={row.id}
                         onEdit={(id) => handleEditChecksheet(Number(id), row?.checksheetId as string)}
-                        onDelete={(id) => handleDelete(id)}
+                        onDelete={() => handleDelete(row?.checksheetId as string)}
                         // onView={(id) => handleView(row.checksheetId as string)}
                         onCopCheckSheet={(id) => handleCopCheckSheet(row?.checksheetId as string)}
                     />
@@ -523,7 +523,7 @@ export default function PMPCheckSheetPage() {
         // TODO: Implement view functionality
     };
 
-    const handleDelete = async (id: string | number) => {
+    const handleDelete = async (checksheetId: string) => {
         const result = await Swal.fire({
             title: 'ยืนยันการลบ',
             text: 'คุณแน่ใจหรือไม่ที่ต้องการลบรายการนี้?',
@@ -540,9 +540,32 @@ export default function PMPCheckSheetPage() {
         });
 
         if (result.isConfirmed) {
-            setDeletingChecksheetId(Number(id));
-            setDeleteReason('');
-            // setShowDeleteChecksheetModal(true); //กรณีให้กรอกเหตุผล
+            try {
+                // Call API to delete checksheet using checksheet_id
+                await callApi(`/v1/maintenance-plan/delete-check-sheet/${checksheetId}`, 'DELETE');
+
+                // Remove from local state using checksheetId
+                setCheckSheets(prev => prev.filter(sheet => sheet.checksheetId !== checksheetId));
+                console.log('Delete checksheet ID:', checksheetId);
+
+                // Show success message
+                Swal.fire(
+                    'ลบสำเร็จ!',
+                    'รายการถูกลบเรียบร้อยแล้ว',
+                    'success'
+                );
+
+                // Refresh list from API after successful deletion
+                await fetchChecksheetList();
+            } catch (error) {
+                console.error('Error deleting checksheet:', error);
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด',
+                    text: 'ไม่สามารถลบรายการได้',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง'
+                });
+            }
         }
     };
 
@@ -554,11 +577,11 @@ export default function PMPCheckSheetPage() {
 
         if (deletingChecksheetId !== null) {
             try {
-                // TODO: Call API to delete checksheet
-                // await callApi(`/v1/maintenance-plan/delete-check-sheet/${deletingChecksheetId}`, 'DELETE', { reason: deleteReason });
+                // Call API to delete checksheet using checksheet_id
+                await callApi(`/v1/maintenance-plan/delete-check-sheet/${deletingChecksheetId}`, 'DELETE', { reason: deleteReason });
 
-                // Remove from local state
-                setCheckSheets(prev => prev.filter(sheet => sheet.id !== deletingChecksheetId));
+                // Remove from local state using checksheetId
+                setCheckSheets(prev => prev.filter(sheet => sheet.checksheetId !== deletingChecksheetId));
                 console.log('Delete checksheet ID:', deletingChecksheetId, 'Reason:', deleteReason);
 
                 // Refresh list from API after successful deletion
@@ -2413,7 +2436,7 @@ export default function PMPCheckSheetPage() {
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                        เลขที่เอกสารควบคุม
+                                        เลขที่เอกสารควบคุม <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
