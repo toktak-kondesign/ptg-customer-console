@@ -8,7 +8,7 @@ import Button from "@/components/ui/button/Button";
 import TableActions from "@/components/ui/table/TableActions";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL } from "@/services/api";
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { usePermissions } from "@/context/PermissionContext";
@@ -302,7 +302,11 @@ export default function UserGroupPage() {
                 renderCell: (_, row) => (
                   <TableActions
                     id={row.group_id} // Encrypt the ID for security in URLs
-                    permissionsHref="/user-groups/settings"
+                    permissionsHref={
+                      user?.is_admin === 1 || row.is_admin === 0
+                        ? "/user-groups/settings"
+                        : undefined
+                    }
                   />
                 ),
               },
