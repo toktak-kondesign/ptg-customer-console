@@ -340,7 +340,7 @@ export default function PMPlistPage() {
                             </div>
                             <div className="text-xs text-yellow-600">
                                 นัดหมายครั้งถัดไป : {maintenanceRow.next_appointmentDate ? maintenanceRow.next_appointmentDate.substring(0, 10) : ' - '}
-                                <span className="text-xs text-gray-400 ">{maintenanceRow.mileage ? ' | ' + maintenanceRow.mileage : ''}</span>
+                                <span className="text-xs text-gray-400 ">{maintenanceRow.next_appointment_mileage ? ' | ' + maintenanceRow.next_appointment_mileage : ''}</span>
                             </div>
                         </div>
                     </div>
