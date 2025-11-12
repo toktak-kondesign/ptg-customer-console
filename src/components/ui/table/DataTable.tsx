@@ -12,7 +12,11 @@ export interface Column {
   width?: string;
   minWidth?: string;
   sortable?: boolean;
-  renderCell?: (value: string | number, row: RowData) => React.ReactNode;
+  renderCell?: (
+    value: string | number,
+    row: RowData,
+    rowNumber?: number
+  ) => React.ReactNode;
 }
 
 // Define row data type
@@ -305,39 +309,43 @@ const DataTable: React.FC<DataTableProps> = ({
           ) : (
             sortedData
               .slice((currentPage - 1) * pageSize, currentPage * pageSize)
-              .map((row, rowIndex) => (
-                <tr
-                  key={String(row.uniqueId || row.id || rowIndex)}
-                  className={
-                    onRowClick
-                      ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
-                      : ""
-                  }
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                >
-                  {columns.map((column, colIndex) => (
-                    <td
-                      key={`${String(row.uniqueId || row.id || rowIndex)}-${
-                        column.id
-                      }-${colIndex}`}
-                      className={`text-${column.align || "center"} ${
-                        column.id === "id" ? "dt-type-numeric sorting_1" : ""
-                      }`}
-                      style={{
-                        verticalAlign: column.verticalAlign || "middle",
-                      }}
-                      {...(column.nowrap ? { nowrap: "" } : {})}
-                    >
-                      {column.renderCell
-                        ? column.renderCell(
-                            row[column.id] as string | number,
-                            row
-                          )
-                        : row[column.id]}
-                    </td>
-                  ))}
-                </tr>
-              ))
+              .map((row, rowIndex) => {
+                const rowNumber = (currentPage - 1) * pageSize + rowIndex + 1;
+                return (
+                  <tr
+                    key={String(row.uniqueId || row.id || rowIndex)}
+                    className={
+                      onRowClick
+                        ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
+                        : ""
+                    }
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  >
+                    {columns.map((column, colIndex) => (
+                      <td
+                        key={`${String(row.uniqueId || row.id || rowIndex)}-${
+                          column.id
+                        }-${colIndex}`}
+                        className={`text-${column.align || "center"} ${
+                          column.id === "id" ? "dt-type-numeric sorting_1" : ""
+                        }`}
+                        style={{
+                          verticalAlign: column.verticalAlign || "middle",
+                        }}
+                        {...(column.nowrap ? { nowrap: "" } : {})}
+                      >
+                        {column.renderCell
+                          ? column.renderCell(
+                              row[column.id] as string | number,
+                              row,
+                              rowNumber
+                            )
+                          : row[column.id]}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })
           )}
         </tbody>
 
