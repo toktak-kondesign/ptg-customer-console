@@ -120,6 +120,12 @@ export default function PMPlistPage() {
             repair_list_name: string;
         }>;
     }>>([]);
+    const [searchCarListData, setSearchCarListData] = useState<Array<{
+        id: string;
+        EquipID: string;
+        Description: string;
+        text: string;
+    }>>([]);
 
     const carListOptions = React.useMemo(
         () =>
@@ -128,6 +134,15 @@ export default function PMPlistPage() {
                 label: `${item.text} | ${item.Description}`,
             })),
         [carListData]
+    );
+
+    const searchCarListOptions = React.useMemo(
+        () =>
+            searchCarListData.map((item) => ({
+                value: item.id,
+                label: `${item.text} | ${item.Description}`,
+            })),
+        [searchCarListData]
     );
 
     const [equipmentListData, setEquipmentListData] = useState<Array<{
@@ -185,6 +200,22 @@ export default function PMPlistPage() {
     useEffect(() => {
         fetchPMplanTableList();
     }, []);
+
+    const handleResetFormSearch = () => {
+        const resetFilters = {
+            category: '',
+            equipmentType: '',
+            search: ''
+        };
+
+        setSelectedEquipmentType('');
+        setSelectedCategoryFilter('');
+        setKeysearch('');
+        setEquipmentListOptions([]);
+        setSearchCarListData([]);
+
+        void fetchPMplanTableList(resetFilters);
+    };
     const handleCarSelect = (value: string) => {
         setSelectedEquipmentId(value);
 
@@ -262,8 +293,7 @@ export default function PMPlistPage() {
         { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true, renderCell: (_value: string | number, _row: RowData, rowNumber?: number) => (<div>{rowNumber ?? '-'}</div>) },
         {
             id: 'xVehicleID_c', label: 'เลขทะเบียนรถ/เบอร์', align: 'left', sortable: true,
-            renderCell: (value, row: RowData) => {
-                // Use type assertion to access MaintenanceRecord properties
+            renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div>
@@ -279,23 +309,23 @@ export default function PMPlistPage() {
             label: 'รายการ',
             align: 'left',
             sortable: true,
-            renderCell: (value, row: RowData) => {
-                // Use type assertion to access MaintenanceRecord properties
+            renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div className="flex items-start">
                         <div>
                             <div className="font-medium">{maintenanceRow.repair_list_name}</div>
-                            <div className="text-md"><span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{formatNumThousand(parseInt(maintenanceRow.by_timePeriodDays))} วัน</span> <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(parseInt(maintenanceRow.by_distance))} กม.</span> </div>
-                            <div className="text-xs text-blue-500 mt-2">บริการล่าสุด :   {maintenanceRow.latest_serviceDate
-                                ? maintenanceRow.latest_serviceDate.substring(0, 10)
-                                : ' - '
-                            }</div>
-                            <div className="text-xs text-yellow-600">นัดหมายครั้งถัดไป : {maintenanceRow.next_appointmentDate
-                                ? maintenanceRow.next_appointmentDate.substring(0, 10)
-                                : ' - '
-                            }  <span className="text-xs text-gray-400 ">{maintenanceRow.mileage ? ' | ' + maintenanceRow.mileage : ''}</span></div>
-
+                            <div className="text-md">
+                                <span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{formatNumThousand(parseInt(maintenanceRow.by_timePeriodDays))} วัน</span>
+                                <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(parseInt(maintenanceRow.by_distance))} กม.</span>
+                            </div>
+                            <div className="text-xs text-blue-500 mt-2">
+                                บริการล่าสุด : {maintenanceRow.latest_serviceDate ? maintenanceRow.latest_serviceDate.substring(0, 10) : ' - '}
+                            </div>
+                            <div className="text-xs text-yellow-600">
+                                นัดหมายครั้งถัดไป : {maintenanceRow.next_appointmentDate ? maintenanceRow.next_appointmentDate.substring(0, 10) : ' - '}
+                                <span className="text-xs text-gray-400 ">{maintenanceRow.mileage ? ' | ' + maintenanceRow.mileage : ''}</span>
+                            </div>
                         </div>
                     </div>
                 );
@@ -303,12 +333,9 @@ export default function PMPlistPage() {
         },
         {
             id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
-            renderCell: (value, row: RowData) => {
-                // Use type assertion to access MaintenanceRecord properties
+            renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
-                return (
-                    <div>{formatDateThai(maintenanceRow.createdDate)}</div>
-                );
+                return <div>{formatDateThai(maintenanceRow.createdDate)}</div>;
             }
         },
         { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
@@ -317,22 +344,19 @@ export default function PMPlistPage() {
             label: 'จัดการ',
             align: 'center',
             width: '120px',
-            renderCell: (_, row: RowData) => {
-                // Type assertion for TableActions
-                return (
-                    <TableActions
-                        id={row.Id}
-                        onEdit={() => handleEditRecord(row)}
-                        onDelete={(id) => handleDeleteRecord(id)}
-                    />
-                );
-            }
+            renderCell: (_value, row: RowData) => (
+                <TableActions
+                    id={row.Id}
+                    onEdit={() => handleEditRecord(row)}
+                    onDelete={(id) => handleDeleteRecord(id)}
+                />
+            )
         }
     ];
+
     const fetchCarListOptions = React.useCallback(async (query: string) => {
         try {
-            // Remove double slashes from the URL
-            const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`.replace(/([^:]\/)\/+/g, '$1');
+            const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
             const response = await callApi<Array<{
                 id: string;
                 EquipID: string;
@@ -367,37 +391,46 @@ export default function PMPlistPage() {
         }
     }, []);
 
-    const handleEquipmentSelect = (value: string) => {
-        setSelectedEquipmentType(value)
+    const fetchSearchCarOptions = React.useCallback(async (query: string) => {
+        try {
+            const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
+            const response = await callApi<Array<{
+                id: string;
+                EquipID: string;
+                Description: string;
+                text: string;
+            }>>(
+                url,
+                'POST',
+                {
+                    search: query || '',
+                    length: ''
+                },
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
 
-        // Clear maintenance items when vehicle is deselected
-        if (!value) {
-            setEquipmentListOptions([]);
-            return;
-        }
-        // Find the selected car in the last fetched data
-        const selectedEquipment = equipmentListData.find(equipType => equipType.id === value);
+            setSearchCarListData(response);
 
-        if (selectedEquipment && selectedEquipment.repair_list) {
-            // Transform repair_list to options format
-            const options = selectedEquipment.repair_list.map(equip => ({
-                value: equip.repair_list_id,
-                label: ` - ${equip.repair_list_name}`
+            return response.map(item => ({
+                value: item.id,
+                label: `${item.text} | ${item.Description}`
             }));
-            setEquipmentListOptions(options);
-        } else {
-            setEquipmentListOptions([]);
+        } catch (error) {
+            console.error('Error fetching search equipment options:', error);
+            setSearchCarListData([]);
+            return [];
         }
+    }, []);
+
+    const handleSearchVehicleSelect = (value: string) => {
+        setKeysearch(value);
     };
+
     const fetchEquipmentOptions = React.useCallback(async (query: string) => {
         try {
-            // Create a clean URL without double slashes
-            const baseUrl = API_BASE_URL.endsWith('/')
-                ? API_BASE_URL.slice(0, -1)
-                : API_BASE_URL;
-            const path = '/v1/select/equipTypePM';
-            const url = `${baseUrl}${path}`;
-
+            const url = `${API_BASE_URL}/v1/select/equipTypePM`;
             const response = await callApi<Array<{
                 id: string;
                 code: string;
@@ -419,6 +452,7 @@ export default function PMPlistPage() {
                     'Content-Type': 'application/json'
                 }
             );
+
             setEquipmentListData(response);
 
             return response.map(item => ({
@@ -427,9 +461,31 @@ export default function PMPlistPage() {
             }));
         } catch (error) {
             console.error('Error fetching equipment types:', error);
+            setEquipmentListData([]);
             return [];
         }
     }, []);
+
+    const handleEquipmentSelect = (value: string) => {
+        setSelectedEquipmentType(value);
+
+        if (!value) {
+            setEquipmentListOptions([]);
+            return;
+        }
+
+        const selectedEquipment = equipmentListData.find(equipType => equipType.id === value);
+
+        if (selectedEquipment && selectedEquipment.repair_list) {
+            const options = selectedEquipment.repair_list.map(equip => ({
+                value: equip.repair_list_id,
+                label: ` - ${equip.repair_list_name}`
+            }));
+            setEquipmentListOptions(options);
+        } else {
+            setEquipmentListOptions([]);
+        }
+    };
     // Add animation effect when modal opens
     useEffect(() => {
         if (showGroupModal) {
@@ -777,7 +833,7 @@ export default function PMPlistPage() {
                     <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
                         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                             {/* ประเภทอุปกรณ์ */}
-                            <div className="md:col-span-3">
+                            <div className="md:col-span-2">
                                 <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
                                 <Select2
                                     value={selectedEquipmentType}
@@ -805,16 +861,18 @@ export default function PMPlistPage() {
                             </div>
 
                             {/* คำค้น - ขยายให้กว้างขึ้น */}
-                            <div className="md:col-span-4">
+                            <div className="md:col-span-3">
                                 <Label className="block text-sm font-medium mb-2">คำค้น</Label>
-                                <div className="relative">
-                                    <input
-                                        type="text"
-                                        placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
-                                        onChange={(e) => setKeysearch(e.target.value)}
-                                        className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-2 pl-2 pr-2 text-sm"
-                                    />
-                                </div>
+                                <Select2
+                                    value={keysearch}
+                                    onChange={handleSearchVehicleSelect}
+                                    options={searchCarListOptions}
+                                    fetchOptions={fetchSearchCarOptions}
+                                    isSearchable={true}
+                                    placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
+                                    required={false}
+                                    className="!h-11"
+                                />
                             </div>
 
                             {/* ปุ่มค้นหา - ลดขนาดลง */}
@@ -826,6 +884,29 @@ export default function PMPlistPage() {
                                     onClick={() => fetchPMplanTableList()}
                                 >
                                     ค้นหา
+                                </Button>
+                            </div>
+                            <div className="md:col-span-2 flex items-end pb-1">
+                                <Button
+                                    size="sm"
+                                    className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
+                                    onClick={handleResetFormSearch}
+                                >
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        className="w-5 h-5"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M6 18L18 6M6 6l12 12"
+                                        />
+                                    </svg>
+                                    <span className="text-sm whitespace-nowrap">ล้างค่า</span>
                                 </Button>
                             </div>
                         </div>
