@@ -351,7 +351,7 @@ export default function PMPlistPage() {
             id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
             renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
-                return <div>{formatDateThai(maintenanceRow.createdDate)}</div>;
+                return <div>{formatDateThai(maintenanceRow.createdDate ?? '')}</div>;
             }
         },
         { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
@@ -429,9 +429,13 @@ export default function PMPlistPage() {
                 }
             );
 
-            setSearchCarListData(response);
+            const uniqueByEquipId = Array.from(
+                new Map(response.map(item => [item.EquipID, item])).values()
+            );
 
-            return response.map(item => ({
+            setSearchCarListData(uniqueByEquipId);
+
+            return uniqueByEquipId.map(item => ({
                 value: item.EquipID,
                 label: `${item.text} | ${item.Description}`
             }));
