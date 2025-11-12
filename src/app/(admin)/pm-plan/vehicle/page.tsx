@@ -184,7 +184,7 @@ export default function PMPlistPage() {
                 page: '1',
                 perPage: '10',
                 order: 'Id',
-                sort: 'asc',
+                sort: 'desc',
                 search: searchParam ?? '', // Add search term if implemented
                 repair_list_id: categoryParam ?? '',
                 repair_type_id: '',
@@ -354,7 +354,7 @@ export default function PMPlistPage() {
                             </div>
                             <div className="text-xs text-yellow-600">
                                 นัดหมายครั้งถัดไป : {maintenanceRow.next_appointmentDate ? maintenanceRow.next_appointmentDate.substring(0, 10) : ' - '}
-                                <span className="text-xs text-gray-400 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} กม.` : ''}</span>
+                                <span className="text-xs text-gray-500 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} กม.` : ''}</span>
                             </div>
                         </div>
                     </div>
@@ -975,6 +975,8 @@ export default function PMPlistPage() {
                                     hasPagination={true}
                                     id="maintenance-records-table"
                                     emptyMessage="ไม่พบรายการซ่อมบำรุง"
+                                    pageSizeOptions={[10, 25, 50, 100]}
+
                                     stateSave={true}
                                     stateDuration={0}
                                 />
