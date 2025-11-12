@@ -115,7 +115,6 @@ export default function PMPlistPage() {
     const [totalCount, setTotalCount] = useState<number>(0);
     const [loading, setLoading] = useState(false);
     const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-    const [statusFilter, setStatusFilter] = useState<string>('');
     const router = useRouter();
 
     const [carListData, setCarListData] = useState<Array<{
@@ -141,7 +140,7 @@ export default function PMPlistPage() {
     const carListOptions = React.useMemo(
         () =>
             carListData.map((item) => ({
-                value: item.id,
+                value: item.EquipID,
                 label: `${item.text} | ${item.Description}`,
             })),
         [carListData]
@@ -192,7 +191,6 @@ export default function PMPlistPage() {
                     perPage: pageSize.toString(),
                     order: sortColumn || 'Id',
                     sort: sortDirection,
-                    StatusID: statusFilter,
                     search: keysearch ?? '',
                     repair_list_id: selectedCategoryFilter ?? '',
                     repair_type_id: '',
@@ -222,7 +220,7 @@ export default function PMPlistPage() {
                 setLoading(false);
             }
         },
-        [statusFilter, keysearch, selectedCategoryFilter, selectedEquipTypeCode]
+        [keysearch, selectedCategoryFilter, selectedEquipTypeCode]
     );
 
     const handleResetFormSearch = () => {
@@ -230,7 +228,6 @@ export default function PMPlistPage() {
         setSelectedEquipTypeCode('');
         setSelectedCategoryFilter('');
         setKeysearch('');
-        setStatusFilter('');
         setEquipmentListOptions([]);
         setSearchCarListData([]);
         setRefetchTrigger((prev) => prev + 1);
@@ -244,7 +241,7 @@ export default function PMPlistPage() {
             return;
         }
         // Find the selected car in the last fetched data
-        const selectedCar = carListData.find(car => car.id === value);
+        const selectedCar = carListData.find(car => car.EquipID === value);
 
         if (selectedCar && selectedCar.repair_list) {
             // Transform repair_list to options format
@@ -262,10 +259,14 @@ export default function PMPlistPage() {
         setSelectedMaintenanceType(value);
         if (selectedEquipmentId && value) {
             try {
+                // หา equipments_id (id) จาก EquipID
+                const selectedCar = carListData.find(car => car.EquipID === selectedEquipmentId);
+                const equipmentsId = selectedCar?.id || selectedEquipmentId;
+                
                 const urlObj = new URL(`${API_BASE_URL}/v1/pm-plan-vehicle/getLastestSettingByEquipments`);
 
                 // Add query parameters
-                urlObj.searchParams.append('equipments_id', selectedEquipmentId);
+                urlObj.searchParams.append('equipments_id', equipmentsId);
                 urlObj.searchParams.append('repair_list_id', value);
 
                 // Clean double slashes
@@ -547,8 +548,80 @@ export default function PMPlistPage() {
         setShowGroupModal(true);
     };
 
-    const openItemModal = () => {
+    const openItemModal = async () => {
         clearModalForm();
+        
+        // ถ้ามีการเลือกรถในฟอร์มค้นหา ให้ auto-select ในฟอร์มเพิ่ม/แก้ไข
+        if (keysearch) {
+            setSelectedEquipmentId(keysearch);
+            
+            // ค้นหารถที่เลือกจาก searchCarListData หรือ carListData
+            let selectedCar = searchCarListData.find(car => car.EquipID === keysearch);
+            
+            // ถ้าไม่เจอใน searchCarListData ให้ลองหาใน carListData
+            if (!selectedCar) {
+                const carInList = carListData.find(car => car.EquipID === keysearch);
+                if (carInList) {
+                    selectedCar = {
+                        id: carInList.id,
+                        EquipID: carInList.EquipID,
+                        equipType_code: carInList.equipType_code,
+                        Description: carInList.Description,
+                        text: carInList.text
+                    };
+                }
+            }
+            
+            if (selectedCar) {
+                // ถ้าเจอรถ ให้ fetch repair list options
+                try {
+                    const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
+                    const response = await callApi<Array<{
+                        id: string;
+                        EquipID: string;
+                        equipType_code: string;
+                        Description: string;
+                        text: string;
+                        repair_list: Array<{
+                            running_no: number;
+                            repair_list_id: string;
+                            repair_list_name: string;
+                        }>;
+                    }>>(
+                        url,
+                        'POST',
+                        {
+                            search: selectedCar.EquipID || '',
+                            length: ''
+                        },
+                        {
+                            'Content-Type': 'application/json'
+                        }
+                    );
+                    
+                    // หา repair list ของรถคันนี้
+                    const carWithRepairList = response.find(car => car.EquipID === keysearch);
+                    
+                    if (carWithRepairList && carWithRepairList.repair_list) {
+                        const options = carWithRepairList.repair_list.map(repair => ({
+                            value: repair.repair_list_id,
+                            label: `- ${repair.repair_list_name}`
+                        }));
+                        setRepairListOptions(options);
+                        
+                        // เพิ่มรถนี้เข้า carListData ถ้ายังไม่มี
+                        setCarListData((prev) => {
+                            const exists = prev.some((item) => item.EquipID === keysearch);
+                            if (exists) return prev;
+                            return [...prev, carWithRepairList];
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error fetching car repair list:', error);
+                }
+            }
+        }
+        
         setShowItemModal(true);
     };
 
@@ -611,7 +684,7 @@ export default function PMPlistPage() {
             const detailUrl = `${API_BASE_URL}/v1/pm-plan-vehicle/view/${recordId}`.replace(/([^:]\/)\/+/g, '$1');
             const detail = await callApi<PmPlanVehicleDetail>(detailUrl, 'GET');
             //console.log('edit detail data ::', detail);
-            setSelectedEquipmentId(detail.equipments_id || '');
+            setSelectedEquipmentId(detail.EquipID || '');
             setSelectedMaintenanceType(detail.repair_list_id || '');
             setByDistanceValue(Number(detail.by_distance ?? 0));
             setByTimePeriodDaysValue(Number(detail.by_timePeriodDays ?? 0));
@@ -624,9 +697,9 @@ export default function PMPlistPage() {
 
             // console.log('check:: ', detail.equipments_id + "||" + detail.repair_list_id);
 
-            if (detail.equipments_id) {
+            if (detail.EquipID) {
                 setCarListData((prev) => {
-                    const exists = prev.some((item) => item.id === detail.equipments_id);
+                    const exists = prev.some((item) => item.EquipID === detail.EquipID);
                     if (exists) {
                         return prev;
                     }
@@ -792,10 +865,10 @@ export default function PMPlistPage() {
                     confirmButtonText: 'ตกลง'
                 });
             } else {
-                const selectedVehicle = carListData.find((vehicle) => vehicle.id === selectedEquipmentId);
+                const selectedVehicle = carListData.find((vehicle) => vehicle.EquipID === selectedEquipmentId);
                 const payload = {
-                    equipments_id: selectedEquipmentId,
-                    EquipID: selectedVehicle?.EquipID || '',
+                    equipments_id: selectedVehicle?.id || '',
+                    EquipID: selectedEquipmentId,
                     repair_list_id: selectedMaintenanceType,
                     by_distance: byDistanceValue || 0,
                     by_timePeriodDays: byTimePeriodDaysValue || 0
@@ -819,10 +892,6 @@ export default function PMPlistPage() {
             }
 
             clearModalForm();
-            setSelectedEquipmentType('');
-            setSelectedEquipTypeCode('');
-            setSelectedCategoryFilter('');
-            setKeysearch('');
             setRefetchTrigger((prev) => prev + 1);
             closeModals();
         } catch (error) {
@@ -868,7 +937,7 @@ export default function PMPlistPage() {
                     <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
                         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                             {/* ประเภทอุปกรณ์ */}
-                            <div className="md:col-span-2">
+                            <div className="md:col-span-3">
                                 <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
                                 <Select2
                                     value={selectedEquipmentType}
@@ -895,8 +964,8 @@ export default function PMPlistPage() {
                                 />
                             </div>
 
-                            {/* คำค้น - ขยายให้กว้างขึ้น */}
-                            <div className="md:col-span-3">
+                            {/* คำค้น */}
+                            <div className="md:col-span-4">
                                 <Label className="block text-sm font-medium mb-2">เลขทะเบียนรถ/เบอร์</Label>
                                 <Select2
                                     value={keysearch}
@@ -908,24 +977,6 @@ export default function PMPlistPage() {
                                     required={false}
                                     className="!h-11"
                                 />
-                            </div>
-
-                            {/* สถานะ */}
-                            <div className="md:col-span-2">
-                                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                                    สถานะ
-                                </label>
-                                <select
-                                    id="StatusID"
-                                    name="StatusID"
-                                    value={statusFilter}
-                                    onChange={(e) => setStatusFilter(e.target.value)}
-                                    className="w-full rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
-                                >
-                                    <option value="">ทั้งหมด</option>
-                                    <option value="0">ใช้งาน</option>
-                                    <option value="1">ปิด</option>
-                                </select>
                             </div>
 
                             {/* ปุ่มค้นหา */}
