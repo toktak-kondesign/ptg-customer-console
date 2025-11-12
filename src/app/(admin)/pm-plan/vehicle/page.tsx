@@ -94,6 +94,7 @@ export default function PMPlistPage() {
     const [animateItemModal, setAnimateItemModal] = useState(false);
     const [selectedMaintenanceType, setSelectedMaintenanceType] = useState("");
     const [selectedEquipmentType, setSelectedEquipmentType] = useState<string>('');
+    const [selectedEquipTypeCode, setSelectedEquipTypeCode] = useState<string>('');
     const [selectedEquipmentId, setSelectedEquipmentId] = useState<string>('');
     const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('');
     const [repairListOptions, setRepairListOptions] = useState<Array<{ value: string; label: string }>>([]);
@@ -112,6 +113,7 @@ export default function PMPlistPage() {
     const [carListData, setCarListData] = useState<Array<{
         id: string;
         EquipID: string;
+        equipType_code: string;
         Description: string;
         text: string;
         repair_list: Array<{
@@ -123,6 +125,7 @@ export default function PMPlistPage() {
     const [searchCarListData, setSearchCarListData] = useState<Array<{
         id: string;
         EquipID: string;
+        equipType_code: string;
         Description: string;
         text: string;
     }>>([]);
@@ -164,12 +167,14 @@ export default function PMPlistPage() {
     const fetchPMplanTableList = async (overrideFilters?: {
         category?: string;
         equipmentType?: string;
+        equipType_code?: string;
         search?: string;
     }) => {
         try {
             // Build query parameters from form state
             const categoryParam = overrideFilters?.category ?? selectedCategoryFilter;
             const equipmentTypeParam = overrideFilters?.equipmentType ?? selectedEquipmentType;
+            const equipType_codeParam = overrideFilters?.equipType_code ?? selectedEquipTypeCode;
             const searchParam = overrideFilters?.search ?? keysearch;
             const params = new URLSearchParams({
                 page: '1',
@@ -178,7 +183,8 @@ export default function PMPlistPage() {
                 sort: 'asc',
                 search: searchParam ?? '', // Add search term if implemented
                 repair_list_id: categoryParam ?? '',
-                repair_type_id: equipmentTypeParam ?? ''
+                repair_type_id: equipmentTypeParam ?? '',
+                equipType_code: equipType_codeParam ?? ''
             });
 
 
@@ -209,6 +215,7 @@ export default function PMPlistPage() {
         };
 
         setSelectedEquipmentType('');
+        setSelectedEquipTypeCode('');
         setSelectedCategoryFilter('');
         setKeysearch('');
         setEquipmentListOptions([]);
@@ -360,6 +367,7 @@ export default function PMPlistPage() {
             const response = await callApi<Array<{
                 id: string;
                 EquipID: string;
+                equipType_code: string;
                 Description: string;
                 text: string;
                 repair_list: Array<{
@@ -397,6 +405,7 @@ export default function PMPlistPage() {
             const response = await callApi<Array<{
                 id: string;
                 EquipID: string;
+                equipType_code: string;
                 Description: string;
                 text: string;
             }>>(
@@ -467,8 +476,8 @@ export default function PMPlistPage() {
     }, []);
 
     const handleEquipmentSelect = (value: string) => {
-        setSelectedEquipmentType(value);
-
+        //setSelectedEquipmentType(value);
+        setSelectedEquipTypeCode(value);
         if (!value) {
             setEquipmentListOptions([]);
             return;
