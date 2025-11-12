@@ -185,7 +185,7 @@ export default function PMPlistPage() {
                 sort: 'asc',
                 search: searchParam ?? '', // Add search term if implemented
                 repair_list_id: categoryParam ?? '',
-                repair_type_id: equipmentTypeParam ?? '',
+                repair_type_id: '',
                 equipType_code: equipType_codeParam ?? ''
             });
 
