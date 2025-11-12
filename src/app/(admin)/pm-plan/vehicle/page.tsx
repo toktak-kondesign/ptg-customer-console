@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Image from "next/image";
 import Button from "@/components/ui/button/Button";
-import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
@@ -112,6 +112,10 @@ export default function PMPlistPage() {
     const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
     const [tableData, setTableData] = useState<Array<MaintenanceRecord>>([]);
     const [keysearch, setKeysearch] = useState<string>('');
+    const [totalCount, setTotalCount] = useState<number>(0);
+    const [loading, setLoading] = useState(false);
+    const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+    const [statusFilter, setStatusFilter] = useState<string>('');
     const router = useRouter();
 
     const [carListData, setCarListData] = useState<Array<{
@@ -167,72 +171,69 @@ export default function PMPlistPage() {
     const handleHistoryBack = () => {
         router.back();
     };
+
     // Fetch datatable List
-    const fetchPMplanTableList = async (overrideFilters?: {
-        category?: string;
-        equipmentType?: string;
-        equipType_code?: string;
-        search?: string;
-    }) => {
-        try {
-            // Build query parameters from form state
-            const categoryParam = overrideFilters?.category ?? selectedCategoryFilter;
-            //const equipmentTypeParam = overrideFilters?.equipmentType ?? selectedEquipmentType;
-            const equipType_codeParam = overrideFilters?.equipType_code ?? selectedEquipTypeCode;
-            const searchParam = overrideFilters?.search ?? keysearch;
-            const params = new URLSearchParams({
-                page: '1',
-                perPage: '10',
-                order: 'Id',
-                sort: 'desc',
-                search: searchParam ?? '', // Add search term if implemented
-                repair_list_id: categoryParam ?? '',
-                repair_type_id: '',
-                equipType_code: equipType_codeParam ?? ''
-            });
+    const fetchData = React.useCallback(
+        async ({
+            page,
+            pageSize,
+            sortColumn,
+            sortDirection,
+        }: {
+            page: number;
+            pageSize: number;
+            sortColumn: string | null;
+            sortDirection: "asc" | "desc";
+        }) => {
+            setLoading(true);
+            try {
+                const params = new URLSearchParams({
+                    page: page.toString(),
+                    perPage: pageSize.toString(),
+                    order: sortColumn || 'Id',
+                    sort: sortDirection,
+                    StatusID: statusFilter,
+                    search: keysearch ?? '',
+                    repair_list_id: selectedCategoryFilter ?? '',
+                    repair_type_id: '',
+                    equipType_code: selectedEquipTypeCode ?? ''
+                });
 
+                const response = await callApi<{
+                    total: number;
+                    perPage: string;
+                    page: string;
+                    data?: MaintenanceRecord[];
+                }>(`${API_BASE_URL}/v1/pm-plan-vehicle/list?${params.toString()}`, 'GET');
 
-            const response = await callApi<{
-                total: number;
-                perPage: string;
-                page: string;
-                data?: MaintenanceRecord[];
-            }>(`${API_BASE_URL}/v1/pm-plan-vehicle/list?${params.toString()}`, 'GET');
+                const records = Array.isArray(response.data) ? response.data : [];
 
-            const records = Array.isArray(response.data) ? response.data : [];
+                if (!Array.isArray(response.data)) {
+                    console.warn('Unexpected PM plan vehicle response format', response);
+                }
 
-            if (!Array.isArray(response.data)) {
-                console.warn('Unexpected PM plan vehicle response format', response);
+                setTableData(records);
+                setTotalCount(response.total);
+            } catch (error) {
+                console.error('Error fetching PM plan table list:', error);
+                setTableData([]);
+                setTotalCount(0);
+            } finally {
+                setLoading(false);
             }
-
-            setTableData(records);
-        } catch (error) {
-            console.error('Error fetching PM plan table list:', error);
-            setTableData([]);
-            return [];
-        }
-    };
-    // Fetch datatable List
-    useEffect(() => {
-        fetchPMplanTableList();
-    }, []);
+        },
+        [statusFilter, keysearch, selectedCategoryFilter, selectedEquipTypeCode]
+    );
 
     const handleResetFormSearch = () => {
-        const resetFilters = {
-            category: '',
-            equipmentType: '',
-            equipType_code: '',
-            search: ''
-        };
-
         setSelectedEquipmentType('');
         setSelectedEquipTypeCode('');
         setSelectedCategoryFilter('');
         setKeysearch('');
+        setStatusFilter('');
         setEquipmentListOptions([]);
         setSearchCarListData([]);
-
-        void fetchPMplanTableList(resetFilters);
+        setRefetchTrigger((prev) => prev + 1);
     };
     const handleCarSelect = (value: string) => {
         setSelectedEquipmentId(value);
@@ -710,7 +711,7 @@ export default function PMPlistPage() {
                 clearModalForm();
             }
 
-            await fetchPMplanTableList();
+            setRefetchTrigger((prev) => prev + 1);
 
             Swal.fire({
                 icon: 'success',
@@ -817,17 +818,12 @@ export default function PMPlistPage() {
                 });
             }
 
-            const resetFilters = {
-                category: '',
-                equipmentType: '',
-                search: ''
-            };
-
             clearModalForm();
             setSelectedEquipmentType('');
+            setSelectedEquipTypeCode('');
+            setSelectedCategoryFilter('');
             setKeysearch('');
-
-            await fetchPMplanTableList(resetFilters);
+            setRefetchTrigger((prev) => prev + 1);
             closeModals();
         } catch (error) {
             console.error('Error saving data:', error);
@@ -914,18 +910,36 @@ export default function PMPlistPage() {
                                 />
                             </div>
 
-                            {/* ปุ่มค้นหา - ลดขนาดลง */}
-                            <div className="md:col-span-2 flex items-end pb-1">
+                            {/* สถานะ */}
+                            <div className="md:col-span-2">
+                                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                                    สถานะ
+                                </label>
+                                <select
+                                    id="StatusID"
+                                    name="StatusID"
+                                    value={statusFilter}
+                                    onChange={(e) => setStatusFilter(e.target.value)}
+                                    className="w-full rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                                >
+                                    <option value="">ทั้งหมด</option>
+                                    <option value="0">ใช้งาน</option>
+                                    <option value="1">ปิด</option>
+                                </select>
+                            </div>
+
+                            {/* ปุ่มค้นหา */}
+                            <div className="md:col-span-1 flex items-end pb-1">
                                 <Button
                                     variant="outline"
                                     size="sm"
                                     className="primary-root text-white w-full h-[40px]"
-                                    onClick={() => fetchPMplanTableList()}
+                                    onClick={() => setRefetchTrigger((prev) => prev + 1)}
                                 >
                                     ค้นหา
                                 </Button>
                             </div>
-                            <div className="md:col-span-2 flex items-end pb-1">
+                            <div className="md:col-span-1 flex items-end pb-1">
                                 <Button
                                     size="sm"
                                     className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
@@ -970,13 +984,18 @@ export default function PMPlistPage() {
                                     </button>
                                 </h5>
                                 <DataTable
+                                    key={refetchTrigger}
                                     columns={columns}
                                     data={tableData}
                                     hasPagination={true}
+                                    onFetchData={fetchData}
+                                    totalCount={totalCount}
+                                    isLoading={loading}
                                     id="maintenance-records-table"
                                     emptyMessage="ไม่พบรายการซ่อมบำรุง"
                                     pageSizeOptions={[10, 25, 50, 100]}
-
+                                    defaultSortColumn="id"
+                                    defaultSortDirection="desc"
                                     stateSave={true}
                                     stateDuration={0}
                                 />
