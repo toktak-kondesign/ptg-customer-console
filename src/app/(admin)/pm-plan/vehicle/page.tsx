@@ -323,7 +323,7 @@ export default function PMPlistPage() {
                     <TableActions
                         id={row.Id}
                         onEdit={() => handleEditRecord(row)}
-                        onDelete={() => alert(`ลบรายการ ID: ${row.Id}`)}
+                        onDelete={(id) => handleDeleteRecord(id)}
                     />
                 );
             }
@@ -570,6 +570,80 @@ export default function PMPlistPage() {
                 confirmButtonText: 'ตกลง'
             });
             clearModalForm();
+        }
+    };
+
+    const handleDeleteRecord = async (recordId?: string | number) => {
+        if (!recordId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูลสำหรับการลบ',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        const result = await Swal.fire({
+            title: 'ยืนยันการลบข้อมูล?',
+            text: 'การลบข้อมูลจะไม่สามารถกู้คืนได้',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยัน',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6'
+        });
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        const cleanedUrl = `${API_BASE_URL}/v1/pm-plan-vehicle/delete/${recordId}`.replace(/([^:]\/)\/+/g, '$1');
+
+        try {
+            const response = await callApi<string>(
+                cleanedUrl,
+                'POST',
+                {},
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+
+            if (isEditMode && Number(recordId) === editingRecordId) {
+                clearModalForm();
+            }
+
+            await fetchPMplanTableList();
+
+            Swal.fire({
+                icon: 'success',
+                title: 'ลบสำเร็จ',
+                text: response || 'ลบข้อมูลเรียบร้อยแล้ว',
+                confirmButtonText: 'ตกลง'
+            });
+        } catch (error: unknown) {
+            console.error('Error deleting data:', error);
+            let errorMessage = 'เกิดข้อผิดพลาดในการลบข้อมูล';
+
+            if (typeof error === 'object' && error !== null) {
+                const maybeAxiosError = error as {
+                    response?: { data?: { message?: string } };
+                    message?: string;
+                };
+
+                errorMessage = maybeAxiosError.response?.data?.message
+                    ?? maybeAxiosError.message
+                    ?? errorMessage;
+            }
+
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: errorMessage,
+                confirmButtonText: 'ตกลง'
+            });
         }
     };
 
