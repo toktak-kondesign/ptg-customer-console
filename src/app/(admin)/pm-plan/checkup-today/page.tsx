@@ -6,7 +6,8 @@ import Button from "@/components/ui/button/Button";
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
-import { Input } from "antd";
+import { Input, Select } from "antd";
+const { TextArea } = Input;
 import Image from "next/image";
 import Swal, { SweetAlertResult } from "sweetalert2";
 import callApi from "@/services/api";
@@ -59,6 +60,25 @@ export default function PMCheckupToday() {
     const [lightboxOpen, setLightboxOpen] = useState(false);
     const [lightboxImages, setLightboxImages] = useState<string[]>([]);
     const [lightboxIndex, setLightboxIndex] = useState(0);
+
+    // Assign work modal state
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+    const [selectedTaskForAssign, setSelectedTaskForAssign] = useState<CheckupTask | null>(null);
+    const [selectedAssignee, setSelectedAssignee] = useState<string>('');
+
+    // Return work modal state
+    const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+    const [selectedTaskForReturn, setSelectedTaskForReturn] = useState<CheckupTask | null>(null);
+    const [returnReason, setReturnReason] = useState<string>('');
+
+    // Mockup data for assignees (will be replaced with API later)
+    const assignees = [
+        { id: '1', name: 'นาย สมชาย สมสิงห์' },
+        { id: '2', name: 'นาย วิชัย ใจดี' },
+        { id: '3', name: 'นาง สมศรี รักงาน' },
+        { id: '4', name: 'นาย ประเสริฐ ดีมาก' },
+        { id: '5', name: 'นางสาว มาลี สวยงาม' },
+    ];
 
     // Mock data for today's tasks
     // const [tasks] = useState<CheckupTask[]>([
@@ -274,51 +294,83 @@ export default function PMCheckupToday() {
     };
 
     const handleReturnWork = (task: CheckupTask) => {
-        Swal.fire({
-            title: 'ยืนยันการคืนงาน',
-            text: `คุณต้องการคืนงาน "${task.checksheetName}" หรือไม่?`,
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#f97316',
-            cancelButtonColor: '#6b7280',
-            confirmButtonText: 'ใช่, คืนงาน',
-            cancelButtonText: 'ยกเลิก',
-        }).then((result: SweetAlertResult) => {
-            if (result.isConfirmed) {
-                // TODO: Call API to return work
-                console.log('คืนงาน:', task.id);
-                Swal.fire(
-                    'คืนงานสำเร็จ!',
-                    'งานถูกคืนเรียบร้อยแล้ว',
-                    'success'
-                );
-            }
+        setSelectedTaskForReturn(task);
+        setReturnReason('');
+        setIsReturnModalOpen(true);
+    };
+
+    const handleCloseReturnModal = () => {
+        setIsReturnModalOpen(false);
+        setSelectedTaskForReturn(null);
+        setReturnReason('');
+    };
+
+    const handleConfirmReturn = () => {
+        if (!returnReason.trim()) {
+            Swal.fire({
+                title: 'กรุณากรอกเหตุผล',
+                text: 'โปรดกรอกเหตุผลในการคืนงานก่อนบันทึก',
+                icon: 'warning',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        // TODO: Call API to return work
+        console.log('คืนงาน:', {
+            taskId: selectedTaskForReturn?.id,
+            reason: returnReason
+        });
+
+        Swal.fire(
+            'คืนงานสำเร็จ!',
+            'งานถูกคืนเรียบร้อยแล้ว',
+            'success'
+        ).then(() => {
+            handleCloseReturnModal();
+            // Refresh the task list
+            fetchTodayTasks();
         });
     };
 
     const handleAssignWork = (task: CheckupTask) => {
-        Swal.fire({
-            title: 'มอบหมายงาน',
-            text: `คุณต้องการมอบหมายงาน "${task.checksheetName}" หรือไม่?`,
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#6b7280',
-            confirmButtonText: 'ใช่, มอบหมาย',
-            cancelButtonText: 'ยกเลิก',
-        }).then((result: SweetAlertResult) => {
-            if (result.isConfirmed) {
-                // TODO: Call API to assign work
-                console.log('มอบหมายงาน:', task.id);
-                Swal.fire(
-                    'มอบหมายงานสำเร็จ!',
-                    'งานถูกมอบหมายเรียบร้อยแล้ว',
-                    'success'
-                ).then(() => {
-                    // Refresh the task list
-                    fetchTodayTasks();
-                });
-            }
+        setSelectedTaskForAssign(task);
+        setSelectedAssignee('');
+        setIsAssignModalOpen(true);
+    };
+
+    const handleCloseAssignModal = () => {
+        setIsAssignModalOpen(false);
+        setSelectedTaskForAssign(null);
+        setSelectedAssignee('');
+    };
+
+    const handleConfirmAssign = () => {
+        if (!selectedAssignee) {
+            Swal.fire({
+                title: 'กรุณาเลือกผู้รับผิดชอบ',
+                text: 'โปรดเลือกผู้รับผิดชอบก่อนบันทึก',
+                icon: 'warning',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        // TODO: Call API to assign work
+        console.log('มอบหมายงาน:', {
+            taskId: selectedTaskForAssign?.id,
+            assigneeId: selectedAssignee,
+            assigneeName: assignees.find(a => a.id === selectedAssignee)?.name
+        });
+
+        Swal.fire(
+            'มอบหมายงานสำเร็จ!',
+            'งานถูกมอบหมายเรียบร้อยแล้ว',
+            'success'
+        ).then(() => {
+            handleCloseAssignModal();
+            // Refresh the task list
+            fetchTodayTasks();
         });
     };
 
@@ -602,8 +654,11 @@ export default function PMCheckupToday() {
                                     {/* Assign Work Button or Status Badge */}
                                     {!task.hasAssignee && (
                                         <span
-                                            onClick={() => handleAssignWork(task)}
-                                            className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm">
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleAssignWork(task);
+                                            }}
+                                            className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-blue-700 transition-colors">
                                             มอบหมายงาน
                                         </span>
                                     )}
@@ -716,8 +771,11 @@ export default function PMCheckupToday() {
                                                 </span>
 
                                                 {!task.hasAssignee && <span
-                                                    onClick={() => handleAssignWork(task)}
-                                                    className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm">
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleAssignWork(task);
+                                                    }}
+                                                    className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-blue-700 transition-colors">
                                                     มอบหมายงาน
                                                 </span>}
                                             </div>
@@ -1183,6 +1241,164 @@ export default function PMCheckupToday() {
                             {lightboxIndex + 1} / {lightboxImages.length}
                         </div>
                     )}
+                </div>
+            )}
+
+            {/* Assign Work Modal */}
+            {isAssignModalOpen && selectedTaskForAssign && (
+                <div
+                    className="fixed inset-0 z-[1060] flex items-center justify-center overflow-y-auto p-4"
+                    style={{ backgroundColor: 'color-mix(in oklab, var(--color-gray-800) 50%, transparent)' }}
+                >
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md">
+                        {/* Modal Header */}
+                        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                            <div className="flex justify-between items-center">
+                                <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">
+                                    มอบหมายงาน
+                                </h2>
+                                <button
+                                    onClick={handleCloseAssignModal}
+                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Modal Body */}
+                        <div className="p-6">
+                            {/* Task Information */}
+                            <div className="mb-6">
+                                <h3 className="text-lg font-bold text-blue-600 dark:text-blue-400 mb-2">
+                                    {selectedTaskForAssign.checksheetName}
+                                </h3>
+                                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                                    <span className="font-medium">เลขที่ใบงาน PM:</span> {selectedTaskForAssign.workOrderNo}
+                                </p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                    <span className="font-medium">อุปกรณ์:</span> {selectedTaskForAssign.equipmentName.replace('อุปกรณ์ : ', '')}
+                                </p>
+                            </div>
+
+                            {/* Assignee Dropdown */}
+                            <div className="mb-6">
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    เลือกผู้รับผิดชอบ <span className="text-red-500">*</span>
+                                </label>
+                                <Select
+                                    value={selectedAssignee || undefined}
+                                    onChange={(value) => setSelectedAssignee(value)}
+                                    placeholder="กรุณาเลือกผู้รับผิดชอบ"
+                                    className="w-full"
+                                    size="large"
+                                    showSearch
+                                    filterOption={(input, option) =>
+                                        (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                    }
+                                    options={assignees.map(assignee => ({
+                                        value: assignee.id,
+                                        label: assignee.name
+                                    }))}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+                            <Button
+                                variant="outline"
+                                onClick={handleCloseAssignModal}
+                            >
+                                ยกเลิก
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleConfirmAssign}
+                                className="primary-root text-white"
+                                disabled={!selectedAssignee}
+                            >
+                                บันทึก
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Return Work Modal */}
+            {isReturnModalOpen && selectedTaskForReturn && (
+                <div
+                    className="fixed inset-0 z-[1060] flex items-center justify-center overflow-y-auto p-4"
+                    style={{ backgroundColor: 'color-mix(in oklab, var(--color-gray-800) 50%, transparent)' }}
+                >
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md">
+                        {/* Modal Header */}
+                        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                            <div className="flex justify-between items-center">
+                                <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">
+                                    คืนงาน
+                                </h2>
+                                <button
+                                    onClick={handleCloseReturnModal}
+                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Modal Body */}
+                        <div className="p-6">
+                            {/* Task Information */}
+                            <div className="mb-6">
+                                <h3 className="text-lg font-bold text-blue-600 dark:text-blue-400 mb-2">
+                                    {selectedTaskForReturn.checksheetName}
+                                </h3>
+                                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                                    <span className="font-medium">เลขที่ใบงาน PM:</span> {selectedTaskForReturn.workOrderNo}
+                                </p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                    <span className="font-medium">อุปกรณ์:</span> {selectedTaskForReturn.equipmentName.replace('อุปกรณ์ : ', '')}
+                                </p>
+                            </div>
+
+                            {/* Return Reason TextArea */}
+                            <div className="mb-6">
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    เหตุผลในการคืนงาน <span className="text-red-500">*</span>
+                                </label>
+                                <TextArea
+                                    value={returnReason}
+                                    onChange={(e) => setReturnReason(e.target.value)}
+                                    placeholder="กรุณากรอกเหตุผลในการคืนงาน..."
+                                    rows={4}
+                                    className="w-full"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+                            <Button
+                                variant="outline"
+                                onClick={handleCloseReturnModal}
+                            >
+                                ยกเลิก
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleConfirmReturn}
+                                className="primary-root text-white"
+                                disabled={!returnReason.trim()}
+                            >
+                                บันทึก
+                            </Button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>
