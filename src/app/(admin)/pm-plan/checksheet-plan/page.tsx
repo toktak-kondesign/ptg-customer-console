@@ -100,6 +100,12 @@ interface EquipmentSchedule {
     id: string;
     equipCode: string;
     equipmentType: string;
+    equip_type_name?: string;
+    equipType_code?: string;
+    equipment_description?: string;
+    equipment_id?: string;
+    equipment_vehicle_id?: string;
+    equip_type_id?: string;
     location: string;
     selectedMachine: string;
     checksheetDates: { [checksheetId: string]: string };
@@ -151,6 +157,13 @@ export default function PMPCheckSheetPage() {
 
     const [selecteOptionsEquipType, setSelecteOptionsEquipType] = useState<any[]>([]);
     const [selecteOptionsCheckSheet, setSelecteOptionsCheckSheet] = useState<any[]>([]);
+    const [selecteOptionsFrequency, setSelecteOptionsFrequency] = useState<any[]>([]);
+    const [selecteOptionsAlert, setSelecteOptionsAlert] = useState<any[]>([]);
+
+    const [dataEquipType, setDataEquipType] = useState<any[]>([]);
+    const [dataCheckSheet, setDataCheckSheet] = useState<any[]>([]);
+    const [dataFrequency, setDataFrequency] = useState<any[]>([]);
+    const [dataAlert, setDataAlert] = useState<any[]>([]);
 
     // State for edit PM plan modal
     const [showEditModal, setShowEditModal] = useState(false);
@@ -283,6 +296,8 @@ export default function PMPCheckSheetPage() {
         fetchChecksheetList();
         fetchSelectEquipType();
         fetchSelectCheckSheet();
+        fetchSelectFrequency();
+        fetchSelectAlert();
     }, []);
 
     // Mock data for PM Plan list - initialize with empty array or sample data
@@ -436,7 +451,7 @@ export default function PMPCheckSheetPage() {
                 <div className="bg-white dark:bg-gray-800 flex justify-center">
                     <TableActions
                         id={row.id}
-                        onEdit={(id) => handleEditChecksheet(Number(id),row?.checksheetId as string)}
+                        onEdit={(id) => handleEditChecksheet(Number(id), row?.checksheetId as string)}
                         onDelete={(id) => handleDelete(id)}
                         onView={(id) => handleView(row.checksheetId as string)}
                         onCopCheckSheet={(id) => handleCopCheckSheet(row?.checksheetId as string)}
@@ -580,21 +595,33 @@ export default function PMPCheckSheetPage() {
                 showCancelButton: false,
                 allowOutsideClick: false,
             });
-        const response = await callApi('/v1/maintenance-plan/copy-check-sheet', 'POST', {
-            checksheet_id: id
-        })
-        console.log('response:', response);
-        if (response) {
-            // alert('คัดลอกรายการสำเร็จ');
-            Swal.fire({
-                title: 'สำเร็จ!',
-                text: 'คัดลอกรายการสำเร็จ',
-                icon: 'success',
-                confirmButtonText: 'ตกลง',
-            });
-            
-        } else {
-            // alert('เกิดข้อผิดพลาดในการคัดลอกรายการ');
+            const response = await callApi('/v1/maintenance-plan/copy-check-sheet', 'POST', {
+                checksheet_id: id
+            })
+            console.log('response:', response);
+            if (response) {
+                // alert('คัดลอกรายการสำเร็จ');
+                Swal.fire({
+                    title: 'สำเร็จ!',
+                    text: 'คัดลอกรายการสำเร็จ',
+                    icon: 'success',
+                    confirmButtonText: 'ตกลง',
+                });
+
+            } else {
+                // alert('เกิดข้อผิดพลาดในการคัดลอกรายการ');
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง',
+                });
+            }
+            setTimeout(async () => {
+                await fetchChecksheetList();
+            }, 1000);
+        } catch (error) {
+            console.error('Error copying checksheet:', error);
             Swal.fire({
                 title: 'เกิดข้อผิดพลาด!',
                 text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
@@ -602,18 +629,6 @@ export default function PMPCheckSheetPage() {
                 confirmButtonText: 'ตกลง',
             });
         }
-        setTimeout(async () => {
-            await fetchChecksheetList();
-        }, 1000);
-    } catch (error) {
-        console.error('Error copying checksheet:', error);
-        Swal.fire({
-            title: 'เกิดข้อผิดพลาด!',
-            text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
-            icon: 'error',
-            confirmButtonText: 'ตกลง',
-        });
-    }
     };
 
     const handleAddChecksheet = () => {
@@ -884,20 +899,20 @@ export default function PMPCheckSheetPage() {
             if (editingChecksheetId) {
                 // TODO: Call API to update checksheet
                 // curl --location 'http://localhost/v1/maintenance-plan/update-check-sheet' \
-                    // --header 'Content-Type: application/json' \
-                    // --header 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX3J1bm5pbmdfbm8iOjE2NzIsImdyb3VwX2lkIjoiMTRBODZDNjMtRDcxQy1GMDExLUI4NEItQjE3MjYyQUNEMURDIiwiZ3JvdXBfbGV2ZWwiOjUsInByb2ZpbGVfaW1hZ2UiOiIiLCJ1aWQiOiJCOTAyNDQzRS1GMzZCLTE0MTAtODk3Qy0wMDM4NTRENDdCNzMiLCJlbWFpbCI6bnVsbCwidXNlcl9uYW1lIjoiXHUwZTE5XHUwZTMyXHUwZTIyXHUwZTQwXHUwZTJhXHUwZTIzXHUwZTM1XHUwZTIwXHUwZTMyXHUwZTFlIFx1MGUxNFx1MGUzM1x1MGUxNFx1MGU0OVx1MGUyN1x1MGUwN1x1MGU0Mlx1MGUyM1x1MGUyMSIsImdyb3VwX25hbWUiOiJcdTBlMWNcdTBlMzlcdTBlNDlcdTBlMTRcdTBlMzlcdTBlNDFcdTBlMjVcdTBlMjNcdTBlMzBcdTBlMWFcdTBlMWEgKFN1cGVyIEFkbWluKSIsImlzX2FkbWluIjoxLCJkZXBhcnRtZW50X2lkIjoiRjk4M0Y2RUUtNjIzMi1GMDExLUI4NEMtREMyMDgxMTg5MzFBIiwiZGVwYXJ0bWVudF9uYW1lIjoiXHUwZTQxXHUwZTFjXHUwZTE5XHUwZTAxIElUIERldmVsb3BtZW50IiwiY29tcGFueV9pZCI6IjQxQzYwMEVBLTA4RTItNEZCMi04NzEwLUJBRTZGRURGMkY2NyIsInBhcnRfaWQiOiIxMTBBREMwQS02MDMyLUYwMTEtQjg0Qy1EQzIwODExODkzMUEiLCJjb21wYW55X25hbWUiOiJcdTBlMWFcdTBlMjNcdTBlMzRcdTBlMjlcdTBlMzFcdTBlMTcgXHUwZTFjXHUwZTMyXHUwZTE3XHUwZTJkXHUwZTA3XHUwZTE3XHUwZTM4XHUwZTQ4XHUwZTA3XHUwZTJhXHUwZTA3IFx1MGUwOFx1MGUzM1x1MGUwMVx1MGUzMVx1MGUxNCIsImlzX21haW5Db21wYW55IjoxLCJwYXJlbnRfY29tcGFueV9pZCI6bnVsbCwicGFydF9jb2RlIjoiT1UtMDAxIiwiaXNfQ29tcGFueUJ5UFRHIjoiUFRHIiwiaWF0IjoxNzYyMjU5ODQwLCJleHAiOjE3NjIyNjM0NDB9.Zy0amcTewLk58x-4o1NQSPxeZEKwYse78y11Eh4RLTk' \
-                    // --data '{
-                    //     "checksheet_id": "82FF8320-C3D4-4AB4-987A-8DD45AFB143E",
-                    //     "checksheet_name": "เช็คชีทตรวจสอบรถยนต์ (ปรับปรุง)",
-                    //     "revision_no": "Rev.02",
-                    //     "checksheetList": [
-                    //       {
-                    //         "checksheetList_id": "AA2CFB25-6C08-4ACF-B938-881D98118B7E",
-                    //         "checkpoint_name": "ตรวจสอบน้ำมันเครื่อง (แก้ไข)",
-                    //         "standards": "ระดับน้ำมันอยู่ระหว่างขีด Min-Max (แก้ไข)"
-                    //       }
-                    //     ]
-                    // }'
+                // --header 'Content-Type: application/json' \
+                // --header 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX3J1bm5pbmdfbm8iOjE2NzIsImdyb3VwX2lkIjoiMTRBODZDNjMtRDcxQy1GMDExLUI4NEItQjE3MjYyQUNEMURDIiwiZ3JvdXBfbGV2ZWwiOjUsInByb2ZpbGVfaW1hZ2UiOiIiLCJ1aWQiOiJCOTAyNDQzRS1GMzZCLTE0MTAtODk3Qy0wMDM4NTRENDdCNzMiLCJlbWFpbCI6bnVsbCwidXNlcl9uYW1lIjoiXHUwZTE5XHUwZTMyXHUwZTIyXHUwZTQwXHUwZTJhXHUwZTIzXHUwZTM1XHUwZTIwXHUwZTMyXHUwZTFlIFx1MGUxNFx1MGUzM1x1MGUxNFx1MGU0OVx1MGUyN1x1MGUwN1x1MGU0Mlx1MGUyM1x1MGUyMSIsImdyb3VwX25hbWUiOiJcdTBlMWNcdTBlMzlcdTBlNDlcdTBlMTRcdTBlMzlcdTBlNDFcdTBlMjVcdTBlMjNcdTBlMzBcdTBlMWFcdTBlMWEgKFN1cGVyIEFkbWluKSIsImlzX2FkbWluIjoxLCJkZXBhcnRtZW50X2lkIjoiRjk4M0Y2RUUtNjIzMi1GMDExLUI4NEMtREMyMDgxMTg5MzFBIiwiZGVwYXJ0bWVudF9uYW1lIjoiXHUwZTQxXHUwZTFjXHUwZTE5XHUwZTAxIElUIERldmVsb3BtZW50IiwiY29tcGFueV9pZCI6IjQxQzYwMEVBLTA4RTItNEZCMi04NzEwLUJBRTZGRURGMkY2NyIsInBhcnRfaWQiOiIxMTBBREMwQS02MDMyLUYwMTEtQjg0Qy1EQzIwODExODkzMUEiLCJjb21wYW55X25hbWUiOiJcdTBlMWFcdTBlMjNcdTBlMzRcdTBlMjlcdTBlMzFcdTBlMTcgXHUwZTFjXHUwZTMyXHUwZTE3XHUwZTJkXHUwZTA3XHUwZTE3XHUwZTM4XHUwZTQ4XHUwZTA3XHUwZTJhXHUwZTA3IFx1MGUwOFx1MGUzM1x1MGUwMVx1MGUzMVx1MGUxNCIsImlzX21haW5Db21wYW55IjoxLCJwYXJlbnRfY29tcGFueV9pZCI6bnVsbCwicGFydF9jb2RlIjoiT1UtMDAxIiwiaXNfQ29tcGFueUJ5UFRHIjoiUFRHIiwiaWF0IjoxNzYyMjU5ODQwLCJleHAiOjE3NjIyNjM0NDB9.Zy0amcTewLk58x-4o1NQSPxeZEKwYse78y11Eh4RLTk' \
+                // --data '{
+                //     "checksheet_id": "82FF8320-C3D4-4AB4-987A-8DD45AFB143E",
+                //     "checksheet_name": "เช็คชีทตรวจสอบรถยนต์ (ปรับปรุง)",
+                //     "revision_no": "Rev.02",
+                //     "checksheetList": [
+                //       {
+                //         "checksheetList_id": "AA2CFB25-6C08-4ACF-B938-881D98118B7E",
+                //         "checkpoint_name": "ตรวจสอบน้ำมันเครื่อง (แก้ไข)",
+                //         "standards": "ระดับน้ำมันอยู่ระหว่างขีด Min-Max (แก้ไข)"
+                //       }
+                //     ]
+                // }'
 
                 // await callApi(`/v1/maintenance-plan/update-check-sheet/${editingChecksheetId}`, 'PUT', formData);
 
@@ -1070,12 +1085,13 @@ export default function PMPCheckSheetPage() {
         // ถ้ามี selectedChecksheets ให้สร้าง mock configs ใหม่
         if (selectedChecksheets.length > 0) {
             // Mock data - สมมติใช้ 3 เช็คชีท
+            console.log("selectedChecksheets : ", selectedChecksheets)
             const mockConfigs: CheckSheetConfig[] = selectedChecksheets.slice(0, 3).map((sheet, index) => ({
-                id: `config_${index + 1}`,
+                id: sheet.value,
                 name: sheet.label,
                 type: 'PM',
-                frequency: 'ไม่ระบุ',
-                notification: 'ไม่ระบุ',
+                frequency: '',
+                notification: '',
                 weekdays: []
             }));
 
@@ -1086,7 +1102,7 @@ export default function PMPCheckSheetPage() {
     };
 
     // Handle save settings
-    const handleSaveSettings = () => {
+    const handleSaveSettings = async () => {
         // Validate notification days < frequency days for each config
         for (const config of checksheetConfigs) {
             if (hasValidationError(config)) {
@@ -1097,22 +1113,50 @@ export default function PMPCheckSheetPage() {
 
         console.log('Saved configs:', checksheetConfigs);
 
+        const response = await callApi<any>(`/v1/equip/get-equipments-by-type?equipTypeId=${selectedEquipmentCategory}`, 'GET');
+
+
+        let equipmentList: EquipmentSchedule[] = [];
+
+        if (response.status === 200) {
+            response.data.forEach((item: any) => {
+                equipmentList.push({
+                    id: item.id,
+                    equipCode: item.equipment_description,
+                    equipmentType: selecteOptionsEquipType.find((type) => type.value === selectedEquipmentCategory)?.label,
+                    location: item.equip_loc_name,
+                    equip_type_name: item.equip_type_name,
+                    equipType_code: item.equipType_code,
+                    equipment_description: item.equipment_description,
+                    equip_type_id: item.equip_type_id,
+                    equipment_id: item.equipment_id,
+                    equipment_vehicle_id: item.equipment_vehicle_id,
+                    selectedMachine: '',
+                    checksheetDates: {}
+                });
+            });
+        }
+
         // สร้าง mock data สำหรับอุปกรณ์ 1 รายการ
-        const mockEquipment: EquipmentSchedule = {
-            id: '1',
-            equipCode: 'MT630601124 <div> อาคารโรงโม่ 3</div>',
-            equipmentType: 'MT003 - Cone Crusher',
-            location: 'MT208 อาคารสถานที่',
-            selectedMachine: '',
-            checksheetDates: {}
-        };
+        const mockEquipment = equipmentList
+
+        // const mockEquipment: EquipmentSchedule = {
+        //     id: '1',
+        //     equipCode: 'MT630601124 <div> อาคารโรงโม่ 3</div>',
+        //     equipmentType: 'MT003 - Cone Crusher',
+        //     location: 'MT208 อาคารสถานที่',
+        //     selectedMachine: '',
+        //     checksheetDates: {}
+        // };
 
         // Initialize dates for each checksheet
-        checksheetConfigs.forEach(config => {
-            mockEquipment.checksheetDates[config.id] = '';
+        checksheetConfigs.forEach((config) => {
+            mockEquipment.forEach((equipment) => {
+                equipment.checksheetDates[config.id] = '';
+            });
         });
 
-        setEquipmentSchedules([mockEquipment]);
+        setEquipmentSchedules([...mockEquipment]);
         setShowSettingsModal(false);
         setShowScheduleTable(true);
     };
@@ -1451,17 +1495,17 @@ export default function PMPCheckSheetPage() {
 
         if (response.length > 0) {
             const optionsEquipType = response.map((item: any) => ({
-                value: item.code,
+                value: item.id,
                 label: `${item.code}-${item.text}`
             }));
             setSelecteOptionsEquipType(optionsEquipType);
-            console.log("fetchSelectEquipType : ", optionsEquipType);
+            setDataEquipType(response);
+            console.log("dataEquipType : ", response)
         }
     }
 
     const fetchSelectCheckSheet = async () => {
         const response = await callApi<any>('/v1/select/pm-check-sheet', 'POST');
-        console.log("fetchSelectCheckSheet : ", response);
 
         if (response.length > 0) {
             const optionsCheckSheet = response.map((item: any) => ({
@@ -1469,7 +1513,35 @@ export default function PMPCheckSheetPage() {
                 label: `${item.checksheet_name}`
             }));
             setSelecteOptionsCheckSheet(optionsCheckSheet);
-            console.log("fetchSelectCheckSheet : ", optionsCheckSheet);
+            setDataCheckSheet(response);
+        }
+    }
+
+    const fetchSelectFrequency = async () => {
+        const response = await callApi<any>('/v1/select/pm-frequency', 'POST');
+
+        if (response.length > 0) {
+            const optionsFrequency = response.map((item: any) => ({
+                value: item.frequency_id,
+                label: `${item.frequency_name}`
+            }));
+            setSelecteOptionsFrequency(optionsFrequency);
+            setDataFrequency(response);
+            console.log("dataFrequency : ", response)
+        }
+    }
+
+    const fetchSelectAlert = async () => {
+        const response = await callApi<any>('/v1/select/pm-alert', 'POST');
+
+        if (response.length > 0) {
+            const optionsNotification = response.map((item: any) => ({
+                value: item.alert_id,
+                label: `${item.alert_name}`
+            }));
+            setSelecteOptionsAlert(optionsNotification);
+            setDataAlert(response);
+            console.log("dataAlert : ", response)
         }
     }
 
@@ -1647,6 +1719,42 @@ export default function PMPCheckSheetPage() {
         }
     ];
 
+    const handleSavePlanEquipment = async () => {
+        let dataReq = equipmentSchedules.map((item: any) => {
+            const equipTypeSelected = dataEquipType.find((type) => type.id === item.equip_type_id);
+            const frequencySelected = dataFrequency.find((frequency) => frequency.id == item.frequency);
+            const alertSelected = dataAlert.find((alert) => alert.id == item.notification);
+            console.log("equipTypeSelected : ", equipTypeSelected)
+            let dataCheckSheetConfig = checksheetConfigs.map((config) => {
+                const startPlanDate = item.checksheetDates[config.id]
+                return {
+                    checksheet_id: config?.id,
+                    frequency_id: frequencySelected?.frequency_id,
+                    frequency_num_days: frequencySelected?.num_days,
+                    alert_id: alertSelected?.alert_id,
+                    alert_num_days: alertSelected?.alert_num_days,
+                    start_plan_date: startPlanDate
+                }
+            });
+
+            return {
+                equip_type_name: item.equip_type_name,
+                equipType_code: equipTypeSelected?.code,
+                EquipDescription: item.equipment_description,
+                EquipID: item.equipment_id,
+                xVehicleID_c: item.equipment_vehicle_id,
+                start_plan_date: "2025-11-07",
+                equipType_id: equipTypeSelected?.id,
+                plan_status_id: 1,
+                checksheet_data: dataCheckSheetConfig
+            }
+        })
+
+        console.log("dataReq : ", dataReq)
+        const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', { data: dataReq });
+        console.log("response : ", response)
+    };
+
     return (
         <div>
             <PageBreadCrumb
@@ -1795,69 +1903,66 @@ export default function PMPCheckSheetPage() {
 
                     {pmPlanSetupType === 'group' && (
                         <div className="mt-4 w-full">
-                            <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
-                                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                                    {/* ประเภทอุปกรณ์ */}
-                                    <div className="md:col-span-3">
-                                        <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
-                                        <Select2
-                                            options={[
-                                                { value: '', label: 'ทั้งหมด' },
-                                                ...selecteOptionsEquipType
-                                            ]}
-                                            value={selectedEquipmentCategory}
-                                            onChange={(value) => {
-                                                setSelectedEquipmentCategory(value);
-                                                // เคลียร์ checksheetConfigs เมื่อเปลี่ยนประเภทอุปกรณ์
-                                                setChecksheetConfigs([]);
-                                            }}
-                                            placeholder="เลือกประเภทอุปกรณ์"
-                                            isSearchable={true}
-                                        />
+                            {
+                                !showScheduleTable && (
+                                    <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
+                                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                                            {/* ประเภทอุปกรณ์ */}
+                                            <div className="md:col-span-3">
+                                                <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
+                                                <Select2
+                                                    options={[
+                                                        { value: '', label: 'ทั้งหมด' },
+                                                        ...selecteOptionsEquipType
+                                                    ]}
+                                                    value={selectedEquipmentCategory}
+                                                    onChange={(value) => {
+                                                        setSelectedEquipmentCategory(value);
+                                                        // เคลียร์ checksheetConfigs เมื่อเปลี่ยนประเภทอุปกรณ์
+                                                        setChecksheetConfigs([]);
+                                                    }}
+                                                    placeholder="เลือกประเภทอุปกรณ์"
+                                                    isSearchable={true}
+                                                />
+                                            </div>
+
+                                            {/* เลือกเช็คชีท */}
+                                            <div className="md:col-span-6">
+                                                <Label className="block text-sm font-medium mb-2 overflow-auto">เลือกเช็คชีทอย่างน้อย 1 อย่าง</Label>
+                                                <Select
+                                                    isMulti
+                                                    options={selecteOptionsCheckSheet}
+                                                    value={selectedChecksheets}
+                                                    onChange={(selected) => {
+                                                        setSelectedChecksheets(selected);
+                                                        // เคลียร์ checksheetConfigs เมื่อเปลี่ยนเช็คชีทที่เลือก
+                                                        setChecksheetConfigs([]);
+                                                    }}
+                                                    classNamePrefix="select"
+                                                    placeholder="เลือกเช็คชีท..."
+                                                    noOptionsMessage={() => 'ไม่พบข้อมูลเช็คชีท'}
+                                                    className="basic-multi-select w-full"
+                                                />
+                                            </div>
+
+
+
+                                            {/* ปุ่มตั้งค่า */}
+                                            <div className="md:col-span-2 flex items-end">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="primary-root text-white w-full h-[45px]"
+                                                    onClick={handleOpenSettings}
+                                                >
+                                                    <svg className="w-5 h-5" fill="currentColor" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M415.9 274.5C428.1 271.2 440.9 277 446.4 288.3L465 325.9C475.3 327.3 485.4 330.1 494.9 334L529.9 310.7C540.4 303.7 554.3 305.1 563.2 314L582.4 333.2C591.3 342.1 592.7 356.1 585.7 366.5L562.4 401.4C564.3 406.1 566 411 567.4 416.1C568.8 421.2 569.7 426.2 570.4 431.3L608.1 449.9C619.4 455.5 625.2 468.3 621.9 480.4L614.9 506.6C611.6 518.7 600.3 526.9 587.7 526.1L545.7 523.4C539.4 531.5 532.1 539 523.8 545.4L526.5 587.3C527.3 599.9 519.1 611.3 507 614.5L480.8 621.5C468.6 624.8 455.9 619 450.3 607.7L431.7 570.1C421.4 568.7 411.3 565.9 401.8 562L366.8 585.3C356.3 592.3 342.4 590.9 333.5 582L314.3 562.8C305.4 553.9 304 540 311 529.5L334.3 494.5C332.4 489.8 330.7 484.9 329.3 479.8C327.9 474.7 327 469.6 326.3 464.6L288.6 446C277.3 440.4 271.6 427.6 274.8 415.5L281.8 389.3C285.1 377.2 296.4 369 309 369.8L350.9 372.5C357.2 364.4 364.5 356.9 372.8 350.5L370.1 308.7C369.3 296.1 377.5 284.7 389.6 281.5L415.8 274.5zM448.4 404C424.1 404 404.4 423.7 404.5 448.1C404.5 472.4 424.2 492 448.5 492C472.8 492 492.5 472.3 492.5 448C492.4 423.6 472.7 404 448.4 404zM224.9 18.5L251.1 25.5C263.2 28.8 271.4 40.2 270.6 52.7L267.9 94.5C276.2 100.9 283.5 108.3 289.8 116.5L331.8 113.8C344.3 113 355.7 121.2 359 133.3L366 159.5C369.2 171.6 363.5 184.4 352.2 190L314.5 208.6C313.8 213.7 312.8 218.8 311.5 223.8C310.2 228.8 308.4 233.8 306.5 238.5L329.8 273.5C336.8 284 335.4 297.9 326.5 306.8L307.3 326C298.4 334.9 284.5 336.3 274 329.3L239 306C229.5 309.9 219.4 312.7 209.1 314.1L190.5 351.7C184.9 363 172.1 368.7 160 365.5L133.8 358.5C121.6 355.2 113.5 343.8 114.3 331.3L117 289.4C108.7 283 101.4 275.6 95.1 267.4L53.1 270.1C40.6 270.9 29.2 262.7 25.9 250.6L18.9 224.4C15.7 212.3 21.4 199.5 32.7 193.9L70.4 175.3C71.1 170.2 72.1 165.2 73.4 160.1C74.8 155 76.4 150.1 78.4 145.4L55.1 110.5C48.1 100 49.5 86.1 58.4 77.2L77.6 58C86.5 49.1 100.4 47.7 110.9 54.7L145.9 78C155.4 74.1 165.5 71.3 175.8 69.9L194.4 32.3C200 21 212.7 15.3 224.9 18.5zM192.4 148C168.1 148 148.4 167.7 148.4 192C148.4 216.3 168.1 236 192.4 236C216.7 236 236.4 216.3 236.4 192C236.4 167.7 216.7 148 192.4 148z" /></svg>
+                                                    ตั้งค่า
+                                                </Button>
+                                            </div>
+                                        </div>
                                     </div>
-
-                                    {/* เลือกเช็คชีท */}
-                                    <div className="md:col-span-6">
-                                        <Label className="block text-sm font-medium mb-2 overflow-auto">เลือกเช็คชีทอย่างน้อย 1 อย่าง</Label>
-                                        <Select
-                                            isMulti
-                                            options={[
-                                                { value: 'boiler_daily', label: 'Boiler (ใบตรวจสอบมาตรฐาน : รายวัน)' },
-                                                { value: 'furnace_daily', label: 'Furnace (ใบตรวจสอบมาตรฐาน : รายวัน)' },
-                                                { value: 'pm_chain_2month', label: 'PM เครื่องจักรโซ่ลำเลียง (ทุก2เดือน)' },
-                                                { value: 'fm_mt04_plant1_daily', label: 'FM-MT-04 Rev.01 โรงโม่ 1 (รายวัน)' },
-                                                { value: 'fm_mt04_motor_7day', label: 'FM-MT-04 Rev.01 Motor ( ทุก 7 วัน )' },
-                                                { value: 'fm_mt04_motor_monthly', label: 'FM-MT-04 Rev.01 Motor ( ทุกเดือน )' }
-                                            ]}
-                                            value={selectedChecksheets}
-                                            onChange={(selected) => {
-                                                setSelectedChecksheets(selected);
-                                                // เคลียร์ checksheetConfigs เมื่อเปลี่ยนเช็คชีทที่เลือก
-                                                setChecksheetConfigs([]);
-                                            }}
-                                            classNamePrefix="select"
-                                            placeholder="เลือกเช็คชีท..."
-                                            noOptionsMessage={() => 'ไม่พบข้อมูลเช็คชีท'}
-                                            className="basic-multi-select w-full"
-                                        />
-                                    </div>
-
-
-
-                                    {/* ปุ่มตั้งค่า */}
-                                    <div className="md:col-span-2 flex items-end">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className="primary-root text-white w-full h-[45px]"
-                                            onClick={handleOpenSettings}
-                                        >
-                                            <svg className="w-5 h-5" fill="currentColor" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M415.9 274.5C428.1 271.2 440.9 277 446.4 288.3L465 325.9C475.3 327.3 485.4 330.1 494.9 334L529.9 310.7C540.4 303.7 554.3 305.1 563.2 314L582.4 333.2C591.3 342.1 592.7 356.1 585.7 366.5L562.4 401.4C564.3 406.1 566 411 567.4 416.1C568.8 421.2 569.7 426.2 570.4 431.3L608.1 449.9C619.4 455.5 625.2 468.3 621.9 480.4L614.9 506.6C611.6 518.7 600.3 526.9 587.7 526.1L545.7 523.4C539.4 531.5 532.1 539 523.8 545.4L526.5 587.3C527.3 599.9 519.1 611.3 507 614.5L480.8 621.5C468.6 624.8 455.9 619 450.3 607.7L431.7 570.1C421.4 568.7 411.3 565.9 401.8 562L366.8 585.3C356.3 592.3 342.4 590.9 333.5 582L314.3 562.8C305.4 553.9 304 540 311 529.5L334.3 494.5C332.4 489.8 330.7 484.9 329.3 479.8C327.9 474.7 327 469.6 326.3 464.6L288.6 446C277.3 440.4 271.6 427.6 274.8 415.5L281.8 389.3C285.1 377.2 296.4 369 309 369.8L350.9 372.5C357.2 364.4 364.5 356.9 372.8 350.5L370.1 308.7C369.3 296.1 377.5 284.7 389.6 281.5L415.8 274.5zM448.4 404C424.1 404 404.4 423.7 404.5 448.1C404.5 472.4 424.2 492 448.5 492C472.8 492 492.5 472.3 492.5 448C492.4 423.6 472.7 404 448.4 404zM224.9 18.5L251.1 25.5C263.2 28.8 271.4 40.2 270.6 52.7L267.9 94.5C276.2 100.9 283.5 108.3 289.8 116.5L331.8 113.8C344.3 113 355.7 121.2 359 133.3L366 159.5C369.2 171.6 363.5 184.4 352.2 190L314.5 208.6C313.8 213.7 312.8 218.8 311.5 223.8C310.2 228.8 308.4 233.8 306.5 238.5L329.8 273.5C336.8 284 335.4 297.9 326.5 306.8L307.3 326C298.4 334.9 284.5 336.3 274 329.3L239 306C229.5 309.9 219.4 312.7 209.1 314.1L190.5 351.7C184.9 363 172.1 368.7 160 365.5L133.8 358.5C121.6 355.2 113.5 343.8 114.3 331.3L117 289.4C108.7 283 101.4 275.6 95.1 267.4L53.1 270.1C40.6 270.9 29.2 262.7 25.9 250.6L18.9 224.4C15.7 212.3 21.4 199.5 32.7 193.9L70.4 175.3C71.1 170.2 72.1 165.2 73.4 160.1C74.8 155 76.4 150.1 78.4 145.4L55.1 110.5C48.1 100 49.5 86.1 58.4 77.2L77.6 58C86.5 49.1 100.4 47.7 110.9 54.7L145.9 78C155.4 74.1 165.5 71.3 175.8 69.9L194.4 32.3C200 21 212.7 15.3 224.9 18.5zM192.4 148C168.1 148 148.4 167.7 148.4 192C148.4 216.3 168.1 236 192.4 236C216.7 236 236.4 216.3 236.4 192C236.4 167.7 216.7 148 192.4 148z" /></svg>
-                                            ตั้งค่า
-                                        </Button>
-                                    </div>
-                                </div>
-                            </div>
+                                )
+                            }
 
                             {/* ตารางบันทึกวันที่เริ่มทำแผน PM */}
                             {showScheduleTable && (
@@ -2003,6 +2108,7 @@ export default function PMPCheckSheetPage() {
                                                 type="button"
                                                 onClick={() => {
                                                     console.log('Save equipment schedules:', equipmentSchedules);
+                                                    handleSavePlanEquipment()
                                                     alert('บันทึกข้อมูลสำเร็จ');
                                                     setShowScheduleTable(false);
                                                 }}
@@ -2830,6 +2936,7 @@ export default function PMPCheckSheetPage() {
                                     <tbody>
                                         {checksheetConfigs.map((config) => {
                                             const hasError = hasValidationError(config);
+                                            console.log("config : ", config)
                                             return (
                                                 <tr key={config.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
                                                     <td className="px-4 py-3 font-medium text-gray-900 dark:text-white align-top">
@@ -2847,8 +2954,9 @@ export default function PMPCheckSheetPage() {
                                                                     : 'border-gray-300 dark:border-gray-600'
                                                                     }`}
                                                             >
-                                                                {frequencyOptions.map(opt => (
-                                                                    <option key={opt.value} value={opt.label}>{opt.label}</option>
+                                                                <option key={`empty`} value={``}>{`ไม่ระบุ`}</option>
+                                                                {selecteOptionsFrequency.map(opt => (
+                                                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
                                                                 ))}
                                                             </select>
                                                             {hasError && (
@@ -2866,8 +2974,8 @@ export default function PMPCheckSheetPage() {
                                                                 className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             >
                                                                 <option value="ไม่ระบุ">ไม่ระบุ</option>
-                                                                {notificationOptions.map(opt => (
-                                                                    <option key={opt.value} value={opt.label}>{opt.label}</option>
+                                                                {selecteOptionsAlert.map(opt => (
+                                                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
                                                                 ))}
                                                             </select>
                                                         </div>

@@ -1,6 +1,6 @@
 'use client';
 import * as React from "react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from "@/components/ui/button/Button";
 import dayjs from 'dayjs';
@@ -9,6 +9,7 @@ import 'dayjs/locale/th';
 import { Input } from "antd";
 import Image from "next/image";
 import Swal, { SweetAlertResult } from "sweetalert2";
+import callApi from "@/services/api";
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
@@ -27,6 +28,7 @@ interface CheckupTask {
     location: string;
     status: 'pending' | 'completed';
     imageUrl: string;
+    hasAssignee: boolean; // Whether the task has been assigned
 }
 
 interface InspectionItem {
@@ -59,53 +61,207 @@ export default function PMCheckupToday() {
     const [lightboxIndex, setLightboxIndex] = useState(0);
 
     // Mock data for today's tasks
-    const [tasks] = useState<CheckupTask[]>([
-        {
-            id: 1,
-            type: 'PM',
-            date: dayjs().format('DD ต.ค. BBBB'),
-            checksheetName: 'FM-MT-04 Rev.01 โรงโม่ 1 (รายวัน)',
-            equipmentName: 'อุปกรณ์ : 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
-            companyName: 'รอมอบหมาย',
-            qrCode: 'MT630600070',
-            barcode: '0002030928',
-            department: '-',
-            workOrderNo: 'PM_29/10/2025_0008',
-            location: 'โรงโม่ 1',
-            status: 'completed',
-            imageUrl: '/images/pm-plan/images/img_test003.jpg'
-        },
-        {
-            id: 2,
-            type: 'PM',
-            date: dayjs().format('DD ต.ค. BBBB'),
-            checksheetName: 'FM-MT-04 Rev.01 Motor (ทุก 7 วัน)',
-            equipmentName: 'อุปกรณ์ : 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
-            companyName: 'นาย สมชาย สมสิงห์',
-            qrCode: 'MT630600071',
-            barcode: '0002030929',
-            department: 'แผนกซ่อมบำรุง',
-            workOrderNo: 'PM_29/10/2025_0009',
-            location: 'โรงโม่ 2',
-            status: 'pending',
-            imageUrl: '/images/pm-plan/images/img_test003.jpg'
-        },
-        {
-            id: 3,
-            type: 'PM',
-            date: dayjs().format('DD ต.ค. BBBB'),
-            checksheetName: 'PM เครื่องจักรโซ่ลำเลียง (ทุก 2 เดือน)',
-            equipmentName: 'อุปกรณ์ : MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
-            companyName: 'นาย สมชาย สมสิงห์',
-            qrCode: 'MT630600072',
-            barcode: '0002030930',
-            department: 'แผนกผลิต',
-            workOrderNo: 'PM_29/10/2025_0010',
-            location: 'โรงโม่ 3',
-            status: 'pending',
-            imageUrl: '/images/pm-plan/images/img_test003.jpg'
+    // const [tasks] = useState<CheckupTask[]>([
+    //     {
+    //         id: 1,
+    //         type: 'PM',
+    //         date: dayjs().format('DD ต.ค. BBBB'),
+    //         checksheetName: 'FM-MT-04 Rev.01 โรงโม่ 1 (รายวัน)',
+    //         equipmentName: 'อุปกรณ์ : 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
+    //         companyName: 'รอมอบหมาย',
+    //         qrCode: 'MT630600070',
+    //         barcode: '0002030928',
+    //         department: '-',
+    //         workOrderNo: 'PM_29/10/2025_0008',
+    //         location: 'โรงโม่ 1',
+    //         status: 'completed',
+    //         imageUrl: '/images/pm-plan/images/img_test003.jpg'
+    //     },
+    //     {
+    //         id: 2,
+    //         type: 'PM',
+    //         date: dayjs().format('DD ต.ค. BBBB'),
+    //         checksheetName: 'FM-MT-04 Rev.01 Motor (ทุก 7 วัน)',
+    //         equipmentName: 'อุปกรณ์ : 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
+    //         companyName: 'นาย สมชาย สมสิงห์',
+    //         qrCode: 'MT630600071',
+    //         barcode: '0002030929',
+    //         department: 'แผนกซ่อมบำรุง',
+    //         workOrderNo: 'PM_29/10/2025_0009',
+    //         location: 'โรงโม่ 2',
+    //         status: 'pending',
+    //         imageUrl: '/images/pm-plan/images/img_test003.jpg'
+    //     },
+    //     {
+    //         id: 3,
+    //         type: 'PM',
+    //         date: dayjs().format('DD ต.ค. BBBB'),
+    //         checksheetName: 'PM เครื่องจักรโซ่ลำเลียง (ทุก 2 เดือน)',
+    //         equipmentName: 'อุปกรณ์ : MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
+    //         companyName: 'นาย สมชาย สมสิงห์',
+    //         qrCode: 'MT630600072',
+    //         barcode: '0002030930',
+    //         department: 'แผนกผลิต',
+    //         workOrderNo: 'PM_29/10/2025_0010',
+    //         location: 'โรงโม่ 3',
+    //         status: 'pending',
+    //         imageUrl: '/images/pm-plan/images/img_test003.jpg'
+    //     }
+    // ]);
+
+    // Loading state
+    const [isLoading, setIsLoading] = useState(false);
+
+    // Tasks data from API
+    const [tasks, setTasks] = useState<CheckupTask[]>([]);
+
+    // Fetch today's checkup tasks from API
+    const fetchTodayTasks = async () => {
+        setIsLoading(true);
+        try {
+            // Get current date in YYYY-MM-DD format
+            const currentDate = dayjs().format('YYYY-MM-DD');
+
+            // Build query parameters
+            const queryParams = new URLSearchParams({
+                is_check_sheet_by_equipments: '1',
+                plan_status_id: '0',
+                plan_date: currentDate
+            });
+
+            const response = await callApi<{
+                total?: number;
+                perPage?: number | null;
+                page?: number | null;
+                data?: Array<{
+                    running_no?: number;
+                    plan_id?: string;
+                    ckByEquipments_id?: string;
+                    pm_no?: string;
+                    equipType_id?: string;
+                    equipType_code?: string;
+                    EquipID?: string;
+                    EquipDescription?: string;
+                    xVehicleID_c?: string;
+                    plan_date?: string;
+                    checksheet_id?: string;
+                    checksheet_name?: string;
+                    frequency_id?: number;
+                    frequency_num_days?: number;
+                    department_id?: string | null;
+                    department_name?: string | null;
+                    company_id?: string;
+                    pm_status_id?: number;
+                    plan_status_id?: number;
+                    assignee?: string | null;
+                    assignee_name?: string;
+                    recorder?: string | null;
+                    operator?: string | null;
+                    locName?: string | null;
+                    qty_normal?: number;
+                    qty_abnormal?: number;
+                    qty_na?: number;
+                    qty_all?: number;
+                    checkup_date?: string | null;
+                    create_date?: string | null;
+                    create_by?: number;
+                    create_by_name?: string;
+                    update_date?: string | null;
+                    update_by?: number;
+                    remark?: string | null;
+                }>;
+            }>(`/v1/maintenance-plan/list-check-sheet-today?${queryParams.toString()}`, 'GET');
+
+            if (response && response.data && Array.isArray(response.data)) {
+                // Transform API response to CheckupTask format
+                const transformedTasks: CheckupTask[] = response.data.map((item, index) => {
+                    // Parse plan_date (format: "12/11/2568 00:00" - Buddhist era)
+                    let formattedDate = dayjs().format('DD MMM BBBB');
+                    if (item.plan_date) {
+                        try {
+                            // Handle Buddhist era date format "DD/MM/BBBB HH:mm"
+                            const dateParts = item.plan_date.split(' ');
+                            if (dateParts.length > 0) {
+                                const dateStr = dateParts[0]; // "12/11/2568"
+                                const [day, month, year] = dateStr.split('/');
+                                // Use Buddhist era format directly with dayjs
+                                // Format: YYYY-MM-DD for dayjs, but we need to convert Buddhist year
+                                const buddhistYear = parseInt(year);
+                                const christianYear = buddhistYear - 543;
+                                const dateObj = dayjs(`${christianYear}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+                                formattedDate = dateObj.format('DD MMM BBBB');
+                            }
+                        } catch (error) {
+                            console.error('Error parsing date:', error);
+                            formattedDate = dayjs().format('DD MMM BBBB');
+                        }
+                    }
+
+                    // Build equipment name from EquipID and EquipDescription
+                    let equipmentName = '-';
+                    if (item.EquipID || item.EquipDescription) {
+                        const parts = [];
+                        if (item.EquipID) parts.push(item.EquipID);
+                        if (item.EquipDescription) parts.push(item.EquipDescription);
+                        equipmentName = `อุปกรณ์ : ${parts.join(' - ')}`;
+                    }
+
+                    // Generate work order number from pm_no and plan_date if available
+                    let workOrderNo = '-';
+                    if (item.pm_no) {
+                        workOrderNo = item.pm_no;
+                    } else if (item.plan_date) {
+                        const dateParts = item.plan_date.split(' ');
+                        if (dateParts.length > 0) {
+                            const dateStr = dateParts[0].replace(/\//g, '_');
+                            workOrderNo = `PM_${dateStr}_${String(item.running_no || index + 1).padStart(4, '0')}`;
+                        }
+                    }
+
+                    // Check if assignee exists (not null and not empty)
+                    const hasAssignee = item.assignee !== null && item.assignee !== undefined && item.assignee !== '';
+
+                    return {
+                        id: item.running_no || index + 1,
+                        type: 'PM',
+                        date: formattedDate,
+                        checksheetName: item.checksheet_name || '-',
+                        equipmentName: equipmentName,
+                        companyName: hasAssignee ? (item.assignee_name || 'รอมอบหมาย') : 'รอมอบหมาย',
+                        qrCode: item.EquipID || '-',
+                        barcode: item.equipType_code || '-',
+                        department: item.department_name || '-',
+                        workOrderNo: workOrderNo,
+                        location: item.locName || '-',
+                        status: (item.plan_status_id === 1) ? 'completed' : 'pending',
+                        imageUrl: '/images/pm-plan/images/img_test003.jpg', // Default image since API doesn't provide image_url
+                        hasAssignee: hasAssignee
+                    };
+                });
+                setTasks(transformedTasks);
+            } else {
+                console.error('API response error: Invalid data structure');
+                setTasks([]);
+            }
+        } catch (error: any) {
+            console.error('Error fetching today tasks:', error);
+            // Show error message to user
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถโหลดข้อมูลงานตรวจเช็ควันนี้ได้',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+            setTasks([]);
+        } finally {
+            setIsLoading(false);
         }
-    ]);
+    };
+
+    // Fetch data on component mount
+    useEffect(() => {
+        fetchTodayTasks();
+    }, []);
 
     const handleCardClick = (taskId: number) => {
         console.log('Card clicked:', taskId);
@@ -136,6 +292,32 @@ export default function PMCheckupToday() {
                     'งานถูกคืนเรียบร้อยแล้ว',
                     'success'
                 );
+            }
+        });
+    };
+
+    const handleAssignWork = (task: CheckupTask) => {
+        Swal.fire({
+            title: 'มอบหมายงาน',
+            text: `คุณต้องการมอบหมายงาน "${task.checksheetName}" หรือไม่?`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'ใช่, มอบหมาย',
+            cancelButtonText: 'ยกเลิก',
+        }).then((result: SweetAlertResult) => {
+            if (result.isConfirmed) {
+                // TODO: Call API to assign work
+                console.log('มอบหมายงาน:', task.id);
+                Swal.fire(
+                    'มอบหมายงานสำเร็จ!',
+                    'งานถูกมอบหมายเรียบร้อยแล้ว',
+                    'success'
+                ).then(() => {
+                    // Refresh the task list
+                    fetchTodayTasks();
+                });
             }
         });
     };
@@ -385,8 +567,18 @@ export default function PMCheckupToday() {
                 </button>
             </div>
 
+            {/* Loading State */}
+            {isLoading && (
+                <div className="flex justify-center items-center py-12">
+                    <div className="flex flex-col items-center gap-4">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                        <p className="text-gray-600 dark:text-gray-400">กำลังโหลดข้อมูล...</p>
+                    </div>
+                </div>
+            )}
+
             {/* Grid View */}
-            {viewMode === 'grid' && (
+            {!isLoading && viewMode === 'grid' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {tasks.map((task) => (
                         <div
@@ -407,9 +599,11 @@ export default function PMCheckupToday() {
                                             {task.date}
                                         </span>
                                     </div>
-                                    {/* Status Badge */}
-                                    {task.status === 'completed' && (
-                                        <span className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm">
+                                    {/* Assign Work Button or Status Badge */}
+                                    {!task.hasAssignee && (
+                                        <span
+                                            onClick={() => handleAssignWork(task)}
+                                            className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm">
                                             มอบหมายงาน
                                         </span>
                                     )}
@@ -457,7 +651,6 @@ export default function PMCheckupToday() {
 
                                 {/* Action Buttons */}
                                 <div className="flex gap-2 mt-4 justify-end" onClick={(e) => e.stopPropagation()}>
-
                                     <Button
                                         variant="outline"
                                         onClick={() => window.open(`/pm-plan/checkup-history/view/${task.id}`, '_blank')}
@@ -478,16 +671,18 @@ export default function PMCheckupToday() {
                                         </svg>
                                         เริ่มบันทึก
                                     </Button>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => handleReturnWork(task)}
-                                        className="flex items-center gap-2 !py-1 !px-3 !text-xs !rounded-sm !border-orange-500 !text-orange-600 hover:!bg-orange-50 dark:hover:!bg-orange-900/20"
-                                    >
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                        </svg>
-                                        คืนงาน
-                                    </Button>
+                                    {task.hasAssignee && (
+                                        <Button
+                                            variant="outline"
+                                            onClick={() => handleReturnWork(task)}
+                                            className="flex items-center gap-2 !py-1 !px-3 !text-xs !rounded-sm !border-orange-500 !text-orange-600 hover:!bg-orange-50 dark:hover:!bg-orange-900/20"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                            </svg>
+                                            คืนงาน
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -496,7 +691,7 @@ export default function PMCheckupToday() {
             )}
 
             {/* List View */}
-            {viewMode === 'list' && (
+            {!isLoading && viewMode === 'list' && (
                 <div className="space-y-4">
                     {tasks.map((task) => (
                         <div
@@ -509,21 +704,23 @@ export default function PMCheckupToday() {
                                     {/* Left Section - Badges and Title */}
                                     <div className="flex-1">
                                         {/* Header with badges */}
-                                        <div className="flex items-center gap-3 mb-3">
-                                            {/* PM Badge */}
-                                            <span className="bg-orange-500 text-white px-4 py-2 rounded-full font-semibold text-sm">
-                                                {task.type}
-                                            </span>
-                                            {/* Date Badge */}
-                                            <span className="border-2 border-gray-300 dark:border-gray-600 px-4 py-2 rounded-full font-medium text-sm text-gray-700 dark:text-gray-300">
-                                                {task.date}
-                                            </span>
-                                            {/* Status Badge */}
-                                            {task.status === 'completed' && (
-                                                <span className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm">
-                                                    มอบหมายงาน
+                                        <div className="flex items-center justify-between gap-3 mb-3">
+                                            <div className="flex items-center gap-3">
+                                                {/* PM Badge */}
+                                                <span className="bg-orange-500 text-white px-4 py-2 rounded-full font-semibold text-sm">
+                                                    {task.type}
                                                 </span>
-                                            )}
+                                                {/* Date Badge */}
+                                                <span className="border-2 border-gray-300 dark:border-gray-600 px-4 py-2 rounded-full font-medium text-sm text-gray-700 dark:text-gray-300">
+                                                    {task.date}
+                                                </span>
+
+                                                {!task.hasAssignee && <span
+                                                    onClick={() => handleAssignWork(task)}
+                                                    className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm">
+                                                    มอบหมายงาน
+                                                </span>}
+                                            </div>
                                         </div>
 
                                         {/* Checksheet Name */}
@@ -587,16 +784,18 @@ export default function PMCheckupToday() {
                                                 </svg>
                                                 พิมพ์
                                             </Button>
-                                            <Button
-                                                variant="outline"
-                                                onClick={() => handleReturnWork(task)}
-                                                className="flex items-center gap-2 text-sm !border-orange-500 !text-orange-600 hover:!bg-orange-50 dark:hover:!bg-orange-900/20"
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                                </svg>
-                                                คืนงาน
-                                            </Button>
+                                            {task.hasAssignee && (
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() => handleReturnWork(task)}
+                                                    className="flex items-center gap-2 text-sm !border-orange-500 !text-orange-600 hover:!bg-orange-50 dark:hover:!bg-orange-900/20"
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                    </svg>
+                                                    คืนงาน
+                                                </Button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -607,7 +806,7 @@ export default function PMCheckupToday() {
             )}
 
             {/* Empty state */}
-            {tasks.length === 0 && (
+            {!isLoading && tasks.length === 0 && (
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8 mt-6">
                     <p className="text-gray-500 dark:text-gray-400 text-center">
                         ไม่มีงานตรวจเช็คสำหรับวันนี้
