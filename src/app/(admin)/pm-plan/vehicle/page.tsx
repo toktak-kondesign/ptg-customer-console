@@ -31,6 +31,8 @@ interface MaintenanceRecord {
     by_distance: string;
     by_timePeriodDays: string;
     repair_list_id?: string;
+    createdDate?: string;
+    action_name?: string;
 }
 
 interface PmPlanVehicleDetail {
@@ -142,7 +144,7 @@ export default function PMPlistPage() {
     const searchCarListOptions = React.useMemo(
         () =>
             searchCarListData.map((item) => ({
-                value: item.id,
+                value: item.EquipID,
                 label: `${item.text} | ${item.Description}`,
             })),
         [searchCarListData]
@@ -192,13 +194,19 @@ export default function PMPlistPage() {
                 total: number;
                 perPage: string;
                 page: string;
-                data: MaintenanceRecord[];
+                data?: MaintenanceRecord[];
             }>(`${API_BASE_URL}/v1/pm-plan-vehicle/list?${params.toString()}`, 'GET');
-            // return response.data;
-            console.log('get PM setting :', response);
-            setTableData(response.data);
+
+            const records = Array.isArray(response.data) ? response.data : [];
+
+            if (!Array.isArray(response.data)) {
+                console.warn('Unexpected PM plan vehicle response format', response);
+            }
+
+            setTableData(records);
         } catch (error) {
             console.error('Error fetching PM plan table list:', error);
+            setTableData([]);
             return [];
         }
     };
@@ -211,6 +219,7 @@ export default function PMPlistPage() {
         const resetFilters = {
             category: '',
             equipmentType: '',
+            equipType_code: '',
             search: ''
         };
 
@@ -423,7 +432,7 @@ export default function PMPlistPage() {
             setSearchCarListData(response);
 
             return response.map(item => ({
-                value: item.id,
+                value: item.EquipID,
                 label: `${item.text} | ${item.Description}`
             }));
         } catch (error) {
@@ -465,7 +474,7 @@ export default function PMPlistPage() {
             setEquipmentListData(response);
 
             return response.map(item => ({
-                value: item.code,
+                value: item.id,
                 label: `${item.code} - ${item.text}`
             }));
         } catch (error) {
@@ -476,16 +485,18 @@ export default function PMPlistPage() {
     }, []);
 
     const handleEquipmentSelect = (value: string) => {
-        //setSelectedEquipmentType(value);
-        setSelectedEquipTypeCode(value);
+        setSelectedEquipmentType(value);
+
+        const selectedEquipment = equipmentListData.find(equipType => equipType.id === value);
+        setSelectedEquipTypeCode(selectedEquipment?.code ?? '');
+
         if (!value) {
             setEquipmentListOptions([]);
             return;
         }
 
-        const selectedEquipment = equipmentListData.find(equipType => equipType.id === value);
-
         if (selectedEquipment && selectedEquipment.repair_list) {
+            // Transform repair_list to options format
             const options = selectedEquipment.repair_list.map(equip => ({
                 value: equip.repair_list_id,
                 label: ` - ${equip.repair_list_name}`
