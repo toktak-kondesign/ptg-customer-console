@@ -175,7 +175,7 @@ export default function PMPlistPage() {
         try {
             // Build query parameters from form state
             const categoryParam = overrideFilters?.category ?? selectedCategoryFilter;
-            const equipmentTypeParam = overrideFilters?.equipmentType ?? selectedEquipmentType;
+            //const equipmentTypeParam = overrideFilters?.equipmentType ?? selectedEquipmentType;
             const equipType_codeParam = overrideFilters?.equipType_code ?? selectedEquipTypeCode;
             const searchParam = overrideFilters?.search ?? keysearch;
             const params = new URLSearchParams({
