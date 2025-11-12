@@ -141,21 +141,32 @@ const DataTable: React.FC<DataTableProps> = ({
     [stateSave, stateKey, getStorage]
   );
 
-  const savedState = loadSavedState();
-
-  const [sortColumn, setSortColumn] = React.useState<string | null>(
-    savedState?.sortColumn ?? null
-  );
+  const [sortColumn, setSortColumn] = React.useState<string | null>(null);
   const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
-    savedState?.sortDirection ?? "asc"
+    "asc"
   );
 
-  const [currentPage, setCurrentPage] = React.useState<number>(
-    savedState?.currentPage ?? 1
-  );
-  const [pageSize, setPageSize] = React.useState<number>(
-    savedState?.pageSize ?? initialPageSize
-  );
+  const [currentPage, setCurrentPage] = React.useState<number>(1);
+  const [pageSize, setPageSize] = React.useState<number>(initialPageSize);
+
+  const hasHydratedStateRef = React.useRef(!stateSave);
+
+  React.useEffect(() => {
+    if (!stateSave) {
+      return;
+    }
+
+    const restoredState = loadSavedState();
+
+    if (restoredState) {
+      setSortColumn(restoredState.sortColumn ?? null);
+      setSortDirection(restoredState.sortDirection ?? "asc");
+      setCurrentPage(restoredState.currentPage ?? 1);
+      setPageSize(restoredState.pageSize ?? initialPageSize);
+    }
+
+    hasHydratedStateRef.current = true;
+  }, [stateSave, loadSavedState, initialPageSize]);
 
   const handleSort = (columnId: string) => {
     if (sortColumn === columnId) {
@@ -169,8 +180,12 @@ const DataTable: React.FC<DataTableProps> = ({
   const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
 
   React.useEffect(() => {
+    if (!stateSave || !hasHydratedStateRef.current) {
+      return;
+    }
+
     saveState({ currentPage, pageSize, sortColumn, sortDirection });
-  }, [currentPage, pageSize, sortColumn, sortDirection, saveState]);
+  }, [currentPage, pageSize, sortColumn, sortDirection, saveState, stateSave]);
 
   React.useEffect(() => {
     if (currentPage > totalPages) {

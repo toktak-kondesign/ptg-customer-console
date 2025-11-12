@@ -33,9 +33,11 @@ interface MaintenanceRecord {
     repair_list_id?: string;
     createdDate?: string;
     action_name?: string;
+    next_appointment_mileage?: string;
 }
 
 interface PmPlanVehicleDetail {
+    equipType_code: string;
     Id: number;
     equipments_id: string;
     EquipID: string;
@@ -319,7 +321,7 @@ export default function PMPlistPage() {
                 );
             },
         },
-        { id: 'responsiblePerson', label: 'พนักงาน', align: 'left', sortable: true },
+        { id: 'chauffeur_name', label: 'พนักงาน', align: 'left', sortable: true },
         {
             id: 'repair_list_name',
             label: 'รายการ',
@@ -327,20 +329,32 @@ export default function PMPlistPage() {
             sortable: true,
             renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
+                const byTimePeriodDaysNumber = Number.parseInt(
+                    String(maintenanceRow.by_timePeriodDays ?? "0"),
+                    10
+                );
+                const byDistanceNumber = Number.parseInt(
+                    String(maintenanceRow.by_distance ?? "0"),
+                    10
+                );
+                const nextAppointmentMileageRaw = maintenanceRow.next_appointment_mileage;
+                const nextAppointmentMileageNumber = nextAppointmentMileageRaw
+                    ? Number.parseInt(String(nextAppointmentMileageRaw), 10)
+                    : null;
                 return (
                     <div className="flex items-start">
                         <div>
                             <div className="font-medium">{maintenanceRow.repair_list_name}</div>
                             <div className="text-md">
-                                <span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{formatNumThousand(parseInt(maintenanceRow.by_timePeriodDays))} วัน</span>
-                                <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(parseInt(maintenanceRow.by_distance))} กม.</span>
+                                <span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{formatNumThousand(byTimePeriodDaysNumber)} วัน</span>
+                                <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(byDistanceNumber)} กม.</span>
                             </div>
                             <div className="text-xs text-blue-500 mt-2">
                                 บริการล่าสุด : {maintenanceRow.latest_serviceDate ? maintenanceRow.latest_serviceDate.substring(0, 10) : ' - '}
                             </div>
                             <div className="text-xs text-yellow-600">
                                 นัดหมายครั้งถัดไป : {maintenanceRow.next_appointmentDate ? maintenanceRow.next_appointmentDate.substring(0, 10) : ' - '}
-                                <span className="text-xs text-gray-400 ">{maintenanceRow.next_appointment_mileage ? ' | ' + maintenanceRow.next_appointment_mileage : ''}</span>
+                                <span className="text-xs text-gray-400 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} กม.` : ''}</span>
                             </div>
                         </div>
                     </div>
@@ -620,6 +634,7 @@ export default function PMPlistPage() {
                         {
                             id: detail.equipments_id,
                             EquipID: detail.EquipID || '',
+                            equipType_code: detail.equipType_code || '',
                             Description: parsedRow.Description || '',
                             text: parsedRow.xVehicleID_c || '',
                             repair_list: []
