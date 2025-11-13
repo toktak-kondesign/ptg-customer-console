@@ -30,6 +30,8 @@ interface CheckupTask {
     status: 'pending' | 'completed';
     imageUrl: string;
     hasAssignee: boolean; // Whether the task has been assigned
+    planId: string; // plan_id from API for assigning task
+    assignStatus: number; // assign_status: 1 = returned, 0 = not returned
 }
 
 interface InspectionItem {
@@ -184,6 +186,7 @@ export default function PMCheckupToday() {
                     update_date?: string | null;
                     update_by?: number;
                     remark?: string | null;
+                    assign_status?: number;
                 }>;
             }>(`/v1/maintenance-plan/list-check-sheet-today?${queryParams.toString()}`, 'GET');
 
@@ -250,7 +253,9 @@ export default function PMCheckupToday() {
                         location: item.locName || '-',
                         status: (item.plan_status_id === 1) ? 'completed' : 'pending',
                         imageUrl: '/images/pm-plan/images/img_test003.jpg', // Default image since API doesn't provide image_url
-                        hasAssignee: hasAssignee
+                        hasAssignee: hasAssignee,
+                        planId: item.plan_id || '',
+                        assignStatus: item.assign_status || 0
                     };
                 });
                 setTasks(transformedTasks);
@@ -350,7 +355,7 @@ export default function PMCheckupToday() {
         setReturnReason('');
     };
 
-    const handleConfirmReturn = () => {
+    const handleConfirmReturn = async () => {
         if (!returnReason.trim()) {
             Swal.fire({
                 title: 'กรุณากรอกเหตุผล',
@@ -361,21 +366,41 @@ export default function PMCheckupToday() {
             return;
         }
 
-        // TODO: Call API to return work
-        console.log('คืนงาน:', {
-            taskId: selectedTaskForReturn?.id,
-            reason: returnReason
-        });
+        if (!selectedTaskForReturn?.planId) {
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูล plan_id',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
 
-        Swal.fire(
-            'คืนงานสำเร็จ!',
-            'งานถูกคืนเรียบร้อยแล้ว',
-            'success'
-        ).then(() => {
-            handleCloseReturnModal();
-            // Refresh the task list
-            fetchTodayTasks();
-        });
+        try {
+            // Call API to return work
+            await callApi('/v1/maintenance-plan/return-task-today', 'POST', {
+                plan_id: selectedTaskForReturn.planId,
+                remark: returnReason
+            });
+
+            Swal.fire(
+                'คืนงานสำเร็จ!',
+                'งานถูกคืนเรียบร้อยแล้ว',
+                'success'
+            ).then(() => {
+                handleCloseReturnModal();
+                // Refresh the task list
+                fetchTodayTasks();
+            });
+        } catch (error: any) {
+            console.error('Error returning task:', error);
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถคืนงานได้',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+        }
     };
 
     const handleAssignWork = (task: CheckupTask) => {
@@ -394,7 +419,7 @@ export default function PMCheckupToday() {
         setSelectedAssignee('');
     };
 
-    const handleConfirmAssign = () => {
+    const handleConfirmAssign = async () => {
         if (!selectedAssignee) {
             Swal.fire({
                 title: 'กรุณาเลือกผู้รับผิดชอบ',
@@ -405,22 +430,41 @@ export default function PMCheckupToday() {
             return;
         }
 
-        // TODO: Call API to assign work
-        console.log('มอบหมายงาน:', {
-            taskId: selectedTaskForAssign?.id,
-            assigneeId: selectedAssignee,
-            assigneeName: assignees.find(a => a.id === selectedAssignee)?.name
-        });
+        if (!selectedTaskForAssign?.planId) {
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูล plan_id',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
 
-        Swal.fire(
-            'มอบหมายงานสำเร็จ!',
-            'งานถูกมอบหมายเรียบร้อยแล้ว',
-            'success'
-        ).then(() => {
-            handleCloseAssignModal();
-            // Refresh the task list
-            fetchTodayTasks();
-        });
+        try {
+            // Call API to assign work
+            await callApi('/v1/maintenance-plan/assign-task-today', 'POST', {
+                plan_id: selectedTaskForAssign.planId,
+                assignee: selectedAssignee
+            });
+
+            Swal.fire(
+                'มอบหมายงานสำเร็จ!',
+                'งานถูกมอบหมายเรียบร้อยแล้ว',
+                'success'
+            ).then(() => {
+                handleCloseAssignModal();
+                // Refresh the task list
+                fetchTodayTasks();
+            });
+        } catch (error: any) {
+            console.error('Error assigning task:', error);
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถมอบหมายงานได้',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+        }
     };
 
     const handleCloseModal = () => {
@@ -701,7 +745,7 @@ export default function PMCheckupToday() {
                                         </span>
                                     </div>
                                     {/* Assign Work Button or Status Badge */}
-                                    {!task.hasAssignee && (
+                                    {!task.hasAssignee && task.assignStatus !== 1 && (
                                         <span
                                             onClick={(e) => {
                                                 e.stopPropagation();
@@ -729,9 +773,23 @@ export default function PMCheckupToday() {
                                         <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่ใบงาน PM</span>
                                         <span className="text-gray-800 dark:text-gray-200">: {task.workOrderNo}</span>
                                     </div>
-                                    <div className="flex">
+                                    <div className="flex items-center">
                                         <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">ผู้รับผิดชอบ</span>
                                         <span className="text-gray-800 dark:text-gray-200">: {task.companyName}</span>
+                                        {task.assignStatus === 1 && (
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleAssignWork(task);
+                                                }}
+                                                className="ml-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                                                title="มอบหมายงานใหม่"
+                                            >
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                            </button>
+                                        )}
                                     </div>
                                     <div className="flex">
                                         <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่อุปกรณ์</span>
@@ -819,7 +877,7 @@ export default function PMCheckupToday() {
                                                     {task.date}
                                                 </span>
 
-                                                {!task.hasAssignee && <span
+                                                {!task.hasAssignee && task.assignStatus !== 1 && <span
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         handleAssignWork(task);
@@ -855,9 +913,23 @@ export default function PMCheckupToday() {
                                             <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่ใบงาน PM</span>
                                             <span className="text-gray-800 dark:text-gray-200">: {task.workOrderNo}</span>
                                         </div>
-                                        <div className="flex">
+                                        <div className="flex items-center">
                                             <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">ผู้รับผิดชอบ</span>
                                             <span className="text-gray-800 dark:text-gray-200">: {task.companyName}</span>
+                                            {task.assignStatus === 1 && (
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleAssignWork(task);
+                                                    }}
+                                                    className="ml-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                                                    title="มอบหมายงานใหม่"
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                    </svg>
+                                                </button>
+                                            )}
                                         </div>
                                         <div className="flex">
                                             <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่อุปกรณ์</span>
