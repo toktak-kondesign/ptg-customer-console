@@ -13,6 +13,7 @@ import { showApiErrorAlert } from "@/utils/errorHandler";
 export interface Option {
   text: string;
   id: string;
+  is_mainCompany?: number;
 }
 interface InsertItem {
   prefix_id: string;
@@ -570,6 +571,10 @@ export default function UserFormPage() {
     }
   };
 
+  const filteredOptions = groupOptions?.filter(
+    (group: Option) => user?.is_admin === 1 || group.is_mainCompany === 0
+  );
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -895,8 +900,8 @@ export default function UserFormPage() {
               required
             >
               <option value="">เลือกกลุ่มผู้ใช้งานระบบ</option>
-              {groupOptions &&
-                groupOptions.map((group: Option, index: number) => (
+              {filteredOptions &&
+                filteredOptions.map((group: Option, index: number) => (
                   <option key={index} value={group.id}>
                     {group.text}
                   </option>

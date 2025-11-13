@@ -37,6 +37,12 @@ interface CheckSheetData {
     rawData?: any; // เก็บข้อมูลเต็มจาก API สำหรับใช้ตอน edit
 }
 
+interface ImageBlob {
+    blob: Blob;
+    fileName: string;
+    blobUrl: string;
+}
+
 interface InspectionItem {
     id: string;
     point: string;
@@ -45,7 +51,7 @@ interface InspectionItem {
     abnormalAction: string;
     priority: string;
     inspectionType: string;
-    photo: File | null;
+    photo: ImageBlob | null;
     photoRequired: string;
     measurementRequired: string;
 }
@@ -60,7 +66,7 @@ interface CheckSheetFormData {
     name: string;
     revisionNo: string;
     documentNo: string;
-    inspectionImage: File | null;
+    inspectionImage: ImageBlob | null;
     inspectionItems: InspectionItem[];
     spareParts: SparePart[];
     estimatedTime: {
@@ -100,12 +106,6 @@ interface EquipmentSchedule {
     id: string;
     equipCode: string;
     equipmentType: string;
-    equip_type_name?: string;
-    equipType_code?: string;
-    equipment_description?: string;
-    equipment_id?: string;
-    equipment_vehicle_id?: string;
-    equip_type_id?: string;
     location: string;
     selectedMachine: string;
     checksheetDates: { [checksheetId: string]: string };
@@ -157,8 +157,6 @@ export default function PMPCheckSheetPage() {
 
     const [selecteOptionsEquipType, setSelecteOptionsEquipType] = useState<any[]>([]);
     const [selecteOptionsCheckSheet, setSelecteOptionsCheckSheet] = useState<any[]>([]);
-    const [selecteOptionsFrequency, setSelecteOptionsFrequency] = useState<any[]>([]);
-    const [selecteOptionsAlert, setSelecteOptionsAlert] = useState<any[]>([]);
 
     // State for edit PM plan modal
     const [showEditModal, setShowEditModal] = useState(false);
@@ -177,7 +175,7 @@ export default function PMPCheckSheetPage() {
 
     // State for delete checksheet modal
     const [showDeleteChecksheetModal, setShowDeleteChecksheetModal] = useState(false);
-    const [deletingChecksheetId, setDeletingChecksheetId] = useState<number | null>(null);
+    const [deletingChecksheetId, setDeletingChecksheetId] = useState<string | null>(null);
     const [deleteReason, setDeleteReason] = useState('');
 
     // State for individual PM plan setup form
@@ -193,7 +191,7 @@ export default function PMPCheckSheetPage() {
     const [individualCalendarOpen, setIndividualCalendarOpen] = useState(false);
     const individualCalendarRef = useRef<HTMLDivElement>(null);
 
-    // State for image previews
+    // State for image previews (using blobUrl from ImageBlob instead)
     const [inspectionImagePreview, setInspectionImagePreview] = useState<string | null>(null);
 
     // State for loading checksheet data
@@ -235,6 +233,12 @@ export default function PMPCheckSheetPage() {
     const fetchChecksheetList = async () => {
         setIsLoadingChecksheets(true);
         try {
+            // Add query parameters for sorting
+            const queryParams = new URLSearchParams({
+                order: 'create_date',
+                sort: 'desc'
+            });
+
             const response = await callApi<{
                 total: number;
                 perPage: number | null;
@@ -254,7 +258,7 @@ export default function PMPCheckSheetPage() {
                     update_by: number | null;
                     checksheetList: Array<any>;
                 }>;
-            }>('/v1/maintenance-plan/list-check-sheet', 'GET');
+            }>(`/v1/maintenance-plan/list-check-sheet?${queryParams.toString()}`, 'GET');
 
             if (response && response.data && Array.isArray(response.data)) {
                 // Transform API response to CheckSheetData format
@@ -291,8 +295,6 @@ export default function PMPCheckSheetPage() {
         fetchChecksheetList();
         fetchSelectEquipType();
         fetchSelectCheckSheet();
-        fetchSelectFrequency();
-        fetchSelectAlert();
     }, []);
 
     // Mock data for PM Plan list - initialize with empty array or sample data
@@ -447,8 +449,8 @@ export default function PMPCheckSheetPage() {
                     <TableActions
                         id={row.id}
                         onEdit={(id) => handleEditChecksheet(Number(id), row?.checksheetId as string)}
-                        onDelete={(id) => handleDelete(id)}
-                        onView={(id) => handleView(row.checksheetId as string)}
+                        onDelete={() => handleDelete(row?.checksheetId as string)}
+                        // onView={(id) => handleView(row.checksheetId as string)}
                         onCopCheckSheet={(id) => handleCopCheckSheet(row?.checksheetId as string)}
                     />
                 </div>
@@ -521,7 +523,7 @@ export default function PMPCheckSheetPage() {
         // TODO: Implement view functionality
     };
 
-    const handleDelete = async (id: string | number) => {
+    const handleDelete = async (checksheetId: string) => {
         const result = await Swal.fire({
             title: 'ยืนยันการลบ',
             text: 'คุณแน่ใจหรือไม่ที่ต้องการลบรายการนี้?',
@@ -538,9 +540,32 @@ export default function PMPCheckSheetPage() {
         });
 
         if (result.isConfirmed) {
-            setDeletingChecksheetId(Number(id));
-            setDeleteReason('');
-            // setShowDeleteChecksheetModal(true); //กรณีให้กรอกเหตุผล
+            try {
+                // Call API to delete checksheet using checksheet_id
+                await callApi(`/v1/maintenance-plan/delete-check-sheet/${checksheetId}`, 'DELETE');
+
+                // Remove from local state using checksheetId
+                setCheckSheets(prev => prev.filter(sheet => sheet.checksheetId !== checksheetId));
+                console.log('Delete checksheet ID:', checksheetId);
+
+                // Show success message
+                Swal.fire(
+                    'ลบสำเร็จ!',
+                    'รายการถูกลบเรียบร้อยแล้ว',
+                    'success'
+                );
+
+                // Refresh list from API after successful deletion
+                await fetchChecksheetList();
+            } catch (error) {
+                console.error('Error deleting checksheet:', error);
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด',
+                    text: 'ไม่สามารถลบรายการได้',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง'
+                });
+            }
         }
     };
 
@@ -552,11 +577,11 @@ export default function PMPCheckSheetPage() {
 
         if (deletingChecksheetId !== null) {
             try {
-                // TODO: Call API to delete checksheet
-                // await callApi(`/v1/maintenance-plan/delete-check-sheet/${deletingChecksheetId}`, 'DELETE', { reason: deleteReason });
+                // Call API to delete checksheet using checksheet_id
+                await callApi(`/v1/maintenance-plan/delete-check-sheet/${deletingChecksheetId}`, 'DELETE', { reason: deleteReason });
 
-                // Remove from local state
-                setCheckSheets(prev => prev.filter(sheet => sheet.id !== deletingChecksheetId));
+                // Remove from local state using checksheetId
+                setCheckSheets(prev => prev.filter(sheet => sheet.checksheetId !== deletingChecksheetId));
                 console.log('Delete checksheet ID:', deletingChecksheetId, 'Reason:', deleteReason);
 
                 // Refresh list from API after successful deletion
@@ -628,6 +653,17 @@ export default function PMPCheckSheetPage() {
 
     const handleAddChecksheet = () => {
         setEditingChecksheetId(null);
+
+        // Revoke blob URLs before resetting
+        if (formData.inspectionImage?.blobUrl) {
+            URL.revokeObjectURL(formData.inspectionImage.blobUrl);
+        }
+        formData.inspectionItems.forEach(item => {
+            if (item.photo?.blobUrl) {
+                URL.revokeObjectURL(item.photo.blobUrl);
+            }
+        });
+
         // Reset form data
         setFormData({
             name: '',
@@ -728,39 +764,102 @@ export default function PMPCheckSheetPage() {
         setShowModal(true);
     };
 
+    // Validate image file type (only JPG, PNG, GIF)
+    const isValidImageType = (file: File): boolean => {
+        const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+        const fileExtension = file.name.split('.').pop()?.toLowerCase();
+        const validExtensions = ['jpg', 'jpeg', 'png', 'gif'];
+        return validTypes.includes(file.type) || (fileExtension !== undefined && validExtensions.includes(fileExtension));
+    };
+
+    // Convert File to Blob and create ImageBlob object
+    const createImageBlob = async (file: File): Promise<ImageBlob> => {
+        const blob = new Blob([file], { type: file.type });
+        const blobUrl = URL.createObjectURL(blob);
+        return {
+            blob,
+            fileName: file.name,
+            blobUrl
+        };
+    };
+
+    // Convert Blob back to File for upload
+    const blobToFile = (blob: Blob, fileName: string): File => {
+        return new File([blob], fileName, { type: blob.type });
+    };
+
     // Handle inspection image upload with preview
-    const handleInspectionImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleInspectionImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
-            setFormData(prev => ({ ...prev, inspectionImage: file }));
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setInspectionImagePreview(reader.result as string);
-            };
-            reader.readAsDataURL(file);
+            if (!isValidImageType(file)) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ประเภทไฟล์ไม่ถูกต้อง',
+                    text: 'รองรับแค่ไฟล์ JPG, PNG, GIF เท่านั้น',
+                    confirmButtonText: 'ตกลง'
+                });
+                e.target.value = ''; // Reset input
+                return;
+            }
+
+            // Revoke previous blob URL if exists
+            if (formData.inspectionImage?.blobUrl) {
+                URL.revokeObjectURL(formData.inspectionImage.blobUrl);
+            }
+
+            // Convert File to Blob
+            const imageBlob = await createImageBlob(file);
+            setFormData(prev => ({ ...prev, inspectionImage: imageBlob }));
+            setInspectionImagePreview(imageBlob.blobUrl);
         }
     };
 
     // Remove inspection image
     const removeInspectionImage = () => {
+        // Revoke blob URL to free memory
+        if (formData.inspectionImage?.blobUrl) {
+            URL.revokeObjectURL(formData.inspectionImage.blobUrl);
+        }
         setFormData(prev => ({ ...prev, inspectionImage: null }));
         setInspectionImagePreview(null);
     };
 
     // Handle inspection item photo with preview
-    const handleInspectionItemPhotoChange = (itemId: string, file: File | null) => {
+    const handleInspectionItemPhotoChange = async (itemId: string, file: File | null, inputElement?: HTMLInputElement) => {
         if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                updateInspectionItem(itemId, 'photo', file);
-            };
-            reader.readAsDataURL(file);
-            updateInspectionItem(itemId, 'photo', file);
+            if (!isValidImageType(file)) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ประเภทไฟล์ไม่ถูกต้อง',
+                    text: 'รองรับแค่ไฟล์ JPG, PNG, GIF เท่านั้น',
+                    confirmButtonText: 'ตกลง'
+                });
+                if (inputElement) {
+                    inputElement.value = ''; // Reset input
+                }
+                return;
+            }
+
+            // Get current item to revoke previous blob URL
+            const currentItem = formData.inspectionItems.find(item => item.id === itemId);
+            if (currentItem?.photo?.blobUrl) {
+                URL.revokeObjectURL(currentItem.photo.blobUrl);
+            }
+
+            // Convert File to Blob
+            const imageBlob = await createImageBlob(file);
+            updateInspectionItem(itemId, 'photo', imageBlob);
         }
     };
 
     // Remove inspection item photo
     const removeInspectionItemPhoto = (itemId: string) => {
+        // Get current item to revoke blob URL
+        const currentItem = formData.inspectionItems.find(item => item.id === itemId);
+        if (currentItem?.photo?.blobUrl) {
+            URL.revokeObjectURL(currentItem.photo.blobUrl);
+        }
         updateInspectionItem(itemId, 'photo', null);
     };
 
@@ -791,11 +890,11 @@ export default function PMPCheckSheetPage() {
         }));
     };
 
-    const updateInspectionItem = (id: string, field: keyof InspectionItem, value: string | File | null) => {
+    const updateInspectionItem = (id: string, field: keyof InspectionItem, value: string | ImageBlob | null) => {
         setFormData(prev => ({
             ...prev,
             inspectionItems: prev.inspectionItems.map(item =>
-                item.id === id ? { ...item, [field]: value } : item
+                item.id === id ? { ...item, [field]: value as any } : item
             )
         }));
     };
@@ -843,9 +942,9 @@ export default function PMPCheckSheetPage() {
         // Required fields: point, standard, method, abnormalAction, inspectionType
         for (const item of formData.inspectionItems) {
             if (!item.point.trim() ||
-                !item.standard.trim() ||
-                !item.method.trim() ||
-                !item.abnormalAction.trim() ||
+                // !item.standard.trim() ||
+                // !item.method.trim() ||
+                // !item.abnormalAction.trim() ||
                 !item.inspectionType.trim()) {
                 return false;
             }
@@ -921,7 +1020,7 @@ export default function PMPCheckSheetPage() {
                         standards: item.standard
                     }))
                 };
-                await callApi(`/v1/maintenance-plan/update-check-sheet`, 'PUT', bodyData);
+                await callApi(`/v1/maintenance-plan/update-check-sheet`, 'POST', bodyData);
                 // Update existing checksheet in local state
                 setCheckSheets(prev => prev.map(sheet =>
                     sheet.id === editingChecksheetId
@@ -954,11 +1053,17 @@ export default function PMPCheckSheetPage() {
                 const hasSpareParts = formData.spareParts.some(part => part.name.trim() !== '');
                 const firstSparePart = formData.spareParts.find(part => part.name.trim() !== '');
 
+                // Convert Blob to File for upload (if needed)
+                // Files are stored as Blob in state, ready for upload when API supports it
+                const inspectionImageFile = formData.inspectionImage
+                    ? blobToFile(formData.inspectionImage.blob, formData.inspectionImage.fileName)
+                    : null;
+
                 const requestBody = {
                     checksheet_name: formData.name,
                     revision_no: formData.revisionNo,
                     doc_no: formData.documentNo,
-                    checkpoint_image: formData.inspectionImage ? '' : '', // TODO: Handle image upload if needed
+                    checkpoint_image: formData.inspectionImage ? '' : '', // TODO: Upload inspectionImageFile using FormData when API supports file upload
                     is_use_spare_parts: hasSpareParts ? 1 : 0,
                     // part_id => สังกัดฝ่าย (เอามาจาก localStorage user)
                     part_id: userData?.part_id || null,
@@ -968,15 +1073,22 @@ export default function PMPCheckSheetPage() {
                     department_id: userData?.department_id || null,
                     // company_id => สังกัดบริษัท (เอามาจาก localStorage user)
                     company_id: userData?.company_id || null,
-                    checksheetList: formData.inspectionItems.map(item => ({
-                        checkpoint_name: item.point,
-                        standards: item.standard,
-                        abnormal_behavior: item.abnormalAction,
-                        check_results: convertInspectionTypeToCheckResults(item.inspectionType),
-                        images: '', // TODO: Handle item photo upload if needed
-                        is_require_images: convertPhotoRequiredToNumber(item.photoRequired),
-                        inspection_methods: item.method
-                    }))
+                    checksheetList: formData.inspectionItems.map(item => {
+                        // Convert Blob to File for upload (if needed)
+                        const itemPhotoFile = item.photo
+                            ? blobToFile(item.photo.blob, item.photo.fileName)
+                            : null;
+
+                        return {
+                            checkpoint_name: item.point,
+                            standards: item.standard,
+                            abnormal_behavior: item.abnormalAction,
+                            check_results: convertInspectionTypeToCheckResults(item.inspectionType),
+                            images: '', // TODO: Upload itemPhotoFile using FormData when API supports file upload
+                            is_require_images: convertPhotoRequiredToNumber(item.photoRequired),
+                            inspection_methods: item.method
+                        };
+                    })
                 };
 
                 console.log('Request Body:', requestBody);
@@ -1011,6 +1123,16 @@ export default function PMPCheckSheetPage() {
             });
             return;
         }
+
+        // Revoke blob URLs before resetting
+        if (formData.inspectionImage?.blobUrl) {
+            URL.revokeObjectURL(formData.inspectionImage.blobUrl);
+        }
+        formData.inspectionItems.forEach(item => {
+            if (item.photo?.blobUrl) {
+                URL.revokeObjectURL(item.photo.blobUrl);
+            }
+        });
 
         // Close modal and reset
         setShowModal(false);
@@ -1047,6 +1169,16 @@ export default function PMPCheckSheetPage() {
 
     // Handle modal close
     const handleModalClose = () => {
+        // Revoke blob URLs before closing
+        if (formData.inspectionImage?.blobUrl) {
+            URL.revokeObjectURL(formData.inspectionImage.blobUrl);
+        }
+        formData.inspectionItems.forEach(item => {
+            if (item.photo?.blobUrl) {
+                URL.revokeObjectURL(item.photo.blobUrl);
+            }
+        });
+
         setShowModal(false);
         setEditingChecksheetId(null);
         setInspectionImagePreview(null);
@@ -1076,7 +1208,7 @@ export default function PMPCheckSheetPage() {
                 return;
             }
         }
-        console.log("selectedEquipmentCategory : ", selectedEquipmentCategory)
+
         // ถ้ามี selectedChecksheets ให้สร้าง mock configs ใหม่
         if (selectedChecksheets.length > 0) {
             // Mock data - สมมติใช้ 3 เช็คชีท
@@ -1096,7 +1228,7 @@ export default function PMPCheckSheetPage() {
     };
 
     // Handle save settings
-    const handleSaveSettings = async () => {
+    const handleSaveSettings = () => {
         // Validate notification days < frequency days for each config
         for (const config of checksheetConfigs) {
             if (hasValidationError(config)) {
@@ -1105,50 +1237,24 @@ export default function PMPCheckSheetPage() {
             }
         }
 
-        const response = await callApi<any>(`/v1/equip/get-equipments-by-type?equipTypeId=${selectedEquipmentCategory}`, 'GET');
-
-        console.log("response : ", response);
-
-        let equipmentList: EquipmentSchedule[] = [];
-
-        if (response.status === 200) {
-            response.data.forEach((item: any) => {
-                equipmentList.push({
-                    id: item.id,
-                    equipCode: item.Description,
-                    equipmentType: selecteOptionsEquipType.find((type) => type.value === selectedEquipmentCategory)?.label,
-                    location: item.equip_loc_name,
-                    equip_type_name: item.equip_type_name,
-                    equipType_code: item.equipType_code,
-                    equipment_description: item.equipment_description,
-                    equip_type_id: item.equip_type_id,
-                    equipment_vehicle_id: item.equipment_vehicle_id,
-                    selectedMachine: '',
-                    checksheetDates: {}
-                });
-            });
-        }
+        console.log('Saved configs:', checksheetConfigs);
 
         // สร้าง mock data สำหรับอุปกรณ์ 1 รายการ
-        // const mockEquipment: EquipmentSchedule = {
-        //     id: '1',
-        //     equipCode: 'MT630601124 <div> อาคารโรงโม่ 3</div>',
-        //     equipmentType: 'MT003 - Cone Crusher',
-        //     location: 'MT208 อาคารสถานที่',
-        //     selectedMachine: '',
-        //     checksheetDates: {}
-        // };
-
-        const mockEquipment = equipmentList;
+        const mockEquipment: EquipmentSchedule = {
+            id: '1',
+            equipCode: 'MT630601124 <div> อาคารโรงโม่ 3</div>',
+            equipmentType: 'MT003 - Cone Crusher',
+            location: 'MT208 อาคารสถานที่',
+            selectedMachine: '',
+            checksheetDates: {}
+        };
 
         // Initialize dates for each checksheet
-        checksheetConfigs.forEach((config) => {
-            mockEquipment.forEach((equipment) => {
-                equipment.checksheetDates[config.id] = '';
-            });
+        checksheetConfigs.forEach(config => {
+            mockEquipment.checksheetDates[config.id] = '';
         });
 
-        setEquipmentSchedules([...mockEquipment]);
+        setEquipmentSchedules([mockEquipment]);
         setShowSettingsModal(false);
         setShowScheduleTable(true);
     };
@@ -1175,7 +1281,6 @@ export default function PMPCheckSheetPage() {
         const { equipmentIndex, configId } = activeCalendarCell;
         const updated = [...equipmentSchedules];
         updated[equipmentIndex].checksheetDates[configId] = date.format('DD/MM/YYYY');
-        console.log("updated : ", updated)
         setEquipmentSchedules(updated);
         setCalendarOpen(false);
         setActiveCalendarCell(null);
@@ -1488,15 +1593,17 @@ export default function PMPCheckSheetPage() {
 
         if (response.length > 0) {
             const optionsEquipType = response.map((item: any) => ({
-                value: item.id,
+                value: item.code,
                 label: `${item.code}-${item.text}`
             }));
             setSelecteOptionsEquipType(optionsEquipType);
+            console.log("fetchSelectEquipType : ", optionsEquipType);
         }
     }
 
     const fetchSelectCheckSheet = async () => {
         const response = await callApi<any>('/v1/select/pm-check-sheet', 'POST');
+        console.log("fetchSelectCheckSheet : ", response);
 
         if (response.length > 0) {
             const optionsCheckSheet = response.map((item: any) => ({
@@ -1504,30 +1611,7 @@ export default function PMPCheckSheetPage() {
                 label: `${item.checksheet_name}`
             }));
             setSelecteOptionsCheckSheet(optionsCheckSheet);
-        }
-    }
-
-    const fetchSelectFrequency = async () => {
-        const response = await callApi<any>('/v1/select/pm-frequency', 'POST');
-
-        if (response.length > 0) {
-            const optionsFrequency = response.map((item: any) => ({
-                value: item.frequency_id,
-                label: `${item.frequency_name}`
-            }));
-            setSelecteOptionsFrequency(optionsFrequency);
-        }
-    }
-
-    const fetchSelectAlert = async () => {
-        const response = await callApi<any>('/v1/select/pm-alert', 'POST');
-
-        if (response.length > 0) {
-            const optionsNotification = response.map((item: any) => ({
-                value: item.alert_id,
-                label: `${item.alert_name}`
-            }));
-            setSelecteOptionsAlert(optionsNotification);
+            console.log("fetchSelectCheckSheet : ", optionsCheckSheet);
         }
     }
 
@@ -1708,10 +1792,10 @@ export default function PMPCheckSheetPage() {
     return (
         <div>
             <PageBreadCrumb
-                pageTitle="สร้างเช็คชีท/สร้างแผน PM"
+                pageTitle="สร้างเช็คชีท"
                 pageName={[
                     "วางแผนการบำรุงรักษา",
-                    "สร้างเช็คชีท/สร้างแผน PM"
+                    "สร้างเช็คชีท"
                 ]}
                 paths={[
                     '',
@@ -1721,7 +1805,7 @@ export default function PMPCheckSheetPage() {
             />
 
             {/* Tab Navigation */}
-            <div className="flex items-center gap-0.5 rounded-lg bg-orange-50 border border-orange-100 p-0.5 dark:bg-gray-900 mb-6">
+            {/*  <div className="flex items-center gap-0.5 rounded-lg bg-orange-50 border border-orange-100 p-0.5 dark:bg-gray-900 mb-6">
                 <button
                     onClick={() => setActiveTab('checksheet')}
                     className={`px-4 py-2 font-medium w-full rounded-md text-lg hover:text-gray-900 dark:hover:text-white transition-all ${activeTab === 'checksheet'
@@ -1741,6 +1825,7 @@ export default function PMPCheckSheetPage() {
                     สร้างแผน PM
                 </button>
             </div>
+            */ }
 
             {/* Tab Content */}
             {activeTab === 'checksheet' ? (
@@ -2190,7 +2275,7 @@ export default function PMPCheckSheetPage() {
                                                     ความถี่ (วัน) <span className="text-red-500">*</span>
                                                 </Label>
                                                 <Select2
-                                                    options={selecteOptionsFrequency}
+                                                    options={frequencyOptions}
                                                     value={individualFormData.frequency}
                                                     onChange={(value) => setIndividualFormData(prev => ({ ...prev, frequency: value }))}
                                                     placeholder="เลือกความถี่"
@@ -2351,7 +2436,7 @@ export default function PMPCheckSheetPage() {
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                        เลขที่เอกสารควบคุม
+                                        เลขที่เอกสารควบคุม <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
@@ -2391,7 +2476,7 @@ export default function PMPCheckSheetPage() {
                                             </button>
                                         </div>
                                         <div className="flex-1">
-                                            <p className="text-sm text-gray-600 dark:text-gray-400">{formData.inspectionImage?.name}</p>
+                                            <p className="text-sm text-gray-600 dark:text-gray-400">{formData.inspectionImage?.fileName}</p>
                                             <button
                                                 type="button"
                                                 onClick={removeInspectionImage}
@@ -2405,7 +2490,7 @@ export default function PMPCheckSheetPage() {
                                     <>
                                         <input
                                             type="file"
-                                            accept="image/*"
+                                            accept="image/jpeg,image/jpg,image/png,image/gif"
                                             className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                                             onChange={handleInspectionImageChange}
                                         />
@@ -2437,14 +2522,14 @@ export default function PMPCheckSheetPage() {
                                         <thead>
                                             <tr className="bg-gray-100 dark:bg-gray-700">
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-12">ลำดับ</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">จุดที่ต้องการตรวจสอบ</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">จุดที่ต้องการตรวจสอบ <span className="text-red-500">*</span></th>
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">มาตรฐานการตรวจสอบ</th>
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">วิธีการตรวจสอบและเครื่องมือ</th>
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">ข้อปฏิบัติเมื่อผิดปกติ</th>
                                                 {/* <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-24">ลำดับความสำคัญ</th> */}
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">ผลการตรวจสอบ</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[80px]">ผลการตรวจสอบ <span className="text-red-500">*</span></th>
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">รูปถ่าย</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-40">บังคับถ่ายรูป</th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[80px]">บังคับถ่ายรูป</th>
                                                 {/* <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">บังคับระบุวัด</th> */}
                                                 <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-20">ดำเนินการ</th>
                                             </tr>
@@ -2520,7 +2605,7 @@ export default function PMPCheckSheetPage() {
                                                             <div className="flex items-center gap-2">
                                                                 <div className="relative flex-shrink-0">
                                                                     <Image
-                                                                        src={URL.createObjectURL(item.photo)}
+                                                                        src={item.photo.blobUrl}
                                                                         alt="Photo preview"
                                                                         width={60}
                                                                         height={60}
@@ -2536,14 +2621,14 @@ export default function PMPCheckSheetPage() {
                                                                         </svg>
                                                                     </button>
                                                                 </div>
-                                                                <span className="text-xs text-gray-600 dark:text-gray-400 truncate">{item.photo.name}</span>
+                                                                <span className="text-xs text-gray-600 dark:text-gray-400 truncate">{item.photo.fileName}</span>
                                                             </div>
                                                         ) : (
                                                             <input
                                                                 type="file"
-                                                                accept="image/*"
+                                                                accept="image/jpeg,image/jpg,image/png,image/gif"
                                                                 className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                                onChange={(e) => handleInspectionItemPhotoChange(item.id, e.target.files?.[0] || null)}
+                                                                onChange={(e) => handleInspectionItemPhotoChange(item.id, e.target.files?.[0] || null, e.target)}
                                                             />
                                                         )}
                                                     </td>
@@ -2590,7 +2675,7 @@ export default function PMPCheckSheetPage() {
                             </div>
 
                             {/* Row 4: Spare Parts */}
-                            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                            {/* <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                                 <div className="flex justify-between items-center mb-4">
                                     <label className="block text-base font-semibold text-gray-900 dark:text-white">
                                         อะไหล่ที่ใช้
@@ -2646,7 +2731,7 @@ export default function PMPCheckSheetPage() {
                                         </div>
                                     ))}
                                 </div>
-                            </div>
+                            </div> */}
 
                             {/* Row 5: Estimated Time */}
                             {/* <div>
@@ -2780,7 +2865,7 @@ export default function PMPCheckSheetPage() {
                                             <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[200px]">
                                                 ข้อปฏิบัติเมื่อผิดปกติ
                                             </th>
-                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-center w-[150px]">
+                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-center w-[250px]">
                                                 บังคับถ่ายรูป
                                             </th>
                                         </tr>
@@ -2905,7 +2990,7 @@ export default function PMPCheckSheetPage() {
                                                                     : 'border-gray-300 dark:border-gray-600'
                                                                     }`}
                                                             >
-                                                                {selecteOptionsFrequency.map(opt => (
+                                                                {frequencyOptions.map(opt => (
                                                                     <option key={opt.value} value={opt.label}>{opt.label}</option>
                                                                 ))}
                                                             </select>
@@ -2924,7 +3009,7 @@ export default function PMPCheckSheetPage() {
                                                                 className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             >
                                                                 <option value="ไม่ระบุ">ไม่ระบุ</option>
-                                                                {selecteOptionsAlert.map(opt => (
+                                                                {notificationOptions.map(opt => (
                                                                     <option key={opt.value} value={opt.label}>{opt.label}</option>
                                                                 ))}
                                                             </select>

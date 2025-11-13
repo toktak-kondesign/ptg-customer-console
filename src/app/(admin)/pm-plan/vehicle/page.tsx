@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Image from "next/image";
 import Button from "@/components/ui/button/Button";
-import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
@@ -18,6 +18,7 @@ import Swal from 'sweetalert2';
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
     id: number;
+    Id?: number;
     xVehicleID_c: string;
     Description: string;
     responsiblePerson: string;
@@ -29,6 +30,22 @@ interface MaintenanceRecord {
     lastMileage: string;
     by_distance: string;
     by_timePeriodDays: string;
+    repair_list_id?: string;
+    createdDate?: string;
+    action_name?: string;
+    next_appointment_mileage?: string;
+}
+
+interface PmPlanVehicleDetail {
+    equipType_code: string;
+    Id: number;
+    equipments_id: string;
+    EquipID: string;
+    repair_list_id: string;
+    by_distance: number;
+    by_timePeriodDays: number;
+    latest_mileage?: number;
+    latest_serviceDate?: string;
 }
 
 // Helper function to format date from YYYY-MM-DD to DD/MM/YYYY
@@ -38,7 +55,17 @@ const formatDateThai = (dateString: string): string => {
     const day = date.getDate().toString().padStart(2, '0');
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const year = date.getFullYear() + 543; // Convert to Buddhist year
-    return `${day}/${month}/${year}`;
+
+    const hasTimeComponent = dateString.length > 10 && /[T\s]/.test(dateString.slice(10));
+
+    if (!hasTimeComponent) {
+        return `${day}/${month}/${year}`;
+    }
+
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+
+    return `${day}/${month}/${year} ${hours}:${minutes} น.`;
 };
 
 
@@ -71,7 +98,9 @@ export default function PMPlistPage() {
     const [animateItemModal, setAnimateItemModal] = useState(false);
     const [selectedMaintenanceType, setSelectedMaintenanceType] = useState("");
     const [selectedEquipmentType, setSelectedEquipmentType] = useState<string>('');
-    const [selectedCategory, setSelectedCategory] = useState<string>('');
+    const [selectedEquipTypeCode, setSelectedEquipTypeCode] = useState<string>('');
+    const [selectedEquipmentId, setSelectedEquipmentId] = useState<string>('');
+    const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('');
     const [repairListOptions, setRepairListOptions] = useState<Array<{ value: string; label: string }>>([]);
     const [equipmentListOptions, setEquipmentListOptions] = useState<Array<{ value: string; label: string }>>([]);
     const [lastestByDistance, setLastestByDistance] = useState<string>('-');
@@ -79,13 +108,19 @@ export default function PMPlistPage() {
     const [byDistanceValue, setByDistanceValue] = useState<number>(0);
     const [byTimePeriodDaysValue, setByTimePeriodDaysValue] = useState<number>(0);
     const [isSaving, setIsSaving] = useState(false);
+    const [isEditMode, setIsEditMode] = useState(false);
+    const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
     const [tableData, setTableData] = useState<Array<MaintenanceRecord>>([]);
     const [keysearch, setKeysearch] = useState<string>('');
+    const [totalCount, setTotalCount] = useState<number>(0);
+    const [loading, setLoading] = useState(false);
+    const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
     const router = useRouter();
 
     const [carListData, setCarListData] = useState<Array<{
         id: string;
         EquipID: string;
+        equipType_code: string;
         Description: string;
         text: string;
         repair_list: Array<{
@@ -94,6 +129,31 @@ export default function PMPlistPage() {
             repair_list_name: string;
         }>;
     }>>([]);
+    const [searchCarListData, setSearchCarListData] = useState<Array<{
+        id: string;
+        EquipID: string;
+        equipType_code: string;
+        Description: string;
+        text: string;
+    }>>([]);
+
+    const carListOptions = React.useMemo(
+        () =>
+            carListData.map((item) => ({
+                value: item.EquipID,
+                label: `${item.text} | ${item.Description}`,
+            })),
+        [carListData]
+    );
+
+    const searchCarListOptions = React.useMemo(
+        () =>
+            searchCarListData.map((item) => ({
+                value: item.EquipID,
+                label: `${item.text} | ${item.Description}`,
+            })),
+        [searchCarListData]
+    );
 
     const [equipmentListData, setEquipmentListData] = useState<Array<{
         id: string;
@@ -110,41 +170,70 @@ export default function PMPlistPage() {
     const handleHistoryBack = () => {
         router.back();
     };
+
     // Fetch datatable List
-    const fetchPMplanTableList = async () => {
-        try {
-            // Build query parameters from form state
-            const params = new URLSearchParams({
-                page: '1',
-                perPage: '10',
-                order: 'Id',
-                sort: 'asc',
-                search: keysearch || '', // Add search term if implemented
-                repair_list_id: selectedCategory || '',
-                repair_type_id: selectedEquipmentType || ''
-            });
+    const fetchData = React.useCallback(
+        async ({
+            page,
+            pageSize,
+            sortColumn,
+            sortDirection,
+        }: {
+            page: number;
+            pageSize: number;
+            sortColumn: string | null;
+            sortDirection: "desc" | "asc";
+        }) => {
+            setLoading(true);
+            try {
+                const params = new URLSearchParams({
+                    page: page.toString(),
+                    perPage: pageSize.toString(),
+                    order: sortColumn || 'Id',
+                    sort: sortDirection,
+                    search: keysearch ?? '',
+                    repair_list_id: selectedCategoryFilter ?? '',
+                    repair_type_id: '',
+                    equipType_code: selectedEquipTypeCode ?? ''
+                });
 
+                const response = await callApi<{
+                    total: number;
+                    perPage: string;
+                    page: string;
+                    data?: MaintenanceRecord[];
+                }>(`${API_BASE_URL}/v1/pm-plan-vehicle/list?${params.toString()}`, 'GET');
 
-            const response = await callApi<{
-                total: number;
-                perPage: string;
-                page: string;
-                data: MaintenanceRecord[];
-            }>(`${API_BASE_URL}/v1/pm-plan-vehicle/list?${params.toString()}`, 'GET');
-            // return response.data;
-            console.log('get PM setting :', response);
-            setTableData(response.data);
-        } catch (error) {
-            console.error('Error fetching PM plan table list:', error);
-            return [];
-        }
+                const records = Array.isArray(response.data) ? response.data : [];
+
+                if (!Array.isArray(response.data)) {
+                    console.warn('Unexpected PM plan vehicle response format', response);
+                }
+
+                setTableData(records);
+                setTotalCount(response.total);
+            } catch (error) {
+                console.error('Error fetching PM plan table list:', error);
+                setTableData([]);
+                setTotalCount(0);
+            } finally {
+                setLoading(false);
+            }
+        },
+        [keysearch, selectedCategoryFilter, selectedEquipTypeCode]
+    );
+
+    const handleResetFormSearch = () => {
+        setSelectedEquipmentType('');
+        setSelectedEquipTypeCode('');
+        setSelectedCategoryFilter('');
+        setKeysearch('');
+        setEquipmentListOptions([]);
+        setSearchCarListData([]);
+        setRefetchTrigger((prev) => prev + 1);
     };
-    // Fetch datatable List
-    useEffect(() => {
-        fetchPMplanTableList();
-    }, []);
     const handleCarSelect = (value: string) => {
-        setSelectedCategory(value);
+        setSelectedEquipmentId(value);
 
         // Clear maintenance items when vehicle is deselected
         if (!value) {
@@ -152,7 +241,7 @@ export default function PMPlistPage() {
             return;
         }
         // Find the selected car in the last fetched data
-        const selectedCar = carListData.find(car => car.id === value);
+        const selectedCar = carListData.find(car => car.EquipID === value);
 
         if (selectedCar && selectedCar.repair_list) {
             // Transform repair_list to options format
@@ -168,12 +257,16 @@ export default function PMPlistPage() {
 
     const handleRepairListSelect = async (value: string) => {
         setSelectedMaintenanceType(value);
-        if (selectedCategory && value) {
+        if (selectedEquipmentId && value) {
             try {
+                // หา equipments_id (id) จาก EquipID
+                const selectedCar = carListData.find(car => car.EquipID === selectedEquipmentId);
+                const equipmentsId = selectedCar?.id || selectedEquipmentId;
+
                 const urlObj = new URL(`${API_BASE_URL}/v1/pm-plan-vehicle/getLastestSettingByEquipments`);
 
                 // Add query parameters
-                urlObj.searchParams.append('equipments_id', selectedCategory);
+                urlObj.searchParams.append('equipments_id', equipmentsId);
                 urlObj.searchParams.append('repair_list_id', value);
 
                 // Clean double slashes
@@ -220,8 +313,7 @@ export default function PMPlistPage() {
         { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true, renderCell: (_value: string | number, _row: RowData, rowNumber?: number) => (<div>{rowNumber ?? '-'}</div>) },
         {
             id: 'xVehicleID_c', label: 'เลขทะเบียนรถ/เบอร์', align: 'left', sortable: true,
-            renderCell: (value, row: RowData) => {
-                // Use type assertion to access MaintenanceRecord properties
+            renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div>
@@ -231,36 +323,41 @@ export default function PMPlistPage() {
                 );
             },
         },
-        { id: 'responsiblePerson', label: 'พนักงาน', align: 'left', sortable: true },
+        { id: 'chauffeur_name', label: 'พนักงาน', align: 'left', sortable: true },
         {
             id: 'repair_list_name',
             label: 'รายการ',
             align: 'left',
             sortable: true,
-            renderCell: (value, row: RowData) => {
-                // Use type assertion to access MaintenanceRecord properties
+            renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
+                const byTimePeriodDaysNumber = Number.parseInt(
+                    String(maintenanceRow.by_timePeriodDays ?? "0"),
+                    10
+                );
+                const byDistanceNumber = Number.parseInt(
+                    String(maintenanceRow.by_distance ?? "0"),
+                    10
+                );
+                const nextAppointmentMileageRaw = maintenanceRow.next_appointment_mileage;
+                const nextAppointmentMileageNumber = nextAppointmentMileageRaw
+                    ? Number.parseInt(String(nextAppointmentMileageRaw), 10)
+                    : null;
                 return (
                     <div className="flex items-start">
-                        {maintenanceRow.repair_list_name === 'เปลี่ยนน้ำมันเครื่อง' && (
-                            <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/engine-oil.svg" alt="Maintenance" width={64} height={64} /> </div>
-                        )}
-                        {maintenanceRow.repair_list_name === 'เปลี่ยนน้ำมันเบรค' && (
-                            <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/disc-brake.svg" alt="Maintenance" width={64} height={64} /> </div>
-                        )}
-
                         <div>
                             <div className="font-medium">{maintenanceRow.repair_list_name}</div>
-                            <div className="text-md"><span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{formatNumThousand(parseInt(maintenanceRow.by_timePeriodDays))} วัน</span> <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(parseInt(maintenanceRow.by_distance))} กม.</span> </div>
-                            <div className="text-xs text-blue-500 mt-2">บริการล่าสุด :   {maintenanceRow.latest_serviceDate
-                                ? maintenanceRow.latest_serviceDate.substring(0, 10)
-                                : ' - '
-                            }</div>
-                            <div className="text-xs text-yellow-600">นัดหมายครั้งถัดไป : {maintenanceRow.next_appointmentDate
-                                ? maintenanceRow.next_appointmentDate.substring(0, 10)
-                                : ' - '
-                            }  <span className="text-xs text-gray-400 ">{maintenanceRow.mileage ? ' | ' + maintenanceRow.mileage : ''}</span></div>
-
+                            <div className="text-md">
+                                <span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{formatNumThousand(byTimePeriodDaysNumber)} วัน</span>
+                                <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(byDistanceNumber)} กม.</span>
+                            </div>
+                            <div className="text-xs text-blue-500 mt-2">
+                                บริการล่าสุด : {maintenanceRow.latest_serviceDate ? maintenanceRow.latest_serviceDate.substring(0, 10) : ' - '}
+                            </div>
+                            <div className="text-xs text-yellow-600">
+                                นัดหมายครั้งถัดไป : {maintenanceRow.next_appointmentDate ? maintenanceRow.next_appointmentDate.substring(0, 10) : ' - '}
+                                <span className="text-xs text-gray-500 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} กม.` : ''}</span>
+                            </div>
                         </div>
                     </div>
                 );
@@ -268,12 +365,9 @@ export default function PMPlistPage() {
         },
         {
             id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
-            renderCell: (value, row: RowData) => {
-                // Use type assertion to access MaintenanceRecord properties
+            renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
-                return (
-                    <div>{formatDateThai(maintenanceRow.createdDate)}</div>
-                );
+                return <div>{formatDateThai(maintenanceRow.createdDate ?? '')}</div>;
             }
         },
         { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
@@ -282,25 +376,23 @@ export default function PMPlistPage() {
             label: 'จัดการ',
             align: 'center',
             width: '120px',
-            renderCell: (_, row: RowData) => {
-                // Type assertion for TableActions
-                return (
-                    <TableActions
-                        id={row.id}
-                        onEdit={() => alert(`แก้ไขรายการ ID: ${row.id}`)}
-                        onDelete={() => alert(`ลบรายการ ID: ${row.id}`)}
-                    />
-                );
-            }
+            renderCell: (_value, row: RowData) => (
+                <TableActions
+                    id={row.Id}
+                    onEdit={() => handleEditRecord(row)}
+                    onDelete={(id) => handleDeleteRecord(id)}
+                />
+            )
         }
     ];
+
     const fetchCarListOptions = React.useCallback(async (query: string) => {
         try {
-            // Remove double slashes from the URL
-            const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`.replace(/([^:]\/)\/+/g, '$1');
+            const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
             const response = await callApi<Array<{
                 id: string;
                 EquipID: string;
+                equipType_code: string;
                 Description: string;
                 text: string;
                 repair_list: Array<{
@@ -332,37 +424,51 @@ export default function PMPlistPage() {
         }
     }, []);
 
-    const handleEquipmentSelect = (value: string) => {
-        setSelectedEquipmentType(value)
+    const fetchSearchCarOptions = React.useCallback(async (query: string) => {
+        try {
+            const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
+            const response = await callApi<Array<{
+                id: string;
+                EquipID: string;
+                equipType_code: string;
+                Description: string;
+                text: string;
+            }>>(
+                url,
+                'POST',
+                {
+                    search: query || '',
+                    length: ''
+                },
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
 
-        // Clear maintenance items when vehicle is deselected
-        if (!value) {
-            setEquipmentListOptions([]);
-            return;
-        }
-        // Find the selected car in the last fetched data
-        const selectedEquipment = equipmentListData.find(equipType => equipType.id === value);
+            const uniqueByEquipId = Array.from(
+                new Map(response.map(item => [item.EquipID, item])).values()
+            );
 
-        if (selectedEquipment && selectedEquipment.repair_list) {
-            // Transform repair_list to options format
-            const options = selectedEquipment.repair_list.map(equip => ({
-                value: equip.repair_list_id,
-                label: ` - ${equip.repair_list_name}`
+            setSearchCarListData(uniqueByEquipId);
+
+            return uniqueByEquipId.map(item => ({
+                value: item.EquipID,
+                label: `${item.text} | ${item.Description}`
             }));
-            setEquipmentListOptions(options);
-        } else {
-            setEquipmentListOptions([]);
+        } catch (error) {
+            console.error('Error fetching search equipment options:', error);
+            setSearchCarListData([]);
+            return [];
         }
+    }, []);
+
+    const handleSearchVehicleSelect = (value: string) => {
+        setKeysearch(value);
     };
+
     const fetchEquipmentOptions = React.useCallback(async (query: string) => {
         try {
-            // Create a clean URL without double slashes
-            const baseUrl = API_BASE_URL.endsWith('/')
-                ? API_BASE_URL.slice(0, -1)
-                : API_BASE_URL;
-            const path = '/v1/select/equipTypePM';
-            const url = `${baseUrl}${path}`;
-
+            const url = `${API_BASE_URL}/v1/select/equipTypePM`;
             const response = await callApi<Array<{
                 id: string;
                 code: string;
@@ -384,6 +490,7 @@ export default function PMPlistPage() {
                     'Content-Type': 'application/json'
                 }
             );
+
             setEquipmentListData(response);
 
             return response.map(item => ({
@@ -392,9 +499,33 @@ export default function PMPlistPage() {
             }));
         } catch (error) {
             console.error('Error fetching equipment types:', error);
+            setEquipmentListData([]);
             return [];
         }
     }, []);
+
+    const handleEquipmentSelect = (value: string) => {
+        setSelectedEquipmentType(value);
+
+        const selectedEquipment = equipmentListData.find(equipType => equipType.id === value);
+        setSelectedEquipTypeCode(selectedEquipment?.code ?? '');
+
+        if (!value) {
+            setEquipmentListOptions([]);
+            return;
+        }
+
+        if (selectedEquipment && selectedEquipment.repair_list) {
+            // Transform repair_list to options format
+            const options = selectedEquipment.repair_list.map(equip => ({
+                value: equip.repair_list_id,
+                label: ` - ${equip.repair_list_name}`
+            }));
+            setEquipmentListOptions(options);
+        } else {
+            setEquipmentListOptions([]);
+        }
+    };
     // Add animation effect when modal opens
     useEffect(() => {
         if (showGroupModal) {
@@ -417,7 +548,80 @@ export default function PMPlistPage() {
         setShowGroupModal(true);
     };
 
-    const openItemModal = () => {
+    const openItemModal = async () => {
+        clearModalForm();
+
+        // ถ้ามีการเลือกรถในฟอร์มค้นหา ให้ auto-select ในฟอร์มเพิ่ม/แก้ไข
+        if (keysearch) {
+            setSelectedEquipmentId(keysearch);
+
+            // ค้นหารถที่เลือกจาก searchCarListData หรือ carListData
+            let selectedCar = searchCarListData.find(car => car.EquipID === keysearch);
+
+            // ถ้าไม่เจอใน searchCarListData ให้ลองหาใน carListData
+            if (!selectedCar) {
+                const carInList = carListData.find(car => car.EquipID === keysearch);
+                if (carInList) {
+                    selectedCar = {
+                        id: carInList.id,
+                        EquipID: carInList.EquipID,
+                        equipType_code: carInList.equipType_code,
+                        Description: carInList.Description,
+                        text: carInList.text
+                    };
+                }
+            }
+
+            if (selectedCar) {
+                // ถ้าเจอรถ ให้ fetch repair list options
+                try {
+                    const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
+                    const response = await callApi<Array<{
+                        id: string;
+                        EquipID: string;
+                        equipType_code: string;
+                        Description: string;
+                        text: string;
+                        repair_list: Array<{
+                            running_no: number;
+                            repair_list_id: string;
+                            repair_list_name: string;
+                        }>;
+                    }>>(
+                        url,
+                        'POST',
+                        {
+                            search: selectedCar.EquipID || '',
+                            length: ''
+                        },
+                        {
+                            'Content-Type': 'application/json'
+                        }
+                    );
+
+                    // หา repair list ของรถคันนี้
+                    const carWithRepairList = response.find(car => car.EquipID === keysearch);
+
+                    if (carWithRepairList && carWithRepairList.repair_list) {
+                        const options = carWithRepairList.repair_list.map(repair => ({
+                            value: repair.repair_list_id,
+                            label: `- ${repair.repair_list_name}`
+                        }));
+                        setRepairListOptions(options);
+
+                        // เพิ่มรถนี้เข้า carListData ถ้ายังไม่มี
+                        setCarListData((prev) => {
+                            const exists = prev.some((item) => item.EquipID === keysearch);
+                            if (exists) return prev;
+                            return [...prev, carWithRepairList];
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error fetching car repair list:', error);
+                }
+            }
+        }
+
         setShowItemModal(true);
     };
 
@@ -435,11 +639,15 @@ export default function PMPlistPage() {
         }, 350);
     };
     const clearModalForm = () => {
-        setSelectedCategory('');
+        setSelectedEquipmentId('');
         setSelectedMaintenanceType('');
         setLastestByDistance('-');
         setLatestServiceDate('');
         setRepairListOptions([]);
+        setByDistanceValue(0);
+        setByTimePeriodDaysValue(0);
+        setIsEditMode(false);
+        setEditingRecordId(null);
     }
     const handleVehicleClick = (e: React.MouseEvent) => {
         router.push(`/pm-plan/vehicle`);
@@ -454,64 +662,247 @@ export default function PMPlistPage() {
         currentTarget.classList.toggle('active');
     };
 
-    const handleSave = async () => {
-        if (!selectedCategory || !selectedMaintenanceType || !byDistanceValue || !byTimePeriodDaysValue) {
+    const handleEditRecord = async (row: RowData) => {
+        const parsedRow = row as MaintenanceRecord & RowData;
+        const recordId = parsedRow.Id || parsedRow.id;
+
+        if (!recordId) {
             Swal.fire({
                 icon: 'error',
                 title: 'เกิดข้อผิดพลาด',
-                text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+                text: 'ไม่พบข้อมูลสำหรับการแก้ไข',
                 confirmButtonText: 'ตกลง'
             });
             return;
         }
-        setIsSaving(true); // Disable button
-        // Find the selected vehicle to get EquipID
-        const selectedVehicle = carListData.find(vehicle => vehicle.id === selectedCategory);
 
-        // Prepare payload
-        const payload = {
-            equipments_id: selectedCategory,
-            EquipID: selectedVehicle?.EquipID || '',
-            repair_list_id: selectedMaintenanceType,
-            by_distance: byDistanceValue || 0,
-            by_timePeriodDays: byTimePeriodDaysValue || 0
-        };
+        //  clearModalForm();
+        setIsEditMode(true);
+        setEditingRecordId(Number(recordId));
 
-        //  console.log('debug value ::', payload);
-        //   return false;
         try {
-            const response = await callApi(
-                `${API_BASE_URL}/v1/pm-plan-vehicle/insert`,
+            const detailUrl = `${API_BASE_URL}/v1/pm-plan-vehicle/view/${recordId}`.replace(/([^:]\/)\/+/g, '$1');
+            const detail = await callApi<PmPlanVehicleDetail>(detailUrl, 'GET');
+            //console.log('edit detail data ::', detail);
+            setSelectedEquipmentId(detail.EquipID || '');
+            setSelectedMaintenanceType(detail.repair_list_id || '');
+            setByDistanceValue(Number(detail.by_distance ?? 0));
+            setByTimePeriodDaysValue(Number(detail.by_timePeriodDays ?? 0));
+            setLastestByDistance(
+                detail.latest_mileage !== undefined && detail.latest_mileage !== null
+                    ? detail.latest_mileage.toString()
+                    : '-'
+            );
+            setLatestServiceDate(detail.latest_serviceDate || '');
+
+            // console.log('check:: ', detail.equipments_id + "||" + detail.repair_list_id);
+
+            if (detail.EquipID) {
+                setCarListData((prev) => {
+                    const exists = prev.some((item) => item.EquipID === detail.EquipID);
+                    if (exists) {
+                        return prev;
+                    }
+                    return [
+                        ...prev,
+                        {
+                            id: detail.equipments_id,
+                            EquipID: detail.EquipID || '',
+                            equipType_code: detail.equipType_code || '',
+                            Description: parsedRow.Description || '',
+                            text: parsedRow.xVehicleID_c || '',
+                            repair_list: []
+                        }
+                    ];
+                });
+            }
+
+            if (detail.repair_list_id) {
+                const repairLabel = parsedRow.repair_list_name
+                    ? `- ${parsedRow.repair_list_name}`
+                    : parsedRow.repair_list_id || '';
+                setRepairListOptions([
+                    {
+                        value: detail.repair_list_id,
+                        label: repairLabel
+                    }
+                ]);
+            }
+
+            setShowItemModal(true);
+        } catch (error) {
+            console.error('Error fetching PM plan vehicle detail:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถโหลดข้อมูลสำหรับการแก้ไขได้',
+                confirmButtonText: 'ตกลง'
+            });
+            clearModalForm();
+        }
+    };
+
+    const handleDeleteRecord = async (recordId?: string | number) => {
+        if (!recordId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูลสำหรับการลบ',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        const result = await Swal.fire({
+            title: 'ยืนยันการลบข้อมูล?',
+            text: 'การลบข้อมูลจะไม่สามารถกู้คืนได้',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยัน',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6'
+        });
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        const cleanedUrl = `${API_BASE_URL}/v1/pm-plan-vehicle/delete/${recordId}`.replace(/([^:]\/)\/+/g, '$1');
+
+        try {
+            const response = await callApi<string>(
+                cleanedUrl,
                 'POST',
-                payload,
+                {},
                 {
                     'Content-Type': 'application/json'
                 }
             );
 
-            // Handle success
-            console.log('Save successful', response);
+            if (isEditMode && Number(recordId) === editingRecordId) {
+                clearModalForm();
+            }
 
-            // Success alert
+            setRefetchTrigger((prev) => prev + 1);
+
             Swal.fire({
                 icon: 'success',
-                title: 'บันทึกสำเร็จ',
-                text: 'บันทึกข้อมูลเรียบร้อยแล้ว',
+                title: 'ลบสำเร็จ',
+                text: response || 'ลบข้อมูลเรียบร้อยแล้ว',
                 confirmButtonText: 'ตกลง'
             });
+        } catch (error: unknown) {
+            console.error('Error deleting data:', error);
+            let errorMessage = 'เกิดข้อผิดพลาดในการลบข้อมูล';
+
+            if (typeof error === 'object' && error !== null) {
+                const maybeAxiosError = error as {
+                    response?: { data?: { message?: string } };
+                    message?: string;
+                };
+
+                errorMessage = maybeAxiosError.response?.data?.message
+                    ?? maybeAxiosError.message
+                    ?? errorMessage;
+            }
+
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: errorMessage,
+                confirmButtonText: 'ตกลง'
+            });
+        }
+    };
+
+    const handleSave = async () => {
+        if (!byDistanceValue || !byTimePeriodDaysValue) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณากรอกข้อมูลระยะทางและระยะเวลาให้ครบถ้วน',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+        if (!isEditMode && (!selectedEquipmentId || !selectedMaintenanceType)) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณาเลือกทะเบียนรถและรายการซ่อมบำรุง',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        setIsSaving(true); // Disable button
+        try {
+            if (isEditMode) {
+                if (!editingRecordId) {
+                    throw new Error('Missing editing record ID');
+                }
+
+                const updatePayload = {
+                    by_distance: byDistanceValue || 0,
+                    by_timePeriodDays: byTimePeriodDaysValue || 0
+                };
+
+                const updateUrl = `${API_BASE_URL}/v1/pm-plan-vehicle/update/${editingRecordId}`;
+                const response = await callApi<string>(
+                    updateUrl,
+                    'POST',
+                    updatePayload,
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ',
+                    text: response || 'Update successfully',
+                    confirmButtonText: 'ตกลง'
+                });
+            } else {
+                const selectedVehicle = carListData.find((vehicle) => vehicle.EquipID === selectedEquipmentId);
+                const payload = {
+                    equipments_id: selectedVehicle?.id || '',
+                    EquipID: selectedEquipmentId,
+                    repair_list_id: selectedMaintenanceType,
+                    by_distance: byDistanceValue || 0,
+                    by_timePeriodDays: byTimePeriodDaysValue || 0
+                };
+
+                await callApi(
+                    `${API_BASE_URL}/v1/pm-plan-vehicle/insert`,
+                    'POST',
+                    payload,
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ',
+                    text: 'บันทึกข้อมูลเรียบร้อยแล้ว',
+                    confirmButtonText: 'ตกลง'
+                });
+            }
+
             clearModalForm();
+            setRefetchTrigger((prev) => prev + 1);
             closeModals();
         } catch (error) {
             console.error('Error saving data:', error);
-            // Error alert
             Swal.fire({
                 icon: 'error',
                 title: 'เกิดข้อผิดพลาด',
                 text: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
                 confirmButtonText: 'ตกลง'
             });
-        }
-        finally {
+        } finally {
             setIsSaving(false); // Re-enable button
         }
     };
@@ -543,106 +934,127 @@ export default function PMPlistPage() {
                 </div>
 
                 <div className="mt-6">
-                    <div className="bg-white p-8 rounded-xl shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-                        <h1 className="flex text-lg dark:text-white/90 border-b">
-                            <div className="flex-1"><span className="font-medium">ตั้งค่าข้อมูล </span>:: <span className="text-blue-500">หมวดยานพาหนะ</span></div>
-                            <Button className="ml-2 -mt-4 mb-2" variant="outline" size="sm" onClick={handleHistoryBack}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                                </svg>
-                                ย้อนกลับ
-                            </Button>
-                        </h1>
-                        <div className="mt-6">
-                            <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
-                                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                                    {/* ประเภทอุปกรณ์ */}
-                                    <div className="md:col-span-3">
-                                        <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
-                                        <Select2
-                                            value={selectedEquipmentType}
-                                            onChange={handleEquipmentSelect}
-                                            fetchOptions={fetchEquipmentOptions}
-                                            isSearchable={true}
-                                            placeholder="เลือกประเภทอุปกรณ์"
-                                            required={false}
-                                            className="!h-11"
-                                        />
-                                    </div>
-
-                                    {/* หมวดหมู่รายการ */}
-                                    <div className="md:col-span-3">
-                                        <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
-                                        <Select2
-                                            value={selectedCategory}
-                                            onChange={(value) => setSelectedCategory(value)}
-                                            options={equipmentListOptions}
-                                            isSearchable={true}
-                                            placeholder="เลือกหมวดหมู่"
-                                            required={false}
-                                            className="!h-11"
-                                        />
-
-                                    </div>
-
-                                    {/* คำค้น - ขยายให้กว้างขึ้น */}
-                                    <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">คำค้น</Label>
-                                        <div className="relative">
-                                            <input
-                                                type="text"
-                                                placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
-                                                onChange={(e) => setKeysearch(e.target.value)}
-                                                className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-2 pl-2 pr-2 text-sm"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* ปุ่มค้นหา - ลดขนาดลง */}
-                                    <div className="md:col-span-2 flex items-end pb-1">
-                                        <Button variant="outline" size="sm" className="primary-root text-white w-full h-[40px]" onClick={fetchPMplanTableList}>ค้นหา</Button>
-                                    </div>
-                                </div>
+                    <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                            {/* ประเภทอุปกรณ์ */}
+                            <div className="md:col-span-3">
+                                <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
+                                <Select2
+                                    value={selectedEquipmentType}
+                                    onChange={handleEquipmentSelect}
+                                    fetchOptions={fetchEquipmentOptions}
+                                    isSearchable={true}
+                                    placeholder="เลือกประเภทอุปกรณ์"
+                                    required={false}
+                                    className="!h-11"
+                                />
                             </div>
 
+                            {/* หมวดหมู่รายการ */}
+                            <div className="md:col-span-3">
+                                <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
+                                <Select2
+                                    value={selectedCategoryFilter}
+                                    onChange={(value) => setSelectedCategoryFilter(value)}
+                                    options={equipmentListOptions}
+                                    isSearchable={true}
+                                    placeholder="เลือกหมวดหมู่"
+                                    required={false}
+                                    className="!h-11"
+                                />
+                            </div>
 
+                            {/* คำค้น */}
+                            <div className="md:col-span-4">
+                                <Label className="block text-sm font-medium mb-2">เลขทะเบียนรถ/เบอร์</Label>
+                                <Select2
+                                    value={keysearch}
+                                    onChange={handleSearchVehicleSelect}
+                                    options={searchCarListOptions}
+                                    fetchOptions={fetchSearchCarOptions}
+                                    isSearchable={true}
+                                    placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
+                                    required={false}
+                                    className="!h-11"
+                                />
+                            </div>
+
+                            {/* ปุ่มค้นหา */}
+                            <div className="md:col-span-1 flex items-end pb-1">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="primary-root text-white w-full h-[40px]"
+                                    onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                                >
+                                    ค้นหา
+                                </Button>
+                            </div>
+                            <div className="md:col-span-1 flex items-end pb-1">
+                                <Button
+                                    size="sm"
+                                    className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
+                                    onClick={handleResetFormSearch}
+                                >
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        className="w-5 h-5"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M6 18L18 6M6 6l12 12"
+                                        />
+                                    </svg>
+                                    <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+                                </Button>
+                            </div>
                         </div>
+                    </div>
 
+                    <div className="mt-6">
+                        {/* ตารางรายการ */}
+                        <div className="card">
+                            <div className="card-body text-sm">
+                                <h5 className="flex justify-between card-title text-base mb-2 items-end">
+                                    <span className="flex-1">รายการตั้งค่าการแจ้งเตือนล่าสุด</span>
 
-                        <div className="mt-6">
-                            {/* ตารางรายการ */}
-                            <div className="card">
-                                <div className="card-body text-sm">
-                                    <h5 className="flex justify-between card-title text-base mb-2 items-end">
-                                        <span className="flex-1">รายการตั้งค่าการแจ้งเตือนล่าสุด</span>
-
-                                        <button
-                                            onClick={openItemModal}
-                                            className="inline-flex items-center justify-between px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
-                                        >
-                                            <div className="block">
-                                                <div className="text-[11px] text-gray-400 whitespace-nowrap">คลิกเพื่อเลือก</div>
-                                                <div className="text-base whitespace-nowrap">รถที่ต้องการทำรายการ</div>
-                                            </div>
-                                            <Image src="/images/vehicles.svg" alt="car tool" width={64} height={64} className="ms-3" />
-                                        </button>
-                                    </h5>
-                                    <DataTable
-                                        columns={columns}
-                                        data={tableData}
-                                        hasPagination={true}
-                                        id="maintenance-records-table"
-                                        emptyMessage="ไม่พบรายการซ่อมบำรุง"
-                                        stateSave={true}
-                                        stateDuration={0}
-                                    />
-                                </div>
+                                    <button
+                                        onClick={openItemModal}
+                                        className="inline-flex items-center justify-between px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
+                                    >
+                                        <div className="block">
+                                            <div className="text-[11px] text-gray-400 whitespace-nowrap">คลิกเพื่อเลือก</div>
+                                            <div className="text-base whitespace-nowrap">รถที่ต้องการทำรายการ</div>
+                                        </div>
+                                        <Image src="/images/vehicles.svg" alt="car tool" width={64} height={64} className="ms-3" />
+                                    </button>
+                                </h5>
+                                <DataTable
+                                    key={refetchTrigger}
+                                    columns={columns}
+                                    data={tableData}
+                                    hasPagination={true}
+                                    onFetchData={fetchData}
+                                    totalCount={totalCount}
+                                    isLoading={loading}
+                                    id="maintenance-records-table"
+                                    emptyMessage="ไม่พบรายการซ่อมบำรุง"
+                                    pageSizeOptions={[10, 25, 50, 100]}
+                                    defaultSortColumn="id"
+                                    defaultSortDirection="desc"
+                                    stateSave={true}
+                                    stateDuration={0}
+                                />
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-
 
             {/* Group Modal */}
             {showGroupModal && (
@@ -661,7 +1073,8 @@ export default function PMPlistPage() {
                             transform: animateGroupModal ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(10px)',
                             opacity: animateGroupModal ? 1 : 0
                         }}
-                        onClick={(e) => e.stopPropagation()}>
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <div className="flex justify-between items-center mb-4">
                             <h3 className="text-lg font-medium">ตั้งค่าแบบกลุ่ม</h3>
                             <button
@@ -728,13 +1141,15 @@ export default function PMPlistPage() {
                                         เลือกทะเบียนรถ
                                     </label>
                                     <Select2
-                                        value={selectedCategory}
+                                        value={selectedEquipmentId}
                                         onChange={handleCarSelect}
+                                        options={carListOptions}
                                         fetchOptions={fetchCarListOptions}
                                         isSearchable={true}
                                         placeholder="เลือกทะเบียนรถ"
                                         required={false}
                                         className="!h-11"
+                                        disabled={isEditMode}
                                     />
                                 </div>
                                 <div className="mt-4">
@@ -746,6 +1161,7 @@ export default function PMPlistPage() {
                                             placeholder="เลือกประเภทการบำรุงรักษา"
                                             onChange={handleRepairListSelect}
                                             className="dark:bg-dark-900"
+                                            disabled={isEditMode}
                                         />
                                         <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
                                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">

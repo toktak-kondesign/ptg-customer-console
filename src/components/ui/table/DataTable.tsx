@@ -141,21 +141,32 @@ const DataTable: React.FC<DataTableProps> = ({
     [stateSave, stateKey, getStorage]
   );
 
-  const savedState = loadSavedState();
-
-  const [sortColumn, setSortColumn] = React.useState<string | null>(
-    savedState?.sortColumn ?? null
-  );
+  const [sortColumn, setSortColumn] = React.useState<string | null>(null);
   const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
-    savedState?.sortDirection ?? "asc"
+    "asc"
   );
 
-  const [currentPage, setCurrentPage] = React.useState<number>(
-    savedState?.currentPage ?? 1
-  );
-  const [pageSize, setPageSize] = React.useState<number>(
-    savedState?.pageSize ?? initialPageSize
-  );
+  const [currentPage, setCurrentPage] = React.useState<number>(1);
+  const [pageSize, setPageSize] = React.useState<number>(initialPageSize);
+
+  const hasHydratedStateRef = React.useRef(!stateSave);
+
+  React.useEffect(() => {
+    if (!stateSave) {
+      return;
+    }
+
+    const restoredState = loadSavedState();
+
+    if (restoredState) {
+      setSortColumn(restoredState.sortColumn ?? null);
+      setSortDirection(restoredState.sortDirection ?? "asc");
+      setCurrentPage(restoredState.currentPage ?? 1);
+      setPageSize(restoredState.pageSize ?? initialPageSize);
+    }
+
+    hasHydratedStateRef.current = true;
+  }, [stateSave, loadSavedState, initialPageSize]);
 
   const handleSort = (columnId: string) => {
     if (sortColumn === columnId) {
@@ -169,8 +180,12 @@ const DataTable: React.FC<DataTableProps> = ({
   const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
 
   React.useEffect(() => {
+    if (!stateSave || !hasHydratedStateRef.current) {
+      return;
+    }
+
     saveState({ currentPage, pageSize, sortColumn, sortDirection });
-  }, [currentPage, pageSize, sortColumn, sortDirection, saveState]);
+  }, [currentPage, pageSize, sortColumn, sortDirection, saveState, stateSave]);
 
   React.useEffect(() => {
     if (currentPage > totalPages) {
@@ -244,7 +259,7 @@ const DataTable: React.FC<DataTableProps> = ({
             <col
               key={col.id}
               data-dt-column={col.id}
-              style={{ 
+              style={{
                 width: col.width,
                 ...(col.minWidth && { minWidth: col.minWidth })
               }}
@@ -257,29 +272,26 @@ const DataTable: React.FC<DataTableProps> = ({
             {columns.map((column) => (
               <th
                 key={column.id}
-                className={`text-${column.align || "center"} ${
-                  column.sortable ? "dt-orderable-asc dt-orderable-desc" : ""
-                } ${
-                  sortColumn === column.id ? `dt-ordering-${sortDirection}` : ""
-                }`}
+                className={`text-${column.align || "center"} ${column.sortable ? "dt-orderable-asc dt-orderable-desc" : ""
+                  } ${sortColumn === column.id ? `dt-ordering-${sortDirection}` : ""
+                  }`}
                 data-dt-column={column.id}
                 {...(column.nowrap ? { nowrap: "" } : {})}
                 {...(column.sortable
                   ? {
-                      "aria-sort":
-                        sortColumn === column.id
-                          ? sortDirection === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : undefined,
-                      "aria-label": `${column.label}: Activate to ${
-                        sortColumn === column.id && sortDirection === "asc"
-                          ? "invert sorting"
-                          : "sort"
+                    "aria-sort":
+                      sortColumn === column.id
+                        ? sortDirection === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : undefined,
+                    "aria-label": `${column.label}: Activate to ${sortColumn === column.id && sortDirection === "asc"
+                        ? "invert sorting"
+                        : "sort"
                       }`,
-                      tabIndex: 0,
-                      onClick: () => column.sortable && handleSort(column.id),
-                    }
+                    tabIndex: 0,
+                    onClick: () => column.sortable && handleSort(column.id),
+                  }
                   : {})}
               >
                 <span className="dt-column-title" role="button">
@@ -323,12 +335,10 @@ const DataTable: React.FC<DataTableProps> = ({
                   >
                     {columns.map((column, colIndex) => (
                       <td
-                        key={`${String(row.uniqueId || row.id || rowIndex)}-${
-                          column.id
-                        }-${colIndex}`}
-                        className={`text-${column.align || "center"} ${
-                          column.id === "id" ? "dt-type-numeric sorting_1" : ""
-                        }`}
+                        key={`${String(row.uniqueId || row.id || rowIndex)}-${column.id
+                          }-${colIndex}`}
+                        className={`text-${column.align || "center"} ${column.id === "id" ? "dt-type-numeric sorting_1" : ""
+                          }`}
                         style={{
                           verticalAlign: column.verticalAlign || "middle",
                         }}
@@ -336,10 +346,10 @@ const DataTable: React.FC<DataTableProps> = ({
                       >
                         {column.renderCell
                           ? column.renderCell(
-                              row[column.id] as string | number,
-                              row,
-                              rowNumber
-                            )
+                            row[column.id] as string | number,
+                            row,
+                            rowNumber
+                          )
                           : row[column.id]}
                       </td>
                     ))}
@@ -462,11 +472,10 @@ const DataTable: React.FC<DataTableProps> = ({
                 return (
                   <button
                     key={pageNum}
-                    className={`px-3 py-1 rounded border ${
-                      currentPage === pageNum
+                    className={`px-3 py-1 rounded border ${currentPage === pageNum
                         ? "bg-blue-500 text-white border-blue-500"
                         : "border-gray-300 text-gray-500 hover:bg-gray-50"
-                    }`}
+                      }`}
                     onClick={() => setCurrentPage(pageNum)}
                   >
                     {pageNum}
