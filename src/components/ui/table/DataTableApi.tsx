@@ -116,7 +116,7 @@ const DataTable: React.FC<DataTableProps> = ({
 
   // Get current path using Next.js hook for better SSR support
   const pathname = usePathname();
-  
+
   // State key for storage (include current path for route-specific state)
   const stateKey = `datatable_${id}_${(pathname || '').replace(/\//g, '_')}_state`;
 
@@ -132,15 +132,15 @@ const DataTable: React.FC<DataTableProps> = ({
     if (!stateSave) return null;
     // Check if running in browser
     if (typeof window === 'undefined') return null;
-    
+
     try {
       const storage = getStorage();
       if (!storage) return null;
       const savedState = storage.getItem(stateKey);
       if (!savedState) return null;
-      
+
       const parsed = JSON.parse(savedState);
-      
+
       // Check if state has expired (if stateDuration > 0)
       if (stateDuration > 0 && parsed.timestamp) {
         const now = Date.now();
@@ -150,7 +150,7 @@ const DataTable: React.FC<DataTableProps> = ({
           return null;
         }
       }
-      
+
       return parsed;
     } catch (error) {
       console.warn('Failed to load DataTable state:', error);
@@ -167,7 +167,7 @@ const DataTable: React.FC<DataTableProps> = ({
   }) => {
     if (!stateSave) return;
     if (typeof window === 'undefined') return;
-    
+
     try {
       const storage = getStorage();
       if (!storage) return;
@@ -193,7 +193,7 @@ const DataTable: React.FC<DataTableProps> = ({
 
   // Initialize state with saved values or defaults
   const savedState = loadSavedState();
-  
+
   const [sortColumn, setSortColumn] = React.useState<string | null>(
     savedState?.sortColumn ?? initialSortColumn
   );
@@ -314,8 +314,7 @@ const DataTable: React.FC<DataTableProps> = ({
                 }`;
 
               return (
-                <th
-                  key={column.id}
+                <th key={column.id}
                   colSpan={isGroup ? countLeafs(column) : 1}
                   rowSpan={isGroup ? 1 : hasGroups ? 2 : 1}
                   className={thClass}
@@ -390,27 +389,31 @@ const DataTable: React.FC<DataTableProps> = ({
               </td>
             </tr>
           ) : (
-            data.map((row) => (
-              <tr
-                key={row.id}
-                className={onRowClick ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700" : ""}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-              >
-                {leafColumns.map((column) => (
-                  <td
-                    key={`${row.id}-${column.id}`}
-                    className={`text-${column.align || "center"} ${column.nowrap ? "whitespace-nowrap" : ""
-                      } ${withBorders ? "border border-gray-200" : ""}`}
-                    style={{ verticalAlign: "top", ...(column as any).tdStyle }}
-                    {...(column.nowrap ? { nowrap: "" } : {})}
-                  >
-                    {column.renderCell
-                      ? column.renderCell(row[column.id], row)
-                      : row[column.id]}
-                  </td>
-                ))}
-              </tr>
-            ))
+            data.map((row, rowIndex) => {
+              const rowKey = row.id ?? `row-${rowIndex}`;
+
+              return (
+                <tr key={rowKey}
+                  className={onRowClick ? "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700" : ""}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                >
+                  {leafColumns.map((column, colIndex) => {
+                    const columnKey = column.id ?? `col-${colIndex}`;
+                    return (
+                      <td key={`${rowKey}-${columnKey}`}
+                        className={`text-${column.align || "center"} ${column.nowrap ? "whitespace-nowrap" : ""
+                          } ${withBorders ? "border border-gray-200" : ""}`}
+                        style={{ verticalAlign: "top", ...(column as any).tdStyle }}
+                      >
+                        {column.renderCell
+                          ? column.renderCell(row[column.id], row, row.index)
+                          : row[column.id]}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })
           )}
         </tbody>
       </table>
