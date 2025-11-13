@@ -111,9 +111,14 @@ interface EquipmentSchedule {
     checksheetDates: { [checksheetId: string]: string };
 }
 
+export interface Option {
+    text: string;
+    id: string;
+}
+
 export default function PMPCheckSheetPage() {
     // State for active tab
-    const [activeTab, setActiveTab] = useState<'checksheet' | 'pmplan'>('checksheet');
+    const [activeTab, setActiveTab] = useState<'checksheet' | 'pmplan'>('pmplan');
 
     // State for PM plan setup type
     const [pmPlanSetupType, setPmPlanSetupType] = useState<'group' | 'individual'>('group');
@@ -154,11 +159,17 @@ export default function PMPCheckSheetPage() {
     // State for view details modal
     const [showDetailsModal, setShowDetailsModal] = useState(false);
     const [selectedCheckSheet, setSelectedCheckSheet] = useState<CheckSheetData | null>(null);
+    const [selectedCompany, setSelectedCompany] = useState<any>(null);
+    const [selectedPart, setSelectedPart] = useState<any>(null);
+    const [selectedDepartment, setSelectedDepartment] = useState<any>(null);
 
     const [selecteOptionsEquipType, setSelecteOptionsEquipType] = useState<any[]>([]);
     const [selecteOptionsCheckSheet, setSelecteOptionsCheckSheet] = useState<any[]>([]);
     const [selecteOptionsFrequency, setSelecteOptionsFrequency] = useState<any[]>([]);
     const [selecteOptionsAlert, setSelecteOptionsAlert] = useState<any[]>([]);
+    const [selecteOptionsCompany, setSelecteOptionsCompany] = useState<any[]>([]);
+    const [selecteOptionsPart, setSelecteOptionsPart] = useState<any[]>([]);
+    const [selecteOptionsDepartment, setSelecteOptionsDepartment] = useState<any[]>([]);
 
     const [dataEquipType, setDataEquipType] = useState<any[]>([]);
     const [dataCheckSheet, setDataCheckSheet] = useState<any[]>([]);
@@ -298,6 +309,7 @@ export default function PMPCheckSheetPage() {
         fetchSelectCheckSheet();
         fetchSelectFrequency();
         fetchSelectAlert();
+        fetchSelectCompany();
     }, []);
 
     // Mock data for PM Plan list - initialize with empty array or sample data
@@ -1115,6 +1127,15 @@ export default function PMPCheckSheetPage() {
 
         const response = await callApi<any>(`/v1/equip/get-equipments-by-type?equipTypeId=${selectedEquipmentCategory}`, 'GET');
 
+        if (response?.data?.length === 0) {
+            setShowSettingsModal(false);
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบอุปกรณ์',
+            });
+            return;
+        }
 
         let equipmentList: EquipmentSchedule[] = [];
 
@@ -1719,12 +1740,126 @@ export default function PMPCheckSheetPage() {
         }
     ];
 
+    const fetchSelectCompany = async () => {
+        try {
+            const res = await callApi<any>('/v1/select/company', 'POST');
+            console.log("SELECT COMPANY :: ", res);
+            if (!Array.isArray(res)) {
+                console.warn("Unexpected API response format.");
+                return [];
+            }
+
+            const options = res.map((item) => ({
+                value: item.id,
+                label: item.text,
+            }));
+            setSelecteOptionsCompany(options);
+        } catch (error: any) {
+            if (error?.response?.status === 404) {
+                console.error("Company data not found (404).");
+            } else {
+                console.error("Failed to fetch companies:", error);
+            }
+
+            setSelecteOptionsCompany([]);
+        }
+    };
+
+    useEffect(() => {
+        if (selectedCompany != null) {
+            fetchSelectPart(selectedCompany);
+        }
+    }, [selectedCompany]);
+
+    const fetchSelectPart = async (companyId: string) => {
+        try {
+            const responsePart = await callApi<Option>(`/v1/select/partsBycompany/${companyId}`,
+                "POST"
+            );
+            console.log("SELECT PART :: ", responsePart);
+            if (!Array.isArray(responsePart)) {
+                return false;
+            }
+
+            const options = responsePart.map((item: Option) => ({
+                value: item.id,
+                label: item.text,
+            }));
+
+            setSelecteOptionsPart(options);
+        } catch (error: any) {
+            if (error?.response?.status === 404) {
+                console.error("Part data not found (404). ");
+            } else {
+                console.error("Failed to fetch parts:", error);
+            }
+
+            setSelecteOptionsPart([]);
+        }
+    };
+
+    useEffect(() => {
+        if (selectedPart != null) {
+            fetchSelectDepartment(selectedPart);
+        }
+    }, [selectedPart]);
+
+    const fetchSelectDepartment = async (partId: string) => {
+        try {
+            const responseDepartment = await callApi<Option>(`/v1/select/departmentsBypart/${partId}`,
+                "POST"
+            );
+            console.log("SELECT DEPARTMENT :: ", responseDepartment);
+            if (!Array.isArray(responseDepartment)) {
+                return false;
+            }
+
+            const options = responseDepartment.map((item: Option) => ({
+                value: item.id,
+                label: item.text,
+            }));
+
+            setSelecteOptionsDepartment(options);
+        } catch (error: any) {
+            if (error?.response?.status === 404) {
+                console.error("Department data not found (404). ");
+            } else {
+                console.error("Failed to fetch departments:", error);
+            }
+
+            setSelecteOptionsDepartment([]);
+        }
+    };
+
     const handleSavePlanEquipment = async () => {
+        if (selectedCompany == null) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณาเลือกบริษัท',
+            });
+            return;
+        } else if (selectedPart == null) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณาเลือกฝ่าย',
+            });
+            return;
+        } else if (selectedDepartment == null) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณาเลือกแผนก',
+            });
+            return;
+        }
+
         let dataReq = equipmentSchedules.map((item: any) => {
             const equipTypeSelected = dataEquipType.find((type) => type.id === item.equip_type_id);
             const frequencySelected = dataFrequency.find((frequency) => frequency.id == item.frequency);
             const alertSelected = dataAlert.find((alert) => alert.id == item.notification);
-            console.log("equipTypeSelected : ", equipTypeSelected)
+
             let dataCheckSheetConfig = checksheetConfigs.map((config) => {
                 const startPlanDate = item.checksheetDates[config.id]
                 return {
@@ -1743,16 +1878,19 @@ export default function PMPCheckSheetPage() {
                 EquipDescription: item.equipment_description,
                 EquipID: item.equipment_id,
                 xVehicleID_c: item.equipment_vehicle_id,
-                start_plan_date: "2025-11-07",
                 equipType_id: equipTypeSelected?.id,
                 plan_status_id: 1,
                 checksheet_data: dataCheckSheetConfig
             }
         })
 
-        console.log("dataReq : ", dataReq)
-        const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', { data: dataReq });
-        console.log("response : ", response)
+        const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', { 
+            data: dataReq,
+            company_id: selectedCompany,
+            part_id: selectedPart,
+            department_id: selectedDepartment,
+        });
+
     };
 
     return (
@@ -1773,62 +1911,27 @@ export default function PMPCheckSheetPage() {
             {/* Tab Navigation */}
             <div className="flex items-center gap-0.5 rounded-lg bg-orange-50 border border-orange-100 p-0.5 dark:bg-gray-900 mb-6">
                 <button
-                    onClick={() => setActiveTab('checksheet')}
-                    className={`px-4 py-2 font-medium w-full rounded-md text-lg hover:text-gray-900 dark:hover:text-white transition-all ${activeTab === 'checksheet'
+                    onClick={() => setActiveTab('pmplan')}
+                    className={`px-4 py-2 font-medium w-full rounded-md text-lg hover:text-gray-900 dark:hover:text-white transition-all ${activeTab === 'pmplan'
                         ? 'shadow-theme-xs text-gray-900 dark:text-white bg-cyan-500 text-white dark:bg-gray-800'
                         : 'text-gray-500 dark:text-gray-400'
                         }`}
                 >
-                    สร้างเช็คชีท
+                    สร้างแผนแบบผูกอุปกรณ์
                 </button>
                 <button
-                    onClick={() => setActiveTab('pmplan')}
-                    className={`px-4 py-2 font-medium w-full rounded-md text-lg hover:text-gray-900 dark:hover:text-white transition-all ${activeTab === 'pmplan'
+                    onClick={() => setActiveTab('checksheet')}
+                    className={`px-4 py-2 font-medium w-full rounded-md text-lg hover:text-gray-900 dark:hover:text-white transition-all ${activeTab === 'checksheet'
                         ? 'shadow-theme-xs text-gray-900 dark:text-white  bg-cyan-500 text-white dark:bg-gray-800'
                         : 'text-gray-500 dark:text-gray-400'
                         }`}
                 >
-                    สร้างแผน PM
+                    สร้างแผนแบบไม่ผูกอุปกรณ์
                 </button>
             </div>
 
             {/* Tab Content */}
-            {activeTab === 'checksheet' ? (
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-sm">
-                    <div className="flex justify-between items-center mb-4">
-                        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                            รายการเช็คชีท
-                        </h2>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleAddChecksheet}
-                            startIcon={
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                                </svg>
-                            }
-                        >
-                            <Image src="/images/pm-plan/survey-rating.svg" alt="Survey Rating" width={24} height={24} />
-                            เพิ่มรายการเช็คชีท
-                        </Button>
-                    </div>
-
-                    {/* ตารางรายการเช็คชีท */}
-                    <div className="overflow-x-auto">
-                        <div className="min-w-full inline-block align-middle">
-                            <DataTable
-                                columns={columns}
-                                data={tableData}
-                                hasPagination={true}
-                                initialPageSize={10}
-                                isLoading={isLoadingChecksheets}
-                                emptyMessage="ไม่พบข้อมูลเช็คชีท"
-                            />
-                        </div>
-                    </div>
-                </div>
-            ) : (
+            {activeTab === 'pmplan' ? (
                 // แทปสร้างแผน PM
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-sm">
                     <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
@@ -1981,6 +2084,47 @@ export default function PMPCheckSheetPage() {
                                         </div>
                                     </div>
 
+                                    <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+                                        <div className="md:col-span-4">
+                                            <Label className="block text-sm font-medium mb-2">บริษัท</Label>
+                                            <Select2
+                                                options={selecteOptionsCompany}
+                                                value={selectedCompany}
+                                                onChange={(value) => {
+                                                    setSelectedCompany(value);
+                                                }}
+                                                placeholder="เลือกบริษัท"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        <div className="md:col-span-4">
+                                            <Label className="block text-sm font-medium mb-2">ฝ่าย</Label>
+                                            <Select2
+                                                options={selecteOptionsPart}
+                                                value={selectedPart}
+                                                onChange={(value) => {
+                                                    setSelectedPart(value);
+                                                }}
+                                                placeholder="เลือกฝ่าย"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        <div className="md:col-span-4">
+                                            <Label className="block text-sm font-medium mb-2">แผนก</Label>
+                                            <Select2
+                                                options={selecteOptionsDepartment}
+                                                value={selectedDepartment}
+                                                onChange={(value) => {
+                                                    setSelectedDepartment(value);
+                                                }}
+                                                placeholder="เลือกแผนก"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+                                    </div>
+
                                     <div className="w-full overflow-x-auto">
                                         <table className="w-full text-sm text-left border-collapse">
                                             <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
@@ -2109,8 +2253,8 @@ export default function PMPCheckSheetPage() {
                                                 onClick={() => {
                                                     console.log('Save equipment schedules:', equipmentSchedules);
                                                     handleSavePlanEquipment()
-                                                    alert('บันทึกข้อมูลสำเร็จ');
-                                                    setShowScheduleTable(false);
+                                                    // alert('บันทึกข้อมูลสำเร็จ');
+                                                    // setShowScheduleTable(false);
                                                 }}
                                                 className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
                                             >
@@ -2340,9 +2484,9 @@ export default function PMPCheckSheetPage() {
                         </div>
                     )}
                     {/* ตั้งค่าเฉพาะรายการ */}
-
-
                 </div>
+            ) : (
+                <></>
             )}
 
             {/* Full Screen Modal for Adding Checksheet */}
