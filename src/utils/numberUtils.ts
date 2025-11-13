@@ -32,3 +32,14 @@ export function formatNumThousand(
     maximumFractionDigits: decimals,
   }).format(processedNum);
 }
+
+export function removeComma(numStr: string | number): number {
+  if (numStr === null || numStr === undefined) return 0;
+
+  // แปลงเป็น string ก่อน
+  const cleaned = String(numStr).replace(/,/g, '');
+  const parsed = parseFloat(cleaned);
+
+  return isNaN(parsed) ? 0 : parsed;
+}
+

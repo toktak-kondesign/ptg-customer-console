@@ -9,7 +9,7 @@ import TableActions from '@/components/ui/table/TableActions';
 import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
 import Select2 from "@/components/ui/select/Select2Api";
-import { formatNumThousand } from "@/utils/numberUtils";
+import { formatNumThousand, removeComma } from "@/utils/numberUtils";
 import Label from "@/components/form/Label";
 import PMPlanCard from '@/components/pmplan/PMPlanCard';
 import callApi, { API_BASE_URL } from "@/services/api";
@@ -333,6 +333,8 @@ export default function PMPlistPage() {
                         equipments_id: string;
                         EquipID: string;
                         repair_list_id: string;
+                        by_distance: number;
+                        by_timePeriodDays: number;
                         latest_mileage: number;
                         latest_serviceDate: string;
                         next_appointment_hours: number | null;
@@ -361,8 +363,8 @@ export default function PMPlistPage() {
 
                 // ส่วนของ "lastSetting" กรอกลง form
                 if (response.lastSetting) {
-                    setByDistanceValue(Number(response.lastSetting.next_appointment_mileage ?? 0));
-                    setByTimePeriodDaysValue(Number(response.lastSetting.next_appointment_hours ?? 0));
+                    setByDistanceValue(Number(response.lastSetting.by_distance ?? 0));
+                    setByTimePeriodDaysValue(Number(response.lastSetting.by_timePeriodDays ?? 0));
                 } else {
                     // ถ้าไม่มี lastSetting ให้ล้างค่า
                     setByDistanceValue(0);
@@ -1271,8 +1273,8 @@ export default function PMPlistPage() {
                                                     inputMode="decimal"
                                                     pattern="[0-9]*\.?[0-9]*"
                                                     onKeyDown={handleNumericInput}
-                                                    value={byDistanceValue}
-                                                    onChange={(e) => setByDistanceValue(Number(e.target.value))}
+                                                    value={formatNumThousand(byDistanceValue)}
+                                                    onChange={(e) => setByDistanceValue(removeComma(e.target.value))}
                                                     className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                 />
                                                 <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
@@ -1290,8 +1292,8 @@ export default function PMPlistPage() {
                                                     inputMode="decimal"
                                                     pattern="[0-9]*\.?[0-9]*"
                                                     onKeyDown={handleNumericInput}
-                                                    value={byTimePeriodDaysValue}
-                                                    onChange={(e) => setByTimePeriodDaysValue(Number(e.target.value))}
+                                                    value={formatNumThousand(byTimePeriodDaysValue)}
+                                                    onChange={(e) => setByTimePeriodDaysValue(removeComma(e.target.value))}
                                                     className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                 />
                                                 <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
