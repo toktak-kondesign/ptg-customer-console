@@ -256,8 +256,8 @@ export default function PMPCheckSheetPage() {
         };
 
         const baseUrl = getApiBaseUrl();
-        // Remove trailing slash from baseUrl
-        const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+        // Ensure baseUrl ends with /api/
+        const cleanBaseUrl = baseUrl.endsWith('/api/') ? baseUrl : baseUrl.replace(/\/$/, '') + '/api/';
 
         // Handle image path - if it's already a full URL, return it
         if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
@@ -267,10 +267,9 @@ export default function PMPCheckSheetPage() {
         // Remove leading slash from imagePath if exists
         const cleanImagePath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
 
-        // Try multiple possible paths - API might serve images from different locations
-        // Priority: direct path > storage > uploads > files
-        // Return direct path first (most common case)
-        return `${cleanBaseUrl}${cleanImagePath}`;
+        // API serves images from /api/uploads/PmPlan/{path}
+        // Example: "PmPlan/20251113114812-xxx.jpg" -> "https://www.domain.com/api/uploads/PmPlan/20251113114812-xxx.jpg"
+        return `${cleanBaseUrl}uploads/${cleanImagePath}`;
     };
 
     // Helper function to create ImageBlob from URL (for existing images from API)
@@ -289,7 +288,6 @@ export default function PMPCheckSheetPage() {
             });
 
             if (!response.ok) {
-                console.warn('Failed to fetch image:', imageUrl, 'Status:', response.status);
                 // Return null but don't throw error - image might not be accessible
                 return null;
             }
@@ -298,7 +296,6 @@ export default function PMPCheckSheetPage() {
 
             // Check if response is actually an image
             if (!blob.type.startsWith('image/')) {
-                console.warn('Response is not an image:', imageUrl, 'Type:', blob.type);
                 return null;
             }
 
@@ -309,7 +306,6 @@ export default function PMPCheckSheetPage() {
                 blobUrl
             };
         } catch (error) {
-            console.warn('Error creating image blob from URL:', imageUrl, error);
             // Return null instead of throwing - allow form to continue without image
             return null;
         }
@@ -364,11 +360,9 @@ export default function PMPCheckSheetPage() {
                 }));
                 setCheckSheets(transformedData);
             } else {
-                console.error('API response error: Invalid data structure');
                 setCheckSheets([]);
             }
         } catch (error: any) {
-            console.error('Error fetching checksheet list:', error);
             // Keep empty array on error, or you can show error message
             setCheckSheets([]);
         } finally {
@@ -513,7 +507,6 @@ export default function PMPCheckSheetPage() {
                         return <div className="whitespace-nowrap">{parsedDate.format('DD/MM/BBBB HH:mm')}</div>;
                     }
                 } catch (error) {
-                    console.error('Error parsing date:', error);
                 }
                 return <div className="whitespace-nowrap">{String(value)}</div>;
             }
@@ -558,7 +551,6 @@ export default function PMPCheckSheetPage() {
 
     // Handle edit
     const handleEdit = (id: number) => {
-        console.log('Edit:', id);
         // Find the plan to edit
         const planToEdit = pmPlanList.find(plan => plan.id === id);
         if (planToEdit) {
@@ -575,7 +567,6 @@ export default function PMPCheckSheetPage() {
 
     // Handle save edited plan
     const handleSaveEdit = () => {
-        console.log('Save edited plan:', editFormData);
         // TODO: Save to API
         alert('บันทึกข้อมูลสำเร็จ');
         setShowEditModal(false);
@@ -595,7 +586,6 @@ export default function PMPCheckSheetPage() {
             alert('กรุณากรอกเหตุผล');
             return;
         }
-        console.log('Close plan ID:', closingPlanId, 'Reason:', closePlanReason);
         // TODO: Call API to close plan
         alert('ปิดแผน PM สำเร็จ');
         setShowClosePlanModal(false);
@@ -604,7 +594,6 @@ export default function PMPCheckSheetPage() {
     };
 
     const handleView = (id: string | number) => {
-        console.log('View checksheet:', id);
         window.open(`/pm-plan/checksheet-form/view-checksheet/${id}`, '_blank');
         // TODO: Implement view functionality
     };
@@ -632,7 +621,6 @@ export default function PMPCheckSheetPage() {
 
                 // Remove from local state using checksheetId
                 setCheckSheets(prev => prev.filter(sheet => sheet.checksheetId !== checksheetId));
-                console.log('Delete checksheet ID:', checksheetId);
 
                 // Show success message
                 Swal.fire(
@@ -644,7 +632,6 @@ export default function PMPCheckSheetPage() {
                 // Refresh list from API after successful deletion
                 await fetchChecksheetList();
             } catch (error) {
-                console.error('Error deleting checksheet:', error);
                 Swal.fire({
                     title: 'เกิดข้อผิดพลาด',
                     text: 'ไม่สามารถลบรายการได้',
@@ -668,12 +655,10 @@ export default function PMPCheckSheetPage() {
 
                 // Remove from local state using checksheetId
                 setCheckSheets(prev => prev.filter(sheet => sheet.checksheetId !== deletingChecksheetId));
-                console.log('Delete checksheet ID:', deletingChecksheetId, 'Reason:', deleteReason);
 
                 // Refresh list from API after successful deletion
                 await fetchChecksheetList();
             } catch (error) {
-                console.error('Error deleting checksheet:', error);
                 alert('เกิดข้อผิดพลาดในการลบเช็คชีท');
                 return;
             }
@@ -690,7 +675,6 @@ export default function PMPCheckSheetPage() {
     };
 
     const handleCopCheckSheet = async (id: string | number) => {
-        console.log('CopCheckSheet:', id);
         try {
             // Swal loading
             Swal.fire({
@@ -704,7 +688,6 @@ export default function PMPCheckSheetPage() {
             const response = await callApi('/v1/maintenance-plan/copy-check-sheet', 'POST', {
                 checksheet_id: id
             })
-            console.log('response:', response);
             if (response) {
                 // alert('คัดลอกรายการสำเร็จ');
                 Swal.fire({
@@ -727,7 +710,6 @@ export default function PMPCheckSheetPage() {
                 await fetchChecksheetList();
             }, 1000);
         } catch (error) {
-            console.error('Error copying checksheet:', error);
             Swal.fire({
                 title: 'เกิดข้อผิดพลาด!',
                 text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
@@ -828,51 +810,19 @@ export default function PMPCheckSheetPage() {
 
             // โหลดรูปภาพของรายการตรวจสอบ
             if (item.images && item.images.trim() !== '') {
-                console.log(`Loading image for item ${index + 1}:`, item.images);
+                const imageUrl = getImageUrl(item.images);
 
-                // ลองหลาย path ถ้า path แรกไม่สำเร็จ
-                const baseUrl = getImageUrl(item.images);
-                const fileName = item.images.split('/').pop() || `checkpoint_${index + 1}.jpg`;
+                if (imageUrl) {
+                    const fileName = item.images.split('/').pop() || `checkpoint_${index + 1}.jpg`;
+                    photoBlob = await createImageBlobFromUrl(imageUrl, fileName);
 
-                if (!baseUrl) {
-                    console.warn(`Could not generate URL for image:`, item.images);
-                } else {
-                    // สร้าง possible paths โดยลองหลายรูปแบบ
-                    const cleanImagePath = item.images.startsWith('/') ? item.images.substring(1) : item.images;
-                    // หา API base URL (เช่น https://www.domain.com/api/)
-                    const urlMatch = baseUrl.match(/^(https?:\/\/[^\/]+\/api\/)/);
-                    const apiBaseUrl = urlMatch ? urlMatch[1] : baseUrl.replace(/\/[^\/]+$/, '/api/');
-
-                    const possiblePaths = [
-                        baseUrl, // path โดยตรง (ที่ getImageUrl สร้างมา)
-                        `${apiBaseUrl}storage/${cleanImagePath}`, // /storage/ path
-                        `${apiBaseUrl}uploads/${cleanImagePath}`, // /uploads/ path
-                        `${apiBaseUrl}files/${cleanImagePath}`, // /files/ path
-                    ].filter(Boolean) as string[];
-
-                    let loadedBlob: ImageBlob | null = null;
-
-                    // ลองโหลดจากแต่ละ path
-                    for (const imageUrl of possiblePaths) {
-                        if (!imageUrl) continue;
-
-                        console.log(`Trying to load image from:`, imageUrl);
-                        loadedBlob = await createImageBlobFromUrl(imageUrl, fileName);
-
-                        if (loadedBlob) {
-                            console.log(`Successfully loaded image for item ${index + 1} from:`, imageUrl);
-                            photoBlob = loadedBlob;
-                            break;
-                        }
-                    }
-
-                    // ถ้าโหลด blob ไม่สำเร็จทั้งหมด แต่มี URL ให้ใช้ URL โดยตรง (fallback)
-                    if (!photoBlob && baseUrl) {
-                        console.warn(`Failed to load image blob for item ${index + 1}, using URL directly:`, baseUrl);
+                    if (photoBlob) {
+                    } else {
+                        // ถ้าโหลด blob ไม่สำเร็จ แต่มี URL ให้ใช้ URL โดยตรง (fallback)
                         photoBlob = {
                             blob: new Blob(),
                             fileName: fileName,
-                            blobUrl: baseUrl // ใช้ URL โดยตรง
+                            blobUrl: imageUrl // ใช้ URL โดยตรง
                         };
                     }
                 }
@@ -1192,10 +1142,25 @@ export default function PMPCheckSheetPage() {
                 current.method !== original.method ||
                 current.abnormalAction !== original.abnormalAction ||
                 current.inspectionType !== original.inspectionType ||
-                current.photoRequired !== original.photoRequired ||
-                (current.photo !== null && original.photo === null) ||
-                (current.photo === null && original.photo !== null)) {
+                current.photoRequired !== original.photoRequired) {
                 return true;
+            }
+
+            // ตรวจสอบการเปลี่ยนแปลงรูปภาพ (photo)
+            const currentHasPhoto = current.photo !== null && current.photo.blob && current.photo.blob.size > 0;
+            const originalHasPhoto = original.photo !== null && original.photo.blob && original.photo.blob.size > 0;
+
+            // ถ้ามีการเพิ่ม/ลบรูปภาพ
+            if (currentHasPhoto !== originalHasPhoto) {
+                return true;
+            }
+
+            // ถ้าทั้งสองมีรูปภาพ ตรวจสอบว่าเปลี่ยนรูปภาพหรือไม่ (เปรียบเทียบ fileName หรือ blob size)
+            if (currentHasPhoto && originalHasPhoto) {
+                if (current.photo!.fileName !== original.photo!.fileName ||
+                    current.photo!.blob.size !== original.photo!.blob.size) {
+                    return true;
+                }
             }
         }
 
@@ -1218,9 +1183,20 @@ export default function PMPCheckSheetPage() {
         }
 
         // Compare inspection image
-        if ((formData.inspectionImage !== null && originalFormData.inspectionImage === null) ||
-            (formData.inspectionImage === null && originalFormData.inspectionImage !== null)) {
+        const currentHasInspectionImage = formData.inspectionImage !== null && formData.inspectionImage.blob && formData.inspectionImage.blob.size > 0;
+        const originalHasInspectionImage = originalFormData.inspectionImage !== null && originalFormData.inspectionImage.blob && originalFormData.inspectionImage.blob.size > 0;
+
+        // ถ้ามีการเพิ่ม/ลบรูปภาพหลัก
+        if (currentHasInspectionImage !== originalHasInspectionImage) {
             return true;
+        }
+
+        // ถ้าทั้งสองมีรูปภาพ ตรวจสอบว่าเปลี่ยนรูปภาพหรือไม่ (เปรียบเทียบ fileName หรือ blob size)
+        if (currentHasInspectionImage && originalHasInspectionImage) {
+            if (formData.inspectionImage!.fileName !== originalFormData.inspectionImage!.fileName ||
+                formData.inspectionImage!.blob.size !== originalFormData.inspectionImage!.blob.size) {
+                return true;
+            }
         }
 
         return false; // No changes detected
@@ -1261,7 +1237,6 @@ export default function PMPCheckSheetPage() {
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log('Form Data:', formData);
 
         try {
             if (editingChecksheetId) {
@@ -1282,23 +1257,116 @@ export default function PMPCheckSheetPage() {
                 //     ]
                 // }'
 
-                // await callApi(`/v1/maintenance-plan/update-check-sheet/${editingChecksheetId}`, 'PUT', formData);
+                // Get user data from localStorage
+                let userData: any = null;
+                if (typeof window !== 'undefined') {
+                    const storedUser = localStorage.getItem('user');
+                    if (storedUser) {
+                        try {
+                            userData = JSON.parse(storedUser);
+                        } catch (error) {
+                        }
+                    }
+                }
 
-                let bodyData: any = {
-                    checksheet_id: editingChecksheetIdString,
-                    checksheet_name: formData.name,
-                    revision_no: formData.revisionNo,
-                    checksheetList: formData.inspectionItems.map(item => ({
+                // Prepare request body according to API format
+                const hasSpareParts = formData.spareParts.some(part => part.name.trim() !== '');
+                const firstSparePart = formData.spareParts.find(part => part.name.trim() !== '');
+
+                // Convert Blob to File for upload (if needed)
+                // ตรวจสอบว่ามีรูปภาพจริงๆ (inspectionImage ไม่เป็น null และ blob มีขนาดมากกว่า 0)
+                const inspectionImageFile = formData.inspectionImage && formData.inspectionImage.blob && formData.inspectionImage.blob.size > 0
+                    ? blobToFile(formData.inspectionImage.blob, formData.inspectionImage.fileName)
+                    : null;
+
+                // Prepare checksheetList array
+                const checksheetList = formData.inspectionItems.map((item, index) => {
+                    const originalItem = originalFormData?.inspectionItems[index];
+                    const hadOriginalPhoto = originalItem?.photo !== null && (originalItem?.photo?.blob?.size ?? 0) > 0;
+                    const hasCurrentPhoto = item.photo !== null && (item.photo?.blob?.size ?? 0) > 0;
+
+                    // ถ้าเดิมมีรูปภาพแต่ตอนนี้ลบแล้ว ส่ง images เป็น empty string เพื่อบอก API ว่าต้องการลบ
+                    const images = hadOriginalPhoto && !hasCurrentPhoto ? '' : undefined;
+
+                    return {
                         checksheetList_id: item.id,
                         checkpoint_name: item.point,
                         standards: item.standard,
                         inspection_methods: item.method,
                         abnormal_behavior: item.abnormalAction,
                         check_results: convertInspectionTypeToCheckResults(item.inspectionType),
-                        is_require_images: convertPhotoRequiredToNumber(item.photoRequired)
-                    }))
-                };
-                await callApi(`/v1/maintenance-plan/update-check-sheet`, 'POST', bodyData);
+                        is_require_images: convertPhotoRequiredToNumber(item.photoRequired),
+                        ...(images !== undefined && { images }) // ส่ง images เฉพาะเมื่อต้องการลบรูปภาพ
+                    };
+                });
+
+                // Create FormData object
+                const formDataToSend = new FormData();
+                formDataToSend.append('checksheet_id', editingChecksheetIdString || '');
+                formDataToSend.append('checksheet_name', formData.name);
+                formDataToSend.append('revision_no', formData.revisionNo);
+                formDataToSend.append('doc_no', formData.documentNo);
+                formDataToSend.append('is_use_spare_parts', hasSpareParts ? '1' : '0');
+
+                // Append part_id if available
+                if (userData?.part_id) {
+                    formDataToSend.append('part_id', userData.part_id);
+                }
+
+                // Append part_code if available
+                if (firstSparePart?.name) {
+                    formDataToSend.append('part_code', firstSparePart.name);
+                }
+
+                // Append department_id if available
+                if (userData?.department_id) {
+                    formDataToSend.append('department_id', userData.department_id);
+                }
+
+                // Append company_id if available
+                if (userData?.company_id) {
+                    formDataToSend.append('company_id', userData.company_id);
+                }
+
+                // Append checksheetList as JSON string
+                formDataToSend.append('checksheetList', JSON.stringify(checksheetList));
+
+                // Append checkpoint_image file if available (รูปภาพหลักของเช็คชีท)
+                // ตรวจสอบว่ามีการลบรูปภาพหรือไม่ (เดิมมี แต่ตอนนี้ไม่มี)
+                const hadOriginalImage = originalFormData?.inspectionImage !== null && (originalFormData?.inspectionImage?.blob?.size ?? 0) > 0;
+                const hasCurrentImage = formData.inspectionImage !== null && (formData.inspectionImage.blob?.size ?? 0) > 0;
+
+                if (inspectionImageFile) {
+                    // มีรูปภาพใหม่หรือแก้ไขรูปภาพ
+                    formDataToSend.append('checkpoint_image', inspectionImageFile);
+                } else if (hadOriginalImage && !hasCurrentImage) {
+                    // ลบรูปภาพ (เดิมมี แต่ตอนนี้ลบแล้ว) - ส่ง empty string เพื่อบอก API ว่าต้องการลบ
+                    formDataToSend.append('checkpoint_image', '');
+                }
+                // ถ้าเดิมไม่มีและตอนนี้ก็ไม่มี ไม่ต้องส่งอะไร
+
+                // Append checkpoint_images for each inspection item (รูปภาพของแต่ละรายการตรวจสอบ)
+                // ส่งรูปภาพตามลำดับของ checksheetList ทั้งหมด
+                formData.inspectionItems.forEach((item, index) => {
+                    const originalItem = originalFormData?.inspectionItems[index];
+                    const hadOriginalPhoto = originalItem?.photo !== null && (originalItem?.photo?.blob?.size ?? 0) > 0;
+                    const hasCurrentPhoto = item.photo !== null && (item.photo?.blob?.size ?? 0) > 0;
+
+                    // ตรวจสอบว่ามีรูปภาพจริงๆ (photo ไม่เป็น null และ blob มีขนาดมากกว่า 0)
+                    if (hasCurrentPhoto && item.photo) {
+                        // มีรูปภาพใหม่หรือแก้ไขรูปภาพ - ส่งรูปภาพ
+                        const itemPhotoFile = blobToFile(item.photo.blob, item.photo.fileName);
+                        formDataToSend.append(`checkpoint_images[${index}]`, itemPhotoFile);
+                    } else if (hadOriginalPhoto && !hasCurrentPhoto) {
+                        // ลบรูปภาพ (เดิมมี แต่ตอนนี้ลบแล้ว) - ส่ง empty string เพื่อบอก API ว่าต้องการลบ
+                        formDataToSend.append(`checkpoint_images[${index}]`, '');
+                    } else {
+                        // เดิมไม่มีและตอนนี้ก็ไม่มี - ไม่ต้องส่งอะไร
+                    }
+                });
+
+                // Call API to update checksheet with FormData
+                await callApi(`/v1/maintenance-plan/update-check-sheet`, 'POST', formDataToSend);
                 // Update existing checksheet in local state
                 setCheckSheets(prev => prev.map(sheet =>
                     sheet.id === editingChecksheetId
@@ -1322,7 +1390,6 @@ export default function PMPCheckSheetPage() {
                         try {
                             userData = JSON.parse(storedUser);
                         } catch (error) {
-                            console.error('Error parsing user data from localStorage:', error);
                         }
                     }
                 }
@@ -1332,8 +1399,8 @@ export default function PMPCheckSheetPage() {
                 const firstSparePart = formData.spareParts.find(part => part.name.trim() !== '');
 
                 // Convert Blob to File for upload (if needed)
-                // Files are stored as Blob in state, ready for upload when API supports it
-                const inspectionImageFile = formData.inspectionImage
+                // ตรวจสอบว่ามีรูปภาพจริงๆ (inspectionImage ไม่เป็น null และ blob มีขนาดมากกว่า 0)
+                const inspectionImageFile = formData.inspectionImage && formData.inspectionImage.blob && formData.inspectionImage.blob.size > 0
                     ? blobToFile(formData.inspectionImage.blob, formData.inspectionImage.fileName)
                     : null;
 
@@ -1387,7 +1454,8 @@ export default function PMPCheckSheetPage() {
                 // Append checkpoint_images for each inspection item (รูปภาพของแต่ละรายการตรวจสอบ)
                 // ส่งรูปภาพตามลำดับของ checksheetList ทั้งหมด (ส่งรูปภาพถ้ามี หรือส่ง empty File ถ้าไม่มี)
                 formData.inspectionItems.forEach((item, index) => {
-                    if (item.photo) {
+                    // ตรวจสอบว่ามีรูปภาพจริงๆ (photo ไม่เป็น null และ blob มีขนาดมากกว่า 0)
+                    if (item.photo && item.photo.blob && item.photo.blob.size > 0) {
                         const itemPhotoFile = blobToFile(item.photo.blob, item.photo.fileName);
                         formDataToSend.append(`checkpoint_images[${index}]`, itemPhotoFile);
                     } else {
@@ -1397,21 +1465,6 @@ export default function PMPCheckSheetPage() {
                     }
                 });
 
-                console.log('FormData fields:');
-                console.log('- checksheet_name:', formData.name);
-                console.log('- revision_no:', formData.revisionNo);
-                console.log('- doc_no:', formData.documentNo);
-                console.log('- is_use_spare_parts:', hasSpareParts ? '1' : '0');
-                console.log('- part_id:', userData?.part_id || '');
-                console.log('- part_code:', firstSparePart?.name || '');
-                console.log('- department_id:', userData?.department_id || '');
-                console.log('- company_id:', userData?.company_id || '');
-                console.log('- checksheetList:', JSON.stringify(checksheetList));
-                console.log('- checkpoint_image:', inspectionImageFile ? inspectionImageFile.name : 'ไม่มี');
-                console.log('- checkpoint_images:', formData.inspectionItems.map((item, idx) =>
-                    item.photo ? `[${idx}]: ${item.photo.fileName}` : `[${idx}]: ไม่มี`
-                ).join(', '));
-
                 // Call API to create checksheet with FormData
                 const response = await callApi<{
                     status?: boolean;
@@ -1419,7 +1472,6 @@ export default function PMPCheckSheetPage() {
                     data?: any;
                 }>('/v1/maintenance-plan/create-check-sheet', 'POST', formDataToSend);
 
-                console.log('Create checksheet response:', response);
 
                 // Refresh list from API after successful creation
                 await fetchChecksheetList();
@@ -1433,7 +1485,6 @@ export default function PMPCheckSheetPage() {
                 confirmButtonText: 'ตกลง',
             });
         } catch (error: any) {
-            console.error('Error saving checksheet:', error);
             const errorMessage = error?.response?.data?.message || error?.message || 'เกิดข้อผิดพลาดในการบันทึกเช็คชีท';
             Swal.fire({
                 icon: 'error',
@@ -1558,7 +1609,6 @@ export default function PMPCheckSheetPage() {
             }
         }
 
-        console.log('Saved configs:', checksheetConfigs);
 
         // สร้าง mock data สำหรับอุปกรณ์ 1 รายการ
         const mockEquipment: EquipmentSchedule = {
@@ -1811,7 +1861,6 @@ export default function PMPCheckSheetPage() {
             }
         }
 
-        console.log('Submit individual form:', individualFormData);
         // TODO: Call API to save
         alert('บันทึกข้อมูลสำเร็จ');
 
@@ -1918,13 +1967,11 @@ export default function PMPCheckSheetPage() {
                 label: `${item.code}-${item.text}`
             }));
             setSelecteOptionsEquipType(optionsEquipType);
-            console.log("fetchSelectEquipType : ", optionsEquipType);
         }
     }
 
     const fetchSelectCheckSheet = async () => {
         const response = await callApi<any>('/v1/select/pm-check-sheet', 'POST');
-        console.log("fetchSelectCheckSheet : ", response);
 
         if (response.length > 0) {
             const optionsCheckSheet = response.map((item: any) => ({
@@ -1932,7 +1979,6 @@ export default function PMPCheckSheetPage() {
                 label: `${item.checksheet_name}`
             }));
             setSelecteOptionsCheckSheet(optionsCheckSheet);
-            console.log("fetchSelectCheckSheet : ", optionsCheckSheet);
         }
     }
 
@@ -2466,7 +2512,6 @@ export default function PMPCheckSheetPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => {
-                                                    console.log('Save equipment schedules:', equipmentSchedules);
                                                     alert('บันทึกข้อมูลสำเร็จ');
                                                     setShowScheduleTable(false);
                                                 }}
@@ -3161,7 +3206,6 @@ export default function PMPCheckSheetPage() {
                                                     return parsedDate.format('DD/MM/BBBB HH:mm');
                                                 }
                                             } catch (error) {
-                                                console.error('Error parsing date:', error);
                                             }
                                             return selectedCheckSheet.createdDate;
                                         })()}
