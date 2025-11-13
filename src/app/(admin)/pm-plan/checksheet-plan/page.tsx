@@ -16,6 +16,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import callApi from '@/services/api';
 import Swal from 'sweetalert2';
+import router from "next/router";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -302,72 +303,49 @@ export default function PMPCheckSheetPage() {
         }
     };
 
-    // Fetch checksheet list on component mount
+    const fetchCheckSheetPlan = async () => {
+        try {
+            const response = await callApi<any>('/v1/maintenance-plan/get-plan-pm', 'GET');
+            console.log("response", response)
+            if (response && response.data && Array.isArray(response.data)) {
+                const transformedData: PMPlanData[] = response.data.map((item: any, index: number) => ({
+                    id: item.pm_plan_id, // Assuming the ID field is pm_plan_id
+                    index: index + 1,
+                    reasonClosePlan: item.reason_close_plan || '-',
+                    autoAssign: item.is_auto_assign === 1 ? 'มอบหมายอัตโนมัติ' : 'ไม่มอบหมาย',
+                    machineType: `${item.equipType_code} - ${item.equipType_name}`,
+                    machineName: `${item.EquipID} | ${item.EquipDescription}`,
+                    machineLocation: item.location_name || 'N/A',
+                    startDate: item.start_plan_date ? dayjs(item.start_plan_date).format('DD/MM/BBBB') : '-',
+                    checksheetName: item.checksheet_name,
+                    frequency: item.frequency_name,
+                    alertBefore: item.alert_name,
+                    dayOfRound: item.day_of_round || '-',
+                    createDate: item.create_date ? dayjs(item.create_date).format('DD/MM/BBBB HH:mm') : '-',
+                    createBy: item.create_by_name,
+                    lastModifyDate: item.update_date ? dayjs(item.update_date).format('DD/MM/BBBB HH:mm') : '-',
+                    lastModifier: item.update_by_name || '-',
+                }));
+                setPmPlanList(transformedData);
+            } else {
+                console.error('API response error: Invalid data structure for PM Plan');
+                setPmPlanList([]);
+            }
+        } catch (error) {
+            console.error('Error fetching PM Plan list:', error);
+            setPmPlanList([]);
+        }
+    };
+
+    // Fetch data on component mount
     useEffect(() => {
         fetchChecksheetList();
+        fetchCheckSheetPlan(); // Call the new function
         fetchSelectEquipType();
         fetchSelectCheckSheet();
         fetchSelectFrequency();
         fetchSelectAlert();
         fetchSelectCompany();
-    }, []);
-
-    // Mock data for PM Plan list - initialize with empty array or sample data
-    React.useEffect(() => {
-        // Mock data
-        setPmPlanList([
-            {
-                id: 1,
-                reasonClosePlan: '-',
-                autoAssign: 'ไม่มอบหมาย',
-                machineType: 'MT001 - ฟีดเดอร์',
-                machineName: 'MT63060163 | MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
-                machineLocation: 'โรงงาน 1',
-                startDate: '01/01/2568',
-                checksheetName: 'Boiler (ใบตรวจสอบมาตรฐาน : รายวัน)',
-                frequency: 'ทุกวัน',
-                alertBefore: '8 โมงเช้าของวันนั้น',
-                dayOfRound: 'จ-ศ',
-                createDate: '15/12/2566 06:30',
-                createBy: 'สมชาย ใจดี',
-                lastModifyDate: '20/12/2566 07:15',
-                lastModifier: 'สมหญิง ดีมาก'
-            },
-            {
-                id: 2,
-                reasonClosePlan: '-',
-                autoAssign: 'มอบหมายอัตโนมัติ',
-                machineType: 'MT002 - Jaw crusher',
-                machineName: 'MT63060165 | MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
-                machineLocation: 'โรงงาน 2',
-                startDate: '05/01/2568',
-                checksheetName: 'FM-MT-04 Rev.01 Motor ( ทุก 7 วัน )',
-                frequency: 'ทุก 7 วัน',
-                alertBefore: 'ล่วงหน้า 1 วัน',
-                dayOfRound: '-',
-                createDate: '10/12/2566 06:30',
-                createBy: 'สมศักดิ์ เก่งการ',
-                lastModifyDate: '18/12/2566 07:15',
-                lastModifier: 'สมชาย ใจดี'
-            },
-            {
-                id: 3,
-                reasonClosePlan: '-',
-                autoAssign: 'ไม่มอบหมาย',
-                machineType: 'MT003 - Cone Crusher',
-                machineName: 'เครื่องจักร C',
-                machineLocation: 'โรงงาน 1',
-                startDate: '10/01/2568',
-                checksheetName: 'PM เครื่องจักรโซ่ลำเลียง (ทุก2เดือน)',
-                frequency: 'ทุก 60 วัน',
-                alertBefore: 'ล่วงหน้า 7 วัน',
-                dayOfRound: '-',
-                createDate: '05/12/2566 06:30',
-                createBy: 'สมหญิง ดีมาก',
-                lastModifyDate: '15/12/2566 07:15',
-                lastModifier: 'สมศักดิ์ เก่งการ'
-            }
-        ]);
     }, []);
 
     // Define columns for DataTable
@@ -1591,7 +1569,7 @@ export default function PMPCheckSheetPage() {
             width: '80px',
             renderCell: (value, row) => {
                 const index = checkSheets.findIndex(item => item.id === row.id);
-                return <div className="whitespace-nowrap">{index + 1}</div>;
+                return <div className="whitespace-nowrap">{value}</div>;
             }
         },
         {
@@ -1743,7 +1721,7 @@ export default function PMPCheckSheetPage() {
     const fetchSelectCompany = async () => {
         try {
             const res = await callApi<any>('/v1/select/company', 'POST');
-            console.log("SELECT COMPANY :: ", res);
+
             if (!Array.isArray(res)) {
                 console.warn("Unexpected API response format.");
                 return [];
@@ -1776,7 +1754,7 @@ export default function PMPCheckSheetPage() {
             const responsePart = await callApi<Option>(`/v1/select/partsBycompany/${companyId}`,
                 "POST"
             );
-            console.log("SELECT PART :: ", responsePart);
+
             if (!Array.isArray(responsePart)) {
                 return false;
             }
@@ -1809,7 +1787,7 @@ export default function PMPCheckSheetPage() {
             const responseDepartment = await callApi<Option>(`/v1/select/departmentsBypart/${partId}`,
                 "POST"
             );
-            console.log("SELECT DEPARTMENT :: ", responseDepartment);
+
             if (!Array.isArray(responseDepartment)) {
                 return false;
             }
@@ -1857,18 +1835,19 @@ export default function PMPCheckSheetPage() {
 
         let dataReq = equipmentSchedules.map((item: any) => {
             const equipTypeSelected = dataEquipType.find((type) => type.id === item.equip_type_id);
-            const frequencySelected = dataFrequency.find((frequency) => frequency.id == item.frequency);
-            const alertSelected = dataAlert.find((alert) => alert.id == item.notification);
 
             let dataCheckSheetConfig = checksheetConfigs.map((config) => {
                 const startPlanDate = item.checksheetDates[config.id]
+                const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == config.frequency);
+                const alertSelected = dataAlert.find((alert) => alert.alert_id == config.notification);
+                
                 return {
                     checksheet_id: config?.id,
                     frequency_id: frequencySelected?.frequency_id,
                     frequency_num_days: frequencySelected?.num_days,
                     alert_id: alertSelected?.alert_id,
                     alert_num_days: alertSelected?.alert_num_days,
-                    start_plan_date: startPlanDate
+                    start_plan_date: dayjs(startPlanDate, 'DD/MM/BBBB', 'th').format('YYYY-MM-DD')
                 }
             });
 
@@ -1885,12 +1864,22 @@ export default function PMPCheckSheetPage() {
         })
 
         const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', { 
-            data: dataReq,
             company_id: selectedCompany,
             part_id: selectedPart,
             department_id: selectedDepartment,
+            data: dataReq,
         });
 
+        if (response.status == 200) {
+            Swal.fire({
+                icon: 'success',
+                title: 'บันทึกสำเร็จ!',
+                text: 'สร้างเช็คชีท/สร้างแผน PM สำเร็จ',
+            }).then(() => {
+                window.location.reload();
+                // fetchCheckSheetPlan();
+            });
+        }
     };
 
     return (
@@ -2172,10 +2161,10 @@ export default function PMPCheckSheetPage() {
                                                             className="px-4 py-3 border border-gray-300 dark:border-gray-600 text-left bg-blue-50 dark:bg-blue-900/20"
                                                         >
                                                             <div className="text-xs font-normal text-red-600 dark:text-red-400">
-                                                                ความถี่ : {config.frequency}
+                                                                ความถี่ : {dataFrequency.find((frequency) => frequency.frequency_id == config.frequency)?.frequency_name}
                                                             </div>
                                                             <div className="text-xs font-normal text-red-600 dark:text-red-400">
-                                                                แจ้งเตือน : {config.notification}
+                                                                แจ้งเตือน : {dataAlert.find((alert) => alert.alert_id == config.notification)?.alert_name}
                                                             </div>
                                                         </th>
                                                     ))}

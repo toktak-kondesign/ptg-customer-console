@@ -1009,7 +1009,62 @@ export default function PMPCheckSheetPage() {
         }));
     };
 
-    const removeInspectionItem = (id: string) => {
+    const removeInspectionItem = async (id: string) => {
+        const itemToRemove = formData.inspectionItems.find(item => item.id === id);
+        const itemName = itemToRemove?.point || 'รายการนี้';
+
+        // ตรวจสอบว่าเป็นรายการเดิม (มี checksheetList_id) หรือรายการใหม่
+        const isExistingItem = originalFormData?.inspectionItems.some(original => original.id === id);
+        const checksheetListId = isExistingItem ? id : '';
+
+        // ถ้าเป็นรายการเดิม (checksheetList_id มีค่า) ให้แสดง modal ยืนยัน
+        // ถ้าเป็นรายการใหม่ (checksheetList_id เป็น '') ไม่ต้องแสดง modal ยืนยัน
+        if (checksheetListId) {
+            const result = await Swal.fire({
+                title: 'ยืนยันการลบ',
+                text: `คุณแน่ใจหรือไม่ที่ต้องการลบ "${itemName}"?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'ลบ',
+                cancelButtonText: 'ยกเลิก',
+                allowOutsideClick: false,
+                allowEscapeKey: true,
+                didOpen: () => {
+                    // ตั้งค่า z-index หลังจาก modal เปิด
+                    const container = document.querySelector('.swal2-container') as HTMLElement;
+                    if (container) {
+                        container.style.zIndex = '99999';
+                    }
+                }
+            });
+
+            if (!result.isConfirmed) {
+                return; // ยกเลิกการลบ
+            }
+
+            // ยิง API เพื่อลบรายการจากฐานข้อมูล
+            try {
+                await callApi(`/v1/maintenance-plan/delete-check-sheet-list/${checksheetListId}`, 'DELETE');
+            } catch (error: any) {
+                const errorMessage = error?.response?.data?.message || error?.message || 'เกิดข้อผิดพลาดในการลบรายการ';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด',
+                    text: errorMessage,
+                });
+                return; // หยุดการลบถ้า API ล้มเหลว
+            }
+        }
+
+        // Revoke blob URL if exists
+        const item = formData.inspectionItems.find(item => item.id === id);
+        if (item?.photo?.blobUrl) {
+            URL.revokeObjectURL(item.photo.blobUrl);
+        }
+
+        // ลบรายการจาก state
         setFormData(prev => ({
             ...prev,
             inspectionItems: prev.inspectionItems.filter(item => item.id !== id)
@@ -1288,8 +1343,14 @@ export default function PMPCheckSheetPage() {
                     // ถ้าเดิมมีรูปภาพแต่ตอนนี้ลบแล้ว ส่ง images เป็น empty string เพื่อบอก API ว่าต้องการลบ
                     const images = hadOriginalPhoto && !hasCurrentPhoto ? '' : undefined;
 
+                    // ตรวจสอบว่าเป็นรายการเดิมหรือรายการใหม่
+                    // ถ้า item.id อยู่ใน originalFormData.inspectionItems → เป็นรายการเดิม → ใช้ checksheetList_id เดิม
+                    // ถ้าไม่มี → เป็นรายการใหม่ → ส่ง checksheetList_id เป็น empty string
+                    const isExistingItem = originalFormData?.inspectionItems.some(original => original.id === item.id);
+                    const checksheetListId = isExistingItem ? item.id : '';
+
                     return {
-                        checksheetList_id: item.id,
+                        checksheetList_id: checksheetListId,
                         checkpoint_name: item.point,
                         standards: item.standard,
                         inspection_methods: item.method,
@@ -1367,20 +1428,63 @@ export default function PMPCheckSheetPage() {
 
                 // Call API to update checksheet with FormData
                 await callApi(`/v1/maintenance-plan/update-check-sheet`, 'POST', formDataToSend);
-                // Update existing checksheet in local state
-                setCheckSheets(prev => prev.map(sheet =>
-                    sheet.id === editingChecksheetId
-                        ? {
-                            ...sheet,
-                            name: formData.name,
-                            itemCount: formData.inspectionItems.length,
-                            useSpareParts: formData.spareParts.some(part => part.name.trim() !== '')
-                        }
-                        : sheet
-                ));
+
+                // Revoke blob URLs before resetting
+                if (formData.inspectionImage?.blobUrl) {
+                    URL.revokeObjectURL(formData.inspectionImage.blobUrl);
+                }
+                formData.inspectionItems.forEach(item => {
+                    if (item.photo?.blobUrl) {
+                        URL.revokeObjectURL(item.photo.blobUrl);
+                    }
+                });
+
+                // Close modal and reset before refresh
+                setShowModal(false);
+                setEditingChecksheetId(null);
+                setEditingChecksheetIdString('');
+                setOriginalFormData(null);
+                setInspectionImagePreview(null);
+
+                // Reset form data
+                setFormData({
+                    name: '',
+                    revisionNo: '',
+                    documentNo: '',
+                    inspectionImage: null,
+                    inspectionItems: [{
+                        id: '1',
+                        point: '',
+                        standard: '',
+                        method: '',
+                        abnormalAction: '',
+                        priority: '',
+                        inspectionType: '',
+                        photo: null,
+                        photoRequired: 'ไม่บังคับ',
+                        measurementRequired: 'บังคับ'
+                    }],
+                    spareParts: [{
+                        id: '1',
+                        name: '',
+                        quantity: 0
+                    }],
+                    estimatedTime: {
+                        hours: '',
+                        minutes: ''
+                    }
+                });
 
                 // Refresh list from API after successful update
                 await fetchChecksheetList();
+
+                // Show success message
+                Swal.fire({
+                    title: 'สำเร็จ!',
+                    text: 'บันทึกข้อมูลสำเร็จ',
+                    icon: 'success',
+                    confirmButtonText: 'ตกลง',
+                });
             } else {
                 // Get user data from localStorage
                 let userData: any = null;
@@ -2750,7 +2854,7 @@ export default function PMPCheckSheetPage() {
 
             {/* Full Screen Modal for Adding Checksheet */}
             {showModal && (
-                <div className="fixed inset-0 z-[999999] flex items-start justify-center bg-gray-900/50 backdrop-blur-sm overflow-y-auto">
+                <div className="fixed inset-0 z-[9999] flex items-start justify-center bg-gray-900/50 backdrop-blur-sm overflow-y-auto">
                     <div className="w-full max-w-[98%] min-h-screen bg-white dark:bg-gray-800 p-6 m-4">
                         {/* Modal Header */}
                         <div className="flex items-center justify-between mb-6 border-b pb-4">

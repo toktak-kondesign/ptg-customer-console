@@ -142,7 +142,7 @@ export default function PMCheckupToday() {
             // Build query parameters
             const queryParams = new URLSearchParams({
                 is_check_sheet_by_equipments: '1',
-                plan_status_id: '0',
+                plan_status_id: '1',
                 plan_date: currentDate
             });
 
@@ -859,7 +859,7 @@ export default function PMCheckupToday() {
                                         </svg>
                                         เริ่มบันทึก
                                     </Button>
-                                    {task.hasAssignee && (
+                                    {task.hasAssignee && task.assignStatus !== 1 && (
                                         <Button
                                             variant="outline"
                                             onClick={() => handleReturnWork(task)}
@@ -989,7 +989,7 @@ export default function PMCheckupToday() {
                                                 </svg>
                                                 พิมพ์
                                             </Button>
-                                            {task.hasAssignee && (
+                                            {task.hasAssignee && task.assignStatus !== 1 && (
                                                 <Button
                                                     variant="outline"
                                                     onClick={() => handleReturnWork(task)}
