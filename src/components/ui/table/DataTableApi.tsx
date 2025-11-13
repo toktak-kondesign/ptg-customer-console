@@ -302,7 +302,7 @@ const DataTable: React.FC<DataTableProps> = ({
 
         <thead>
           <tr>
-            {columns.map((column) => {
+            {columns.map((column, columnIndex) => {
               const isGroup = (column.children?.length ?? 0) > 0;
               const align = column.align || "center";
               const isSorted =
@@ -312,9 +312,9 @@ const DataTable: React.FC<DataTableProps> = ({
               const thClass = `text-${align} ${!isGroup && column.sortable ? "cursor-pointer" : ""} ${isSorted ? `dt-ordering-${sortDirection}` : ""
                 } ${column.nowrap ? "whitespace-nowrap" : ""} ${withBorders ? "border border-gray-300 bg-gray-100" : ""
                 }`;
-
+              const colKey = column.id ?? `col-${columnIndex}`;
               return (
-                <th key={column.id}
+                <th key={colKey}
                   colSpan={isGroup ? countLeafs(column) : 1}
                   rowSpan={isGroup ? 1 : hasGroups ? 2 : 1}
                   className={thClass}
