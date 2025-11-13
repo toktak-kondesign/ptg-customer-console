@@ -241,11 +241,20 @@ export default function PMPlistPage() {
         }
 
         // Find the selected car in the last fetched data
-        let selectedCar = carListData.find(car => car.EquipID === value);
+        // ลองหาทั้ง id และ EquipID เพราะ value อาจเป็นได้ทั้ง 2 แบบ
+        let selectedCar = carListData.find(car => car.EquipID === value || car.id === value);
+        console.log('Value get :', value);
+        console.log('Value clicked :', selectedCar);
+        console.log('carListData :', carListData);
 
         // ถ้าไม่พบหรือไม่มี repair_list ให้ fetch ข้อมูลจาก API
         if (!selectedCar || !selectedCar.repair_list || selectedCar.repair_list.length === 0) {
             try {
+                // ถ้าเจอรถใน carListData แต่ไม่มี repair_list ให้ใช้ EquipID ของรถนั้น
+                // ถ้าไม่เจอเลย ให้ใช้ value ที่ส่งมา
+                const searchValue = selectedCar ? selectedCar.EquipID : value;
+                console.log('Searching with:', searchValue);
+
                 const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
                 const response = await callApi<Array<{
                     id: string;
@@ -262,7 +271,7 @@ export default function PMPlistPage() {
                     url,
                     'POST',
                     {
-                        search: value,
+                        search: searchValue,
                         length: ''
                     },
                     {
@@ -270,8 +279,11 @@ export default function PMPlistPage() {
                     }
                 );
 
-                // หารถที่เลือกจาก response
-                const carWithRepairList = response.find(car => car.EquipID === value);
+                console.log('API Response:', response);
+
+                // หารถที่เลือกจาก response โดยใช้ทั้ง id และ EquipID
+                const carWithRepairList = response.find(car => car.EquipID === searchValue || car.id === value || car.EquipID === value);
+                console.log('carWithRepairList found:', carWithRepairList);
 
                 if (carWithRepairList) {
                     selectedCar = carWithRepairList;
@@ -295,14 +307,18 @@ export default function PMPlistPage() {
             }
         }
 
+        console.log('Final selectedCar before setting options:', selectedCar);
+
         if (selectedCar && selectedCar.repair_list) {
             // Transform repair_list to options format
             const options = selectedCar.repair_list.map(repair => ({
                 value: repair.repair_list_id,
                 label: `- ${repair.repair_list_name}`
             }));
+            console.log('Setting repair list options:', options);
             setRepairListOptions(options);
         } else {
+            console.log('No selectedCar or repair_list, clearing options');
             setRepairListOptions([]);
         }
     };
