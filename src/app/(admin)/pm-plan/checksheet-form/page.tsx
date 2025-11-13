@@ -15,6 +15,7 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import callApi from '@/services/api';
+import { getAccessToken } from '@/services/authStorage';
 import Swal from 'sweetalert2';
 
 // Configure dayjs
@@ -150,6 +151,7 @@ export default function PMPCheckSheetPage() {
     const [showModal, setShowModal] = useState(false);
     const [editingChecksheetId, setEditingChecksheetId] = useState<number | null>(null);
     const [editingChecksheetIdString, setEditingChecksheetIdString] = useState<string | null>(null);
+    const [originalFormData, setOriginalFormData] = useState<CheckSheetFormData | null>(null);
 
     // State for view details modal
     const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -228,6 +230,90 @@ export default function PMPCheckSheetPage() {
 
     // Sample data for checksheet list
     const [checkSheets, setCheckSheets] = useState<CheckSheetData[]>([]);
+
+    // Helper function to get image URL from API path
+    const getImageUrl = (imagePath: string | null | undefined): string | null => {
+        if (!imagePath || imagePath.trim() === '') return null;
+
+        // Get API base URL
+        const getApiBaseUrl = () => {
+            if (typeof window !== "undefined") {
+                const hostname = window.location.hostname;
+                const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com";
+                const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com";
+
+                if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else if (hostname.includes(DOMAIN_DEV)) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else {
+                    return `https://www.${DOMAIN_PROD}/api/`;
+                }
+            }
+            return process.env.NEXT_PUBLIC_ENV === "development"
+                ? `https://www.${process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com"}/api/`
+                : `https://www.${process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com"}/api/`;
+        };
+
+        const baseUrl = getApiBaseUrl();
+        // Remove trailing slash from baseUrl
+        const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+
+        // Handle image path - if it's already a full URL, return it
+        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+            return imagePath;
+        }
+
+        // Remove leading slash from imagePath if exists
+        const cleanImagePath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
+
+        // Try multiple possible paths - API might serve images from different locations
+        // Priority: direct path > storage > uploads > files
+        // Return direct path first (most common case)
+        return `${cleanBaseUrl}${cleanImagePath}`;
+    };
+
+    // Helper function to create ImageBlob from URL (for existing images from API)
+    const createImageBlobFromUrl = async (imageUrl: string, fileName: string): Promise<ImageBlob | null> => {
+        try {
+            const accessToken = getAccessToken();
+            const headers: HeadersInit = {};
+
+            if (accessToken) {
+                headers['Authorization'] = `Bearer ${accessToken}`;
+            }
+
+            const response = await fetch(imageUrl, {
+                method: 'GET',
+                headers
+            });
+
+            if (!response.ok) {
+                console.warn('Failed to fetch image:', imageUrl, 'Status:', response.status);
+                // Return null but don't throw error - image might not be accessible
+                return null;
+            }
+
+            const blob = await response.blob();
+
+            // Check if response is actually an image
+            if (!blob.type.startsWith('image/')) {
+                console.warn('Response is not an image:', imageUrl, 'Type:', blob.type);
+                return null;
+            }
+
+            const blobUrl = URL.createObjectURL(blob);
+            return {
+                blob,
+                fileName,
+                blobUrl
+            };
+        } catch (error) {
+            console.warn('Error creating image blob from URL:', imageUrl, error);
+            // Return null instead of throwing - allow form to continue without image
+            return null;
+        }
+    };
 
     // Fetch checksheet list from API
     const fetchChecksheetList = async () => {
@@ -653,6 +739,7 @@ export default function PMPCheckSheetPage() {
 
     const handleAddChecksheet = () => {
         setEditingChecksheetId(null);
+        setOriginalFormData(null); // Clear original data for new entry
 
         // Revoke blob URLs before resetting
         if (formData.inspectionImage?.blobUrl) {
@@ -697,7 +784,7 @@ export default function PMPCheckSheetPage() {
     };
 
     // Handle edit checksheet
-    const handleEditChecksheet = (id: number, checksheetId: string) => {
+    const handleEditChecksheet = async (id: number, checksheetId: string) => {
         const checksheetToEdit = checkSheets.find(sheet => sheet.id === id);
         if (!checksheetToEdit || !checksheetToEdit.rawData) return;
 
@@ -708,21 +795,106 @@ export default function PMPCheckSheetPage() {
         // ใช้ข้อมูลจริงจาก API
         const rawData = checksheetToEdit.rawData;
 
-        // แปลง inspection items จาก checksheetList
-        const inspectionItems: InspectionItem[] = rawData.checksheetList?.map((item: any, index: number) => ({
-            id: item.checksheetList_id || (index + 1).toString(),
-            point: item.checkpoint_name || '',
-            standard: item.standards || '',
-            method: item.inspection_methods || '',
-            abnormalAction: item.abnormal_behavior || '',
-            priority: '', // ไม่มีข้อมูลใน API
-            inspectionType: item.check_results === 1 ? 'choice' : item.check_results === 2 ? 'textNote' : 'choice',
-            photo: null, // TODO: ถ้ามี images จาก API
-            photoRequired: item.is_require_images === 1 ? 'ไม่บังคับ' :
-                item.is_require_images === 2 ? 'บังคับเฉพาะกรณีไม่ผ่าน' :
-                    item.is_require_images === 3 ? 'บังคับ' : 'ไม่บังคับ',
-            measurementRequired: 'บังคับ' // Default value
-        })) || [];
+        // โหลดรูปภาพหลัก (checkpoint_image)
+        let inspectionImageBlob: ImageBlob | null = null;
+        let inspectionImagePreviewUrl: string | null = null;
+        if (rawData.checkpoint_image) {
+            const imageUrl = getImageUrl(rawData.checkpoint_image);
+            if (imageUrl) {
+                // ดึงชื่อไฟล์จาก path
+                const fileName = rawData.checkpoint_image.split('/').pop() || 'checkpoint_image.jpg';
+
+                // ใช้ URL โดยตรงสำหรับ preview (ไม่ต้องโหลด blob ถ้าไม่จำเป็น)
+                inspectionImagePreviewUrl = imageUrl;
+
+                // ถ้าต้องการให้สามารถแก้ไขได้ ต้องโหลด blob
+                inspectionImageBlob = await createImageBlobFromUrl(imageUrl, fileName);
+
+                // ถ้าโหลด blob ไม่สำเร็จ แต่มี URL ให้สร้าง ImageBlob จาก URL โดยตรง (ใช้ URL เป็น blobUrl)
+                // เพื่อให้สามารถแสดงชื่อไฟล์ได้
+                if (!inspectionImageBlob && imageUrl) {
+                    inspectionImageBlob = {
+                        blob: new Blob(),
+                        fileName: fileName,
+                        blobUrl: imageUrl // ใช้ URL โดยตรง
+                    };
+                }
+            }
+        }
+
+        // แปลง inspection items จาก checksheetList และโหลดรูปภาพ
+        const inspectionItemsPromises = rawData.checksheetList?.map(async (item: any, index: number) => {
+            let photoBlob: ImageBlob | null = null;
+
+            // โหลดรูปภาพของรายการตรวจสอบ
+            if (item.images && item.images.trim() !== '') {
+                console.log(`Loading image for item ${index + 1}:`, item.images);
+
+                // ลองหลาย path ถ้า path แรกไม่สำเร็จ
+                const baseUrl = getImageUrl(item.images);
+                const fileName = item.images.split('/').pop() || `checkpoint_${index + 1}.jpg`;
+
+                if (!baseUrl) {
+                    console.warn(`Could not generate URL for image:`, item.images);
+                } else {
+                    // สร้าง possible paths โดยลองหลายรูปแบบ
+                    const cleanImagePath = item.images.startsWith('/') ? item.images.substring(1) : item.images;
+                    // หา API base URL (เช่น https://www.domain.com/api/)
+                    const urlMatch = baseUrl.match(/^(https?:\/\/[^\/]+\/api\/)/);
+                    const apiBaseUrl = urlMatch ? urlMatch[1] : baseUrl.replace(/\/[^\/]+$/, '/api/');
+
+                    const possiblePaths = [
+                        baseUrl, // path โดยตรง (ที่ getImageUrl สร้างมา)
+                        `${apiBaseUrl}storage/${cleanImagePath}`, // /storage/ path
+                        `${apiBaseUrl}uploads/${cleanImagePath}`, // /uploads/ path
+                        `${apiBaseUrl}files/${cleanImagePath}`, // /files/ path
+                    ].filter(Boolean) as string[];
+
+                    let loadedBlob: ImageBlob | null = null;
+
+                    // ลองโหลดจากแต่ละ path
+                    for (const imageUrl of possiblePaths) {
+                        if (!imageUrl) continue;
+
+                        console.log(`Trying to load image from:`, imageUrl);
+                        loadedBlob = await createImageBlobFromUrl(imageUrl, fileName);
+
+                        if (loadedBlob) {
+                            console.log(`Successfully loaded image for item ${index + 1} from:`, imageUrl);
+                            photoBlob = loadedBlob;
+                            break;
+                        }
+                    }
+
+                    // ถ้าโหลด blob ไม่สำเร็จทั้งหมด แต่มี URL ให้ใช้ URL โดยตรง (fallback)
+                    if (!photoBlob && baseUrl) {
+                        console.warn(`Failed to load image blob for item ${index + 1}, using URL directly:`, baseUrl);
+                        photoBlob = {
+                            blob: new Blob(),
+                            fileName: fileName,
+                            blobUrl: baseUrl // ใช้ URL โดยตรง
+                        };
+                    }
+                }
+            }
+
+            return {
+                id: item.checksheetList_id || (index + 1).toString(),
+                point: item.checkpoint_name || '',
+                standard: item.standards || '',
+                method: item.inspection_methods || '',
+                abnormalAction: item.abnormal_behavior || '',
+                priority: '', // ไม่มีข้อมูลใน API
+                inspectionType: item.check_results === 1 ? 'choice' : item.check_results === 2 ? 'textNote' : 'choice',
+                photo: photoBlob,
+                photoRequired: item.is_require_images === 1 ? 'ไม่บังคับ' :
+                    item.is_require_images === 2 ? 'บังคับเฉพาะกรณีไม่ผ่าน' :
+                        item.is_require_images === 3 ? 'บังคับ' : 'ไม่บังคับ',
+                measurementRequired: 'บังคับ' // Default value
+            };
+        }) || [];
+
+        const inspectionItems = await Promise.all(inspectionItemsPromises);
 
         // TODO: ดึงข้อมูล spare parts จาก API ถ้ามี
         const spareParts: SparePart[] = checksheetToEdit.useSpareParts ? [
@@ -737,11 +909,11 @@ export default function PMPCheckSheetPage() {
             quantity: 0
         }];
 
-        setFormData({
+        const newFormData: CheckSheetFormData = {
             name: checksheetToEdit.name || '',
             revisionNo: checksheetToEdit.revisionNo || rawData.revision_no || '', // ใช้จาก API
             documentNo: checksheetToEdit.docNo || rawData.doc_no || '', // ใช้จาก API
-            inspectionImage: null, // TODO: ถ้ามี checkpoint_image จาก API
+            inspectionImage: inspectionImageBlob,
             inspectionItems: inspectionItems.length > 0 ? inspectionItems : [{
                 id: '1',
                 point: '',
@@ -759,8 +931,12 @@ export default function PMPCheckSheetPage() {
                 hours: '0',
                 minutes: '0'
             }
-        });
-        setInspectionImagePreview(null);
+        };
+
+        setFormData(newFormData);
+        // Save original data for comparison
+        setOriginalFormData(deepCopyFormData(newFormData));
+        setInspectionImagePreview(inspectionImagePreviewUrl);
         setShowModal(true);
     };
 
@@ -928,6 +1104,38 @@ export default function PMPCheckSheetPage() {
         }));
     };
 
+    // Helper function to deep copy form data (handles ImageBlob properly)
+    const deepCopyFormData = (data: CheckSheetFormData): CheckSheetFormData => {
+        return {
+            name: data.name,
+            revisionNo: data.revisionNo,
+            documentNo: data.documentNo,
+            inspectionImage: data.inspectionImage ? {
+                blob: data.inspectionImage.blob,
+                fileName: data.inspectionImage.fileName,
+                blobUrl: data.inspectionImage.blobUrl
+            } : null,
+            inspectionItems: data.inspectionItems.map(item => ({
+                id: item.id,
+                point: item.point,
+                standard: item.standard,
+                method: item.method,
+                abnormalAction: item.abnormalAction,
+                priority: item.priority,
+                inspectionType: item.inspectionType,
+                photo: item.photo ? {
+                    blob: item.photo.blob,
+                    fileName: item.photo.fileName,
+                    blobUrl: item.photo.blobUrl
+                } : null,
+                photoRequired: item.photoRequired,
+                measurementRequired: item.measurementRequired
+            })),
+            spareParts: data.spareParts.map(part => ({ ...part })),
+            estimatedTime: { ...data.estimatedTime }
+        };
+    };
+
     // Validation function for main form
     const isMainFormValid = () => {
         // Check required fields: name, revisionNo
@@ -950,6 +1158,72 @@ export default function PMPCheckSheetPage() {
             }
         }
         return true;
+    };
+
+    // Function to check if form data has been modified
+    const hasFormDataChanged = (): boolean => {
+        if (!editingChecksheetId || !originalFormData) {
+            return false; // Not in edit mode or no original data
+        }
+
+        // Compare basic fields
+        if (formData.name !== originalFormData.name ||
+            formData.revisionNo !== originalFormData.revisionNo ||
+            formData.documentNo !== originalFormData.documentNo) {
+            return true;
+        }
+
+        // Compare inspection items count
+        if (formData.inspectionItems.length !== originalFormData.inspectionItems.length) {
+            return true;
+        }
+
+        // Compare each inspection item
+        for (let i = 0; i < formData.inspectionItems.length; i++) {
+            const current = formData.inspectionItems[i];
+            const original = originalFormData.inspectionItems[i];
+
+            if (!original) {
+                return true; // New item added
+            }
+
+            if (current.point !== original.point ||
+                current.standard !== original.standard ||
+                current.method !== original.method ||
+                current.abnormalAction !== original.abnormalAction ||
+                current.inspectionType !== original.inspectionType ||
+                current.photoRequired !== original.photoRequired ||
+                (current.photo !== null && original.photo === null) ||
+                (current.photo === null && original.photo !== null)) {
+                return true;
+            }
+        }
+
+        // Compare spare parts
+        if (formData.spareParts.length !== originalFormData.spareParts.length) {
+            return true;
+        }
+
+        for (let i = 0; i < formData.spareParts.length; i++) {
+            const current = formData.spareParts[i];
+            const original = originalFormData.spareParts[i];
+
+            if (!original) {
+                return true;
+            }
+
+            if (current.name !== original.name || current.quantity !== original.quantity) {
+                return true;
+            }
+        }
+
+        // Compare inspection image
+        if ((formData.inspectionImage !== null && originalFormData.inspectionImage === null) ||
+            (formData.inspectionImage === null && originalFormData.inspectionImage !== null)) {
+            return true;
+        }
+
+        return false; // No changes detected
     };
 
     // Validation function for individual form
@@ -1017,7 +1291,11 @@ export default function PMPCheckSheetPage() {
                     checksheetList: formData.inspectionItems.map(item => ({
                         checksheetList_id: item.id,
                         checkpoint_name: item.point,
-                        standards: item.standard
+                        standards: item.standard,
+                        inspection_methods: item.method,
+                        abnormal_behavior: item.abnormalAction,
+                        check_results: convertInspectionTypeToCheckResults(item.inspectionType),
+                        is_require_images: convertPhotoRequiredToNumber(item.photoRequired)
                     }))
                 };
                 await callApi(`/v1/maintenance-plan/update-check-sheet`, 'POST', bodyData);
@@ -1059,46 +1337,87 @@ export default function PMPCheckSheetPage() {
                     ? blobToFile(formData.inspectionImage.blob, formData.inspectionImage.fileName)
                     : null;
 
-                const requestBody = {
-                    checksheet_name: formData.name,
-                    revision_no: formData.revisionNo,
-                    doc_no: formData.documentNo,
-                    checkpoint_image: formData.inspectionImage ? '' : '', // TODO: Upload inspectionImageFile using FormData when API supports file upload
-                    is_use_spare_parts: hasSpareParts ? 1 : 0,
-                    // part_id => สังกัดฝ่าย (เอามาจาก localStorage user)
-                    part_id: userData?.part_id || null,
-                    // part_code => รหัสอะไหล่ที่กรอกในฟอร์ม (name ของ sparePart)
-                    part_code: firstSparePart?.name || null,
-                    // department_id => สังกัดแผนก (เอามาจาก localStorage user)
-                    department_id: userData?.department_id || null,
-                    // company_id => สังกัดบริษัท (เอามาจาก localStorage user)
-                    company_id: userData?.company_id || null,
-                    checksheetList: formData.inspectionItems.map(item => {
-                        // Convert Blob to File for upload (if needed)
-                        const itemPhotoFile = item.photo
-                            ? blobToFile(item.photo.blob, item.photo.fileName)
-                            : null;
+                // Prepare checksheetList array
+                const checksheetList = formData.inspectionItems.map(item => {
+                    return {
+                        checkpoint_name: item.point,
+                        standards: item.standard,
+                        abnormal_behavior: item.abnormalAction,
+                        check_results: convertInspectionTypeToCheckResults(item.inspectionType),
+                        is_require_images: convertPhotoRequiredToNumber(item.photoRequired),
+                        inspection_methods: item.method
+                    };
+                });
 
-                        return {
-                            checkpoint_name: item.point,
-                            standards: item.standard,
-                            abnormal_behavior: item.abnormalAction,
-                            check_results: convertInspectionTypeToCheckResults(item.inspectionType),
-                            images: '', // TODO: Upload itemPhotoFile using FormData when API supports file upload
-                            is_require_images: convertPhotoRequiredToNumber(item.photoRequired),
-                            inspection_methods: item.method
-                        };
-                    })
-                };
+                // Create FormData object
+                const formDataToSend = new FormData();
+                formDataToSend.append('checksheet_name', formData.name);
+                formDataToSend.append('revision_no', formData.revisionNo);
+                formDataToSend.append('doc_no', formData.documentNo);
+                formDataToSend.append('is_use_spare_parts', hasSpareParts ? '1' : '0');
 
-                console.log('Request Body:', requestBody);
+                // Append part_id if available
+                if (userData?.part_id) {
+                    formDataToSend.append('part_id', userData.part_id);
+                }
 
-                // Call API to create checksheet
+                // Append part_code if available
+                if (firstSparePart?.name) {
+                    formDataToSend.append('part_code', firstSparePart.name);
+                }
+
+                // Append department_id if available
+                if (userData?.department_id) {
+                    formDataToSend.append('department_id', userData.department_id);
+                }
+
+                // Append company_id if available
+                if (userData?.company_id) {
+                    formDataToSend.append('company_id', userData.company_id);
+                }
+
+                // Append checksheetList as JSON string
+                formDataToSend.append('checksheetList', JSON.stringify(checksheetList));
+
+                // Append checkpoint_image file if available (รูปภาพหลักของเช็คชีท)
+                if (inspectionImageFile) {
+                    formDataToSend.append('checkpoint_image', inspectionImageFile);
+                }
+
+                // Append checkpoint_images for each inspection item (รูปภาพของแต่ละรายการตรวจสอบ)
+                // ส่งรูปภาพตามลำดับของ checksheetList ทั้งหมด (ส่งรูปภาพถ้ามี หรือส่ง empty File ถ้าไม่มี)
+                formData.inspectionItems.forEach((item, index) => {
+                    if (item.photo) {
+                        const itemPhotoFile = blobToFile(item.photo.blob, item.photo.fileName);
+                        formDataToSend.append(`checkpoint_images[${index}]`, itemPhotoFile);
+                    } else {
+                        // ส่ง empty File สำหรับรายการที่ไม่มีรูปภาพ เพื่อให้ index ตรงกับ checksheetList
+                        const emptyFile = new File([], '', { type: 'image/jpeg' });
+                        formDataToSend.append(`checkpoint_images[${index}]`, emptyFile);
+                    }
+                });
+
+                console.log('FormData fields:');
+                console.log('- checksheet_name:', formData.name);
+                console.log('- revision_no:', formData.revisionNo);
+                console.log('- doc_no:', formData.documentNo);
+                console.log('- is_use_spare_parts:', hasSpareParts ? '1' : '0');
+                console.log('- part_id:', userData?.part_id || '');
+                console.log('- part_code:', firstSparePart?.name || '');
+                console.log('- department_id:', userData?.department_id || '');
+                console.log('- company_id:', userData?.company_id || '');
+                console.log('- checksheetList:', JSON.stringify(checksheetList));
+                console.log('- checkpoint_image:', inspectionImageFile ? inspectionImageFile.name : 'ไม่มี');
+                console.log('- checkpoint_images:', formData.inspectionItems.map((item, idx) =>
+                    item.photo ? `[${idx}]: ${item.photo.fileName}` : `[${idx}]: ไม่มี`
+                ).join(', '));
+
+                // Call API to create checksheet with FormData
                 const response = await callApi<{
                     status?: boolean;
                     message?: string;
                     data?: any;
-                }>('/v1/maintenance-plan/create-check-sheet', 'POST', requestBody);
+                }>('/v1/maintenance-plan/create-check-sheet', 'POST', formDataToSend);
 
                 console.log('Create checksheet response:', response);
 
@@ -1137,6 +1456,7 @@ export default function PMPCheckSheetPage() {
         // Close modal and reset
         setShowModal(false);
         setEditingChecksheetId(null);
+        setOriginalFormData(null); // Clear original data
         setInspectionImagePreview(null);
         setFormData({
             name: '',
@@ -1181,6 +1501,7 @@ export default function PMPCheckSheetPage() {
 
         setShowModal(false);
         setEditingChecksheetId(null);
+        setOriginalFormData(null); // Clear original data
         setInspectionImagePreview(null);
     };
 
@@ -2776,7 +3097,7 @@ export default function PMPCheckSheetPage() {
                             <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
                                 <button
                                     type="submit"
-                                    disabled={!isMainFormValid()}
+                                    disabled={!isMainFormValid() || (editingChecksheetId !== null && !hasFormDataChanged())}
                                     className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
                                 >
                                     {editingChecksheetId ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
@@ -2865,6 +3186,9 @@ export default function PMPCheckSheetPage() {
                                             <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[200px]">
                                                 ข้อปฏิบัติเมื่อผิดปกติ
                                             </th>
+                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-center w-[200px]">
+                                                รูปถ่าย
+                                            </th>
                                             <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-center w-[250px]">
                                                 บังคับถ่ายรูป
                                             </th>
@@ -2896,6 +3220,25 @@ export default function PMPCheckSheetPage() {
                                                         <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
                                                             {item.abnormal_behavior || '-'}
                                                         </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-center">
+                                                            {item.images && item.images.trim() !== '' ? (
+                                                                <div className="flex justify-center">
+                                                                    <Image
+                                                                        src={getImageUrl(item.images) || ''}
+                                                                        alt={`Photo for ${item.checkpoint_name}`}
+                                                                        width={80}
+                                                                        height={80}
+                                                                        className="rounded border border-gray-300 object-cover cursor-pointer hover:opacity-80"
+                                                                        onError={(e) => {
+                                                                            // Hide image on error
+                                                                            e.currentTarget.style.display = 'none';
+                                                                        }}
+                                                                    />
+                                                                </div>
+                                                            ) : (
+                                                                <span className="text-gray-400">-</span>
+                                                            )}
+                                                        </td>
                                                         <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white text-center">
                                                             {getPhotoRequiredText(item.is_require_images || 1)}
                                                         </td>
@@ -2904,7 +3247,7 @@ export default function PMPCheckSheetPage() {
                                             })
                                         ) : (
                                             <tr>
-                                                <td colSpan={5} className="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                                                <td colSpan={6} className="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                                                     ไม่มีรายการตรวจสอบ
                                                 </td>
                                             </tr>

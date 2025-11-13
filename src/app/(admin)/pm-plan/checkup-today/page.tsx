@@ -66,7 +66,7 @@ export default function PMCheckupToday() {
     // Assign work modal state
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [selectedTaskForAssign, setSelectedTaskForAssign] = useState<CheckupTask | null>(null);
-    const [selectedAssignee, setSelectedAssignee] = useState<string>('');
+    const [selectedAssignee, setSelectedAssignee] = useState<string | number>('');
 
     // Return work modal state
     const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
@@ -74,7 +74,7 @@ export default function PMCheckupToday() {
     const [returnReason, setReturnReason] = useState<string>('');
 
     // Assignees data from API
-    const [assignees, setAssignees] = useState<Array<{ id: string; name: string }>>([]);
+    const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number }>>([]);
     const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
 
     // Mock data for today's tasks
@@ -299,8 +299,19 @@ export default function PMCheckupToday() {
             }
 
             setIsLoadingAssignees(true);
-            const response = await callApi<{
+            const response = await callApi<Array<{
+                id?: string;
+                text?: string;
+                running_no?: number;
+                user_id?: string;
+                user_name?: string;
+                name?: string;
+                [key: string]: any;
+            }> | {
                 data?: Array<{
+                    id?: string;
+                    text?: string;
+                    running_no?: number;
                     user_id?: string;
                     user_name?: string;
                     name?: string;
@@ -308,15 +319,24 @@ export default function PMCheckupToday() {
                 }>;
             }>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
 
-            if (response && response.data && Array.isArray(response.data)) {
-                const transformedAssignees = response.data.map((item) => ({
-                    id: item.user_id || '',
-                    name: item.user_name || item.name || ''
-                })).filter(item => item.id && item.name); // Filter out empty values
+            // Handle both array response and object with data property
+            let dataArray: Array<any> = [];
+            if (Array.isArray(response)) {
+                dataArray = response;
+            } else if (response && response.data && Array.isArray(response.data)) {
+                dataArray = response.data;
+            }
+
+            if (dataArray.length > 0) {
+                const transformedAssignees = dataArray.map((item) => ({
+                    id: item.id || item.user_id || '',
+                    name: item.text || item.user_name || item.name || '',
+                    running_no: item.running_no || 0
+                })).filter(item => item.id && item.name.trim() !== '' && item.running_no > 0); // Filter out items without id, empty name, or invalid running_no
 
                 setAssignees(transformedAssignees);
             } else {
-                console.error('API response error: Invalid data structure');
+                console.error('API response error: Invalid data structure or empty response');
                 setAssignees([]);
             }
         } catch (error: any) {
@@ -383,15 +403,18 @@ export default function PMCheckupToday() {
                 remark: returnReason
             });
 
+            // Close modal first to prevent overlapping
+            handleCloseReturnModal();
+
+            // Refresh the task list
+            fetchTodayTasks();
+
+            // Show success message after modal is closed
             Swal.fire(
                 'คืนงานสำเร็จ!',
                 'งานถูกคืนเรียบร้อยแล้ว',
                 'success'
-            ).then(() => {
-                handleCloseReturnModal();
-                // Refresh the task list
-                fetchTodayTasks();
-            });
+            );
         } catch (error: any) {
             console.error('Error returning task:', error);
             Swal.fire({
@@ -444,18 +467,21 @@ export default function PMCheckupToday() {
             // Call API to assign work
             await callApi('/v1/maintenance-plan/assign-task-today', 'POST', {
                 plan_id: selectedTaskForAssign.planId,
-                assignee: selectedAssignee
+                assignee: selectedAssignee // running_no
             });
 
+            // Close modal first to prevent overlapping
+            handleCloseAssignModal();
+
+            // Refresh the task list
+            fetchTodayTasks();
+
+            // Show success message after modal is closed
             Swal.fire(
                 'มอบหมายงานสำเร็จ!',
                 'งานถูกมอบหมายเรียบร้อยแล้ว',
                 'success'
-            ).then(() => {
-                handleCloseAssignModal();
-                // Refresh the task list
-                fetchTodayTasks();
-            });
+            );
         } catch (error: any) {
             console.error('Error assigning task:', error);
             Swal.fire({
@@ -1428,7 +1454,7 @@ export default function PMCheckupToday() {
                                         (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
                                     }
                                     options={assignees.map(assignee => ({
-                                        value: assignee.id,
+                                        value: assignee.running_no,
                                         label: assignee.name
                                     }))}
                                 />
