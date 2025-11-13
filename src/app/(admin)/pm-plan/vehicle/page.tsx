@@ -232,7 +232,7 @@ export default function PMPlistPage() {
         setSearchCarListData([]);
         setRefetchTrigger((prev) => prev + 1);
     };
-    const handleCarSelect = (value: string) => {
+    const handleCarSelect = async (value: string) => {
         setSelectedEquipmentId(value);
 
         // Clear maintenance items when vehicle is deselected
@@ -240,8 +240,61 @@ export default function PMPlistPage() {
             clearModalForm();
             return;
         }
+        
         // Find the selected car in the last fetched data
-        const selectedCar = carListData.find(car => car.EquipID === value);
+        let selectedCar = carListData.find(car => car.EquipID === value);
+
+        // ถ้าไม่พบหรือไม่มี repair_list ให้ fetch ข้อมูลจาก API
+        if (!selectedCar || !selectedCar.repair_list || selectedCar.repair_list.length === 0) {
+            try {
+                const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
+                const response = await callApi<Array<{
+                    id: string;
+                    EquipID: string;
+                    equipType_code: string;
+                    Description: string;
+                    text: string;
+                    repair_list: Array<{
+                        running_no: number;
+                        repair_list_id: string;
+                        repair_list_name: string;
+                    }>;
+                }>>(
+                    url,
+                    'POST',
+                    {
+                        search: value,
+                        length: ''
+                    },
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
+
+                // หารถที่เลือกจาก response
+                const carWithRepairList = response.find(car => car.EquipID === value);
+                
+                if (carWithRepairList) {
+                    selectedCar = carWithRepairList;
+                    
+                    // เพิ่มรถนี้เข้า carListData ถ้ายังไม่มี
+                    setCarListData((prev) => {
+                        const exists = prev.some((item) => item.EquipID === value);
+                        if (exists) {
+                            // อัพเดทข้อมูล repair_list
+                            return prev.map(item => 
+                                item.EquipID === value ? carWithRepairList : item
+                            );
+                        }
+                        return [...prev, carWithRepairList];
+                    });
+                }
+            } catch (error) {
+                console.error('Error fetching car repair list:', error);
+                setRepairListOptions([]);
+                return;
+            }
+        }
 
         if (selectedCar && selectedCar.repair_list) {
             // Transform repair_list to options format

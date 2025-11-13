@@ -11,7 +11,7 @@ export interface Column {
   nowrap?: boolean;
   width?: string;
   sortable?: boolean;
-  renderCell?: (value: string | number, row: RowData) => React.ReactNode;
+  renderCell?: (value: string | number, row: RowData, rowNumber?: number) => React.ReactNode;
   sortField?: string; // เพิ่ม sortField ที่เป็น optional
   children?: Column[];
 }
@@ -191,21 +191,38 @@ const DataTable: React.FC<DataTableProps> = ({
     return null;
   }, [columns, leafColumns, defaultSortColumn]);
 
-  // Initialize state with saved values or defaults
-  const savedState = loadSavedState();
-
-  const [sortColumn, setSortColumn] = React.useState<string | null>(
-    savedState?.sortColumn ?? initialSortColumn
-  );
+  const [sortColumn, setSortColumn] = React.useState<string | null>(initialSortColumn);
   const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">(
-    savedState?.sortDirection ?? (initialSortColumn ? defaultSortDirection : "asc")
+    initialSortColumn ? defaultSortDirection : "asc"
   );
-  const [currentPage, setCurrentPage] = React.useState<number>(
-    savedState?.currentPage ?? 1
-  );
-  const [pageSize, setPageSize] = React.useState<number>(
-    savedState?.pageSize ?? initialPageSize
-  );
+  const [currentPage, setCurrentPage] = React.useState<number>(1);
+  const [pageSize, setPageSize] = React.useState<number>(initialPageSize);
+  const [isStateRestored, setIsStateRestored] = React.useState<boolean>(!stateSave);
+
+  // Restore saved state on client after hydration
+  React.useEffect(() => {
+    if (!stateSave) {
+      return;
+    }
+
+    const savedState = loadSavedState();
+    if (savedState) {
+      if (typeof savedState.sortColumn !== "undefined") {
+        setSortColumn(savedState.sortColumn);
+      }
+      if (typeof savedState.sortDirection === "string") {
+        setSortDirection(savedState.sortDirection === "desc" ? "desc" : "asc");
+      }
+      if (typeof savedState.currentPage === "number") {
+        setCurrentPage(savedState.currentPage);
+      }
+      if (typeof savedState.pageSize === "number") {
+        setPageSize(savedState.pageSize);
+      }
+    }
+
+    setIsStateRestored(true);
+  }, [stateSave, loadSavedState]);
 
   const totalPages = Math.max(1, Math.ceil((totalCount || data.length) / pageSize));
 
@@ -223,18 +240,22 @@ const DataTable: React.FC<DataTableProps> = ({
 
   // Save state whenever it changes
   React.useEffect(() => {
+    if (!isStateRestored) {
+      return;
+    }
+
     saveState({
       currentPage,
       pageSize,
       sortColumn,
       sortDirection
     });
-  }, [currentPage, pageSize, sortColumn, sortDirection, saveState]);
+  }, [currentPage, pageSize, sortColumn, sortDirection, saveState, isStateRestored]);
 
   React.useEffect(() => {
-    if (!onFetchData) return;
+    if (!onFetchData || !isStateRestored) return;
     onFetchData({ page: currentPage, pageSize, sortColumn, sortDirection });
-  }, [onFetchData, currentPage, pageSize, sortColumn, sortDirection]);
+  }, [onFetchData, currentPage, pageSize, sortColumn, sortDirection, isStateRestored]);
 
   return (
     <div className="overflow-x-auto">
@@ -391,6 +412,7 @@ const DataTable: React.FC<DataTableProps> = ({
           ) : (
             data.map((row, rowIndex) => {
               const rowKey = row.id ?? `row-${rowIndex}`;
+              const rowNumber = (currentPage - 1) * pageSize + rowIndex + 1;
 
               return (
                 <tr key={rowKey}
@@ -406,7 +428,7 @@ const DataTable: React.FC<DataTableProps> = ({
                         style={{ verticalAlign: "top", ...(column as any).tdStyle }}
                       >
                         {column.renderCell
-                          ? column.renderCell(row[column.id], row, row.index)
+                          ? column.renderCell(row[column.id], row, rowNumber)
                           : row[column.id]}
                       </td>
                     );
