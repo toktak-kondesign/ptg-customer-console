@@ -150,14 +150,19 @@ export default function ListByClassified() {
 
             <div>
               <div className="font-medium">
+                <p className="bg-[#b8feb4] border border-gray-200 px-2 py-0 rounded-sm mb-1 me-4 justify-center items-center">
+                  {row.repair_list_name}{' '}
+                </p>
                 <span className={`${notiBadge}`}> {row.pm_status_name} </span>
               </div>
-              <div className="text-xs text-blue-500 mt-2 -mb-1">
-                บริการล่าสุด : {row.latest_serviceDate}{' '}
-              </div>
-              <div className="text-xs text-yellow-600">
-                นัดหมายครั้งถัดไป : {row.next_appointmentDate} |{' '}
-                <span className="text-lg text-gray-400 ">{row.next_appointment_mileage}</span>
+              <div className="mt-2 row">
+                <span className="text-xs text-blue-500 mt-2 -mb-1">
+                  บริการล่าสุด : {row.latest_serviceDate}{' '}
+                </span>
+                <span className="text-xs text-yellow-600">
+                  นัดหมายครั้งถัดไป : {row.next_appointmentDate} |{' '}
+                  <span className="text-lg text-gray-400 ">{row.next_appointment_mileage}</span>
+                </span>
               </div>
             </div>
           </div>
