@@ -189,7 +189,7 @@ export default function PMPlistPage() {
                 const params = new URLSearchParams({
                     page: page.toString(),
                     perPage: pageSize.toString(),
-                    order: sortColumn || 'latest_serviceDate',
+                    order: sortColumn || 'Id',
                     sort: sortDirection,
                     search: keysearch ?? '',
                     repair_list_id: selectedCategoryFilter ?? '',
@@ -397,7 +397,7 @@ export default function PMPlistPage() {
 
     // Define table columns
     const columns: Column[] = [
-        { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true, renderCell: (_value: string | number, _row: RowData, rowNumber?: number) => (<div>{rowNumber ?? '-'}</div>) },
+        { id: 'Id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true, renderCell: (_value: string | number, _row: RowData, rowNumber?: number) => (<div>{rowNumber ?? '-'}</div>) },
         {
             id: 'xVehicleID_c', label: 'เลขทะเบียนรถ/เบอร์', align: 'left', sortable: true,
             renderCell: (_value, row: RowData) => {
