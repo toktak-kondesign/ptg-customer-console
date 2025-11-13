@@ -263,30 +263,58 @@ export default function PMPlistPage() {
                 const selectedCar = carListData.find(car => car.EquipID === selectedEquipmentId);
                 const equipmentsId = selectedCar?.id || selectedEquipmentId;
 
-                const urlObj = new URL(`${API_BASE_URL}/v1/pm-plan-vehicle/getLastestSettingByEquipments`);
-
-                // Add query parameters
-                urlObj.searchParams.append('equipments_id', equipmentsId);
-                urlObj.searchParams.append('repair_list_id', value);
-
-                // Clean double slashes
-                const cleanedUrl = urlObj.toString().replace(/([^:]\/)\/+/g, '$1');
-
+                // เรียก API แบบ POST ส่ง JSON body
                 const response = await callApi<{
                     success: boolean;
                     message: string;
                     data: {
-                        by_distance?: number;
-                        latest_serviceDate?: string;
+                        serviceReqList_id: string | null;
+                        equipments_id: string;
+                        EquipID: string;
+                        repair_list_id: string;
+                        latest_mileage: number;
+                        latest_serviceDate: string;
+                        next_appointment_hours: number | null;
+                        next_appointment_mileage: number;
                     } | null;
-                }>(cleanedUrl, 'GET');
+                    lastSetting: {
+                        equipments_id: string;
+                        EquipID: string;
+                        repair_list_id: string;
+                        latest_mileage: number;
+                        latest_serviceDate: string;
+                        next_appointment_hours: number | null;
+                        next_appointment_mileage: number;
+                    } | null;
+                }>(
+                    `${API_BASE_URL}/v1/pm-plan-vehicle/getLastestSettingByEquipments`,
+                    'POST',
+                    {
+                        equipments_id: equipmentsId,
+                        repair_list_id: value
+                    },
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
 
+                // ส่วนของ "data" แสดงในเปลี่ยนถ่ายครั้งล่าสุด
                 if (response.success && response.data) {
-                    setLastestByDistance(response.data.by_distance?.toString() || '-');
+                    setLastestByDistance(response.data.latest_mileage?.toString() || '-');
                     setLatestServiceDate(response.data.latest_serviceDate || '');
                 } else {
                     setLastestByDistance('-');
                     setLatestServiceDate('');
+                }
+
+                // ส่วนของ "lastSetting" กรอกลง form
+                if (response.lastSetting) {
+                    setByDistanceValue(Number(response.lastSetting.next_appointment_mileage ?? 0));
+                    setByTimePeriodDaysValue(Number(response.lastSetting.next_appointment_hours ?? 0));
+                } else {
+                    // ถ้าไม่มี lastSetting ให้ล้างค่า
+                    setByDistanceValue(0);
+                    setByTimePeriodDaysValue(0);
                 }
             } catch (error: any) {
                 // Handle 404 error specifically
@@ -294,17 +322,23 @@ export default function PMPlistPage() {
                     // Expected case: no data found
                     setLastestByDistance('-');
                     setLatestServiceDate('');
+                    setByDistanceValue(0);
+                    setByTimePeriodDaysValue(0);
                 } else {
                     // Log other errors
                     console.error('Error fetching latest settings:', error);
                     setLastestByDistance('-');
                     setLatestServiceDate('');
+                    setByDistanceValue(0);
+                    setByTimePeriodDaysValue(0);
                 }
             }
         } else {
             setSelectedMaintenanceType('');
             setLastestByDistance('-');
             setLatestServiceDate('');
+            setByDistanceValue(0);
+            setByTimePeriodDaysValue(0);
         }
     };
 
