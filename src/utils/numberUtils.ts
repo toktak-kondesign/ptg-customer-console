@@ -33,10 +33,13 @@ export function formatNumThousand(
   }).format(processedNum);
 }
 
-export function removeComma(numStr: string): number {
-  if (!numStr) return 0;
-  // ลบ comma ออก แล้วแปลงเป็นตัวเลข
-  const cleaned = numStr.replace(/,/g, '');
+export function removeComma(numStr: string | number): number {
+  if (numStr === null || numStr === undefined) return 0;
+
+  // แปลงเป็น string ก่อน
+  const cleaned = String(numStr).replace(/,/g, '');
   const parsed = parseFloat(cleaned);
+
   return isNaN(parsed) ? 0 : parsed;
 }
+

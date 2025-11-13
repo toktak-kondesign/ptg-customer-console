@@ -1274,7 +1274,7 @@ export default function PMPlistPage() {
                                                     pattern="[0-9]*\.?[0-9]*"
                                                     onKeyDown={handleNumericInput}
                                                     value={formatNumThousand(byDistanceValue)}
-                                                    onChange={(e) => setByDistanceValue(removeComma(Number(e.target.value)))}
+                                                    onChange={(e) => setByDistanceValue(removeComma(e.target.value))}
                                                     className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                 />
                                                 <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
@@ -1293,7 +1293,7 @@ export default function PMPlistPage() {
                                                     pattern="[0-9]*\.?[0-9]*"
                                                     onKeyDown={handleNumericInput}
                                                     value={formatNumThousand(byTimePeriodDaysValue)}
-                                                    onChange={(e) => setByTimePeriodDaysValue(removeComma(Number(e.target.value)))}
+                                                    onChange={(e) => setByTimePeriodDaysValue(removeComma(e.target.value))}
                                                     className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                 />
                                                 <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
