@@ -182,7 +182,7 @@ export default function PMPlistPage() {
             page: number;
             pageSize: number;
             sortColumn: string | null;
-            sortDirection: "asc" | "desc";
+            sortDirection: "desc" | "asc";
         }) => {
             setLoading(true);
             try {
@@ -262,7 +262,7 @@ export default function PMPlistPage() {
                 // หา equipments_id (id) จาก EquipID
                 const selectedCar = carListData.find(car => car.EquipID === selectedEquipmentId);
                 const equipmentsId = selectedCar?.id || selectedEquipmentId;
-                
+
                 const urlObj = new URL(`${API_BASE_URL}/v1/pm-plan-vehicle/getLastestSettingByEquipments`);
 
                 // Add query parameters
@@ -550,14 +550,14 @@ export default function PMPlistPage() {
 
     const openItemModal = async () => {
         clearModalForm();
-        
+
         // ถ้ามีการเลือกรถในฟอร์มค้นหา ให้ auto-select ในฟอร์มเพิ่ม/แก้ไข
         if (keysearch) {
             setSelectedEquipmentId(keysearch);
-            
+
             // ค้นหารถที่เลือกจาก searchCarListData หรือ carListData
             let selectedCar = searchCarListData.find(car => car.EquipID === keysearch);
-            
+
             // ถ้าไม่เจอใน searchCarListData ให้ลองหาใน carListData
             if (!selectedCar) {
                 const carInList = carListData.find(car => car.EquipID === keysearch);
@@ -571,7 +571,7 @@ export default function PMPlistPage() {
                     };
                 }
             }
-            
+
             if (selectedCar) {
                 // ถ้าเจอรถ ให้ fetch repair list options
                 try {
@@ -598,17 +598,17 @@ export default function PMPlistPage() {
                             'Content-Type': 'application/json'
                         }
                     );
-                    
+
                     // หา repair list ของรถคันนี้
                     const carWithRepairList = response.find(car => car.EquipID === keysearch);
-                    
+
                     if (carWithRepairList && carWithRepairList.repair_list) {
                         const options = carWithRepairList.repair_list.map(repair => ({
                             value: repair.repair_list_id,
                             label: `- ${repair.repair_list_name}`
                         }));
                         setRepairListOptions(options);
-                        
+
                         // เพิ่มรถนี้เข้า carListData ถ้ายังไม่มี
                         setCarListData((prev) => {
                             const exists = prev.some((item) => item.EquipID === keysearch);
@@ -621,7 +621,7 @@ export default function PMPlistPage() {
                 }
             }
         }
-        
+
         setShowItemModal(true);
     };
 
