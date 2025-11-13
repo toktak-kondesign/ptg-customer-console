@@ -333,6 +333,8 @@ export default function PMPlistPage() {
                         equipments_id: string;
                         EquipID: string;
                         repair_list_id: string;
+                        by_distance: number;
+                        by_timePeriodDays: number;
                         latest_mileage: number;
                         latest_serviceDate: string;
                         next_appointment_hours: number | null;
@@ -361,8 +363,8 @@ export default function PMPlistPage() {
 
                 // ส่วนของ "lastSetting" กรอกลง form
                 if (response.lastSetting) {
-                    setByDistanceValue(Number(response.lastSetting.next_appointment_mileage ?? 0));
-                    setByTimePeriodDaysValue(Number(response.lastSetting.next_appointment_hours ?? 0));
+                    setByDistanceValue(Number(response.lastSetting.by_distance ?? 0));
+                    setByTimePeriodDaysValue(Number(response.lastSetting.by_timePeriodDays ?? 0));
                 } else {
                     // ถ้าไม่มี lastSetting ให้ล้างค่า
                     setByDistanceValue(0);
