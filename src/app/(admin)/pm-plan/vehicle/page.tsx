@@ -189,7 +189,7 @@ export default function PMPlistPage() {
                 const params = new URLSearchParams({
                     page: page.toString(),
                     perPage: pageSize.toString(),
-                    order: sortColumn || 'Id',
+                    order: sortColumn || 'latest_serviceDate',
                     sort: sortDirection,
                     search: keysearch ?? '',
                     repair_list_id: selectedCategoryFilter ?? '',
@@ -240,7 +240,7 @@ export default function PMPlistPage() {
             clearModalForm();
             return;
         }
-        
+
         // Find the selected car in the last fetched data
         let selectedCar = carListData.find(car => car.EquipID === value);
 
@@ -273,16 +273,16 @@ export default function PMPlistPage() {
 
                 // หารถที่เลือกจาก response
                 const carWithRepairList = response.find(car => car.EquipID === value);
-                
+
                 if (carWithRepairList) {
                     selectedCar = carWithRepairList;
-                    
+
                     // เพิ่มรถนี้เข้า carListData ถ้ายังไม่มี
                     setCarListData((prev) => {
                         const exists = prev.some((item) => item.EquipID === value);
                         if (exists) {
                             // อัพเดทข้อมูล repair_list
-                            return prev.map(item => 
+                            return prev.map(item =>
                                 item.EquipID === value ? carWithRepairList : item
                             );
                         }
