@@ -18,7 +18,6 @@ import Swal from 'sweetalert2';
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
     id: number;
-    Id?: number;
     xVehicleID_c: string;
     Description: string;
     responsiblePerson: string;
@@ -38,7 +37,7 @@ interface MaintenanceRecord {
 
 interface PmPlanVehicleDetail {
     equipType_code: string;
-    Id: number;
+    id: number;
     equipments_id: string;
     EquipID: string;
     repair_list_id: string;
@@ -189,7 +188,7 @@ export default function PMPlistPage() {
                 const params = new URLSearchParams({
                     page: page.toString(),
                     perPage: pageSize.toString(),
-                    order: sortColumn || 'Id',
+                    order: sortColumn || 'id',
                     sort: sortDirection,
                     search: keysearch ?? '',
                     repair_list_id: selectedCategoryFilter ?? '',
@@ -465,7 +464,7 @@ export default function PMPlistPage() {
             width: '120px',
             renderCell: (_value, row: RowData) => (
                 <TableActions
-                    id={row.Id}
+                    id={row.id}
                     onEdit={() => handleEditRecord(row)}
                     onDelete={(id) => handleDeleteRecord(id)}
                 />
@@ -751,7 +750,7 @@ export default function PMPlistPage() {
 
     const handleEditRecord = async (row: RowData) => {
         const parsedRow = row as MaintenanceRecord & RowData;
-        const recordId = parsedRow.Id || parsedRow.id;
+        const recordId = parsedRow.id;
 
         if (!recordId) {
             Swal.fire({
