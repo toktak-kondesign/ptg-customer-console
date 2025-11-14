@@ -889,7 +889,7 @@ export default function PMCheckupToday() {
                                                 handleAssignWork(task);
                                             }}
                                             className="bg-red-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-red-700 transition-colors">
-                                            รอมอบหมายงาน
+                                            รอมอบหมายงานใหม่
                                         </span>
                                     )}
                                 </div>
@@ -1028,7 +1028,7 @@ export default function PMCheckupToday() {
                                                         handleAssignWork(task);
                                                     }}
                                                     className="bg-red-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-red-700 transition-colors">
-                                                    รอมอบหมายงาน
+                                                    รอมอบหมายงานใหม่
                                                 </span>}
                                             </div>
                                         </div>
