@@ -888,7 +888,9 @@ export default function PMCheckupToday() {
                                                 e.stopPropagation();
                                                 handleAssignWork(task);
                                             }}
-                                            className="bg-red-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-red-700 transition-colors">
+                                            className="bg-red-600 text-white px-4 py-2 rounded-full font-semibold text-smaill cursor-pointer hover:bg-red-700 transition-colors"
+                                            style={{ fontSize: 'x-small' }}
+                                        >
                                             รอมอบหมายงานใหม่
                                         </span>
                                     )}
@@ -1027,7 +1029,9 @@ export default function PMCheckupToday() {
                                                         e.stopPropagation();
                                                         handleAssignWork(task);
                                                     }}
-                                                    className="bg-red-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-red-700 transition-colors">
+                                                    className="bg-red-600 text-white px-4 py-2 rounded-full font-semibold text-xs cursor-pointer hover:bg-red-700 transition-colors"
+
+                                                >
                                                     รอมอบหมายงานใหม่
                                                 </span>}
                                             </div>
