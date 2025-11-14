@@ -190,15 +190,39 @@ interface ReactSelectOption {
   option?: EquipmentOption;
   is_flagtype?: string | null;
 }
+// interface PMSettingEventsData {
+//   Description: string;
+//   EquipID: string;
+//   company_id: string;
+//   create_date: string;
+//   details: string;
+//   empCode: string;
+//   equipType_code: string;
+//   equipType_id: string;
+//   equipment: [];
+//   equipments_id: string;
+//   event_id: number;
+//   is_flagtype: number;
+//   latest_mileage: number | null;
+//   latest_serviceDate: string | null;
+//   latest_working_hours: number | null;
+//   next_appointmentDate: string | null;
+//   next_appointment_hours: number | null;
+//   next_appointment_mileage: number | null;
+//   pm_status: number;
+//   repair_list_id: string;
+//   staffName: string;
+//   xVehicleID_c: string;
+// }
 
 export default function UserGroupFormPage() {
   const { user } = useAuth();
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
-  console.log(`id: ${id}`);
+  // console.log(`id: ${id}`);
 
-  const isEditMode = id !== 'new';
+  const isEditMode = 'new';
   const [createdDate, setCreatedDate] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [fileError, setFileError] = useState('');
@@ -220,22 +244,41 @@ export default function UserGroupFormPage() {
   const [equipmentDetail, setEquipmentDetail] = useState<SingleValue<Equipment>>(null);
   const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>([]);
   const [description, setDescription] = useState<string>();
+  // const [pmSettingEvents, setPmSettingEvents] = useState<any>({});
 
-  // const [pmSettingEvents, setPmSettingEvents] = useState<[]>();
   useEffect(() => {
     const fetchpmSettingEvents = async () => {
       try {
-        const response = await callApi<User>(
+        const response = await callApi<any>(
           `${API_BASE_URL}/v1/repair-service-waiting/view/${id}`,
           'GET',
         );
-        // setSelect repair_type_id = response.repair_type_id;
-        console.log(`response -- waiting`, response);
+        if (response) {
+          const pmSettingEvents = response;
+          const repairTypeOption: ReactSelectOption = {
+            value: pmSettingEvents.ServiceType.id,
+            label: pmSettingEvents.ServiceType.text || '',
+          };
+          function removeHtmlTags(str) {
+            if (!str) return '';
+            return str.replace(/<[^>]*>/g, ''); // ลบทุก tag
+          }
+          setSelectedOptionRepairType(repairTypeOption);
+          loadRepairItemOptions(pmSettingEvents.ServiceType.id);
+          setIsFlagType(pmSettingEvents.ServiceType.is_flagtype?.toString() || '');
+
+          setEquipmentDetail(pmSettingEvents.equipment);
+          setRepairItems([pmSettingEvents.repair_items]);
+          setDescription(removeHtmlTags(pmSettingEvents.details) || '');
+        }
       } catch (error) {
         console.error('Error loading user data:', error);
       }
     };
-    fetchpmSettingEvents();
+    if (id) {
+      // เพิ่มการตรวจสอบ id ก่อน
+      fetchpmSettingEvents();
+    }
   }, [id]);
   // ดึงข้อมูล USER
   useEffect(() => {
@@ -261,20 +304,20 @@ export default function UserGroupFormPage() {
 
   useEffect(() => {
     const fetchEditData = async () => {
-      if (isEditMode && id !== 'new') {
-        try {
-          const responseEditData = await callApi<ServiceReqData>(
-            `${API_BASE_URL}/v1/repair-service-records/view/${id}`,
-            'GET',
-          );
-          console.log('EDIT :: ', responseEditData);
-          setCreatedDate(responseEditData.create_date);
-          setRequestDate(responseEditData.serviceReq_date);
-          setProblemDetails(responseEditData.serviceReqListData);
-        } catch (error) {
-          console.error('Error loading user data:', error);
-        }
-      }
+      // if (isEditMode && id !== 'new') {
+      //   try {
+      //     const responseEditData = await callApi<ServiceReqData>(
+      //       `${API_BASE_URL}/v1/repair-service-records/view/${id}`,
+      //       'GET',
+      //     );
+      //     console.log('EDIT :: ', responseEditData);
+      //     setCreatedDate(responseEditData.create_date);
+      //     setRequestDate(responseEditData.serviceReq_date);
+      //     setProblemDetails(responseEditData.serviceReqListData);
+      //   } catch (error) {
+      //     console.error('Error loading user data:', error);
+      //   }
+      // }
     };
     fetchEditData();
   }, [id, isEditMode, router]);
@@ -295,11 +338,11 @@ export default function UserGroupFormPage() {
 
     // ไม่เรียก API ถ้า xVehicleID_c เป็น null, undefined, หรือ empty string
     if (!carRegister || carRegister.trim() === '') {
-      console.log('Skip API call: xVehicleID_c is empty');
+      // console.log('Skip API call: xVehicleID_c is empty');
       return;
     }
 
-    console.log('EQUIPMENT DETAIL 👷', equipmentDetail);
+    // console.log('EQUIPMENT DETAIL 👷', equipmentDetail);
     const body = {
       carRegister: carRegister,
     };
@@ -307,7 +350,7 @@ export default function UserGroupFormPage() {
       // เรียกผ่าน backend proxy แทนการเรียก external API โดยตรง เพื่อหลีกเลี่ยงปัญหา CORS
       const res = await callApi<any>('v1/equip/meterLogs', 'POST', body);
 
-      console.log('CALL API ACTUAL MILEAGE :: 🛻 ::', res);
+      // console.log('CALL API ACTUAL MILEAGE :: 🛻 ::', res);
       const ok = res?.status === 'success';
 
       if (!ok) {
@@ -319,7 +362,7 @@ export default function UserGroupFormPage() {
       const hasLogs = Array.isArray(logs) && logs.length > 0;
 
       const meterInput = hasLogs ? logs[0].meterInput : ''; // <— ได้ค่า หรือ null ถ้าไม่มีข้อมูล
-      console.log('meterInput:', meterInput);
+      // console.log('meterInput:', meterInput);
       setActualMileage(meterInput);
     } catch (err) {
       console.error(err);
@@ -609,7 +652,7 @@ export default function UserGroupFormPage() {
     }
   };
 
-  console.log('isFlagtype', isFlagtype);
+  // console.log('isFlagtype', isFlagtype);
 
   return (
     <div className="p-6">
@@ -746,6 +789,7 @@ export default function UserGroupFormPage() {
                     }}
                     value={selectedOptionRepairType}
                     placeholder="กรุณาพิมพ์คำค้น"
+                    isDisabled={true}
                   />
                 </div>
                 <div className="mb-2">
@@ -909,6 +953,7 @@ export default function UserGroupFormPage() {
                       <input
                         type="checkbox"
                         checked={isChecked}
+                        disabled
                         onChange={(e) => {
                           if (e.target.checked) {
                             setRepairItems([...repairItems, item]);
