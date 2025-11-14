@@ -201,7 +201,7 @@ export default function PMPlistPage() {
                     page: page.toString(),
                     perPage: pageSize.toString(),
                     order: sortColumn || 'createdDate',
-                    sort: sortDirection,
+                    sort: sortDirection || 'desc',
                     search: keysearch ?? '',
                     repair_list_id: selectedCategoryFilter ?? '',
                     repair_type_id: '',
