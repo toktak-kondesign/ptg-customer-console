@@ -1,49 +1,93 @@
 'use client';
 import * as React from 'react';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import Select from '@/components/form/Select';
+import callApi, { API_BASE_URL } from '@/services/api';
+
+export interface ResponseDataTable {
+  data: [];
+  total: number;
+  perPage: number;
+  page: string;
+}
 
 export default function RepairServiceWaitingPage() {
   const router = useRouter();
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [loading, setLoading] = useState(false);
+  const [dataList, setdataList] = useState<[]>([]);
 
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
 
   // Original data from API (with numeric IDs)
-  const originalData = [
-    {
-      id: 1,
-      regisNumber: 'กฉ 4488',
-      number: 'A10-40 : เก๋ง',
-      responPerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
-      list: 'น้ำมันเครื่อง<br/><span style="color:red"> ครบกำหนดเปลี่ยน</span><br/>60,0001 กม.',
-    },
-    {
-      id: 2,
-      regisNumber: 'กฉ 4488 นศ',
-      number: 'C7-11 : เก๋ง',
-      responPerson: 'พขร.วิมล ไชยศร',
-      list: 'น้ำมันเครื่อง<br/><span style="color:red"> ครบกำหนดเปลี่ยน</span><br/>335,183 กม.',
-    },
-  ];
+  // const originalData = [
+  //   {
+  //     id: 1,
+  //     regisNumber: 'กฉ 4488',
+  //     number: 'A10-40 : เก๋ง',
+  //     responPerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
+  //     list: 'น้ำมันเครื่อง<br/><span style="color:red"> ครบกำหนดเปลี่ยน</span><br/>60,0001 กม.',
+  //   },
+  //   {
+  //     id: 2,
+  //     regisNumber: 'กฉ 4488 นศ',
+  //     number: 'C7-11 : เก๋ง',
+  //     responPerson: 'พขร.วิมล ไชยศร',
+  //     list: 'น้ำมันเครื่อง<br/><span style="color:red"> ครบกำหนดเปลี่ยน</span><br/>335,183 กม.',
+  //   },
+  // ];
 
   // Use original data with numeric IDs for display
-  const repairServiceWaiting: RowData[] = originalData;
+  // const repairServiceWaiting: RowData[] = originalData;
 
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: 'asc' | 'desc';
+    }) => {
+      setLoading(true);
+      const query = new URLSearchParams({
+        page: page.toString(),
+        perPage: pageSize.toString(),
+        order: sortColumn || '',
+        sort: sortDirection,
+        // search: search,
+        // pm_status: pmstatus,
+        // repair_type_id: repair_type_id,
+      });
+
+      const response = await callApi<ResponseDataTable>(
+        `${API_BASE_URL}/v1/repair-service-waiting/list?${query.toString()}`,
+      );
+      setdataList(response.data);
+      setTotalCount(response.total);
+      setLoading(false);
+    },
+    [refetchTrigger],
+  );
 
   // Handler for search
-  const handleSearch = () => {
-    console.log('Search term:', searchTerm);
-    console.log('Status filter:', statusFilter);
-    // Implement actual search logic here
-  };
+  // const handleSearch = () => {
+  //   console.log('Search term:', searchTerm);
+  //   console.log('Status filter:', statusFilter);
+  //   // Implement actual search logic here
+  // };
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -76,7 +120,11 @@ export default function RepairServiceWaitingPage() {
             />
           </div>
           <div className="w-2/12">
-            <Button size="sm" className="w-full mt-6 primary-root" onClick={handleSearch}>
+            <Button
+              size="sm"
+              className="w-full mt-6 primary-root"
+              onClick={() => setRefetchTrigger((prev) => prev + 1)}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -102,9 +150,9 @@ export default function RepairServiceWaitingPage() {
             className="w-full text-sm"
             id="user-groups-table"
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
+              { id: 'no', label: 'ลำดับ', align: 'center', sortable: true },
               {
-                id: 'regisNumber',
+                id: 'Description',
                 label: 'เลขที่/ชื่ออุปกรณ์',
                 align: 'left',
                 nowrap: true,
@@ -113,17 +161,33 @@ export default function RepairServiceWaitingPage() {
                   // Use type assertion to access MaintenanceRecord properties
                   return (
                     <div>
-                      <div className="text-xs text-gray-500">[{row.number}]</div>
-                      <div>{row.regisNumber}</div>
+                      <div className="text-xs text-gray-500">[{row.Description}]</div>
+                      <div>{row.xVehicleID_c}</div>
                     </div>
                   );
                 },
               },
-              { id: 'responPerson', label: 'ผู้รับผิดชอบ', align: 'left', nowrap: true, sortable: true },
               {
-                id: 'list', label: 'รายการ', align: 'left', nowrap: true, sortable: true, renderCell: (value) => (
+                id: 'chauffeur_name',
+                label: 'ผู้รับผิดชอบ',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'details',
+                label: 'รายการ',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => (
                   <div
-                    dangerouslySetInnerHTML={{ __html: String(value).replace(/\n/g, '<br />') }}
+                    dangerouslySetInnerHTML={{
+                      __html: value
+                        .replace(/&lt;/g, '<')
+                        .replace(/&gt;/g, '>')
+                        .replace(/###/g, '<br/>'),
+                    }}
                   />
                 ),
               },
@@ -134,15 +198,23 @@ export default function RepairServiceWaitingPage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) => (
-                  <Button size="sm" className="primary-root text-xs font-medium" onClick={() => router.push('/repair-service-records/form/new/')}>
+                  <Button
+                    size="sm"
+                    className="primary-root text-xs font-medium"
+                    onClick={() =>
+                      router.push(`/repair-service-records/formPM/${row.event_id_hash}/`)
+                    }
+                  >
                     เปิดใบแจ้งซ่อม
                   </Button>
                 ),
               },
             ]}
-            data={repairServiceWaiting}
+            data={dataList}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
             stateSave={true}
             stateDuration={0}
