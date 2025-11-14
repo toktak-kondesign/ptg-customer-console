@@ -77,6 +77,13 @@ export default function PMCheckupToday() {
     const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number }>>([]);
     const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
 
+    // Data from API for recording modal
+    const [recordingData, setRecordingData] = useState<{
+        checksheet_info?: any;
+        checksheetList_info?: any[];
+        [key: string]: any;
+    } | null>(null);
+
     // Mock data for today's tasks
     // const [tasks] = useState<CheckupTask[]>([
     //     {
@@ -358,9 +365,66 @@ export default function PMCheckupToday() {
         // TODO: Navigate to task details or start checkup
     };
 
-    const handleStartRecording = (task: CheckupTask) => {
-        setSelectedTask(task);
-        setIsModalOpen(true);
+    const handleStartRecording = async (task: CheckupTask) => {
+        if (!task.planId) {
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูล plan_id',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        try {
+            // ดึงข้อมูลรายการตรวจสอบจาก API
+            const response = await callApi<{
+                status?: boolean;
+                message?: string;
+                data?: {
+                    checksheet_info?: any;
+                    checksheetList_info?: any[];
+                    [key: string]: any;
+                };
+            }>(`/v1/maintenance-plan/list-check-sheet-today-assign?plan_id=${task.planId}`, 'GET');
+
+            if (response && response.data) {
+                setRecordingData(response.data);
+
+                // สร้าง inspectionItems จาก checksheetList_info
+                if (response.data.checksheetList_info && Array.isArray(response.data.checksheetList_info)) {
+                    const transformedItems: InspectionItem[] = response.data.checksheetList_info.map((item: any, index: number) => {
+                        // แปลง check_results เป็น optionType
+                        const optionType = item.check_results === 1 ? 'choice' : item.check_results === 2 ? 'textNote' : 'choice';
+
+                        return {
+                            id: index + 1,
+                            name: item.checkpoint_name || '',
+                            optionType: optionType,
+                            isCaptured: item.is_require_images || 3,
+                            status: null as 'pass' | 'fail' | null,
+                            standard: item.standards || '',
+                            method: item.inspection_methods || '',
+                            abnormalAction: item.abnormal_behavior || '',
+                            value: '',
+                            imgEquip: '', // ไม่ใช้ imgEquip จาก mockup
+                            images: []
+                        };
+                    });
+                    setInspectionItems(transformedItems);
+                }
+            }
+
+            setSelectedTask(task);
+            setIsModalOpen(true);
+        } catch (error: any) {
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถโหลดข้อมูลรายการตรวจสอบได้',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+        }
     };
 
     const handleReturnWork = (task: CheckupTask) => {
@@ -554,11 +618,48 @@ export default function PMCheckupToday() {
         }
     };
 
+    // Helper function to get image URL
+    const getImageUrl = (imagePath: string): string => {
+        if (!imagePath || imagePath.trim() === '') return '';
+        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+            return imagePath;
+        }
+
+        // Get API base URL
+        const getApiBaseUrl = () => {
+            if (typeof window !== "undefined") {
+                const hostname = window.location.hostname;
+                const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com";
+                const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com";
+                if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else if (hostname.includes(DOMAIN_DEV)) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else {
+                    return `https://www.${DOMAIN_PROD}/api/`;
+                }
+            }
+            return process.env.NEXT_PUBLIC_ENV === "development"
+                ? `https://www.${process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com"}/api/`
+                : `https://www.${process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com"}/api/`;
+        };
+
+        const baseUrl = getApiBaseUrl();
+        const cleanBaseUrl = baseUrl.endsWith('/api/') ? baseUrl : baseUrl.replace(/\/$/, '') + '/api/';
+
+        // ดึงชื่อไฟล์จาก path
+        const fileName = imagePath.split('/').pop() || imagePath;
+
+        // ใช้ path /api/uploads/PmPlan/ ตามด้วยชื่อภาพ
+        return `${cleanBaseUrl}uploads/PmPlan/${fileName}`;
+    };
+
     const calculateSummary = () => {
         const total = inspectionItems.length;
         const pass = inspectionItems.filter(item => item.status === 'pass').length;
         const fail = inspectionItems.filter(item => item.status === 'fail').length;
-        const na = inspectionItems.filter(item => item.status === null).length;
+        // "ระบุค่า" หมายถึงรายการที่ check_results === 2 (textNote)
+        const na = recordingData?.checksheetList_info?.filter((item: any) => item.check_results === 2).length || 0;
         return { total, pass, fail, na };
     };
 
@@ -1041,13 +1142,13 @@ export default function PMCheckupToday() {
                             <div className="grid grid-cols-2 gap-6">
                                 <div className="w-full">
                                     <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mb-3">
-                                        {selectedTask.checksheetName}
+                                        {recordingData?.checksheet_info?.checksheet_name || selectedTask.checksheetName}
                                     </h3>
 
                                     <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
                                         <div className="flex">
                                             <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่ใบงาน PM</span>
-                                            <span className="text-gray-800 dark:text-gray-200">: {selectedTask.workOrderNo}</span>
+                                            <span className="text-gray-800 dark:text-gray-200">: {recordingData?.pm_no || selectedTask.workOrderNo}</span>
                                         </div>
                                         <div className="flex">
                                             <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">ผู้รับผิดชอบ</span>
@@ -1055,7 +1156,7 @@ export default function PMCheckupToday() {
                                         </div>
                                         <div className="flex">
                                             <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่อุปกรณ์</span>
-                                            <span className="text-gray-800 dark:text-gray-200">: {selectedTask.qrCode}</span>
+                                            <span className="text-gray-800 dark:text-gray-200">: {recordingData?.EquipID || selectedTask.qrCode}</span>
                                         </div>
 
                                         <div className="flex">
@@ -1064,16 +1165,19 @@ export default function PMCheckupToday() {
                                         </div>
                                     </div>
                                 </div>
-                                <div className="flex justify-between items-center -mt-4">
-                                    <Image
-                                        src={selectedTask.imageUrl}
-                                        alt="Image"
-                                        width={400}
-                                        height={400}
-                                        onClick={() => handleImageClick([selectedTask.imageUrl], 0)}
-                                        className="cursor-pointer hover:opacity-80 transition-opacity"
-                                    />
-                                </div>
+                                {recordingData?.checksheet_info?.checkpoint_image && (
+                                    <div className="flex justify-between items-center -mt-4">
+                                        <div className="w-64 h-64 relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+                                            <Image
+                                                src={getImageUrl(recordingData.checksheet_info.checkpoint_image)}
+                                                alt="Image"
+                                                fill
+                                                onClick={() => handleImageClick([getImageUrl(recordingData.checksheet_info.checkpoint_image)], 0)}
+                                                className="cursor-pointer hover:opacity-80 transition-opacity object-cover"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -1081,164 +1185,184 @@ export default function PMCheckupToday() {
                         {modalStep === 'inspection' ? (
                             <div className="p-6">
                                 <div className="space-y-4">
-                                    {inspectionItems.map((item: InspectionItem) => (
-                                        <div key={item.id}>
-                                            <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
-                                                <div className="flex items-start justify-between p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                                    <div className="flex-1">
-                                                        <h4 className="flex gap-4 font-medium text-gray-900 dark:text-gray-100">
-                                                            {item.imgEquip && (
-                                                                <Image
-                                                                    src={item.imgEquip}
-                                                                    alt="Image"
-                                                                    width={60}
-                                                                    height={60}
-                                                                    onClick={() => handleImageClick([item.imgEquip], 0)}
-                                                                    className="rounded-lg cursor-pointer hover:opacity-80 transition-opacity"
-                                                                />
-                                                            )}
-                                                            <span> {item.id}. {item.name}</span>
-                                                        </h4>
-                                                    </div>
+                                    {inspectionItems.map((item: InspectionItem, index: number) => {
+                                        // ใช้ชื่อจาก checksheetList_info ถ้ามี
+                                        const apiItem = recordingData?.checksheetList_info?.[index];
+                                        const displayName = apiItem?.checkpoint_name || item.name;
 
-                                                    <div className="flex items-center gap-2">
-                                                        {(item.isCaptured === 1 || item.isCaptured === 2) && (
-                                                            <div className="relative items-center">
-                                                                <input
-                                                                    type="file"
-                                                                    accept="image/*"
-                                                                    multiple
-                                                                    onChange={(e) => handleImageUpload(item.id, e)}
-                                                                    className="hidden"
-                                                                    id={`image-upload-${item.id}`}
-                                                                />
-                                                                <label
-                                                                    htmlFor={`image-upload-${item.id}`}
-                                                                    className="cursor-pointer inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors"
-                                                                >
-                                                                    {item.images.length > 0 ? (
-                                                                        <div className="relative">
-                                                                            <svg className="w-10 h-10 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        return (
+                                            <div key={item.id}>
+                                                <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
+                                                    <div className="flex items-start justify-between p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                                        <div className="flex-1">
+                                                            <h4 className="flex gap-4 font-medium text-gray-900 dark:text-gray-100">
+                                                                {(() => {
+                                                                    // ใช้รูปภาพจาก checksheetList_info.images ถ้ามี
+                                                                    const imagePath = apiItem?.images && apiItem.images.trim() !== ''
+                                                                        ? apiItem.images
+                                                                        : null;
+                                                                    if (imagePath) {
+                                                                        const imageUrl = getImageUrl(imagePath);
+                                                                        return (
+                                                                            <Image
+                                                                                src={imageUrl}
+                                                                                alt="Image"
+                                                                                width={60}
+                                                                                height={60}
+                                                                                onClick={() => handleImageClick([imageUrl], 0)}
+                                                                                className="rounded-lg cursor-pointer hover:opacity-80 transition-opacity"
+                                                                            />
+                                                                        );
+                                                                    }
+                                                                    return null;
+                                                                })()}
+                                                                <span> {item.id}. {displayName}</span>
+                                                            </h4>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-2">
+                                                            {/* ปุ่มรูปภาพ: แสดงเมื่อ is_require_images เป็น 2 หรือ 3 */}
+                                                            {((apiItem ? (apiItem.is_require_images === 2 || apiItem.is_require_images === 3) : (item.isCaptured === 2 || item.isCaptured === 3))) && (
+                                                                <div className="relative items-center">
+                                                                    <input
+                                                                        type="file"
+                                                                        accept="image/*"
+                                                                        multiple
+                                                                        onChange={(e) => handleImageUpload(item.id, e)}
+                                                                        className="hidden"
+                                                                        id={`image-upload-${item.id}`}
+                                                                    />
+                                                                    <label
+                                                                        htmlFor={`image-upload-${item.id}`}
+                                                                        className="cursor-pointer inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors"
+                                                                    >
+                                                                        {item.images.length > 0 ? (
+                                                                            <div className="relative">
+                                                                                <svg className="w-10 h-10 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                                                </svg>
+                                                                                <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                                                                                    {item.images.length}
+                                                                                </span>
+                                                                            </div>
+                                                                        ) : (
+                                                                            <svg className="w-10 h-10 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                                             </svg>
-                                                                            <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                                                                                {item.images.length}
-                                                                            </span>
-                                                                        </div>
-                                                                    ) : (
-                                                                        <svg className="w-10 h-10 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                                        </svg>
-                                                                    )}
-                                                                </label>
-                                                            </div>
-
-                                                        )}
-                                                        {item.optionType === 'choice' ? (
-                                                            <>
-                                                                <button
-                                                                    onClick={() => toggleItemStatus(item.id, 'pass')}
-                                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'pass'
-                                                                        ? 'bg-green-500 text-white'
-                                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-                                                                        }`}
-                                                                >
-                                                                    ปกติ
-                                                                </button>
-                                                                <button
-                                                                    onClick={() => toggleItemStatus(item.id, 'fail')}
-                                                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'fail'
-                                                                        ? 'bg-red-500 text-white'
-                                                                        : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-                                                                        }`}
-                                                                >
-                                                                    ไม่ปกติ
-                                                                </button>
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <Input
-                                                                    value={item.value}
-                                                                    onChange={(e) => handleItemValueChange(item.id, e.target.value)}
-                                                                    className="!w-18"
-                                                                />
-                                                            </>
-                                                        )}
-
-                                                        <button
-                                                            onClick={() => toggleItemInfo(item.id)}
-                                                            className="px-4 py-2 border-2 border-blue-500 text-blue-500 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900"
-                                                        >
-                                                            info
-                                                        </button>
-
-                                                    </div>
-                                                </div>
-
-                                                {/* Image Thumbnails */}
-                                                {item.images.length > 0 && (
-                                                    <div className="m-2 p-3 bg-green-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
-                                                        <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                                            รูปภาพที่แนบ ({item.images.length})
-                                                        </h5>
-                                                        <div className="flex flex-wrap gap-2">
-                                                            {item.images.map((image, idx) => (
-                                                                <div key={idx} className="relative group">
-                                                                    <img
-                                                                        src={image}
-                                                                        alt={`${item.name} - ${idx + 1}`}
-                                                                        className="w-20 h-20 object-cover rounded-lg cursor-pointer border-2 border-gray-300 dark:border-gray-600 hover:border-blue-500 transition-colors"
-                                                                        onClick={() => handleImageClick(item.images, idx)}
-                                                                    />
-                                                                    <button
-                                                                        onClick={() => handleRemoveImage(item.id, idx)}
-                                                                        className="absolute top-0 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
-                                                                    >
-                                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                                        </svg>
-                                                                    </button>
+                                                                        )}
+                                                                    </label>
                                                                 </div>
-                                                            ))}
+
+                                                            )}
+                                                            {/* ปุ่ม "ปกติ" และ "ไม่ปกติ": แสดงเมื่อ check_results เป็น 1 */}
+                                                            {((apiItem ? apiItem.check_results === 1 : item.optionType === 'choice')) && (
+                                                                <>
+                                                                    <button
+                                                                        onClick={() => toggleItemStatus(item.id, 'pass')}
+                                                                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'pass'
+                                                                            ? 'bg-green-500 text-white'
+                                                                            : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
+                                                                            }`}
+                                                                    >
+                                                                        ปกติ
+                                                                    </button>
+                                                                    <button
+                                                                        onClick={() => toggleItemStatus(item.id, 'fail')}
+                                                                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'fail'
+                                                                            ? 'bg-red-500 text-white'
+                                                                            : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
+                                                                            }`}
+                                                                    >
+                                                                        ไม่ปกติ
+                                                                    </button>
+                                                                </>
+                                                            )}
+                                                            {/* Input สำหรับกรอกตัวเลข: แสดงเมื่อ check_results เป็น 2 */}
+                                                            {((apiItem ? apiItem.check_results === 2 : item.optionType === 'textNote')) && (
+                                                                <>
+                                                                    <Input
+                                                                        value={item.value}
+                                                                        onChange={(e) => handleItemValueChange(item.id, e.target.value)}
+                                                                        className="!w-18"
+                                                                    />
+                                                                </>
+                                                            )}
+
+                                                            <button
+                                                                onClick={() => toggleItemInfo(item.id)}
+                                                                className="px-4 py-2 border-2 border-blue-500 text-blue-500 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900"
+                                                            >
+                                                                info
+                                                            </button>
+
                                                         </div>
                                                     </div>
-                                                )}
 
-                                                {/* Expandable Info Section */}
-                                                {expandedItems.includes(item.id) && (
-                                                    <div className="m-2 p-4 bg-yellow-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
-                                                        <div className="space-y-3 text-sm">
-                                                            <div>
-                                                                <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
-                                                                    มาตรฐานการตรวจสอบ:
-                                                                </h5>
-                                                                <p className="text-gray-600 dark:text-gray-400">
-                                                                    {item.standard}
-                                                                </p>
-                                                            </div>
-                                                            <div>
-                                                                <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
-                                                                    วิธีการตรวจสอบและอุปกรณ์ที่ใช้:
-                                                                </h5>
-                                                                <p className="text-gray-600 dark:text-gray-400">
-                                                                    {item.method}
-                                                                </p>
-                                                            </div>
-                                                            <div>
-                                                                <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
-                                                                    ข้อปฏิบัติเมื่อผิดปกติ:
-                                                                </h5>
-                                                                <p className="text-gray-600 dark:text-gray-400">
-                                                                    {item.abnormalAction}
-                                                                </p>
+                                                    {/* Image Thumbnails */}
+                                                    {item.images.length > 0 && (
+                                                        <div className="m-2 p-3 bg-green-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
+                                                            <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                                                รูปภาพที่แนบ ({item.images.length})
+                                                            </h5>
+                                                            <div className="flex flex-wrap gap-2">
+                                                                {item.images.map((image, idx) => (
+                                                                    <div key={idx} className="relative group">
+                                                                        <img
+                                                                            src={image}
+                                                                            alt={`${item.name} - ${idx + 1}`}
+                                                                            className="w-20 h-20 object-cover rounded-lg cursor-pointer border-2 border-gray-300 dark:border-gray-600 hover:border-blue-500 transition-colors"
+                                                                            onClick={() => handleImageClick(item.images, idx)}
+                                                                        />
+                                                                        <button
+                                                                            onClick={() => handleRemoveImage(item.id, idx)}
+                                                                            className="absolute top-0 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                                                                        >
+                                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                                            </svg>
+                                                                        </button>
+                                                                    </div>
+                                                                ))}
                                                             </div>
                                                         </div>
-                                                    </div>
+                                                    )}
 
-                                                )}
+                                                    {/* Expandable Info Section */}
+                                                    {expandedItems.includes(item.id) && (
+                                                        <div className="m-2 p-4 bg-yellow-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
+                                                            <div className="space-y-3 text-sm">
+                                                                <div>
+                                                                    <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
+                                                                        มาตรฐานการตรวจสอบ:
+                                                                    </h5>
+                                                                    <p className="text-gray-600 dark:text-gray-400">
+                                                                        {apiItem?.standards || item.standard}
+                                                                    </p>
+                                                                </div>
+                                                                <div>
+                                                                    <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
+                                                                        วิธีการตรวจสอบและอุปกรณ์ที่ใช้:
+                                                                    </h5>
+                                                                    <p className="text-gray-600 dark:text-gray-400">
+                                                                        {apiItem?.inspection_methods || item.method}
+                                                                    </p>
+                                                                </div>
+                                                                <div>
+                                                                    <h5 className="font-bold text-cyan-700 dark:text-gray-300 mb-1">
+                                                                        ข้อปฏิบัติเมื่อผิดปกติ:
+                                                                    </h5>
+                                                                    <p className="text-gray-600 dark:text-gray-400">
+                                                                        {apiItem?.abnormal_behavior || item.abnormalAction}
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
                         ) : (
