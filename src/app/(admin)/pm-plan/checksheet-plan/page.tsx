@@ -77,6 +77,7 @@ interface CheckSheetConfig {
     frequency: string;
     notification: string;
     weekdays: string[];
+    pmScore: number;
 }
 
 interface PMPlanData extends RowData {
@@ -163,6 +164,7 @@ export default function PMPCheckSheetPage() {
     const [selectedCompany, setSelectedCompany] = useState<any>(null);
     const [selectedPart, setSelectedPart] = useState<any>(null);
     const [selectedDepartment, setSelectedDepartment] = useState<any>(null);
+    const [individualSelectedEquiptments, setSelectedIndividualEquiptments] = useState<any>(null);
 
     const [selecteOptionsEquipType, setSelecteOptionsEquipType] = useState<any[]>([]);
     const [selecteOptionsCheckSheet, setSelecteOptionsCheckSheet] = useState<any[]>([]);
@@ -171,11 +173,14 @@ export default function PMPCheckSheetPage() {
     const [selecteOptionsCompany, setSelecteOptionsCompany] = useState<any[]>([]);
     const [selecteOptionsPart, setSelecteOptionsPart] = useState<any[]>([]);
     const [selecteOptionsDepartment, setSelecteOptionsDepartment] = useState<any[]>([]);
+    const [selecteOptionsEquiptments, setSelecteOptionsEquiptments] = useState<any[]>([]);
+    const [selecteOptionsPMScore, setSelecteOptionsPMScore] = useState<any[]>([]);
 
     const [dataEquipType, setDataEquipType] = useState<any[]>([]);
     const [dataCheckSheet, setDataCheckSheet] = useState<any[]>([]);
     const [dataFrequency, setDataFrequency] = useState<any[]>([]);
     const [dataAlert, setDataAlert] = useState<any[]>([]);
+    const [dataEquiptments, setDataEquiptments] = useState<any[]>([]);
 
     // State for edit PM plan modal
     const [showEditModal, setShowEditModal] = useState(false);
@@ -248,6 +253,13 @@ export default function PMPCheckSheetPage() {
     // Sample data for checksheet list
     const [checkSheets, setCheckSheets] = useState<CheckSheetData[]>([]);
 
+    const setOptionsScore = () => {
+        const options = [];
+        for (let i = 1; i <= 100; i++) {
+            options.push({ value: i, label: i });
+        }
+        setSelecteOptionsPMScore(options);
+    }
     // Fetch checksheet list from API
     const fetchChecksheetList = async () => {
         setIsLoadingChecksheets(true);
@@ -346,6 +358,8 @@ export default function PMPCheckSheetPage() {
         fetchSelectFrequency();
         fetchSelectAlert();
         fetchSelectCompany();
+        fetchSelectEquiptments();
+        setOptionsScore();
     }, []);
 
     // Define columns for DataTable
@@ -1544,6 +1558,19 @@ export default function PMPCheckSheetPage() {
         }
     }
 
+    const fetchSelectEquiptments = async () => {
+        const response = await callApi<any>('/v1/select/equiptment-by-company-id', 'POST');
+
+        if (response.length > 0) {
+            const optionsEquiptments = response.map((item: any) => ({
+                value: item.Id,
+                label: `${item.text} | ${item.Description}`
+            }));
+            setSelecteOptionsEquiptments(optionsEquiptments);
+            setDataEquiptments(response);
+        }
+    }
+
     // Function to check if notification days >= frequency days (validation error)
     const hasValidationError = (config: CheckSheetConfig): boolean => {
         if (!config.frequency || config.frequency === 'ไม่ระบุ') return false;
@@ -1847,7 +1874,8 @@ export default function PMPCheckSheetPage() {
                     frequency_num_days: frequencySelected?.num_days,
                     alert_id: alertSelected?.alert_id,
                     alert_num_days: alertSelected?.alert_num_days,
-                    start_plan_date: dayjs(startPlanDate, 'DD/MM/BBBB', 'th').format('YYYY-MM-DD')
+                    start_plan_date: dayjs(startPlanDate, 'DD/MM/BBBB', 'th').format('YYYY-MM-DD'),
+                    pm_score: config.pmScore*1,
                 }
             });
 
@@ -2279,12 +2307,7 @@ export default function PMPCheckSheetPage() {
                                             เครื่องจักร / อุปกรณ์ <span className="text-red-500">*</span>
                                         </Label>
                                         <Select2
-                                            options={[
-                                                { value: '', label: 'เลือกเครื่องจักร / อุปกรณ์' },
-                                                { value: 'MT63060163', label: 'MT63060163 | MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM' },
-                                                { value: 'MT63060165', label: 'MT63060165 | MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM' },
-                                                { value: 'MT630601124', label: 'MT630601124 | อาคารโรงโม่ 3' }
-                                            ]}
+                                            options={selecteOptionsEquiptments}
                                             value={individualFormData.selectedEquipment}
                                             onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedEquipment: value }))}
                                             placeholder="เลือกเครื่องจักร / อุปกรณ์"
@@ -2298,15 +2321,7 @@ export default function PMPCheckSheetPage() {
                                             ชื่อเช็คชีท <span className="text-red-500">*</span>
                                         </Label>
                                         <Select2
-                                            options={[
-                                                { value: '', label: 'เลือกเช็คชีท' },
-                                                { value: 'boiler_daily', label: 'Boiler (ใบตรวจสอบมาตรฐาน : รายวัน)' },
-                                                { value: 'furnace_daily', label: 'Furnace (ใบตรวจสอบมาตรฐาน : รายวัน)' },
-                                                { value: 'pm_chain_2month', label: 'PM เครื่องจักรโซ่ลำเลียง (ทุก2เดือน)' },
-                                                { value: 'fm_mt04_plant1_daily', label: 'FM-MT-04 Rev.01 โรงโม่ 1 (รายวัน)' },
-                                                { value: 'fm_mt04_motor_7day', label: 'FM-MT-04 Rev.01 Motor ( ทุก 7 วัน )' },
-                                                { value: 'fm_mt04_motor_monthly', label: 'FM-MT-04 Rev.01 Motor ( ทุกเดือน )' }
-                                            ]}
+                                            options={selecteOptionsCheckSheet}
                                             value={individualFormData.selectedChecksheet}
                                             onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedChecksheet: value }))}
                                             placeholder="เลือกเช็คชีท"
@@ -2371,7 +2386,7 @@ export default function PMPCheckSheetPage() {
                                                     ความถี่ (วัน) <span className="text-red-500">*</span>
                                                 </Label>
                                                 <Select2
-                                                    options={frequencyOptions}
+                                                    options={selecteOptionsFrequency}
                                                     value={individualFormData.frequency}
                                                     onChange={(value) => setIndividualFormData(prev => ({ ...prev, frequency: value }))}
                                                     placeholder="เลือกความถี่"
@@ -2385,7 +2400,7 @@ export default function PMPCheckSheetPage() {
                                                     แจ้งเตือน <span className="text-red-500">*</span>
                                                 </Label>
                                                 <Select2
-                                                    options={notificationOptions}
+                                                    options={selecteOptionsAlert}
                                                     value={individualFormData.notification}
                                                     onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
                                                     placeholder="เลือกการแจ้งเตือน"
@@ -3062,7 +3077,7 @@ export default function PMPCheckSheetPage() {
                                             <th scope="col" className="px-4 py-3">ชื่อเช็คชีท</th>
                                             <th scope="col" className="px-4 py-3">ความถี่</th>
                                             <th scope="col" className="px-4 py-3">แจ้งเตือน</th>
-                                            {/* <th scope="col" className="px-4 py-3">กำหนดวันในสัปดาห์</th> */}
+                                            <th scope="col" className="px-4 py-3">คะแนน</th>
                                             <th scope="col" className="px-4 py-3 text-center">ลบ</th>
                                         </tr>
                                     </thead>
@@ -3108,6 +3123,20 @@ export default function PMPCheckSheetPage() {
                                                             >
                                                                 <option value="ไม่ระบุ">ไม่ระบุ</option>
                                                                 {selecteOptionsAlert.map(opt => (
+                                                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-3 align-top">
+                                                        <div className={hasError ? 'min-h-[60px]' : ''}>
+                                                            <select
+                                                                value={config.pmScore}
+                                                                onChange={(e) => handleUpdateConfig(config.id, 'pmScore', e.target.value)}
+                                                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                            >
+                                                                <option value="">ไม่ระบุ</option>
+                                                                {selecteOptionsPMScore.map(opt => (
                                                                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                                                                 ))}
                                                             </select>
