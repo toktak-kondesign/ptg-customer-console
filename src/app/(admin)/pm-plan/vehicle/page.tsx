@@ -411,19 +411,27 @@ export default function PMPlistPage() {
                 );
 
                 // ส่วนของ "data" แสดงในเปลี่ยนถ่ายครั้งล่าสุด
-                if (response.success && response.data) {
-                    setLastestByDistance(response.data.latest_mileage?.toString() || '-');
-                    setLatestServiceDate(response.data.latest_serviceDate || '');
-                } else {
-                    setLastestByDistance('-');
-                    setLatestServiceDate('');
-                }
+                const latestMileageSource = response.success
+                    ? (response.data?.latest_mileage ?? response.lastSetting?.latest_mileage ?? null)
+                    : null;
+                const latestServiceDateSource = response.success
+                    ? (response.data?.latest_serviceDate ?? response.lastSetting?.latest_serviceDate ?? '')
+                    : '';
+
+                setLastestByDistance(
+                    latestMileageSource !== null && latestMileageSource !== undefined
+                        ? latestMileageSource.toString()
+                        : '-'
+                );
+                setLatestServiceDate(latestServiceDateSource || '');
 
                 // ส่วนของ "lastSetting" กรอกลง form
                 if (response.lastSetting) {
+                    console.log('มีข้อมูล');
                     setByDistanceValue(Number(response.lastSetting.by_distance ?? 0));
                     setByTimePeriodDaysValue(Number(response.lastSetting.by_timePeriodDays ?? 0));
                 } else {
+                    console.log('ไม่มีข้อมูล');
                     // ถ้าไม่มี lastSetting ให้ล้างค่า
                     setByDistanceValue(0);
                     setByTimePeriodDaysValue(0);
