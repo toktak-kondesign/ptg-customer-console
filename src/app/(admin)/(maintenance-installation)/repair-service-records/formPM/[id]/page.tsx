@@ -229,7 +229,7 @@ export default function UserGroupFormPage() {
           `${API_BASE_URL}/v1/repair-service-waiting/view/${id}`,
           'GET',
         );
-        setSelect repair_type_id = response.repair_type_id;
+        // setSelect repair_type_id = response.repair_type_id;
         console.log(`response -- waiting`, response);
       } catch (error) {
         console.error('Error loading user data:', error);
