@@ -113,6 +113,11 @@ export default function PMPlistPage() {
     const [latestServiceDate, setLatestServiceDate] = useState<string>('');
     const [byDistanceValue, setByDistanceValue] = useState<number>(0);
     const [byTimePeriodDaysValue, setByTimePeriodDaysValue] = useState<number>(0);
+    const [serviceLogDisplayMap, setServiceLogDisplayMap] = useState<Record<number, {
+        latestServiceDate: string;
+        nextAppointmentDate: string;
+        nextAppointmentMileage: number | null;
+    }>>({});
     const [isSaving, setIsSaving] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
     const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
@@ -195,7 +200,7 @@ export default function PMPlistPage() {
                 const params = new URLSearchParams({
                     page: page.toString(),
                     perPage: pageSize.toString(),
-                    order: sortColumn || 'id',
+                    order: sortColumn || 'createdDate',
                     sort: sortDirection,
                     search: keysearch ?? '',
                     repair_list_id: selectedCategoryFilter ?? '',
@@ -217,10 +222,40 @@ export default function PMPlistPage() {
                 }
 
                 setTableData(records);
+                const recordDisplayMap = records.reduce((acc, record) => {
+                    if (record?.id === undefined || record?.id === null) {
+                        return acc;
+                    }
+
+                    const logEntry = record.PMServiceLog;
+                    const latestServiceDisplay = logEntry?.latest_serviceDate
+                        ? formatDateThai(logEntry.latest_serviceDate)
+                        : (record.latest_serviceDate || '');
+                    const nextAppointmentDisplay = logEntry?.next_appointmentDate
+                        ? formatDateThai(logEntry.next_appointmentDate)
+                        : (record.next_appointmentDate || '');
+                    const nextAppointmentMileageRaw = logEntry?.next_appointment_mileage ?? record.next_appointment_mileage;
+                    const nextAppointmentMileageNumber = nextAppointmentMileageRaw
+                        ? Number.parseInt(String(nextAppointmentMileageRaw), 10)
+                        : null;
+
+                    acc[record.id] = {
+                        latestServiceDate: latestServiceDisplay,
+                        nextAppointmentDate: nextAppointmentDisplay,
+                        nextAppointmentMileage: nextAppointmentMileageNumber,
+                    };
+                    return acc;
+                }, {} as Record<number, {
+                    latestServiceDate: string;
+                    nextAppointmentDate: string;
+                    nextAppointmentMileage: number | null;
+                }>);
+                setServiceLogDisplayMap(recordDisplayMap);
                 setTotalCount(response.total);
             } catch (error) {
                 console.error('Error fetching PM plan table list:', error);
                 setTableData([]);
+                setServiceLogDisplayMap({});
                 setTotalCount(0);
             } finally {
                 setLoading(false);
@@ -442,7 +477,7 @@ export default function PMPlistPage() {
             sortable: true,
             renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
-                const logEntry = maintenanceRow.PMServiceLog;
+                const serviceLogDisplay = serviceLogDisplayMap[maintenanceRow.id as number];
                 const byTimePeriodDaysNumber = Number.parseInt(
                     String(maintenanceRow.by_timePeriodDays ?? "0"),
                     10
@@ -451,16 +486,11 @@ export default function PMPlistPage() {
                     String(maintenanceRow.by_distance ?? "0"),
                     10
                 );
-                const nextAppointmentMileageRaw = logEntry?.next_appointment_mileage ?? maintenanceRow.next_appointment_mileage;
-                const latestServiceDateDisplay = logEntry?.latest_serviceDate
-                    ? formatDateThai(logEntry.latest_serviceDate)
-                    : (maintenanceRow.latest_serviceDate || '');
-                const nextAppointmentDateDisplay = logEntry?.next_appointmentDate
-                    ? formatDateThai(logEntry.next_appointmentDate)
-                    : (maintenanceRow.next_appointmentDate || '');
-                const nextAppointmentMileageNumber = nextAppointmentMileageRaw
-                    ? Number.parseInt(String(nextAppointmentMileageRaw), 10)
-                    : null;
+                const latestServiceDateDisplay = serviceLogDisplay?.latestServiceDate
+                    ?? (maintenanceRow.latest_serviceDate || '');
+                const nextAppointmentDateDisplay = serviceLogDisplay?.nextAppointmentDate
+                    ?? (maintenanceRow.next_appointmentDate || '');
+                const nextAppointmentMileageNumber = serviceLogDisplay?.nextAppointmentMileage ?? null;
                 return (
                     <div className="flex items-start">
                         <div>
