@@ -11,6 +11,7 @@ import { useRouter, useSearchParams, useParams } from 'next/navigation';
 import SelectComponent from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { numberFormat } from 'highcharts';
 export interface ResponseDataTable {
   data: dataApi[];
   total: number;
@@ -150,18 +151,24 @@ export default function ListByClassified() {
 
             <div>
               <div className="font-medium">
-                <p className="bg-[#b8feb4] border border-gray-200 px-2 py-0 rounded-sm mb-1 me-4 justify-center items-center">
-                  {row.repair_list_name}{' '}
-                </p>
+                <p className="mb-1 me-4 justify-center items-center">{row.repair_list_name} </p>
                 <span className={`${notiBadge}`}> {row.pm_status_name} </span>
               </div>
               <div className="mt-2 row">
                 <span className="text-xs text-blue-500 mt-2 -mb-1">
-                  บริการล่าสุด : {row.latest_serviceDate}{' '}
+                  บริการล่าสุด : {row.latest_serviceDate ?? 'ไม่มี'}{' '}
                 </span>
+                {' | '}
                 <span className="text-xs text-yellow-600">
-                  นัดหมายครั้งถัดไป : {row.next_appointmentDate} |{' '}
-                  <span className="text-lg text-gray-400 ">{row.next_appointment_mileage}</span>
+                  นัดหมายครั้งถัดไป : {row.next_appointmentDate ?? 'ไม่มี'}
+                  {row.next_appointment_mileage && (
+                    <>
+                      {' | '}
+                      <span className="text-lg text-gray-400 ">
+                        {numberFormat(row.next_appointment_mileage, 0)} กม.
+                      </span>
+                    </>
+                  )}
                 </span>
               </div>
             </div>
