@@ -882,6 +882,16 @@ export default function PMCheckupToday() {
                                             มอบหมายงาน
                                         </span>
                                     )}
+                                    {task.assignStatus === 1 && (
+                                        <span
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleAssignWork(task);
+                                            }}
+                                            className="bg-red-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-red-700 transition-colors">
+                                            รอมอบหมายงาน
+                                        </span>
+                                    )}
                                 </div>
 
                                 {/* Checksheet Name */}
@@ -1011,6 +1021,14 @@ export default function PMCheckupToday() {
                                                     }}
                                                     className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-blue-700 transition-colors">
                                                     มอบหมายงาน
+                                                </span>}
+                                                {task.assignStatus === 1 && <span
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleAssignWork(task);
+                                                    }}
+                                                    className="bg-red-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-red-700 transition-colors">
+                                                    รอมอบหมายงาน
                                                 </span>}
                                             </div>
                                         </div>
