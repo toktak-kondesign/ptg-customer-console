@@ -1202,18 +1202,31 @@ export default function PMPCheckSheetPage() {
             }
 
             // ตรวจสอบการเปลี่ยนแปลงรูปภาพ (photo)
-            const currentHasPhoto = current.photo !== null && current.photo.blob && current.photo.blob.size > 0;
-            const originalHasPhoto = original.photo !== null && original.photo.blob && original.photo.blob.size > 0;
+            // ตรวจสอบว่ามีรูปภาพโดยดูที่ blob size หรือ blobUrl (กรณีโหลดจาก API)
+            const currentHasPhoto = current.photo !== null && (
+                (current.photo.blob && current.photo.blob.size > 0) ||
+                (current.photo.blobUrl && current.photo.blobUrl.trim() !== '')
+            );
+            const originalHasPhoto = original.photo !== null && (
+                (original.photo.blob && original.photo.blob.size > 0) ||
+                (original.photo.blobUrl && original.photo.blobUrl.trim() !== '')
+            );
 
             // ถ้ามีการเพิ่ม/ลบรูปภาพ
             if (currentHasPhoto !== originalHasPhoto) {
                 return true;
             }
 
-            // ถ้าทั้งสองมีรูปภาพ ตรวจสอบว่าเปลี่ยนรูปภาพหรือไม่ (เปรียบเทียบ fileName หรือ blob size)
+            // ถ้าทั้งสองมีรูปภาพ ตรวจสอบว่าเปลี่ยนรูปภาพหรือไม่ (เปรียบเทียบ fileName, blob size หรือ blobUrl)
             if (currentHasPhoto && originalHasPhoto) {
+                const currentPhotoBlobSize = current.photo!.blob?.size || 0;
+                const originalPhotoBlobSize = original.photo!.blob?.size || 0;
+                const currentPhotoBlobUrl = current.photo!.blobUrl || '';
+                const originalPhotoBlobUrl = original.photo!.blobUrl || '';
+
                 if (current.photo!.fileName !== original.photo!.fileName ||
-                    current.photo!.blob.size !== original.photo!.blob.size) {
+                    currentPhotoBlobSize !== originalPhotoBlobSize ||
+                    currentPhotoBlobUrl !== originalPhotoBlobUrl) {
                     return true;
                 }
             }
@@ -1238,18 +1251,31 @@ export default function PMPCheckSheetPage() {
         }
 
         // Compare inspection image
-        const currentHasInspectionImage = formData.inspectionImage !== null && formData.inspectionImage.blob && formData.inspectionImage.blob.size > 0;
-        const originalHasInspectionImage = originalFormData.inspectionImage !== null && originalFormData.inspectionImage.blob && originalFormData.inspectionImage.blob.size > 0;
+        // ตรวจสอบว่ามีรูปภาพโดยดูที่ blob size หรือ blobUrl (กรณีโหลดจาก API)
+        const currentHasInspectionImage = formData.inspectionImage !== null && (
+            (formData.inspectionImage.blob && formData.inspectionImage.blob.size > 0) ||
+            (formData.inspectionImage.blobUrl && formData.inspectionImage.blobUrl.trim() !== '')
+        );
+        const originalHasInspectionImage = originalFormData.inspectionImage !== null && (
+            (originalFormData.inspectionImage.blob && originalFormData.inspectionImage.blob.size > 0) ||
+            (originalFormData.inspectionImage.blobUrl && originalFormData.inspectionImage.blobUrl.trim() !== '')
+        );
 
         // ถ้ามีการเพิ่ม/ลบรูปภาพหลัก
         if (currentHasInspectionImage !== originalHasInspectionImage) {
             return true;
         }
 
-        // ถ้าทั้งสองมีรูปภาพ ตรวจสอบว่าเปลี่ยนรูปภาพหรือไม่ (เปรียบเทียบ fileName หรือ blob size)
+        // ถ้าทั้งสองมีรูปภาพ ตรวจสอบว่าเปลี่ยนรูปภาพหรือไม่ (เปรียบเทียบ fileName, blob size หรือ blobUrl)
         if (currentHasInspectionImage && originalHasInspectionImage) {
+            const currentBlobSize = formData.inspectionImage!.blob?.size || 0;
+            const originalBlobSize = originalFormData.inspectionImage!.blob?.size || 0;
+            const currentBlobUrl = formData.inspectionImage!.blobUrl || '';
+            const originalBlobUrl = originalFormData.inspectionImage!.blobUrl || '';
+
             if (formData.inspectionImage!.fileName !== originalFormData.inspectionImage!.fileName ||
-                formData.inspectionImage!.blob.size !== originalFormData.inspectionImage!.blob.size) {
+                currentBlobSize !== originalBlobSize ||
+                currentBlobUrl !== originalBlobUrl) {
                 return true;
             }
         }
