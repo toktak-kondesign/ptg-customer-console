@@ -33,6 +33,13 @@ interface MaintenanceRecord {
     createdDate?: string;
     action_name?: string;
     next_appointment_mileage?: string;
+    PMServiceLog: Array<{
+        latest_mileage: string;
+        latest_serviceDate: string;
+        next_appointmentDate: string;
+        next_appointment_mileage: string;
+    }>
+
 }
 
 interface PmPlanVehicleDetail {
@@ -456,10 +463,10 @@ export default function PMPlistPage() {
                                 <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(byDistanceNumber)} กม.</span>
                             </div>
                             <div className="text-xs text-blue-500 mt-2">
-                                บริการล่าสุด : {maintenanceRow.latest_serviceDate ? maintenanceRow.latest_serviceDate.substring(0, 10) : ' - '}
+                                บริการล่าสุด : {maintenanceRow.PMServiceLog.latest_serviceDate ? maintenanceRow.PMServiceLog.latest_serviceDate.substring(0, 10) : ' - '}
                             </div>
                             <div className="text-xs text-yellow-600">
-                                นัดหมายครั้งถัดไป : {maintenanceRow.next_appointmentDate ? maintenanceRow.next_appointmentDate.substring(0, 10) : ' - '}
+                                นัดหมายครั้งถัดไป : {maintenanceRow.PMServiceLog.next_appointmentDate ? maintenanceRow.PMServiceLog.next_appointmentDate.substring(0, 10) : ' - '}
                                 <span className="text-xs text-gray-500 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} กม.` : ''}</span>
                             </div>
                         </div>
