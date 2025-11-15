@@ -543,11 +543,28 @@ export default function PMPCheckSheetPage() {
             ckByEquipments_id: closingPlanId
         }
 
-        const response = await callApi(`/v1/maintenance-plan/close-plan-pm`, 'POST', reqBody);
+        const response: any = await callApi(`/v1/maintenance-plan/close-plan-pm`, 'POST', reqBody);
         console.log("response :::: ",response)
-        setShowClosePlanModal(false);
-        setClosingPlanId(null);
-        setClosePlanReason('');
+        if(response.status === 201){
+            Swal.fire({
+                title: 'ปิดแผน PM สำเร็จ',
+                icon: 'success',
+                showConfirmButton: false,
+                timer: 1500
+            }).then(() => {
+                fetchCheckSheetPlan({ page: 1, pageSize: 10, sortColumn: 'running_no', sortDirection: 'desc' });
+            });
+            setShowClosePlanModal(false);
+            setClosingPlanId(null);
+            setClosePlanReason('');
+        } else {
+            Swal.fire({
+                title: 'ปิดแผน PM ไม่สำเร็จ',
+                icon: 'error',
+                showConfirmButton: false,
+                timer: 1500
+            });
+        }
     };
 
     const handleView = (id: string | number) => {
@@ -3433,7 +3450,7 @@ export default function PMPCheckSheetPage() {
                         {/* Header */}
                         <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
                             <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                                โปรดกรอกเหตุผล 555
+                                โปรดกรอกเหตุผล
                             </h2>
                             <button
                                 onClick={() => setShowClosePlanModal(false)}
