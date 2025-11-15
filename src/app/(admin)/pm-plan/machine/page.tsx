@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Image from "next/image";
 import Button from "@/components/ui/button/Button";
-import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import Select, { SingleValue } from 'react-select';
 import { useRouter } from 'next/navigation';
@@ -19,18 +19,27 @@ import Swal from 'sweetalert2';
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
     id: number;
-    registrationNumber: string;
-    vehicleType: string;
+    xVehicleID_c: string;
+    Description: string;
     responsiblePerson: string;
-    maintenanceItem: string;
+    repair_list_name: string;
     status: string;
     mileage: string;
-    lastCheckDate: string;
-    nextDate: string;
+    latest_serviceDate: string;
+    next_appointmentDate: string;
     lastMileage: string;
-    settingMileage: string;
-    settingPeriod: string;
-
+    by_distance: string;
+    by_timePeriodDays: string;
+    repair_list_id?: string;
+    createdDate?: string;
+    action_name?: string;
+    next_appointment_mileage?: string;
+    PMServiceLog?: {
+        latest_mileage: number | string;
+        latest_serviceDate: string;
+        next_appointmentDate: string;
+        next_appointment_mileage: number | string;
+    };
 }
 // Define type for license plate options
 interface LicensePlateOption {
@@ -200,7 +209,8 @@ export default function PMPlistPage() {
                     search: keysearch ?? '',
                     repair_list_id: selectedCategoryFilter ?? '',
                     repair_type_id: '',
-                    equipType_code: selectedEquipTypeCode ?? ''
+                    equipType_code: selectedEquipTypeCode ?? '',
+                    is_flagtype: '2'
                 });
 
                 const response = await callApi<{
@@ -208,12 +218,12 @@ export default function PMPlistPage() {
                     perPage: string;
                     page: string;
                     data?: MaintenanceRecord[];
-                }>(`${API_BASE_URL}/v1/pm-plan-vehicle/list?${params.toString()}`, 'GET');
+                }>(`${API_BASE_URL}/v1/pm-plan-machine/list?${params.toString()}`, 'GET');
 
                 const records = Array.isArray(response.data) ? response.data : [];
-
+                console.log('fetchData Init ->', records);
                 if (!Array.isArray(response.data)) {
-                    console.warn('Unexpected PM plan vehicle response format', response);
+                    console.warn('Unexpected PM plan machine response format', response);
                 }
 
                 setTableData(records);
@@ -296,7 +306,7 @@ export default function PMPlistPage() {
                     10
                 );
                 const byDistanceNumber = Number.parseInt(
-                    String(maintenanceRow.by_distance ?? "0"),
+                    String(maintenanceRow.by_timePeriodHours ?? "0"),
                     10
                 );
                 const latestServiceDateDisplay = serviceLogDisplay?.latestServiceDate
@@ -540,7 +550,7 @@ export default function PMPlistPage() {
                         equipments_id: string;
                         EquipID: string;
                         repair_list_id: string;
-                        by_distance: number;
+                        by_timePeriodHours: number;
                         by_timePeriodDays: number;
                         latest_mileage: number;
                         latest_serviceDate: string;
@@ -548,7 +558,7 @@ export default function PMPlistPage() {
                         next_appointment_mileage: number;
                     } | null;
                 }>(
-                    `${API_BASE_URL}/v1/pm-plan-vehicle/getLastestSettingByEquipments`,
+                    `${API_BASE_URL}/v1/pm-plan-machine/getLastestSettingByEquipments`,
                     'POST',
                     {
                         equipments_id: equipmentsId,
@@ -577,7 +587,7 @@ export default function PMPlistPage() {
                 // ส่วนของ "lastSetting" กรอกลง form
                 if (response.lastSetting) {
                     console.log('มีข้อมูล');
-                    setByDistanceValue(Number(response.lastSetting.by_distance ?? 0));
+                    setByDistanceValue(Number(response.lastSetting.by_timePeriodHours ?? 0));
                     setByTimePeriodDaysValue(Number(response.lastSetting.by_timePeriodDays ?? 0));
                 } else {
                     console.log('ไม่มีข้อมูล');
@@ -674,11 +684,11 @@ export default function PMPlistPage() {
                 }
 
                 const updatePayload = {
-                    by_distance: byDistanceValue || 0,
+                    by_timePeriodHours: byDistanceValue || 0,
                     by_timePeriodDays: byTimePeriodDaysValue || 0
                 };
 
-                const updateUrl = `${API_BASE_URL}/v1/pm-plan-vehicle/update/${editingRecordId}`;
+                const updateUrl = `${API_BASE_URL}/v1/pm-plan-machine/update/${editingRecordId}`;
                 const response = await callApi<string>(
                     updateUrl,
                     'POST',
@@ -695,17 +705,22 @@ export default function PMPlistPage() {
                     confirmButtonText: 'ตกลง'
                 });
             } else {
-                const selectedVehicle = machineListData.find((vehicle) => vehicle.EquipID === selectedEquipmentId);
+                const selectedVehicle = machineListData.find((vehicle) => vehicle.id === selectedEquipmentId);
+                //EquipID
+                //console.log('machineListData ->', machineListData);
+                //console.log('selectedVehicle ->', selectedVehicle);
+                //console.log('state selectedEquipmentId ->', selectedEquipmentId);
+                // return false;
                 const payload = {
-                    equipments_id: selectedVehicle?.id || '',
-                    EquipID: selectedEquipmentId,
+                    equipments_id: selectedEquipmentId,
+                    EquipID: selectedVehicle?.EquipID || '',
                     repair_list_id: selectedMaintenanceType,
-                    by_distance: byDistanceValue || 0,
+                    by_timePeriodHours: byDistanceValue || 0,
                     by_timePeriodDays: byTimePeriodDaysValue || 0
                 };
 
                 await callApi(
-                    `${API_BASE_URL}/v1/pm-plan-vehicle/insert`,
+                    `${API_BASE_URL}/v1/pm-plan-machine/insert`,
                     'POST',
                     payload,
                     {
@@ -1042,6 +1057,7 @@ export default function PMPlistPage() {
                                                             className="!h-11"
                                                             disabled={isEditMode}
                                                         />
+
                                                     </div>
                                                     <div className="mt-4">
                                                         <Label>รายการซ่อมบำรุง</Label>
