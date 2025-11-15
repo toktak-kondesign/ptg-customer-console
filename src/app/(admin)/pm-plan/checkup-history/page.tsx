@@ -100,7 +100,7 @@ export default function PMPCheckupHistory() {
             checkupDate: item.checkup_date || '',
             equipmentCode: item.EquipID || '',
             equipmentName: item.EquipDescription || '',
-            equipmentType: item.equipType_name || '',
+            equipmentType: `${item.equipType_code || ''} - ${item.equipType_name || ''}`.trim(),
             location: item.locName || '-',
             checksheetName: item.checksheet_name || '',
             passedItems: item.qty_normal || 0,

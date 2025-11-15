@@ -31,6 +31,7 @@ interface CheckListData extends RowData {
     equipmentType: string;
     location: string;
     checksheetName: string;
+    frequency: string;
     status: 'completed' | 'pending' | 'not_performed';
     performedBy?: string;
     performedDate?: string;
@@ -67,33 +68,31 @@ interface CalendarPlanEquipmentApiResponse {
 
 // List Plan Equipments API Response Interface
 interface ListPlanEquipmentItem {
-    plan_id?: string;
-    pm_no?: string;
-    plan_date?: string;
-    EquipID?: string;
-    EquipDescription?: string;
-    equipType_id?: string;
-    equipType_code?: string;
-    equipType_name?: string;
-    locName?: string | null;
-    checksheet_id?: string;
-    checksheet_name?: string;
-    frequency_id?: number;
-    frequency_name?: string;
-    pm_status_id?: number;
-    // เพิ่ม fields อื่นๆ ตาม API response
+    plan_id: string;
+    pm_no: string;
+    plan_date: string;
+    EquipID: string;
+    EquipDescription: string;
+    equipType_id: string;
+    equipType_code: string;
+    equipType_name: string;
+    locName: string | null;
+    checksheet_id: string;
+    checksheet_name: string;
+    frequency_id: number;
+    frequency_name: string;
+    pm_status_id: number;
+    recorder: string | null;
+    checkup_date: string | null;
+    status_label: string;
 }
 
 interface ListPlanEquipmentsApiResponse {
-    status: boolean;
-    message: string;
-    data: {
-        data: ListPlanEquipmentItem[];
-        current_page: number;
-        per_page: number;
-        total: number;
-        last_page: number;
-    };
+    total: number;
+    perPage: number;
+    page: number;
+    lastPage: number;
+    data: ListPlanEquipmentItem[];
 }
 
 export default function ListCheckPage() {
@@ -118,6 +117,7 @@ export default function ListCheckPage() {
     const [showSearchForm, setShowSearchForm] = useState(false);
     const [checkListData, setCheckListData] = useState<CheckListData[]>([]);
     const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
+    const calendarApiCalledRef = useRef(false);
 
     // List view states
     const [listData, setListData] = useState<CheckListData[]>([]);
@@ -200,6 +200,38 @@ export default function ListCheckPage() {
         setEndCalendarOpen(false);
     };
 
+    // Helper function to parse date and check if it's in the future
+    const parseDateAndCheckFuture = (dateStr: string): { date: dayjs.Dayjs; isFuture: boolean } => {
+        if (!dateStr) {
+            return { date: dayjs(), isFuture: false };
+        }
+
+        // ถ้ามี space ให้แยกเฉพาะส่วนวันที่
+        const datePart = dateStr.includes(' ') ? dateStr.split(' ')[0] : dateStr;
+
+        // Parse date from DD/MM/BBBB format
+        const dateParts = datePart.split('/');
+        if (dateParts.length === 3) {
+            const day = parseInt(dateParts[0]);
+            const month = parseInt(dateParts[1]) - 1; // month is 0-indexed
+            const yearBE = parseInt(dateParts[2]);
+            const yearAD = yearBE - 543; // Convert Buddhist era to AD
+
+            const parsedDate = dayjs(new Date(yearAD, month, day));
+            const today = dayjs().startOf('day');
+            const isFuture = parsedDate.isAfter(today);
+
+            return { date: parsedDate, isFuture };
+        }
+
+        // ถ้า parse ไม่ได้ ให้ลองใช้ dayjs โดยตรง
+        const parsedDate = dayjs(datePart, 'DD/MM/BBBB');
+        const today = dayjs().startOf('day');
+        const isFuture = parsedDate.isAfter(today);
+
+        return { date: parsedDate, isFuture };
+    };
+
     // Fetch calendar data from API
     const fetchCalendarData = async (startDate: string, endDate: string) => {
         setIsLoadingCalendar(true);
@@ -219,26 +251,39 @@ export default function ListCheckPage() {
                     const items = response.data[date];
                     if (Array.isArray(items)) {
                         items.forEach((item) => {
-                            // Map pm_status_id to status
-                            // pm_status_id: 0 = not_performed, 1 = completed (assumed), other = pending
+                            // ตรวจสอบว่าวันที่ยังไม่ถึงหรือไม่
+                            const planDate = item.plan_date || date;
+                            const { isFuture } = parseDateAndCheckFuture(planDate);
+
+                            // ถ้าวันที่ยังไม่ถึง ให้แสดงสถานะเป็น 'รอดำเนินการตามแผน' (pending)
                             let status: 'completed' | 'pending' | 'not_performed' = 'not_performed';
-                            if (item.pm_status_id === 1) {
-                                status = 'completed';
-                            } else if (item.pm_status_id === 0) {
-                                status = 'not_performed';
-                            } else {
+                            if (isFuture) {
                                 status = 'pending';
+                            } else {
+                                // Map pm_status_id to status
+                                // 1=รอดำเนินการตามแผน, 2=ดำเนินการเรียบร้อย, 3=ไม่ได้ดำเนินการ, 0=ไม่ระบุ
+                                if (item.pm_status_id === 1) {
+                                    status = 'pending';
+                                } else if (item.pm_status_id === 2) {
+                                    status = 'completed';
+                                } else if (item.pm_status_id === 3) {
+                                    status = 'not_performed';
+                                } else {
+                                    // 0 หรือค่าอื่นๆ = not_performed
+                                    status = 'not_performed';
+                                }
                             }
 
                             mappedData.push({
                                 id: idCounter++,
                                 workOrderNo: item.pm_no || '',
-                                scheduledDate: item.plan_date || date,
+                                scheduledDate: planDate,
                                 equipmentCode: item.EquipID || '',
                                 equipmentName: item.EquipDescription || '',
                                 equipmentType: `${item.equipType_code} - ${item.equipType_name}`,
                                 location: item.locName || '',
                                 checksheetName: item.checksheet_name || '',
+                                frequency: item.frequency_name || '',
                                 status: status,
                                 planId: item.plan_id || ''
                             });
@@ -267,37 +312,51 @@ export default function ListCheckPage() {
                 'GET'
             );
 
-            if (response && response.status && response.data && response.data.data) {
+            if (response && response.data && Array.isArray(response.data)) {
                 // Map API response to CheckListData format
-                const mappedData: CheckListData[] = response.data.data.map((item, index) => {
-                    // Map pm_status_id to status
+                const mappedData: CheckListData[] = response.data.map((item, index) => {
+                    // ตรวจสอบว่าวันที่ยังไม่ถึงหรือไม่
+                    const planDate = item.plan_date || '';
+                    const { isFuture } = parseDateAndCheckFuture(planDate);
+
+                    // ถ้าวันที่ยังไม่ถึง ให้แสดงสถานะเป็น 'รอดำเนินการตามแผน' (pending)
                     let status: 'completed' | 'pending' | 'not_performed' = 'not_performed';
-                    if (item.pm_status_id === 1) {
-                        status = 'completed';
-                    } else if (item.pm_status_id === 0) {
-                        status = 'not_performed';
-                    } else {
+                    if (isFuture) {
                         status = 'pending';
+                    } else {
+                        // Map pm_status_id to status
+                        // 1=รอดำเนินการตามแผน, 2=ดำเนินการเรียบร้อย, 3=ไม่ได้ดำเนินการ, 0=ไม่ระบุ
+                        if (item.pm_status_id === 1) {
+                            status = 'pending';
+                        } else if (item.pm_status_id === 2) {
+                            status = 'completed';
+                        } else if (item.pm_status_id === 3) {
+                            status = 'not_performed';
+                        } else {
+                            // 0 หรือค่าอื่นๆ = not_performed
+                            status = 'not_performed';
+                        }
                     }
 
                     return {
                         id: (page - 1) * perPage + index + 1,
                         workOrderNo: item.pm_no || '',
-                        scheduledDate: item.plan_date || '',
+                        scheduledDate: planDate,
                         equipmentCode: item.EquipID || '',
                         equipmentName: item.EquipDescription || '',
                         equipmentType: `${item.equipType_code || ''} - ${item.equipType_name || ''}`.trim(),
                         location: item.locName || '',
                         checksheetName: item.checksheet_name || '',
+                        frequency: item.frequency_name || '',
                         status: status,
                         planId: item.plan_id || ''
                     };
                 });
 
                 setListData(mappedData);
-                setCurrentPage(response.data.current_page || page);
-                setTotalPages(response.data.last_page || 1);
-                setTotalItems(response.data.total || 0);
+                setCurrentPage(response.page || page);
+                setTotalPages(response.lastPage || 1);
+                setTotalItems(response.total || 0);
             } else {
                 setListData([]);
                 setTotalPages(1);
@@ -406,6 +465,25 @@ export default function ListCheckPage() {
         };
     }, [endCalendarOpen]);
 
+    // Reset calendar API called flag when view mode changes
+    useEffect(() => {
+        calendarApiCalledRef.current = false;
+    }, [viewMode]);
+
+    // Fetch calendar data when view mode is 'calendar'
+    useEffect(() => {
+        if (viewMode === 'calendar') {
+            // เรียก API ด้วยช่วงวันที่ของเดือนปัจจุบัน
+            const today = dayjs();
+            const startOfMonth = today.startOf('month');
+            const endOfMonth = today.endOf('month');
+            const startDate = startOfMonth.format('YYYY-MM-DD');
+            const endDate = endOfMonth.format('YYYY-MM-DD');
+            fetchCalendarData(startDate, endDate);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [viewMode]);
+
     // Fetch list data when view mode is 'list' or page changes
     useEffect(() => {
         if (viewMode === 'list') {
@@ -421,11 +499,11 @@ export default function ListCheckPage() {
         start: item.scheduledDate,
         backgroundColor:
             item.status === 'completed' ? '#10b981' :
-                item.status === 'pending' ? '#3b82f6' :
+                item.status === 'pending' ? '#6b7280' :
                     '#ef4444',
         borderColor:
             item.status === 'completed' ? '#10b981' :
-                item.status === 'pending' ? '#3b82f6' :
+                item.status === 'pending' ? '#6b7280' :
                     '#ef4444',
         extendedProps: {
             ...item
@@ -472,11 +550,24 @@ export default function ListCheckPage() {
             align: 'center',
             verticalAlign: 'top',
             sortable: true,
-            renderCell: (value) => (
-                <div className="whitespace-nowrap">
-                    {dayjs(value as string).format('DD/MM/BBBB')}
-                </div>
-            )
+            renderCell: (value) => {
+                const dateStr = value as string;
+                // ถ้า dateStr เป็น format "DD/MM/BBBB HH:mm" ให้แยกเฉพาะส่วนวันที่
+                if (dateStr && dateStr.includes(' ')) {
+                    const datePart = dateStr.split(' ')[0];
+                    return (
+                        <div className="whitespace-nowrap">
+                            {datePart}
+                        </div>
+                    );
+                }
+                // ถ้าเป็น format อื่น ให้ format ด้วย dayjs
+                return (
+                    <div className="whitespace-nowrap">
+                        {dayjs(dateStr).format('DD/MM/BBBB')}
+                    </div>
+                );
+            }
         },
         {
             id: 'equipment',
@@ -1020,7 +1111,10 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">วันที่กำหนดตรวจเช็ค:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {dayjs(selectedEvent.scheduledDate).format('DD/MM/BBBB')}
+                                    {selectedEvent.scheduledDate && selectedEvent.scheduledDate.includes(' ')
+                                        ? selectedEvent.scheduledDate.split(' ')[0]
+                                        : dayjs(selectedEvent.scheduledDate).format('DD/MM/BBBB')
+                                    }
                                 </div>
                             </div>
 

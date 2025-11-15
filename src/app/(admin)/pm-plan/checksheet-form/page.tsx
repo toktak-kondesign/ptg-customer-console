@@ -1420,8 +1420,15 @@ export default function PMPCheckSheetPage() {
 
                 // Append checkpoint_image file if available (รูปภาพหลักของเช็คชีท)
                 // ตรวจสอบว่ามีการลบรูปภาพหรือไม่ (เดิมมี แต่ตอนนี้ไม่มี)
-                const hadOriginalImage = originalFormData?.inspectionImage !== null && (originalFormData?.inspectionImage?.blob?.size ?? 0) > 0;
-                const hasCurrentImage = formData.inspectionImage !== null && (formData.inspectionImage.blob?.size ?? 0) > 0;
+                // ตรวจสอบทั้ง blob.size และ blobUrl เพราะรูปภาพจาก API อาจมี blobUrl แต่ blob.size = 0
+                const hadOriginalImage = originalFormData?.inspectionImage !== null && (
+                    (originalFormData?.inspectionImage?.blob?.size ?? 0) > 0 ||
+                    (originalFormData?.inspectionImage?.blobUrl && originalFormData.inspectionImage.blobUrl.trim() !== '')
+                );
+                const hasCurrentImage = formData.inspectionImage !== null && (
+                    (formData.inspectionImage.blob?.size ?? 0) > 0 ||
+                    (formData.inspectionImage.blobUrl && formData.inspectionImage.blobUrl.trim() !== '')
+                );
 
                 if (inspectionImageFile) {
                     // มีรูปภาพใหม่หรือแก้ไขรูปภาพ
@@ -1436,11 +1443,18 @@ export default function PMPCheckSheetPage() {
                 // ส่งรูปภาพตามลำดับของ checksheetList ทั้งหมด
                 formData.inspectionItems.forEach((item, index) => {
                     const originalItem = originalFormData?.inspectionItems[index];
-                    const hadOriginalPhoto = originalItem?.photo !== null && (originalItem?.photo?.blob?.size ?? 0) > 0;
-                    const hasCurrentPhoto = item.photo !== null && (item.photo?.blob?.size ?? 0) > 0;
+                    // ตรวจสอบทั้ง blob.size และ blobUrl เพราะรูปภาพจาก API อาจมี blobUrl แต่ blob.size = 0
+                    const hadOriginalPhoto = originalItem?.photo !== null && (
+                        (originalItem?.photo?.blob?.size ?? 0) > 0 ||
+                        (originalItem?.photo?.blobUrl && originalItem.photo.blobUrl.trim() !== '')
+                    );
+                    const hasCurrentPhoto = item.photo !== null && (
+                        (item.photo?.blob?.size ?? 0) > 0 ||
+                        (item.photo?.blobUrl && item.photo.blobUrl.trim() !== '')
+                    );
 
-                    // ตรวจสอบว่ามีรูปภาพจริงๆ (photo ไม่เป็น null และ blob มีขนาดมากกว่า 0)
-                    if (hasCurrentPhoto && item.photo) {
+                    // ตรวจสอบว่ามีรูปภาพจริงๆ (photo ไม่เป็น null และ blob มีขนาดมากกว่า 0 หรือมี blobUrl)
+                    if (hasCurrentPhoto && item.photo && item.photo.blob && item.photo.blob.size > 0) {
                         // มีรูปภาพใหม่หรือแก้ไขรูปภาพ - ส่งรูปภาพ
                         const itemPhotoFile = blobToFile(item.photo.blob, item.photo.fileName);
                         formDataToSend.append(`checkpoint_images[${index}]`, itemPhotoFile);
