@@ -2371,47 +2371,6 @@ export default function PMPCheckSheetPage() {
                         <div className="mt-4 w-full">
                             <div className="bg-blue-50 border border-blue-200 p-6 rounded-lg">
                                 <div className="space-y-6">
-                                    <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">บริษัท</Label>
-                                            <Select2
-                                                options={selecteOptionsCompany}
-                                                value={individualFormData.selectedCompany}
-                                                onChange={(value) => {
-                                                    setIndividualFormData(prev => ({ ...prev, selectedCompany: value }))
-                                                    setSelectedCompany(value)
-                                                }}
-                                                placeholder="เลือกบริษัท"
-                                                isSearchable={true}
-                                            />
-                                        </div>
-
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">ฝ่าย</Label>
-                                            <Select2
-                                                options={selecteOptionsPart}
-                                                value={individualFormData.selectedPart}
-                                                onChange={(value) => {
-                                                    setIndividualFormData(prev => ({ ...prev, selectedPart: value }))
-                                                    setSelectedPart(value)
-                                                }}
-                                                placeholder="เลือกฝ่าย"
-                                                isSearchable={true}
-                                            />
-                                        </div>
-
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">แผนก</Label>
-                                            <Select2
-                                                options={selecteOptionsDepartment}
-                                                value={individualFormData.selectedDepartment}
-                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedDepartment: value }))}
-                                                placeholder="เลือกแผนก"
-                                                isSearchable={true}
-                                            />
-                                        </div>
-                                    </div>
-
                                     {/* เครื่องจักร / อุปกรณ์ */}
                                     <div>
                                         <Label className="block text-sm font-medium mb-2">
@@ -2453,20 +2412,6 @@ export default function PMPCheckSheetPage() {
                                         />
                                     </div>
 
-                                    {/* คะแนน */}
-                                    <div>
-                                        <Label className="block text-sm font-medium mb-2">
-                                            คะแนน <span className="text-red-500">*</span>
-                                        </Label>
-                                        <Select2
-                                            options={selecteOptionsPMScore}
-                                            value={individualFormData.selectedScore}
-                                            onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedScore: value }))}
-                                            placeholder="เลือกเช็คชีท"
-                                            isSearchable={true}
-                                        />
-                                    </div>
-
                                     {/* กำหนดวันที่ Checkbox */}
                                     {/* <div>
                                         <div className="flex items-center">
@@ -2486,39 +2431,39 @@ export default function PMPCheckSheetPage() {
                                     {/* Schedule Fields - แสดงเมื่อติ๊ก checkbox */}
                                     {/* {individualFormData.enableSchedule && ( */}
                                     <div className="bg-white dark:bg-gray-700 p-6 rounded-lg border border-gray-300 dark:border-gray-600 space-y-6">
-                                        {/* เริ่มต้นตั้งแต่วันที่ */}
-                                        <div>
-                                            <Label className="block text-sm font-medium mb-2">
-                                                เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
-                                            </Label>
-                                            <div className="relative">
-                                                <input
-                                                    type="text"
-                                                    value={individualFormData.startDate}
-                                                    readOnly
-                                                    onClick={() => setIndividualCalendarOpen(true)}
-                                                    placeholder="เลือกวันที่"
-                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                                />
-                                                <div
-                                                    className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                                                    onClick={() => setIndividualCalendarOpen(true)}
-                                                >
-                                                    <svg
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        width="20"
-                                                        height="20"
-                                                        fill="currentColor"
-                                                        viewBox="0 0 16 16"
+                                        <div className="space-y-2 grid grid-cols-4 gap-4">
+                                            {/* เริ่มต้นตั้งแต่วันที่ */}
+                                            <div>
+                                                <Label className="block text-sm font-medium mb-2">
+                                                    เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
+                                                </Label>
+                                                <div className="relative">
+                                                    <input
+                                                        type="text"
+                                                        value={individualFormData.startDate}
+                                                        readOnly
+                                                        onClick={() => setIndividualCalendarOpen(true)}
+                                                        placeholder="เลือกวันที่"
+                                                        className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                    />
+                                                    <div
+                                                        className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                                                        onClick={() => setIndividualCalendarOpen(true)}
                                                     >
-                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                    </svg>
+                                                        <svg
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                            width="20"
+                                                            height="20"
+                                                            fill="currentColor"
+                                                            viewBox="0 0 16 16"
+                                                        >
+                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                        </svg>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
 
-                                        {/* ความถี่ (วัน) */}
-                                        <div className="space-y-2 grid grid-cols-2 gap-4">
+                                            {/* ความถี่ (วัน) */}
                                             <div>
                                                 <Label className="block text-sm font-medium mb-2">
                                                     ความถี่ (วัน) <span className="text-red-500">*</span>
@@ -2545,7 +2490,22 @@ export default function PMPCheckSheetPage() {
                                                     isSearchable={false}
                                                 />
                                             </div>
+
+                                            {/* คะแนน */}
+                                            <div>
+                                                <Label className="block text-sm font-medium mb-2">
+                                                    คะแนน <span className="text-red-500">*</span>
+                                                </Label>
+                                                <Select2
+                                                    options={selecteOptionsPMScore}
+                                                    value={individualFormData.selectedScore}
+                                                    onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedScore: value }))}
+                                                    placeholder="เลือกเช็คชีท"
+                                                    isSearchable={true}
+                                                />
+                                            </div>
                                         </div>
+                                        
                                         {/* กำหนดวันในรอบ - แสดงเมื่อเลือก specify_weekday */}
                                         {individualFormData.frequency === 'specify_weekday' && (
                                             <div>
@@ -2579,6 +2539,47 @@ export default function PMPCheckSheetPage() {
                                         )}
                                     </div>
                                     {/* )} */}
+
+                                    <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+                                        <div className="md:col-span-4">
+                                            <Label className="block text-sm font-medium mb-2">บริษัท</Label>
+                                            <Select2
+                                                options={selecteOptionsCompany}
+                                                value={individualFormData.selectedCompany}
+                                                onChange={(value) => {
+                                                    setIndividualFormData(prev => ({ ...prev, selectedCompany: value }))
+                                                    setSelectedCompany(value)
+                                                }}
+                                                placeholder="เลือกบริษัท"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        <div className="md:col-span-4">
+                                            <Label className="block text-sm font-medium mb-2">ฝ่าย</Label>
+                                            <Select2
+                                                options={selecteOptionsPart}
+                                                value={individualFormData.selectedPart}
+                                                onChange={(value) => {
+                                                    setIndividualFormData(prev => ({ ...prev, selectedPart: value }))
+                                                    setSelectedPart(value)
+                                                }}
+                                                placeholder="เลือกฝ่าย"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        <div className="md:col-span-4">
+                                            <Label className="block text-sm font-medium mb-2">แผนก</Label>
+                                            <Select2
+                                                options={selecteOptionsDepartment}
+                                                value={individualFormData.selectedDepartment}
+                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedDepartment: value }))}
+                                                placeholder="เลือกแผนก"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+                                    </div>
 
                                     {/* Submit Button */}
                                     <div className="flex justify-end gap-3 pt-4">
