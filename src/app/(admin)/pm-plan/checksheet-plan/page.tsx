@@ -78,6 +78,7 @@ interface CheckSheetConfig {
     notification: string;
     weekdays: string[];
     pmScore: number;
+    optionsAlert: any[];
 }
 
 interface PMPlanData extends RowData {
@@ -168,11 +169,15 @@ export default function PMPCheckSheetPage() {
     const [selecteOptionsCheckSheet, setSelecteOptionsCheckSheet] = useState<any[]>([]);
     const [selecteOptionsFrequency, setSelecteOptionsFrequency] = useState<any[]>([]);
     const [selecteOptionsAlert, setSelecteOptionsAlert] = useState<any[]>([]);
+    const [selecteOptionsAlertFormEdit, setSelecteOptionsAlertFormEdit] = useState<any[]>([]);
+    const [selecteOptionsAlertFormIndividual, setSelecteOptionsAlertFormIndividual] = useState<any[]>([]);
+
     const [selecteOptionsCompany, setSelecteOptionsCompany] = useState<any[]>([]);
     const [selecteOptionsPart, setSelecteOptionsPart] = useState<any[]>([]);
     const [selecteOptionsDepartment, setSelecteOptionsDepartment] = useState<any[]>([]);
     const [selecteOptionsEquiptments, setSelecteOptionsEquiptments] = useState<any[]>([]);
     const [selecteOptionsPMScore, setSelecteOptionsPMScore] = useState<any[]>([]);
+
     const [disabledBtnSaveGroup, setDisabledBtnSaveGroup] = useState<boolean>(false);
     const [disabledBtnSaveIndividual, setDisabledBtnSaveIndividual] = useState<boolean>(false);
     const [dataEquipType, setDataEquipType] = useState<any[]>([]);
@@ -256,6 +261,54 @@ export default function PMPCheckSheetPage() {
 
     // Sample data for checksheet list
     const [checkSheets, setCheckSheets] = useState<CheckSheetData[]>([]);
+
+    useEffect(() => {
+        if (editFormData.frequency != '') {
+            const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == editFormData.frequency)?.num_days;
+
+            const filterAlert = dataAlert.filter((item) => {
+                if (item.alert_num_days < frequencyNumDays) {
+                    return {
+                        value: item.alert_id,
+                        label: item.alert_name
+                    }
+                }
+            });
+
+            const optionsAlerts = filterAlert.map((item) => {
+                return {
+                    value: item.alert_id,
+                    label: item.alert_name
+                }
+            });
+
+            setSelecteOptionsAlertFormEdit(optionsAlerts);
+        }
+    }, [editFormData.frequency]);
+
+    useEffect(() => {
+        if (individualFormData.frequency != '') {
+            const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == individualFormData.frequency)?.num_days;
+
+            const filterAlert = dataAlert.filter((item) => {
+                if (item.alert_num_days < frequencyNumDays) {
+                    return {
+                        value: item.alert_id,
+                        label: item.alert_name
+                    }
+                }
+            });
+
+            const optionsAlerts = filterAlert.map((item) => {
+                return {
+                    value: item.alert_id,
+                    label: item.alert_name
+                }
+            });
+
+            setSelecteOptionsAlertFormIndividual(optionsAlerts);
+        }
+    }, [individualFormData.frequency]);
 
     const setOptionsScore = () => {
         const options = [];
@@ -495,10 +548,10 @@ export default function PMPCheckSheetPage() {
     }));
 
     // Handle edit
-    const handleEdit = (id: number) => {
-        console.log('Edit:', id);
+    const handleEdit = (ckByEquipments_id: string) => {
+        console.log('Edit:', ckByEquipments_id);
         // Find the plan to edit
-        const planToEdit = pmPlanList.find(plan => plan.id === id);
+        const planToEdit = pmPlanList.find((plan: any) => plan.ckByEquipments_id === ckByEquipments_id);
         if (planToEdit) {
             setEditingPlan(planToEdit);
             setEditFormData({
@@ -534,17 +587,15 @@ export default function PMPCheckSheetPage() {
             alert('กรุณากรอกเหตุผล');
             return;
         }
-        console.log('Close plan ID:', closingPlanId, 'Reason:', closePlanReason);
-        // TODO: Call API to close plan
-        // alert('ปิดแผน PM สำเร็จ');
 
+        // TODO: Call API to close plan
         const reqBody = {
             remark: closePlanReason,
             ckByEquipments_id: closingPlanId
         }
 
         const response: any = await callApi(`/v1/maintenance-plan/close-plan-pm`, 'POST', reqBody);
-        console.log("response :::: ",response)
+
         if(response.status === 201){
             Swal.fire({
                 title: 'ปิดแผน PM สำเร็จ',
@@ -1132,7 +1183,6 @@ export default function PMPCheckSheetPage() {
         // ถ้ามี selectedChecksheets ให้สร้าง mock configs ใหม่
         if (selectedChecksheets.length > 0) {
             // Mock data - สมมติใช้ 3 เช็คชีท
-            console.log("selectedChecksheets : ", selectedChecksheets)
             const mockConfigs: CheckSheetConfig[] = selectedChecksheets.slice(0, 3).map((sheet, index) => ({
                 id: sheet.value,
                 name: sheet.label,
@@ -1140,7 +1190,8 @@ export default function PMPCheckSheetPage() {
                 frequency: '',
                 notification: '',
                 weekdays: [],
-                pmScore: 0
+                pmScore: 0,
+                optionsAlert: selecteOptionsAlert,
             }));
 
             setChecksheetConfigs(mockConfigs);
@@ -1158,8 +1209,6 @@ export default function PMPCheckSheetPage() {
                 return;
             }
         }
-
-        console.log('Saved configs:', checksheetConfigs);
 
         const response = await callApi<any>(`/v1/equip/get-equipments-by-type?equipTypeId=${selectedEquipmentCategory}`, 'GET');
 
@@ -1628,7 +1677,8 @@ export default function PMPCheckSheetPage() {
         if (response.length > 0) {
             const optionsFrequency = response.map((item: any) => ({
                 value: item.frequency_id,
-                label: `${item.frequency_name}`
+                label: `${item.frequency_name}`,
+                number_days: item.num_days
             }));
             setSelecteOptionsFrequency(optionsFrequency);
             setDataFrequency(response);
@@ -1642,7 +1692,8 @@ export default function PMPCheckSheetPage() {
         if (response.length > 0) {
             const optionsNotification = response.map((item: any) => ({
                 value: item.alert_id,
-                label: `${item.alert_name}`
+                label: `${item.alert_name}`,
+                number_days: item.alert_num_days
             }));
             setSelecteOptionsAlert(optionsNotification);
             setDataAlert(response);
@@ -1827,7 +1878,7 @@ export default function PMPCheckSheetPage() {
                     <TableActions
                         id={row.id}
                         onViewClose={(id) => handleClosePlan(row.ckByEquipments_id)}
-                        onEdit={(id) => handleEdit(Number(id))}
+                        onEdit={(id) => handleEdit(row.ckByEquipments_id)}
                     />
                 </div>
             ),
@@ -2525,7 +2576,7 @@ export default function PMPCheckSheetPage() {
                                                     แจ้งเตือน <span className="text-red-500">*</span>
                                                 </Label>
                                                 <Select2
-                                                    options={selecteOptionsAlert}
+                                                    options={selecteOptionsAlertFormIndividual}
                                                     value={individualFormData.notification}
                                                     onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
                                                     placeholder="เลือกการแจ้งเตือน"
@@ -3269,7 +3320,6 @@ export default function PMPCheckSheetPage() {
                                     <tbody>
                                         {checksheetConfigs.map((config) => {
                                             const hasError = hasValidationError(config);
-                                            console.log("config : ", config)
                                             return (
                                                 <tr key={config.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
                                                     <td className="px-4 py-3 font-medium text-gray-900 dark:text-white align-top">
@@ -3281,7 +3331,38 @@ export default function PMPCheckSheetPage() {
                                                         <div className={hasError ? 'min-h-[60px]' : ''}>
                                                             <select
                                                                 value={config.frequency}
-                                                                onChange={(e) => handleUpdateConfig(config.id, 'frequency', e.target.value)}
+                                                                onChange={(e) => {
+                                                                    handleUpdateConfig(config.id, 'frequency', e.target.value)
+
+                                                                    const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == e.target.value)?.num_days;
+
+                                                                    const filterAlert = dataAlert.filter((item) => {
+                                                                        if (item.alert_num_days < frequencyNumDays) {
+                                                                            return {
+                                                                                value: item.alert_id,
+                                                                                label: item.alert_name
+                                                                            }
+                                                                        }
+                                                                    });
+
+                                                                    const optionsAlerts = filterAlert.map((item) => {
+                                                                        return {
+                                                                            value: item.alert_id,
+                                                                            label: item.alert_name
+                                                                        }
+                                                                    });
+                                                                    setChecksheetConfigs((prev) => {
+                                                                        return prev.map((item) => {
+                                                                            if (item.id == config.id) {
+                                                                                return {
+                                                                                    ...item,
+                                                                                    optionsAlert: optionsAlerts,
+                                                                                }
+                                                                            }
+                                                                            return item;
+                                                                        })
+                                                                    })
+                                                                }}
                                                                 className={`w-full px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white ${hasError
                                                                     ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
                                                                     : 'border-gray-300 dark:border-gray-600'
@@ -3307,7 +3388,7 @@ export default function PMPCheckSheetPage() {
                                                                 className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             >
                                                                 <option value="ไม่ระบุ">ไม่ระบุ</option>
-                                                                {selecteOptionsAlert.map(opt => (
+                                                                {config.optionsAlert.map(opt => (
                                                                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                                                                 ))}
                                                             </select>
@@ -3623,15 +3704,24 @@ export default function PMPCheckSheetPage() {
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                         แจ้งเตือน
                                     </label>
+                                    {/* <Select 
+                                        value={editFormData.notification}
+                                        onChange={(e) => setEditFormData(prev => ({ ...prev, notification: e.target.value }))}
+                                        options={selecteOptionsAlertFormEdit}
+                                    /> */}
                                     <select
                                         value={editFormData.notification}
                                         onChange={(e) => setEditFormData(prev => ({ ...prev, notification: e.target.value }))}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                     >
                                         <option value="ไม่ระบุ">ไม่ระบุ</option>
-                                        {notificationOptions.map(opt => (
-                                            <option key={opt.value} value={opt.label}>{opt.label}</option>
-                                        ))}
+                                        {
+                                            selecteOptionsAlertFormEdit.map(opt => {
+                                                return (
+                                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                                )
+                                            })
+                                        }
                                     </select>
                                 </div>
                             </div>
@@ -3642,13 +3732,18 @@ export default function PMPCheckSheetPage() {
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                         ความถี่ (วัน)
                                     </label>
+                                    {/* <Select 
+                                        value={editFormData.frequency}
+                                        onChange={(e) => setEditFormData(prev => ({ ...prev, frequency: e.target.value }))}
+                                        options={selecteOptionsFrequency}
+                                    /> */}
                                     <select
                                         value={editFormData.frequency}
                                         onChange={(e) => setEditFormData(prev => ({ ...prev, frequency: e.target.value }))}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                     >
-                                        {frequencyOptions.map(opt => (
-                                            <option key={opt.value} value={opt.label}>{opt.label}</option>
+                                        {selecteOptionsFrequency.map(opt => (
+                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
                                         ))}
                                     </select>
                                 </div>
