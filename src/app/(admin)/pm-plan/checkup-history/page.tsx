@@ -83,6 +83,8 @@ export default function PMPCheckupHistory() {
     const [endCalendarOpen, setEndCalendarOpen] = useState(false);
     const startCalendarRef = useRef<HTMLDivElement>(null);
     const endCalendarRef = useRef<HTMLDivElement>(null);
+    const startDateInputRef = useRef<HTMLInputElement>(null);
+    const endDateInputRef = useRef<HTMLInputElement>(null);
 
     // State for checkup history data
     const [checkupHistory, setCheckupHistory] = useState<CheckupHistoryData[]>([]);
@@ -168,10 +170,18 @@ export default function PMPCheckupHistory() {
                 queryParams.append('equipment_type', searchParams.equipmentType);
             }
             if (searchParams.startDate) {
-                queryParams.append('start_date', searchParams.startDate);
+                // Convert Buddhist date to ISO format for API
+                const isoStartDate = convertBuddhistToISO(searchParams.startDate);
+                if (isoStartDate) {
+                    queryParams.append('start_date', isoStartDate);
+                }
             }
             if (searchParams.endDate) {
-                queryParams.append('end_date', searchParams.endDate);
+                // Convert Buddhist date to ISO format for API
+                const isoEndDate = convertBuddhistToISO(searchParams.endDate);
+                if (isoEndDate) {
+                    queryParams.append('end_date', isoEndDate);
+                }
             }
             if (searchParams.status) {
                 queryParams.append('status', searchParams.status);
@@ -211,22 +221,71 @@ export default function PMPCheckupHistory() {
         fetchCheckupHistory();
     };
 
+    // Format date as Buddhist Era (BE)
+    const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
+        if (!date) return '';
+        return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
+    };
+
+    // Convert Buddhist date string to ISO date string for API
+    const convertBuddhistToISO = (buddhistDateStr: string): string | null => {
+        if (!buddhistDateStr || buddhistDateStr.trim() === '') return null;
+
+        try {
+            // Manual parsing for Buddhist date format: "DD MMMM BBBB"
+            // Example: "03 ตุลาคม 2568" -> "2025-10-03"
+
+            // Thai month names mapping
+            const thaiMonths: { [key: string]: number } = {
+                'มกราคม': 1, 'กุมภาพันธ์': 2, 'มีนาคม': 3, 'เมษายน': 4,
+                'พฤษภาคม': 5, 'มิถุนายน': 6, 'กรกฎาคม': 7, 'สิงหาคม': 8,
+                'กันยายน': 9, 'ตุลาคม': 10, 'พฤศจิกายน': 11, 'ธันวาคม': 12
+            };
+
+            // Parse the Buddhist date string
+            const parts = buddhistDateStr.trim().split(' ');
+            if (parts.length === 3) {
+                const day = parseInt(parts[0]);
+                const monthName = parts[1];
+                const buddhistYear = parseInt(parts[2]);
+
+                if (thaiMonths[monthName] && !isNaN(day) && !isNaN(buddhistYear)) {
+                    // Convert Buddhist year to Christian year (subtract 543)
+                    const christianYear = buddhistYear - 543;
+                    const month = thaiMonths[monthName];
+
+                    // Create dayjs object with Christian date
+                    const dateObj = dayjs(`${christianYear}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`);
+
+                    if (dateObj.isValid()) {
+                        return dateObj.format('YYYY-MM-DD');
+                    }
+                }
+            }
+
+            return null;
+        } catch (error) {
+            return null;
+        }
+    };
+
     // Handle start date select
     const handleStartDateSelect = (date: dayjs.Dayjs) => {
         setSearchParams(prev => {
-            const newStartDate = date.format('DD/MM/YYYY');
-            let newEndDate = prev.endDate;
+            const newStartDate = formatToBuddhistDate(date);
 
             // ถ้ามีวันที่สิ้นสุด และวันที่เริ่มต้นใหม่มากกว่าวันที่สิ้นสุด ให้สลับกัน
             if (prev.endDate) {
-                const endDateObj = dayjs(prev.endDate, 'DD/MM/YYYY');
-                if (date.isAfter(endDateObj)) {
-                    newEndDate = newStartDate;
-                    return {
-                        ...prev,
-                        startDate: prev.endDate,
-                        endDate: newStartDate
-                    };
+                const endDateISO = convertBuddhistToISO(prev.endDate);
+                if (endDateISO) {
+                    const endDateObj = dayjs(endDateISO);
+                    if (date.isAfter(endDateObj)) {
+                        return {
+                            ...prev,
+                            startDate: prev.endDate,
+                            endDate: newStartDate
+                        };
+                    }
                 }
             }
 
@@ -241,17 +300,20 @@ export default function PMPCheckupHistory() {
     // Handle end date select
     const handleEndDateSelect = (date: dayjs.Dayjs) => {
         setSearchParams(prev => {
-            const newEndDate = date.format('DD/MM/YYYY');
+            const newEndDate = formatToBuddhistDate(date);
 
             // ถ้ามีวันที่เริ่มต้น และวันที่สิ้นสุดใหม่น้อยกว่าวันที่เริ่มต้น ให้สลับกัน
             if (prev.startDate) {
-                const startDateObj = dayjs(prev.startDate, 'DD/MM/YYYY');
-                if (date.isBefore(startDateObj)) {
-                    return {
-                        ...prev,
-                        startDate: newEndDate,
-                        endDate: prev.startDate
-                    };
+                const startDateISO = convertBuddhistToISO(prev.startDate);
+                if (startDateISO) {
+                    const startDateObj = dayjs(startDateISO);
+                    if (date.isBefore(startDateObj)) {
+                        return {
+                            ...prev,
+                            startDate: newEndDate,
+                            endDate: prev.startDate
+                        };
+                    }
                 }
             }
 
@@ -281,30 +343,72 @@ export default function PMPCheckupHistory() {
         };
     }, [startCalendarOpen, endCalendarOpen]);
 
+    // Close calendar when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            // Check if the click was on a calendar button
+            const target = event.target as HTMLElement;
+            const isPrevNextBtn = target.closest('button[data-calendar-nav]');
+
+            if (isPrevNextBtn) {
+                // Don't close if clicking on prev/next/today buttons
+                return;
+            }
+
+            // Check for start calendar
+            if (startCalendarOpen) {
+                const clickedOnCalendar = startCalendarRef.current?.contains(event.target as Node);
+                const clickedOnInput = startDateInputRef.current?.contains(event.target as Node);
+
+                if (!clickedOnCalendar && !clickedOnInput) {
+                    setStartCalendarOpen(false);
+                }
+            }
+
+            // Check for end calendar
+            if (endCalendarOpen) {
+                const clickedOnCalendar = endCalendarRef.current?.contains(event.target as Node);
+                const clickedOnInput = endDateInputRef.current?.contains(event.target as Node);
+
+                if (!clickedOnCalendar && !clickedOnInput) {
+                    setEndCalendarOpen(false);
+                }
+            }
+        };
+
+        if (startCalendarOpen || endCalendarOpen) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [startCalendarOpen, endCalendarOpen]);
+
     // Position start calendar
     useEffect(() => {
         if (!startCalendarOpen) return;
 
         const positionCalendar = () => {
-            if (!startCalendarRef.current) return;
+            const calendarElement = startCalendarRef.current;
+            const inputElement = startDateInputRef.current;
 
-            const viewportWidth = window.innerWidth;
-            const viewportHeight = window.innerHeight;
-            const calendarWidth = startCalendarRef.current.offsetWidth;
-            const calendarHeight = startCalendarRef.current.offsetHeight;
-
-            const left = (viewportWidth - calendarWidth) / 2;
-            const top = (viewportHeight - calendarHeight) / 2;
-
-            startCalendarRef.current.style.left = `${Math.max(10, left)}px`;
-            startCalendarRef.current.style.top = `${Math.max(10, top)}px`;
+            if (calendarElement && inputElement) {
+                const inputRect = inputElement.getBoundingClientRect();
+                // Use fixed positioning relative to viewport (no need for scrollY/scrollX)
+                calendarElement.style.top = `${inputRect.bottom}px`;
+                calendarElement.style.left = `${inputRect.left}px`;
+                calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
+            }
         };
 
         positionCalendar();
         window.addEventListener('resize', positionCalendar);
+        window.addEventListener('scroll', positionCalendar, true); // Use capture phase to catch all scroll events
 
         return () => {
             window.removeEventListener('resize', positionCalendar);
+            window.removeEventListener('scroll', positionCalendar, true);
         };
     }, [startCalendarOpen]);
 
@@ -313,25 +417,25 @@ export default function PMPCheckupHistory() {
         if (!endCalendarOpen) return;
 
         const positionCalendar = () => {
-            if (!endCalendarRef.current) return;
+            const calendarElement = endCalendarRef.current;
+            const inputElement = endDateInputRef.current;
 
-            const viewportWidth = window.innerWidth;
-            const viewportHeight = window.innerHeight;
-            const calendarWidth = endCalendarRef.current.offsetWidth;
-            const calendarHeight = endCalendarRef.current.offsetHeight;
-
-            const left = (viewportWidth - calendarWidth) / 2;
-            const top = (viewportHeight - calendarHeight) / 2;
-
-            endCalendarRef.current.style.left = `${Math.max(10, left)}px`;
-            endCalendarRef.current.style.top = `${Math.max(10, top)}px`;
+            if (calendarElement && inputElement) {
+                const inputRect = inputElement.getBoundingClientRect();
+                // Use fixed positioning relative to viewport (no need for scrollY/scrollX)
+                calendarElement.style.top = `${inputRect.bottom}px`;
+                calendarElement.style.left = `${inputRect.left}px`;
+                calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
+            }
         };
 
         positionCalendar();
         window.addEventListener('resize', positionCalendar);
+        window.addEventListener('scroll', positionCalendar, true); // Use capture phase to catch all scroll events
 
         return () => {
             window.removeEventListener('resize', positionCalendar);
+            window.removeEventListener('scroll', positionCalendar, true);
         };
     }, [endCalendarOpen]);
 
@@ -557,6 +661,7 @@ export default function PMPCheckupHistory() {
                         </Label>
                         <div className="relative">
                             <input
+                                ref={startDateInputRef}
                                 type="text"
                                 value={searchParams.startDate}
                                 readOnly
@@ -588,6 +693,7 @@ export default function PMPCheckupHistory() {
                         </Label>
                         <div className="relative">
                             <input
+                                ref={endDateInputRef}
                                 type="text"
                                 value={searchParams.endDate}
                                 readOnly
@@ -655,37 +761,25 @@ export default function PMPCheckupHistory() {
 
             {/* Start Date Calendar Popup */}
             {startCalendarOpen && typeof document !== 'undefined' && createPortal(
-                <>
-                    <div
-                        className="fixed inset-0 bg-black/20 z-[9998]"
-                        onClick={() => setStartCalendarOpen(false)}
-                    />
-                    <div
-                        ref={startCalendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
-                    >
-                        <DatePickerCalendar onSelect={handleStartDateSelect} />
-                    </div>
-                </>,
+                <div
+                    ref={startCalendarRef}
+                    className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                    style={{ position: 'fixed', minWidth: '280px' }}
+                >
+                    <DatePickerCalendar onSelect={handleStartDateSelect} />
+                </div>,
                 document.body
             )}
 
             {/* End Date Calendar Popup */}
             {endCalendarOpen && typeof document !== 'undefined' && createPortal(
-                <>
-                    <div
-                        className="fixed inset-0 bg-black/20 z-[9998]"
-                        onClick={() => setEndCalendarOpen(false)}
-                    />
-                    <div
-                        ref={endCalendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
-                    >
-                        <DatePickerCalendar onSelect={handleEndDateSelect} />
-                    </div>
-                </>,
+                <div
+                    ref={endCalendarRef}
+                    className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                    style={{ position: 'fixed', minWidth: '280px' }}
+                >
+                    <DatePickerCalendar onSelect={handleEndDateSelect} />
+                </div>,
                 document.body
             )}
         </div>
@@ -742,43 +836,117 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
         return calendarDays;
     };
 
+    // Previous month
+    const prevMonth = () => {
+        setCurrentMonth(currentMonth.subtract(1, 'month'));
+    };
+
+    // Next month
+    const nextMonth = () => {
+        setCurrentMonth(currentMonth.add(1, 'month'));
+    };
+
+    // Thai month names manually defined
+    const thMonths = [
+        'มกราคม',
+        'กุมภาพันธ์',
+        'มีนาคม',
+        'เมษายน',
+        'พฤษภาคม',
+        'มิถุนายน',
+        'กรกฎาคม',
+        'สิงหาคม',
+        'กันยายน',
+        'ตุลาคม',
+        'พฤศจิกายน',
+        'ธันวาคม',
+    ];
+
+    // Day names
+    const dayNames = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
     return (
-        <div className="w-full">
-            {/* Month Navigation */}
-            <div className="flex items-center justify-between mb-4">
+        <div className="select-none">
+            <div className="flex justify-between items-center mb-4">
                 <button
-                    onClick={() => setCurrentMonth(currentMonth.subtract(1, 'month'))}
-                    className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                    data-calendar-nav="prev"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        prevMonth();
+                    }}
+                    className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
-                    <svg className="w-5 h-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        fill="currentColor"
+                        viewBox="0 0 16 16"
+                    >
+                        <path
+                            fillRule="evenodd"
+                            d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"
+                        />
                     </svg>
                 </button>
-                <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                    {currentMonth.format('MMMM BBBB')}
-                </div>
+
+                <h3 className="text-lg font-medium">
+                    {/* Display month name and Buddhist year */}
+                    {thMonths[currentMonth.month()]} {parseInt(currentMonth.format('YYYY')) + 543}
+                </h3>
+
                 <button
-                    onClick={() => setCurrentMonth(currentMonth.add(1, 'month'))}
-                    className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                    data-calendar-nav="next"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        nextMonth();
+                    }}
+                    className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
-                    <svg className="w-5 h-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        fill="currentColor"
+                        viewBox="0 0 16 16"
+                    >
+                        <path
+                            fillRule="evenodd"
+                            d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"
+                        />
                     </svg>
                 </button>
             </div>
 
-            {/* Weekday Headers */}
             <div className="grid grid-cols-7 gap-1 mb-2">
-                {['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((day) => (
-                    <div key={day} className="h-8 w-8 flex items-center justify-center text-xs font-medium text-gray-600 dark:text-gray-400">
+                {dayNames.map((day, index) => (
+                    <div
+                        key={`dayname-${index}`}
+                        className="text-center text-xs text-gray-500 dark:text-gray-400"
+                    >
                         {day}
                     </div>
                 ))}
             </div>
 
-            {/* Calendar Days */}
-            <div className="grid grid-cols-7 gap-1">
-                {generateCalendarDays()}
+            <div className="grid grid-cols-7 gap-1">{generateCalendarDays()}</div>
+
+            <div className="mt-4 text-right">
+                <button
+                    data-calendar-nav="today"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        const today = dayjs();
+                        setSelectedDate(today);
+                        onSelect(today);
+                    }}
+                    className="px-3 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600"
+                >
+                    วันนี้
+                </button>
             </div>
         </div>
     );

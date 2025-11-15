@@ -198,7 +198,7 @@ export default function PMCheckupReportView() {
             workOrderNo: apiData.pm_no || '',
             equipmentCode: apiData.EquipID || '',
             equipmentName: apiData.EquipDescription || '',
-            equipmentType: apiData.equipType_name || '',
+            equipmentType: `${apiData.equipType_code || ''} - ${apiData.equipType_name || ''}`.trim(),
             location: apiData.locName || '-',
             department: '', // Not available in API response
             checksheetName: apiData.checksheet_name || '',
@@ -427,6 +427,11 @@ export default function PMCheckupReportView() {
                     <div className="mt-12 text-right text-sm">
                         <div className="inline-block">
                             <div className="mb-16">ลายชื่อผู้บันทึก</div>
+                            <div style={{ justifySelf: 'center' }}>
+                                {reportData.operatedBy && (
+                                    <div className="mb-2">{reportData.operatedBy}</div>
+                                )}
+                            </div>
                             <div className="border-t border-gray-400 pt-2">
                                 เลขที่เอกสารควบคุมใบ PM : {reportData.signature || '-'}
                             </div>
