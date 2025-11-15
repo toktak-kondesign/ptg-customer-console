@@ -742,7 +742,7 @@ export default function PMPlistPage() {
             <div>
                 <PageBreadCrumb
                     pageTitle="ตั้งค่าข้อมูล"
-                    pageName={['เมนูหลัก', 'เครื่องจักรโรงงาน']}
+                    pageName={['วางแผนบำรุงรักษา', 'เครื่องจักรโรงงาน']}
                     paths={['', '']}
                 />
             </div>
