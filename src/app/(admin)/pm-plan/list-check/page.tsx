@@ -1,6 +1,7 @@
 'use client';
 import * as React from "react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from 'react-dom';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Image from "next/image";
 import { useRouter } from 'next/navigation';
@@ -15,6 +16,7 @@ import thLocale from '@fullcalendar/core/locales/th';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
+import callApi from "@/services/api";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -32,6 +34,66 @@ interface CheckListData extends RowData {
     status: 'completed' | 'pending' | 'not_performed';
     performedBy?: string;
     performedDate?: string;
+    planId?: string;
+}
+
+// API Response Interface
+interface CalendarPlanEquipmentItem {
+    plan_id: string;
+    pm_no: string;
+    plan_date: string;
+    EquipID: string;
+    EquipDescription: string;
+    equipType_id: string;
+    equipType_code: string;
+    equipType_name: string;
+    locName: string | null;
+    checksheet_id: string;
+    checksheet_name: string;
+    frequency_id: number;
+    frequency_name: string;
+    pm_status_id: number;
+}
+
+interface CalendarPlanEquipmentData {
+    [date: string]: CalendarPlanEquipmentItem[];
+}
+
+interface CalendarPlanEquipmentApiResponse {
+    status: boolean;
+    message: string;
+    data: CalendarPlanEquipmentData;
+}
+
+// List Plan Equipments API Response Interface
+interface ListPlanEquipmentItem {
+    plan_id?: string;
+    pm_no?: string;
+    plan_date?: string;
+    EquipID?: string;
+    EquipDescription?: string;
+    equipType_id?: string;
+    equipType_code?: string;
+    equipType_name?: string;
+    locName?: string | null;
+    checksheet_id?: string;
+    checksheet_name?: string;
+    frequency_id?: number;
+    frequency_name?: string;
+    pm_status_id?: number;
+    // เพิ่ม fields อื่นๆ ตาม API response
+}
+
+interface ListPlanEquipmentsApiResponse {
+    status: boolean;
+    message: string;
+    data: {
+        data: ListPlanEquipmentItem[];
+        current_page: number;
+        per_page: number;
+        total: number;
+        last_page: number;
+    };
 }
 
 export default function ListCheckPage() {
@@ -49,240 +111,24 @@ export default function ListCheckPage() {
     });
     const [startCalendarOpen, setStartCalendarOpen] = useState(false);
     const [endCalendarOpen, setEndCalendarOpen] = useState(false);
+    const startCalendarRef = useRef<HTMLDivElement>(null);
+    const endCalendarRef = useRef<HTMLDivElement>(null);
     const [modalOpen, setModalOpen] = useState(false);
     const [selectedEvent, setSelectedEvent] = useState<CheckListData | null>(null);
     const [showSearchForm, setShowSearchForm] = useState(false);
+    const [checkListData, setCheckListData] = useState<CheckListData[]>([]);
+    const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
 
-    // Mock data for check list - October 2025
-    const [checkListData] = useState<CheckListData[]>([
-        {
-            id: 1,
-            workOrderNo: 'PM-2025-101',
-            scheduledDate: '2025-10-01',
-            equipmentCode: 'MT63060163',
-            equipmentName: 'ฟีดเดอร์ โรงโม่ 1',
-            equipmentType: 'MT001 - ฟีดเดอร์',
-            location: 'โรงงาน 1',
-            checksheetName: 'ตรวจเช็ครายวัน - ฟีดเดอร์',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'completed',
-            performedBy: 'สมชาย ใจดี',
-            performedDate: '01/10/2568 08:30'
-        },
-        {
-            id: 2,
-            workOrderNo: 'PM-2025-102',
-            scheduledDate: '2025-10-02',
-            equipmentCode: 'MT63060165',
-            equipmentName: 'Jaw Crusher โรงโม่ 2',
-            equipmentType: 'MT002 - Jaw crusher',
-            location: 'โรงงาน 2',
-            checksheetName: 'FM-MT-04 Rev.01 Motor (รายวัน)',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 3,
-            workOrderNo: 'PM-2025-103',
-            scheduledDate: '2025-10-03',
-            equipmentCode: 'MT630601124',
-            equipmentName: 'Cone Crusher โรงโม่ 3',
-            equipmentType: 'MT003 - Cone Crusher',
-            location: 'โรงงาน 3',
-            checksheetName: 'ตรวจเช็ครายวัน - Crusher',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'completed',
-            performedBy: 'สมหญิง ดีมาก',
-            performedDate: '03/10/2568 14:15'
-        },
-        {
-            id: 4,
-            workOrderNo: 'PM-2025-104',
-            scheduledDate: '2025-10-05',
-            equipmentCode: 'MT630601201',
-            equipmentName: 'สายพานลำเลียง A1',
-            equipmentType: 'MT004 - สายพานลำเลียง',
-            location: 'โรงงาน 1',
-            checksheetName: 'ตรวจเช็คสายพาน (ทุก 7 วัน)',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 5,
-            workOrderNo: 'PM-2025-105',
-            scheduledDate: '2025-10-07',
-            equipmentCode: 'MT630601330',
-            equipmentName: 'มอเตอร์ไฟฟ้า M-101',
-            equipmentType: 'MT005 - มอเตอร์',
-            location: 'โรงงาน 1',
-            checksheetName: 'FM-MT-04 Rev.01 Motor (รายสัปดาห์)',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 6,
-            workOrderNo: 'PM-2025-106',
-            scheduledDate: '2025-10-08',
-            equipmentCode: 'MT63060163',
-            equipmentName: 'ฟีดเดอร์ โรงโม่ 1',
-            equipmentType: 'MT001 - ฟีดเดอร์',
-            location: 'โรงงาน 1',
-            checksheetName: 'ตรวจเช็ครายวัน - ฟีดเดอร์',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 7,
-            workOrderNo: 'PM-2025-107',
-            scheduledDate: '2025-10-10',
-            equipmentCode: 'MT630601445',
-            equipmentName: 'ระบบไฮดรอลิค H-202',
-            equipmentType: 'MT006 - ระบบไฮดรอลิค',
-            location: 'โรงงาน 2',
-            checksheetName: 'ตรวจเช็คระบบไฮดรอลิค (รายสัปดาห์)',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 8,
-            workOrderNo: 'PM-2025-108',
-            scheduledDate: '2025-10-12',
-            equipmentCode: 'MT630601201',
-            equipmentName: 'สายพานลำเลียง A2',
-            equipmentType: 'MT004 - สายพานลำเลียง',
-            location: 'โรงงาน 2',
-            checksheetName: 'ตรวจเช็คสายพาน (ทุก 7 วัน)',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 9,
-            workOrderNo: 'PM-2025-109',
-            scheduledDate: '2025-10-14',
-            equipmentCode: 'MT630601550',
-            equipmentName: 'ปั๊มน้ำหล่อเย็น P-301',
-            equipmentType: 'MT007 - ปั๊มน้ำ',
-            location: 'โรงงาน 3',
-            checksheetName: 'ตรวจเช็คปั๊ม (ทุก 7 วัน)',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 10,
-            workOrderNo: 'PM-2025-110',
-            scheduledDate: '2025-10-15',
-            equipmentCode: 'MT63060163',
-            equipmentName: 'ฟีดเดอร์ โรงโม่ 1',
-            equipmentType: 'MT001 - ฟีดเดอร์',
-            location: 'โรงงาน 1',
-            checksheetName: 'ตรวจเช็ครายวัน - ฟีดเดอร์',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 11,
-            workOrderNo: 'PM-2025-111',
-            scheduledDate: '2025-10-17',
-            equipmentCode: 'MT630601665',
-            equipmentName: 'เครื่องกรองอากาศ F-401',
-            equipmentType: 'MT008 - เครื่องกรอง',
-            location: 'โรงงาน 1',
-            checksheetName: 'ตรวจเช็คระบบกรอง (รายสัปดาห์)',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 12,
-            workOrderNo: 'PM-2025-112',
-            scheduledDate: '2025-10-19',
-            equipmentCode: 'MT630601201',
-            equipmentName: 'สายพานลำเลียง B1',
-            equipmentType: 'MT004 - สายพานลำเลียง',
-            location: 'โรงงาน 3',
-            checksheetName: 'ตรวจเช็คสายพาน (ทุก 7 วัน)',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 13,
-            workOrderNo: 'PM-2025-113',
-            scheduledDate: '2025-10-21',
-            equipmentCode: 'MT630601330',
-            equipmentName: 'มอเตอร์ไฟฟ้า M-102',
-            equipmentType: 'MT005 - มอเตอร์',
-            location: 'โรงงาน 2',
-            checksheetName: 'FM-MT-04 Rev.01 Motor (รายสัปดาห์)',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 14,
-            workOrderNo: 'PM-2025-114',
-            scheduledDate: '2025-10-22',
-            equipmentCode: 'MT63060165',
-            equipmentName: 'Jaw Crusher โรงโม่ 2',
-            equipmentType: 'MT002 - Jaw crusher',
-            location: 'โรงงาน 2',
-            checksheetName: 'ตรวจเช็ครายวัน - Crusher',
-            frequency: 'ทุกวัน',  // ตอนลงโค้ดโปรแกรมต้องใช้เป็น code หรือรหัส
-            status: 'pending'
-        },
-        {
-            id: 15,
-            workOrderNo: 'PM-2025-115',
-            scheduledDate: '2025-10-24',
-            equipmentCode: 'MT630601770',
-            equipmentName: 'ระบบหล่อลื่น L-501',
-            equipmentType: 'MT009 - ระบบหล่อลื่น',
-            location: 'โรงงาน 1',
-            checksheetName: 'ตรวจเช็คระบบหล่อลื่น (รายสัปดาห์)',
-            status: 'not_performed'
-        },
-        {
-            id: 16,
-            workOrderNo: 'PM-2025-116',
-            scheduledDate: '2025-10-26',
-            equipmentCode: 'MT630601201',
-            equipmentName: 'สายพานลำเลียง C1',
-            equipmentType: 'MT004 - สายพานลำเลียง',
-            location: 'โรงงาน 1',
-            checksheetName: 'ตรวจเช็คสายพาน (ทุก 7 วัน)',
-            status: 'not_performed'
-        },
-        {
-            id: 17,
-            workOrderNo: 'PM-2025-117',
-            scheduledDate: '2025-10-28',
-            equipmentCode: 'MT630601885',
-            equipmentName: 'คอมเพรสเซอร์ C-601',
-            equipmentType: 'MT010 - คอมเพรสเซอร์',
-            location: 'โรงงาน 3',
-            checksheetName: 'ตรวจเช็คคอมเพรสเซอร์ (รายสัปดาห์)',
-            status: 'not_performed'
-        },
-        {
-            id: 18,
-            workOrderNo: 'PM-2025-118',
-            scheduledDate: '2025-10-29',
-            equipmentCode: 'MT630601124',
-            equipmentName: 'Cone Crusher โรงโม่ 3',
-            equipmentType: 'MT003 - Cone Crusher',
-            location: 'โรงงาน 3',
-            checksheetName: 'ตรวจเช็ครายวัน - Crusher',
-            status: 'not_performed'
-        },
-        {
-            id: 19,
-            workOrderNo: 'PM-2025-119',
-            scheduledDate: '2025-10-31',
-            equipmentCode: 'MT63060163',
-            equipmentName: 'ฟีดเดอร์ โรงโม่ 1',
-            equipmentType: 'MT001 - ฟีดเดอร์',
-            location: 'โรงงาน 1',
-            checksheetName: 'ตรวจเช็ครายเดือน - ฟีดเดอร์',
-            status: 'not_performed'
-        }
-    ]);
+    // List view states
+    const [listData, setListData] = useState<CheckListData[]>([]);
+    const [isLoadingList, setIsLoadingList] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [perPage] = useState(10);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalItems, setTotalItems] = useState(0);
+
+    // Equipment type options
+    const [equipmentTypeOptions, setEquipmentTypeOptions] = useState<{ value: string; label: string }[]>([]);
 
     // Handle search
     const handleSearch = () => {
@@ -303,6 +149,270 @@ export default function ListCheckPage() {
             division: ''
         });
     };
+
+    // Handle start date select
+    const handleStartDateSelect = (date: dayjs.Dayjs) => {
+        setSearchParams(prev => {
+            const newStartDate = date.format('DD/MM/YYYY');
+
+            // ถ้ามีวันที่สิ้นสุด และวันที่เริ่มต้นใหม่มากกว่าวันที่สิ้นสุด ให้สลับกัน
+            if (prev.endDate) {
+                const endDateObj = dayjs(prev.endDate, 'DD/MM/YYYY');
+                if (date.isAfter(endDateObj)) {
+                    return {
+                        ...prev,
+                        startDate: prev.endDate,
+                        endDate: newStartDate
+                    };
+                }
+            }
+
+            return {
+                ...prev,
+                startDate: newStartDate
+            };
+        });
+        setStartCalendarOpen(false);
+    };
+
+    // Handle end date select
+    const handleEndDateSelect = (date: dayjs.Dayjs) => {
+        setSearchParams(prev => {
+            const newEndDate = date.format('DD/MM/YYYY');
+
+            // ถ้ามีวันที่เริ่มต้น และวันที่สิ้นสุดใหม่น้อยกว่าวันที่เริ่มต้น ให้สลับกัน
+            if (prev.startDate) {
+                const startDateObj = dayjs(prev.startDate, 'DD/MM/YYYY');
+                if (date.isBefore(startDateObj)) {
+                    return {
+                        ...prev,
+                        startDate: newEndDate,
+                        endDate: prev.startDate
+                    };
+                }
+            }
+
+            return {
+                ...prev,
+                endDate: newEndDate
+            };
+        });
+        setEndCalendarOpen(false);
+    };
+
+    // Fetch calendar data from API
+    const fetchCalendarData = async (startDate: string, endDate: string) => {
+        setIsLoadingCalendar(true);
+        try {
+            const response = await callApi<CalendarPlanEquipmentApiResponse>(
+                `/v1/maintenance-plan/calendar-plan-equipments?start_date=${startDate}&end_date=${endDate}`,
+                'GET'
+            );
+
+            if (response && response.status && response.data) {
+                // Convert data object (keyed by date) to flat array
+                const mappedData: CheckListData[] = [];
+                let idCounter = 1;
+
+                // Iterate through each date in the data object
+                Object.keys(response.data).forEach((date) => {
+                    const items = response.data[date];
+                    if (Array.isArray(items)) {
+                        items.forEach((item) => {
+                            // Map pm_status_id to status
+                            // pm_status_id: 0 = not_performed, 1 = completed (assumed), other = pending
+                            let status: 'completed' | 'pending' | 'not_performed' = 'not_performed';
+                            if (item.pm_status_id === 1) {
+                                status = 'completed';
+                            } else if (item.pm_status_id === 0) {
+                                status = 'not_performed';
+                            } else {
+                                status = 'pending';
+                            }
+
+                            mappedData.push({
+                                id: idCounter++,
+                                workOrderNo: item.pm_no || '',
+                                scheduledDate: item.plan_date || date,
+                                equipmentCode: item.EquipID || '',
+                                equipmentName: item.EquipDescription || '',
+                                equipmentType: `${item.equipType_code} - ${item.equipType_name}`,
+                                location: item.locName || '',
+                                checksheetName: item.checksheet_name || '',
+                                status: status,
+                                planId: item.plan_id || ''
+                            });
+                        });
+                    }
+                });
+
+                setCheckListData(mappedData);
+            } else {
+                setCheckListData([]);
+            }
+        } catch (error) {
+            console.error('Error fetching calendar data:', error);
+            setCheckListData([]);
+        } finally {
+            setIsLoadingCalendar(false);
+        }
+    };
+
+    // Fetch list data from API
+    const fetchListData = async (page: number = 1) => {
+        setIsLoadingList(true);
+        try {
+            const response = await callApi<ListPlanEquipmentsApiResponse>(
+                `/v1/maintenance-plan/list-plan-equipments?page=${page}&per_page=${perPage}`,
+                'GET'
+            );
+
+            if (response && response.status && response.data && response.data.data) {
+                // Map API response to CheckListData format
+                const mappedData: CheckListData[] = response.data.data.map((item, index) => {
+                    // Map pm_status_id to status
+                    let status: 'completed' | 'pending' | 'not_performed' = 'not_performed';
+                    if (item.pm_status_id === 1) {
+                        status = 'completed';
+                    } else if (item.pm_status_id === 0) {
+                        status = 'not_performed';
+                    } else {
+                        status = 'pending';
+                    }
+
+                    return {
+                        id: (page - 1) * perPage + index + 1,
+                        workOrderNo: item.pm_no || '',
+                        scheduledDate: item.plan_date || '',
+                        equipmentCode: item.EquipID || '',
+                        equipmentName: item.EquipDescription || '',
+                        equipmentType: `${item.equipType_code || ''} - ${item.equipType_name || ''}`.trim(),
+                        location: item.locName || '',
+                        checksheetName: item.checksheet_name || '',
+                        status: status,
+                        planId: item.plan_id || ''
+                    };
+                });
+
+                setListData(mappedData);
+                setCurrentPage(response.data.current_page || page);
+                setTotalPages(response.data.last_page || 1);
+                setTotalItems(response.data.total || 0);
+            } else {
+                setListData([]);
+                setTotalPages(1);
+                setTotalItems(0);
+            }
+        } catch (error) {
+            console.error('Error fetching list data:', error);
+            setListData([]);
+            setTotalPages(1);
+            setTotalItems(0);
+        } finally {
+            setIsLoadingList(false);
+        }
+    };
+
+    // Fetch equipment type options
+    const fetchSelectEquipType = async () => {
+        try {
+            const response = await callApi<any>('/v1/select/equipType', 'POST');
+            if (response && response.length > 0) {
+                const optionsEquipType = response.map((item: any) => ({
+                    value: item.id,
+                    label: `${item.code}-${item.text}`
+                }));
+                setEquipmentTypeOptions(optionsEquipType);
+            }
+        } catch (error) {
+            console.error('Error fetching equipment types:', error);
+        }
+    };
+
+    // Fetch equipment types on component mount
+    useEffect(() => {
+        fetchSelectEquipType();
+    }, []);
+
+    // Handle Escape key to close calendar
+    useEffect(() => {
+        if (!startCalendarOpen && !endCalendarOpen) return;
+
+        const handleEscapeKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setStartCalendarOpen(false);
+                setEndCalendarOpen(false);
+            }
+        };
+
+        document.addEventListener('keydown', handleEscapeKey);
+
+        return () => {
+            document.removeEventListener('keydown', handleEscapeKey);
+        };
+    }, [startCalendarOpen, endCalendarOpen]);
+
+    // Position start calendar
+    useEffect(() => {
+        if (!startCalendarOpen) return;
+
+        const positionCalendar = () => {
+            if (!startCalendarRef.current) return;
+
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const calendarWidth = startCalendarRef.current.offsetWidth;
+            const calendarHeight = startCalendarRef.current.offsetHeight;
+
+            const left = (viewportWidth - calendarWidth) / 2;
+            const top = (viewportHeight - calendarHeight) / 2;
+
+            startCalendarRef.current.style.left = `${Math.max(10, left)}px`;
+            startCalendarRef.current.style.top = `${Math.max(10, top)}px`;
+        };
+
+        positionCalendar();
+        window.addEventListener('resize', positionCalendar);
+
+        return () => {
+            window.removeEventListener('resize', positionCalendar);
+        };
+    }, [startCalendarOpen]);
+
+    // Position end calendar
+    useEffect(() => {
+        if (!endCalendarOpen) return;
+
+        const positionCalendar = () => {
+            if (!endCalendarRef.current) return;
+
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const calendarWidth = endCalendarRef.current.offsetWidth;
+            const calendarHeight = endCalendarRef.current.offsetHeight;
+
+            const left = (viewportWidth - calendarWidth) / 2;
+            const top = (viewportHeight - calendarHeight) / 2;
+
+            endCalendarRef.current.style.left = `${Math.max(10, left)}px`;
+            endCalendarRef.current.style.top = `${Math.max(10, top)}px`;
+        };
+
+        positionCalendar();
+        window.addEventListener('resize', positionCalendar);
+
+        return () => {
+            window.removeEventListener('resize', positionCalendar);
+        };
+    }, [endCalendarOpen]);
+
+    // Fetch list data when view mode is 'list' or page changes
+    useEffect(() => {
+        if (viewMode === 'list') {
+            fetchListData(currentPage);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [viewMode, currentPage]);
 
     // Convert data to calendar events
     const calendarEvents = checkListData.map(item => ({
@@ -342,16 +452,19 @@ export default function ListCheckPage() {
             verticalAlign: 'top',
             sortable: true,
             nowrap: true,
-            renderCell: (value, row) => (
-                <a
-                    href={`/pm-plan/checkup-history/view/${row.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="whitespace-nowrap font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 underline cursor-pointer"
-                >
-                    {value}
-                </a>
-            )
+            renderCell: (value, row) => {
+                const planIdParam = row.planId ? `?part_id=${row.planId}` : '';
+                return (
+                    <a
+                        href={`/pm-plan/checkup-history/view/${row.id}${planIdParam}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="whitespace-nowrap font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 underline cursor-pointer"
+                    >
+                        {value}
+                    </a>
+                );
+            }
         },
         {
             id: 'scheduledDate',
@@ -503,7 +616,7 @@ export default function ListCheckPage() {
                                 <input
                                     type="text"
                                     value={searchParams.searchTerm}
-                                    onChange={(e) => setSearchParams(prev => ({ ...prev, searchTerm: e.target.value }))}
+                                    onChange={(e) => setSearchParams(prev => ({ ...prev, searchTerm: e.target.value.trim() }))}
                                     placeholder="ระบุเลขที่ใบงาน PM, เลขอุปกรณ์"
                                     className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
                                 />
@@ -517,10 +630,7 @@ export default function ListCheckPage() {
                                 <Select2
                                     options={[
                                         { value: '', label: 'ทั้งหมด' },
-                                        { value: 'MT001', label: 'MT001 - ฟีดเดอร์' },
-                                        { value: 'MT002', label: 'MT002 - Jaw crusher' },
-                                        { value: 'MT003', label: 'MT003 - Cone Crusher' },
-                                        { value: 'MT004', label: 'MT004 - สายพานลำเลียง' }
+                                        ...equipmentTypeOptions
                                     ]}
                                     value={searchParams.equipmentType}
                                     onChange={(value) => setSearchParams(prev => ({ ...prev, equipmentType: value }))}
@@ -535,9 +645,9 @@ export default function ListCheckPage() {
                                 <Select2
                                     options={[
                                         { value: '', label: 'ทั้งหมด' },
-                                        { value: 'completed', label: 'ดำเนินการเรียบร้อย' },
-                                        { value: 'pending', label: 'รอดำเนินการตามแผน' },
-                                        { value: 'not_performed', label: 'ไม่ได้ดำเนินการ' }
+                                        { value: '1', label: 'รอดำเนินการตามแผน' },
+                                        { value: '2', label: 'ดำเนินการเรียบร้อย' },
+                                        { value: '3', label: 'ไม่ได้ดำเนินการ' }
                                     ]}
                                     value={searchParams.status}
                                     onChange={(value) => setSearchParams(prev => ({ ...prev, status: value }))}
@@ -732,7 +842,15 @@ export default function ListCheckPage() {
 
                 {/* Calendar View */}
                 {viewMode === 'calendar' && (
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-2 text-xs">
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-2 text-xs relative">
+                        {isLoadingCalendar && (
+                            <div className="absolute inset-0 bg-white/80 dark:bg-gray-800/80 flex items-center justify-center z-50 rounded-lg">
+                                <div className="flex flex-col items-center gap-3">
+                                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                                    <p className="text-sm text-gray-600 dark:text-gray-300">กำลังโหลดข้อมูล...</p>
+                                </div>
+                            </div>
+                        )}
                         <FullCalendar
                             plugins={[dayGridPlugin, interactionPlugin]}
                             initialView="dayGridMonth"
@@ -750,6 +868,22 @@ export default function ListCheckPage() {
                             }}
                             height="auto"
                             editable={true}
+                            datesSet={(dateInfo) => {
+                                // Log และเรียก API เมื่อ view เปลี่ยน
+                                if (dateInfo.start && dateInfo.end) {
+                                    const viewType = dateInfo.view.type === 'dayGridMonth' ? 'เดือน' : 'สัปดาห์';
+                                    const title = dateInfo.view.title; // เช่น "พฤศจิกายน 2568"
+                                    const startDate = dayjs(dateInfo.start).format('YYYY-MM-DD');
+                                    const endDate = dayjs(dateInfo.end).subtract(1, 'day').format('YYYY-MM-DD'); // FullCalendar end date is exclusive
+
+                                    console.log(`${viewType} ${title}`);
+                                    console.log(`start_date : ${startDate}`);
+                                    console.log(`end_date : ${endDate}`);
+
+                                    // เรียก API เพื่อดึงข้อมูล
+                                    fetchCalendarData(startDate, endDate);
+                                }
+                            }}
                             eventClick={(info) => {
                                 const eventData = info.event.extendedProps as CheckListData;
                                 setSelectedEvent(eventData);
@@ -776,14 +910,72 @@ export default function ListCheckPage() {
 
                 {/* List View */}
                 {viewMode === 'list' && (
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-2 text-sm">
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-2 text-sm relative">
+                        {isLoadingList && (
+                            <div className="absolute inset-0 bg-white/80 dark:bg-gray-800/80 flex items-center justify-center z-50 rounded-lg">
+                                <div className="flex flex-col items-center gap-3">
+                                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                                    <p className="text-sm text-gray-600 dark:text-gray-300">กำลังโหลดข้อมูล...</p>
+                                </div>
+                            </div>
+                        )}
                         <DataTable
                             columns={columns}
-                            data={checkListData}
-                            hasPagination={true}
-                            isLoading={false}
+                            data={listData}
+                            hasPagination={false}
+                            isLoading={isLoadingList}
                             emptyMessage="ไม่พบข้อมูลรายการตรวจเช็ค"
                         />
+                        {/* Custom Pagination */}
+                        {!isLoadingList && totalPages > 1 && (
+                            <div className="flex items-center justify-between mt-4 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+                                <div className="text-sm text-gray-700 dark:text-gray-300">
+                                    แสดง {((currentPage - 1) * perPage) + 1} - {Math.min(currentPage * perPage, totalItems)} จาก {totalItems} รายการ
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                        disabled={currentPage === 1}
+                                        className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        ก่อนหน้า
+                                    </button>
+                                    <div className="flex items-center gap-1">
+                                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                            let pageNum;
+                                            if (totalPages <= 5) {
+                                                pageNum = i + 1;
+                                            } else if (currentPage <= 3) {
+                                                pageNum = i + 1;
+                                            } else if (currentPage >= totalPages - 2) {
+                                                pageNum = totalPages - 4 + i;
+                                            } else {
+                                                pageNum = currentPage - 2 + i;
+                                            }
+                                            return (
+                                                <button
+                                                    key={pageNum}
+                                                    onClick={() => setCurrentPage(pageNum)}
+                                                    className={`px-3 py-1.5 text-sm font-medium rounded-md ${currentPage === pageNum
+                                                        ? 'bg-blue-600 text-white'
+                                                        : 'text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
+                                                        }`}
+                                                >
+                                                    {pageNum}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <button
+                                        onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                        disabled={currentPage === totalPages}
+                                        className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        ถัดไป
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
@@ -814,7 +1006,7 @@ export default function ListCheckPage() {
                                 <div className="font-medium text-gray-700 dark:text-gray-300">เลขที่ใบงาน PM:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white font-semibold">
                                     <a
-                                        href={`/pm-plan/checkup-history/view/${selectedEvent.id}`}
+                                        href={`/pm-plan/checkup-history/view/${selectedEvent.id}${selectedEvent.planId ? `?part_id=${selectedEvent.planId}` : ''}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="text-blue-600 dark:text-blue-400 hover:underline"
@@ -917,7 +1109,8 @@ export default function ListCheckPage() {
                                 type="button"
                                 variant="primary"
                                 onClick={() => {
-                                    window.open(`/pm-plan/checkup-history/view/${selectedEvent.id}`, '_blank');
+                                    const planIdParam = selectedEvent.planId ? `?part_id=${selectedEvent.planId}` : '';
+                                    window.open(`/pm-plan/checkup-history/view/${selectedEvent.id}${planIdParam}`, '_blank');
                                 }}
                                 className="primary-root text-white px-6 py-2.5"
                             >
@@ -928,6 +1121,134 @@ export default function ListCheckPage() {
                 </div>
             )}
 
+            {/* Start Date Calendar Popup */}
+            {startCalendarOpen && typeof document !== 'undefined' && createPortal(
+                <>
+                    <div
+                        className="fixed inset-0 bg-black/20 z-[9998]"
+                        onClick={() => setStartCalendarOpen(false)}
+                    />
+                    <div
+                        ref={startCalendarRef}
+                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                        style={{ position: 'fixed', minWidth: '280px' }}
+                    >
+                        <DatePickerCalendar onSelect={handleStartDateSelect} />
+                    </div>
+                </>,
+                document.body
+            )}
+
+            {/* End Date Calendar Popup */}
+            {endCalendarOpen && typeof document !== 'undefined' && createPortal(
+                <>
+                    <div
+                        className="fixed inset-0 bg-black/20 z-[9998]"
+                        onClick={() => setEndCalendarOpen(false)}
+                    />
+                    <div
+                        ref={endCalendarRef}
+                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                        style={{ position: 'fixed', minWidth: '280px' }}
+                    >
+                        <DatePickerCalendar onSelect={handleEndDateSelect} />
+                    </div>
+                </>,
+                document.body
+            )}
+
         </>
+    );
+}
+
+// Date Picker Calendar Component
+function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => void }) {
+    const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(dayjs());
+    const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(null);
+
+    // Ensure Thai locale is applied
+    dayjs.locale('th');
+
+    // Generate calendar days
+    const generateCalendarDays = () => {
+        const startOfMonth = currentMonth.startOf('month');
+        const endOfMonth = currentMonth.endOf('month');
+        const startDay = startOfMonth.day(); // Day of week (0-6)
+        const daysInMonth = endOfMonth.date();
+
+        const calendarDays = [];
+
+        // Add empty cells for days before the first day of month
+        for (let i = 0; i < startDay; i++) {
+            calendarDays.push(<div key={`empty-${i}`} className="h-8 w-8"></div>);
+        }
+
+        // Add cells for each day in the month
+        for (let day = 1; day <= daysInMonth; day++) {
+            const date = currentMonth.date(day);
+            const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
+            const isSelected =
+                selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
+
+            calendarDays.push(
+                <div
+                    key={`day-${day}`}
+                    className={`
+                        flex items-center justify-center h-8 w-8 rounded-full cursor-pointer text-sm
+                        ${isToday ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300' : ''}
+                        ${isSelected ? 'bg-blue-500 text-white' : 'hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-300'}
+                    `}
+                    onClick={() => {
+                        setSelectedDate(date);
+                        onSelect(date);
+                    }}
+                >
+                    {day}
+                </div>
+            );
+        }
+
+        return calendarDays;
+    };
+
+    return (
+        <div className="w-full">
+            {/* Month Navigation */}
+            <div className="flex items-center justify-between mb-4">
+                <button
+                    onClick={() => setCurrentMonth(currentMonth.subtract(1, 'month'))}
+                    className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                >
+                    <svg className="w-5 h-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                    {currentMonth.format('MMMM BBBB')}
+                </div>
+                <button
+                    onClick={() => setCurrentMonth(currentMonth.add(1, 'month'))}
+                    className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                >
+                    <svg className="w-5 h-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+
+            {/* Weekday Headers */}
+            <div className="grid grid-cols-7 gap-1 mb-2">
+                {['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((day) => (
+                    <div key={day} className="h-8 w-8 flex items-center justify-center text-xs font-medium text-gray-600 dark:text-gray-400">
+                        {day}
+                    </div>
+                ))}
+            </div>
+
+            {/* Calendar Days */}
+            <div className="grid grid-cols-7 gap-1">
+                {generateCalendarDays()}
+            </div>
+        </div>
     );
 }

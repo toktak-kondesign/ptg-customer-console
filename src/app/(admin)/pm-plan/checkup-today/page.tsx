@@ -150,6 +150,7 @@ export default function PMCheckupToday() {
             const queryParams = new URLSearchParams({
                 is_check_sheet_by_equipments: '1',
                 plan_status_id: '1',
+                pm_status_id: '0',
                 plan_date: currentDate
             });
 
@@ -351,6 +352,35 @@ export default function PMCheckupToday() {
             setAssignees([]);
         } finally {
             setIsLoadingAssignees(false);
+        }
+    };
+
+    // Helper function to check if "เริ่มบันทึก" button should be shown
+    const shouldShowStartRecordingButton = (task: CheckupTask): boolean => {
+        if (typeof window === 'undefined') return false;
+        try {
+            const userStr = localStorage.getItem('user');
+            if (!userStr) return false;
+
+            const user = JSON.parse(userStr);
+            const groupLevel = user?.group_level;
+            const userRunningNo = user?.running_no;
+
+            // Check if group_level is 5 or 2
+            if (groupLevel !== 5 && groupLevel !== 2) {
+                return false;
+            }
+
+            // Check if running_no from localStorage matches task.id (running_no from API)
+            // If they match, don't show the button
+            if (userRunningNo !== undefined && userRunningNo !== null && task.id === userRunningNo) {
+                return false;
+            }
+
+            return true;
+        } catch (error) {
+            console.error('Error checking start recording button condition:', error);
+            return false;
         }
     };
 
@@ -558,64 +588,353 @@ export default function PMCheckupToday() {
     };
 
     const handleCloseModal = () => {
-        if (modalStep === 'inspection') {
-            setModalStep('summary');
-        } else {
-            setIsModalOpen(false);
-            setSelectedTask(null);
-            setModalStep('inspection');
-            setSummaryText('');
+        // ปิดทั้ง Recording Modal และ Lightbox Modal พร้อมกัน
+        setIsModalOpen(false);
+        setLightboxOpen(false);
+        setSelectedTask(null);
+        setModalStep('inspection');
+        setSummaryText('');
+
+        // Refresh API เพื่อดึงข้อมูลใหม่หลังจากปิด modal
+        fetchTodayTasks();
+    };
+
+    // ตรวจสอบว่ามีรายการที่ไม่ครบถ้วนหรือไม่ (disable ปุ่ม "ถัดไป")
+    const hasRequiredImageWarning = (): boolean => {
+        if (!recordingData?.checksheetList_info || !Array.isArray(recordingData.checksheetList_info)) {
+            return false;
         }
+
+        for (let i = 0; i < inspectionItems.length; i++) {
+            const item = inspectionItems[i];
+            const apiItem = recordingData.checksheetList_info[i];
+
+            if (!apiItem) continue;
+
+            const checkResults = apiItem.check_results || (item.optionType === 'choice' ? 1 : 2);
+
+            // ตรวจสอบ check_results = 1: ต้องเลือก "ปกติ" หรือ "ไม่ปกติ" (status ต้องไม่เป็น null)
+            if (checkResults === 1) {
+                if (item.status === null || item.status === undefined) {
+                    return true; // ยังไม่ได้เลือกสถานะ
+                }
+            }
+
+            // ตรวจสอบ check_results = 2: ต้องกรอกค่า (value ต้องไม่ว่าง)
+            if (checkResults === 2) {
+                if (!item.value || item.value.trim() === '') {
+                    return true; // ยังไม่ได้กรอกค่า
+                }
+            }
+
+            // ตรวจสอบเงื่อนไขการบังคับเพิ่มรูป
+            const isRequireImages = apiItem.is_require_images || item.isCaptured || 1;
+            const hasImages = item.images && item.images.length > 0;
+
+            // เงื่อนไขการบังคับเพิ่มรูป:
+            // is_require_images = 3: บังคับเสมอ
+            // is_require_images = 2: บังคับเมื่อ check_results = 1 และ status = 'fail'
+            const isRequired = isRequireImages === 3 ||
+                (isRequireImages === 2 && checkResults === 1 && item.status === 'fail');
+
+            if (isRequired && !hasImages) {
+                return true; // มีรายการที่ต้องบังคับเพิ่มรูปแต่ยังไม่มีรูป
+            }
+        }
+
+        return false;
+    };
+
+    const handleNextToSummary = () => {
+        // ไปหน้า summary
+        setModalStep('summary');
     };
 
     const handleBackToInspection = () => {
         setModalStep('inspection');
     };
 
-    const handleSaveData = () => {
-        const summary = calculateSummary();
+    // Helper function to convert image URL to File
+    const urlToFile = async (url: string, fileName: string): Promise<File | null> => {
+        try {
+            const accessToken = getAccessToken();
+            const headers: HeadersInit = {};
+            if (accessToken) {
+                headers['Authorization'] = `Bearer ${accessToken}`;
+            }
 
-        if (summary.fail > 0) {
+            const response = await fetch(url, { headers });
+            if (!response.ok) return null;
+
+            const blob = await response.blob();
+            return new File([blob], fileName, { type: blob.type });
+        } catch (error) {
+            console.error('Error converting URL to File:', error);
+            return null;
+        }
+    };
+
+    // Helper function to get access token
+    const getAccessToken = (): string | null => {
+        if (typeof window === 'undefined') return null;
+        return localStorage.getItem('accessToken');
+    };
+
+    // Helper function to get part_id from localStorage
+    const getPartId = (): string | null => {
+        if (typeof window === 'undefined') return null;
+        try {
+            const userStr = localStorage.getItem('user');
+            if (!userStr) return null;
+            const user = JSON.parse(userStr);
+            return user?.part_id || null;
+        } catch (error) {
+            console.error('Error getting part_id from localStorage:', error);
+            return null;
+        }
+    };
+
+    // Helper function to handle print button click
+    const handlePrint = (task: CheckupTask) => {
+        // Remove any trailing slashes and ensure clean URL
+        const baseUrl = `/pm-plan/checkup-history/view/${task.id}`.replace(/\/+$/, '');
+
+        if (task.planId) {
+            // Use URLSearchParams to properly construct query string
+            const params = new URLSearchParams();
+            params.set('part_id', task.planId);
+            window.open(`${baseUrl}?${params.toString()}`, '_blank');
+        } else {
+            window.open(baseUrl, '_blank');
+        }
+    };
+
+    const handleSaveData = async () => {
+        console.log('========== [บันทึก] เริ่มบันทึกข้อมูล ==========');
+
+        if (!selectedTask?.planId) {
             Swal.fire({
-                title: "พบรายการผิดปกติ",
-                text: `มีรายการผิดปกติ ${summary.fail} รายการ ต้องการดำเนินการส่งซ่อมหรือไม่?`,
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonColor: "#3085d6",
-                cancelButtonColor: "#d33",
-                confirmButtonText: "ใช่, ส่งซ่อม",
-                cancelButtonText: "ไม่ส่ง",
-            }).then((result: SweetAlertResult) => {
-                if (result.isConfirmed) {
-                    // TODO: Implement repair request logic here
-                    console.log('ส่งซ่อม', summary.fail, 'รายการ');
-                    Swal.fire(
-                        "บันทึกสำเร็จ!",
-                        "ข้อมูลถูกบันทึกและส่งคำขอซ่อมเรียบร้อยแล้ว",
-                        "success"
-                    );
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูล plan_id',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        const summary = calculateSummary();
+        console.log('[บันทึก] Summary:', summary);
+        console.log('[บันทึก] Summary details:', {
+            total: summary.total,
+            pass: summary.pass,
+            fail: summary.fail,
+            na: summary.na
+        });
+
+        console.log('[บันทึก] Selected Task:', selectedTask);
+        console.log('[บันทึก] Selected Task details:', {
+            id: selectedTask?.id,
+            planId: selectedTask?.planId,
+            checksheetName: selectedTask?.checksheetName,
+            equipmentName: selectedTask?.equipmentName,
+            workOrderNo: selectedTask?.workOrderNo
+        });
+
+        console.log('[บันทึก] Inspection Items:', inspectionItems);
+        console.log('[บันทึก] Inspection Items count:', inspectionItems.length);
+        inspectionItems.forEach((item, index) => {
+            console.log(`[บันทึก] Item ${index + 1}:`, {
+                id: item.id,
+                name: item.name,
+                status: item.status,
+                optionType: item.optionType,
+                value: item.value,
+                isCaptured: item.isCaptured,
+                imagesCount: item.images?.length || 0
+            });
+        });
+
+        console.log('[บันทึก] Summary Text:', summaryText);
+        console.log('[บันทึก] Recording Data:', recordingData);
+        console.log('[บันทึก] Recording Data details:', {
+            checksheet_info: recordingData?.checksheet_info,
+            checksheetList_info: recordingData?.checksheetList_info,
+            checksheetList_info_count: recordingData?.checksheetList_info?.length || 0
+        });
+
+        // Function to save data to API
+        const saveToApi = async () => {
+            try {
+                // Create FormData
+                const formData = new FormData();
+
+                // Add basic fields
+                formData.append('plan_id', selectedTask.planId || '');
+                formData.append('remark', summaryText || '');
+                formData.append('qty_normal', summary.pass.toString());
+                formData.append('qty_na', summary.na.toString());
+                formData.append('qty_all', summary.total.toString());
+                formData.append('qty_abnormal', summary.fail.toString());
+
+                console.log('[บันทึก] FormData basic fields:', {
+                    plan_id: selectedTask.planId,
+                    remark: summaryText || '',
+                    qty_normal: summary.pass,
+                    qty_na: summary.na,
+                    qty_all: summary.total,
+                    qty_abnormal: summary.fail
+                });
+
+                // Map inspectionItems with checksheetList_info
+                if (recordingData?.checksheetList_info && Array.isArray(recordingData.checksheetList_info)) {
+                    for (let i = 0; i < inspectionItems.length; i++) {
+                        const item = inspectionItems[i];
+                        const checksheetListInfo = recordingData.checksheetList_info[i];
+
+                        if (!checksheetListInfo?.checksheetList_id) {
+                            console.warn(`[บันทึก] Missing checksheetList_id for item ${i + 1}`);
+                            continue;
+                        }
+
+                        // Get checksheetList_id
+                        const checksheetListId = checksheetListInfo.checksheetList_id;
+
+                        // Map status to data_results
+                        // 0 = ยังไม่ได้เลือก, 1 = ปกติ (pass), 2 = ไม่ปกติ (fail)
+                        let dataResults = '0'; // default: ยังไม่ได้เลือก
+                        if (item.status === 'pass') {
+                            dataResults = '1'; // ปกติ
+                        } else if (item.status === 'fail') {
+                            dataResults = '2'; // ไม่ปกติ
+                        }
+
+                        // Get data_values (สำหรับ textNote type - การระบุค่า)
+                        // ส่งเฉพาะเมื่อเป็น textNote type หรือมีค่าที่ระบุ
+                        const dataValues = (item.optionType === 'textNote' || item.optionType === 2) && item.value
+                            ? item.value
+                            : '0';
+
+                        // Add checksheetList fields
+                        formData.append(`checksheetList_id[${i}][checksheetList_id]`, checksheetListId);
+                        formData.append(`checksheetList_id[${i}][data_results]`, dataResults);
+                        formData.append(`checksheetList_id[${i}][data_values]`, dataValues);
+
+                        console.log(`[บันทึก] Item ${i + 1} mapping:`, {
+                            checksheetList_id: checksheetListId,
+                            data_results: dataResults,
+                            data_values: dataValues,
+                            status: item.status,
+                            images: item.images
+                        });
+
+                        // Handle images - convert URL/DataURL to File if needed
+                        if (item.images && item.images.length > 0) {
+                            // Use the first image
+                            const imageUrl = item.images[0];
+
+                            if (imageUrl.startsWith('data:')) {
+                                // If it's a data URL (base64), convert to File
+                                try {
+                                    const response = await fetch(imageUrl);
+                                    const blob = await response.blob();
+                                    // Extract file extension from data URL or default to jpg
+                                    const mimeMatch = imageUrl.match(/data:([^;]+);/);
+                                    const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+                                    const extension = mimeType.split('/')[1] || 'jpg';
+                                    const fileName = `image_${i}_${Date.now()}.${extension}`;
+                                    const file = new File([blob], fileName, { type: mimeType });
+                                    formData.append(`checksheetList_id[${i}][img]`, file);
+                                    console.log(`[บันทึก] Item ${i + 1} image added from data URL:`, fileName);
+                                } catch (error) {
+                                    console.error(`[บันทึก] Error converting data URL to file for item ${i + 1}:`, error);
+                                }
+                            } else if (imageUrl.startsWith('blob:')) {
+                                // If it's a blob URL, fetch it
+                                try {
+                                    const response = await fetch(imageUrl);
+                                    const blob = await response.blob();
+                                    const fileName = `image_${i}_${Date.now()}.${blob.type.split('/')[1] || 'jpg'}`;
+                                    const file = new File([blob], fileName, { type: blob.type });
+                                    formData.append(`checksheetList_id[${i}][img]`, file);
+                                    console.log(`[บันทึก] Item ${i + 1} image added from blob URL:`, fileName);
+                                } catch (error) {
+                                    console.error(`[บันทึก] Error converting blob URL to file for item ${i + 1}:`, error);
+                                }
+                            } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+                                // If it's a URL, convert to File
+                                const fileName = imageUrl.split('/').pop() || `image_${i}_${Date.now()}.jpg`;
+                                const file = await urlToFile(imageUrl, fileName);
+                                if (file) {
+                                    formData.append(`checksheetList_id[${i}][img]`, file);
+                                    console.log(`[บันทึก] Item ${i + 1} image added from URL:`, fileName);
+                                }
+                            } else {
+                                // If it's already a File object (shouldn't happen but just in case)
+                                console.warn(`[บันทึก] Item ${i + 1} image format not recognized:`, imageUrl);
+                            }
+                        }
+                    }
                 }
 
-                // Close modal and reset
-                setIsModalOpen(false);
-                setSelectedTask(null);
-                setModalStep('inspection');
-                setSummaryText('');
-            });
-        } else {
-            // No failed items, just save and show success
-            Swal.fire(
-                "บันทึกสำเร็จ!",
-                "ข้อมูลถูกบันทึกเรียบร้อยแล้ว",
-                "success"
-            );
+                console.log('[บันทึก] Sending FormData to API...');
 
-            // Close modal and reset
-            setIsModalOpen(false);
-            setSelectedTask(null);
-            setModalStep('inspection');
-            setSummaryText('');
+                // Call API
+                const response = await callApi('/v1/maintenance-plan/save-check-sheet-today', 'POST', formData);
+
+                console.log('[บันทึก] API Response:', response);
+
+                return response;
+            } catch (error: any) {
+                console.error('[บันทึก] Error saving data:', error);
+                throw error;
+            }
+        };
+
+        // ยิง API ทันทีเมื่อกดบันทึก
+        try {
+            // Show loading
+            Swal.fire({
+                title: 'กำลังบันทึก...',
+                text: 'กรุณารอสักครู่',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            await saveToApi();
+
+            if (summary.fail > 0) {
+                console.log('[บันทึก] ส่งซ่อม', summary.fail, 'รายการ');
+                console.log('[บันทึก] รายการที่ผิดปกติ:', inspectionItems.filter(item => item.status === 'fail'));
+
+                await Swal.fire(
+                    "บันทึกสำเร็จ!",
+                    "ข้อมูลถูกบันทึกเรียบร้อยแล้ว",
+                    "success"
+                );
+            } else {
+                console.log('[บันทึก] ไม่มีรายการผิดปกติ - บันทึกปกติ');
+                await Swal.fire(
+                    "บันทึกสำเร็จ!",
+                    "ข้อมูลถูกบันทึกเรียบร้อยแล้ว",
+                    "success"
+                );
+            }
+
+            // ปิด modal และ reset state หลังบันทึกสำเร็จ
+            handleCloseModal();
+        } catch (error: any) {
+            console.error('[บันทึก] Error:', error);
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: error?.response?.data?.message || error?.message || 'ไม่สามารถบันทึกข้อมูลได้',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
         }
+
+        console.log('========== [บันทึก] เสร็จสิ้น ==========');
     };
 
     // Helper function to get image URL
@@ -741,7 +1060,15 @@ export default function PMCheckupToday() {
 
     const handlePassAll = () => {
         setInspectionItems(items =>
-            items.map(item => ({ ...item, status: 'pass' as const }))
+            items.map(item => {
+                // ตั้งค่า status เป็น 'pass' เฉพาะรายการที่มีปุ่ม (choice type)
+                // ไม่ตั้งค่าสำหรับ textNote type ที่ไม่มีปุ่ม
+                if (item.optionType === 'choice' || item.optionType === 1) {
+                    return { ...item, status: 'pass' as const };
+                }
+                // คงค่าเดิมสำหรับ textNote type
+                return item;
+            })
         );
     };
 
@@ -759,13 +1086,18 @@ export default function PMCheckupToday() {
         const files = event.target.files;
         if (!files || files.length === 0) return;
 
+        // เก็บ reference ของ input element เพื่อ reset ภายหลัง
+        const inputElement = event.target;
+
         // Create preview URLs for the uploaded images
         const newImageUrls: string[] = [];
-        Array.from(files).forEach(file => {
+        const totalFiles = files.length;
+
+        Array.from(files).forEach((file) => {
             const reader = new FileReader();
             reader.onloadend = () => {
                 newImageUrls.push(reader.result as string);
-                if (newImageUrls.length === files.length) {
+                if (newImageUrls.length === totalFiles) {
                     // Update the item with new images
                     setInspectionItems(items =>
                         items.map(item =>
@@ -774,6 +1106,12 @@ export default function PMCheckupToday() {
                                 : item
                         )
                     );
+                    // Reset input value หลังจากอัปเดต state เสร็จแล้ว เพื่อให้สามารถเลือกรูปเดิมได้อีกครั้ง
+                    setTimeout(() => {
+                        if (inputElement) {
+                            inputElement.value = '';
+                        }
+                    }, 100);
                 }
             };
             reader.readAsDataURL(file);
@@ -851,23 +1189,23 @@ export default function PMCheckupToday() {
 
             {/* Grid View */}
             {!isLoading && viewMode === 'grid' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-full">
                     {tasks.map((task) => (
                         <div
                             key={task.id}
                             onClick={() => handleCardClick(task.id)}
-                            className="bg-white dark:bg-gray-800 rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer overflow-hidden"
+                            className="bg-white dark:bg-gray-800 rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer overflow-hidden w-full"
                         >
-                            <div className="p-6">
+                            <div className="p-4">
                                 {/* Header with badges */}
-                                <div className="flex items-center justify-between mb-4">
-                                    <div className="flex items-center gap-3">
+                                <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+                                    <div className="flex items-center gap-2 flex-wrap">
                                         {/* PM Badge */}
-                                        <span className="bg-orange-500 text-white px-4 py-2 rounded-full font-semibold text-sm">
+                                        <span className="bg-orange-500 text-white px-3 py-1 rounded-full font-semibold text-xs whitespace-nowrap">
                                             {task.type}
                                         </span>
                                         {/* Date Badge */}
-                                        <span className="border-2 border-gray-300 dark:border-gray-600 px-4 py-2 rounded-full font-medium text-sm text-gray-700 dark:text-gray-300">
+                                        <span className="border-2 border-gray-300 dark:border-gray-600 px-3 py-1 rounded-full font-medium text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap">
                                             {task.date}
                                         </span>
                                     </div>
@@ -878,7 +1216,7 @@ export default function PMCheckupToday() {
                                                 e.stopPropagation();
                                                 handleAssignWork(task);
                                             }}
-                                            className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-blue-700 transition-colors">
+                                            className="bg-blue-600 text-white px-3 py-1 rounded-full font-semibold text-sm cursor-pointer hover:bg-blue-700 transition-colors whitespace-nowrap">
                                             มอบหมายงาน
                                         </span>
                                     )}
@@ -888,8 +1226,7 @@ export default function PMCheckupToday() {
                                                 e.stopPropagation();
                                                 handleAssignWork(task);
                                             }}
-                                            className="bg-red-600 text-white px-4 py-2 rounded-full font-semibold text-smaill cursor-pointer hover:bg-red-700 transition-colors"
-                                            style={{ fontSize: 'x-small' }}
+                                            className="bg-red-600 text-white px-3 py-1 rounded-full font-semibold text-xs cursor-pointer hover:bg-red-700 transition-colors whitespace-nowrap"
                                         >
                                             รอมอบหมายงานใหม่
                                         </span>
@@ -897,23 +1234,23 @@ export default function PMCheckupToday() {
                                 </div>
 
                                 {/* Checksheet Name */}
-                                <h3 className="text-md font-bold text-blue-600 dark:text-blue-400 mb-4">
+                                <h3 className="text-sm font-bold text-blue-600 dark:text-blue-400 mb-3 line-clamp-2">
                                     {task.checksheetName}
                                 </h3>
 
                                 {/* Equipment Name */}
-                                <p className="text-gray-800 dark:text-gray-200 font-medium mb-4 text-md">
+                                <p className="text-gray-800 dark:text-gray-200 font-medium mb-3 text-sm line-clamp-2">
                                     {task.equipmentName}
                                 </p>
 
                                 {/* Details */}
-                                <div className="space-y-2 text-sm">
-                                    <div className="flex">
-                                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่ใบงาน PM</span>
+                                <div className="space-y-1.5 text-xs">
+                                    <div className="flex flex-wrap">
+                                        <span className="text-gray-600 dark:text-gray-400 min-w-[100px]">เลขที่ใบงาน PM</span>
                                         <span className="text-gray-800 dark:text-gray-200">: {task.workOrderNo}</span>
                                     </div>
-                                    <div className="flex items-center">
-                                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">ผู้รับผิดชอบ</span>
+                                    <div className="flex items-center flex-wrap">
+                                        <span className="text-gray-600 dark:text-gray-400 min-w-[100px]">ผู้รับผิดชอบ</span>
                                         <span className="text-gray-800 dark:text-gray-200">: {task.companyName}</span>
                                         {task.assignStatus === 1 && (
                                             <button
@@ -924,37 +1261,37 @@ export default function PMCheckupToday() {
                                                 className="ml-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
                                                 title="มอบหมายงานใหม่"
                                             >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                                 </svg>
                                             </button>
                                         )}
                                     </div>
-                                    <div className="flex">
-                                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">เลขที่อุปกรณ์</span>
+                                    <div className="flex flex-wrap">
+                                        <span className="text-gray-600 dark:text-gray-400 min-w-[100px]">เลขที่อุปกรณ์</span>
                                         <span className="text-gray-800 dark:text-gray-200">: {task.qrCode}</span>
                                     </div>
 
-                                    <div className="flex">
-                                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
+                                    <div className="flex flex-wrap">
+                                        <span className="text-gray-600 dark:text-gray-400 min-w-[100px]">แผนก</span>
                                         <span className="text-gray-800 dark:text-gray-200">: {task.department}</span>
                                     </div>
 
                                 </div>
 
                                 {/* Location */}
-                                <div className="flex items-center gap-2 mt-4 text-sm text-gray-700 dark:text-gray-300">
-                                    <svg className="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                                <div className="flex items-center gap-1.5 mt-3 text-xs text-gray-700 dark:text-gray-300">
+                                    <svg className="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 20 20">
                                         <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
                                     </svg>
-                                    <span>{task.location}</span>
+                                    <span className="truncate">{task.location}</span>
                                 </div>
 
                                 {/* Action Buttons */}
-                                <div className="flex gap-2 mt-4 justify-end" onClick={(e) => e.stopPropagation()}>
+                                <div className="flex gap-2 mt-3 justify-end flex-wrap" onClick={(e) => e.stopPropagation()}>
                                     <Button
                                         variant="outline"
-                                        onClick={() => window.open(`/pm-plan/checkup-history/view/${task.id}`, '_blank')}
+                                        onClick={() => handlePrint(task)}
                                         className="flex items-center gap-2 !py-1 !px-3 !text-xs !rounded-sm"
                                     >
                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -962,16 +1299,18 @@ export default function PMCheckupToday() {
                                         </svg>
                                         พิมพ์
                                     </Button>
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => handleStartRecording(task)}
-                                        className="flex items-center gap-2 !py-1 !px-3 !text-xs !rounded-sm"
-                                    >
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                                        </svg>
-                                        เริ่มบันทึก
-                                    </Button>
+                                    {shouldShowStartRecordingButton(task) && (
+                                        <Button
+                                            variant="outline"
+                                            onClick={() => handleStartRecording(task)}
+                                            className="flex items-center gap-2 !py-1 !px-3 !text-xs !rounded-sm"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                            </svg>
+                                            เริ่มบันทึก
+                                        </Button>
+                                    )}
                                     {task.hasAssignee && task.assignStatus !== 1 && (
                                         <Button
                                             variant="outline"
@@ -1092,19 +1431,21 @@ export default function PMCheckupToday() {
 
                                         {/* Action Buttons */}
                                         <div className="flex gap-2 mt-4" onClick={(e) => e.stopPropagation()}>
-                                            <Button
-                                                variant="primary"
-                                                onClick={() => handleStartRecording(task)}
-                                                className="primary-root text-white flex items-center gap-2 text-sm"
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                                                </svg>
-                                                เริ่มบันทึก
-                                            </Button>
+                                            {shouldShowStartRecordingButton(task) && (
+                                                <Button
+                                                    variant="primary"
+                                                    onClick={() => handleStartRecording(task)}
+                                                    className="primary-root text-white flex items-center gap-2 text-sm"
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                                    </svg>
+                                                    เริ่มบันทึก
+                                                </Button>
+                                            )}
                                             <Button
                                                 variant="outline"
-                                                onClick={() => window.open(`/pm-plan/checkup-history/view/${task.id}`, '_blank')}
+                                                onClick={() => handlePrint(task)}
                                                 className="flex items-center gap-2 text-sm"
                                             >
                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1212,6 +1553,19 @@ export default function PMCheckupToday() {
                                         const apiItem = recordingData?.checksheetList_info?.[index];
                                         const displayName = apiItem?.checkpoint_name || item.name;
 
+                                        // ตรวจสอบว่าต้องบังคับเพิ่มรูปหรือไม่
+                                        const isRequireImages = apiItem?.is_require_images || item.isCaptured || 1;
+                                        const checkResults = apiItem?.check_results || (item.optionType === 'choice' ? 1 : 2);
+
+                                        // เงื่อนไขการบังคับเพิ่มรูป:
+                                        // is_require_images = 1: ไม่บังคับ
+                                        // is_require_images = 2: บังคับเมื่อ check_results = 1 และ status = 'fail'
+                                        // is_require_images = 3: บังคับเสมอ
+                                        const isRequired = isRequireImages === 3 ||
+                                            (isRequireImages === 2 && checkResults === 1 && item.status === 'fail');
+                                        const hasImages = item.images && item.images.length > 0;
+                                        const showWarning = isRequired && !hasImages;
+
                                         return (
                                             <div key={item.id}>
                                                 <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
@@ -1243,39 +1597,36 @@ export default function PMCheckupToday() {
                                                         </div>
 
                                                         <div className="flex items-center gap-2">
-                                                            {/* ปุ่มรูปภาพ: แสดงเมื่อ is_require_images เป็น 2 หรือ 3 */}
-                                                            {((apiItem ? (apiItem.is_require_images === 2 || apiItem.is_require_images === 3) : (item.isCaptured === 2 || item.isCaptured === 3))) && (
-                                                                <div className="relative items-center">
-                                                                    <input
-                                                                        type="file"
-                                                                        accept="image/*"
-                                                                        multiple
-                                                                        onChange={(e) => handleImageUpload(item.id, e)}
-                                                                        className="hidden"
-                                                                        id={`image-upload-${item.id}`}
-                                                                    />
-                                                                    <label
-                                                                        htmlFor={`image-upload-${item.id}`}
-                                                                        className="cursor-pointer inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors"
-                                                                    >
-                                                                        {item.images.length > 0 ? (
-                                                                            <div className="relative">
-                                                                                <svg className="w-10 h-10 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                                                </svg>
-                                                                                <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                                                                                    {item.images.length}
-                                                                                </span>
-                                                                            </div>
-                                                                        ) : (
-                                                                            <svg className="w-10 h-10 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            {/* ปุ่มรูปภาพ: แสดงในทุกข้อ */}
+                                                            <div className="relative items-center">
+                                                                <input
+                                                                    type="file"
+                                                                    accept="image/*"
+                                                                    multiple
+                                                                    onChange={(e) => handleImageUpload(item.id, e)}
+                                                                    className="hidden"
+                                                                    id={`image-upload-${item.id}`}
+                                                                />
+                                                                <label
+                                                                    htmlFor={`image-upload-${item.id}`}
+                                                                    className="cursor-pointer inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors"
+                                                                >
+                                                                    {item.images.length > 0 ? (
+                                                                        <div className="relative">
+                                                                            <svg className="w-10 h-10 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                                             </svg>
-                                                                        )}
-                                                                    </label>
-                                                                </div>
-
-                                                            )}
+                                                                            <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                                                                                {item.images.length}
+                                                                            </span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <svg className="w-10 h-10 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                                        </svg>
+                                                                    )}
+                                                                </label>
+                                                            </div>
                                                             {/* ปุ่ม "ปกติ" และ "ไม่ปกติ": แสดงเมื่อ check_results เป็น 1 */}
                                                             {((apiItem ? apiItem.check_results === 1 : item.optionType === 'choice')) && (
                                                                 <>
@@ -1319,6 +1670,14 @@ export default function PMCheckupToday() {
 
                                                         </div>
                                                     </div>
+                                                    {/* ข้อความเตือนสีแดงเมื่อบังคับเพิ่มรูปแต่ยังไม่มีรูป - แสดงข้างล่างของส่วนปุ่ม */}
+                                                    {showWarning && (
+                                                        <div className="px-4 pb-2">
+                                                            <p className="text-xs text-red-500 dark:text-red-400 text-right">
+                                                                * กรุณาเพิ่มรูปภาพ
+                                                            </p>
+                                                        </div>
+                                                    )}
 
                                                     {/* Image Thumbnails */}
                                                     {item.images.length > 0 && (
@@ -1455,8 +1814,9 @@ export default function PMCheckupToday() {
                                     </Button>
                                     <Button
                                         variant="primary"
-                                        onClick={handleCloseModal}
-                                        className="primary-root text-white"
+                                        onClick={handleNextToSummary}
+                                        disabled={hasRequiredImageWarning()}
+                                        className="primary-root text-white disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         ถัดไป
                                     </Button>
