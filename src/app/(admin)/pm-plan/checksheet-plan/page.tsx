@@ -1,11 +1,11 @@
 'use client';
 import * as React from "react";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from 'react-dom';
 import Image from "next/image";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from "@/components/ui/button/Button";
-import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import Label from "@/components/form/Label";
 import Select2 from "@/components/ui/select/Select2";
@@ -180,6 +180,7 @@ export default function PMPCheckSheetPage() {
     const [dataFrequency, setDataFrequency] = useState<any[]>([]);
     const [dataAlert, setDataAlert] = useState<any[]>([]);
     const [dataEquipments, setDataEquipments] = useState<any[]>([]);
+    const [totalCheckSheetPlanList, setTotalCheckSheetPlanList] = useState<number>(0);
 
     // State for edit PM plan modal
     const [showEditModal, setShowEditModal] = useState(false);
@@ -193,7 +194,7 @@ export default function PMPCheckSheetPage() {
 
     // State for close plan modal
     const [showClosePlanModal, setShowClosePlanModal] = useState(false);
-    const [closingPlanId, setClosingPlanId] = useState<number | null>(null);
+    const [closingPlanId, setClosingPlanId] = useState<string | null>(null);
     const [closePlanReason, setClosePlanReason] = useState('');
 
     // State for delete checksheet modal
@@ -318,14 +319,25 @@ export default function PMPCheckSheetPage() {
         }
     };
 
-    const fetchCheckSheetPlan = async () => {
+    const fetchCheckSheetPlan = useCallback(
+        async ({
+          page,
+          pageSize,
+          sortColumn,
+          sortDirection,
+        }: {
+          page: number;
+          pageSize: number;
+          sortColumn: string | null;
+          sortDirection: "asc" | "desc";
+        }) => {
         try {
-            const response = await callApi<any>('/v1/maintenance-plan/get-plan-pm', 'GET');
-            console.log("response", response)
+            const response = await callApi<any>(`/v1/maintenance-plan/get-plan-pm?page=${page}&perPage=${pageSize}&order=running_no&sort=desc`, 'GET');
+
             if (response && response.data && Array.isArray(response.data)) {
                 const transformedData: PMPlanData[] = response.data.map((item: any, index: number) => ({
                     id: item.pm_plan_id, // Assuming the ID field is pm_plan_id
-                    index: index + 1,
+                    index: (page - 1) * pageSize + index + 1,
                     reasonClosePlan: item.reason_close_plan || '-',
                     autoAssign: item.is_auto_assign === 1 ? 'มอบหมายอัตโนมัติ' : 'ไม่มอบหมาย',
                     machineType: `${item.equipType_code} - ${item.equipType_name}`,
@@ -340,8 +352,10 @@ export default function PMPCheckSheetPage() {
                     createBy: item.create_by_name,
                     lastModifyDate: item.update_date ? dayjs(item.update_date).format('DD/MM/BBBB HH:mm') : '-',
                     lastModifier: item.update_by_name || '-',
+                    ckByEquipments_id: item.ckByEquipments_id,
                 }));
                 setPmPlanList(transformedData);
+                setTotalCheckSheetPlanList(response.total);
             } else {
                 console.error('API response error: Invalid data structure for PM Plan');
                 setPmPlanList([]);
@@ -350,12 +364,12 @@ export default function PMPCheckSheetPage() {
             console.error('Error fetching PM Plan list:', error);
             setPmPlanList([]);
         }
-    };
+    }, []);
 
     // Fetch data on component mount
     useEffect(() => {
         fetchChecksheetList();
-        fetchCheckSheetPlan(); // Call the new function
+        // fetchCheckSheetPlan(); // Call the new function
         fetchSelectEquipType();
         fetchSelectCheckSheet();
         fetchSelectFrequency();
@@ -507,21 +521,30 @@ export default function PMPCheckSheetPage() {
     };
 
     // Handle close plan
-    const handleClosePlan = (id: number) => {
-        setClosingPlanId(id);
+    const handleClosePlan = (ckByEquipments_id: string) => {
+        console.log("ckByEquipments_id :::: ",ckByEquipments_id)
+        setClosingPlanId(ckByEquipments_id);
         setClosePlanReason('');
         setShowClosePlanModal(true);
     };
 
     // Handle confirm close plan
-    const handleConfirmClosePlan = () => {
+    const handleConfirmClosePlan = async () => {
         if (!closePlanReason.trim()) {
             alert('กรุณากรอกเหตุผล');
             return;
         }
         console.log('Close plan ID:', closingPlanId, 'Reason:', closePlanReason);
         // TODO: Call API to close plan
-        alert('ปิดแผน PM สำเร็จ');
+        // alert('ปิดแผน PM สำเร็จ');
+
+        const reqBody = {
+            remark: closePlanReason,
+            ckByEquipments_id: closingPlanId
+        }
+
+        const response = await callApi(`/v1/maintenance-plan/close-plan-pm`, 'POST', reqBody);
+        console.log("response :::: ",response)
         setShowClosePlanModal(false);
         setClosingPlanId(null);
         setClosePlanReason('');
@@ -1786,7 +1809,7 @@ export default function PMPCheckSheetPage() {
                 <div className="bg-white sticky dark:bg-gray-800 flex justify-center">
                     <TableActions
                         id={row.id}
-                        onViewClose={(id) => handleClosePlan(Number(id))}
+                        onViewClose={(id) => handleClosePlan(row.ckByEquipments_id)}
                         onEdit={(id) => handleEdit(Number(id))}
                     />
                 </div>
@@ -2357,8 +2380,10 @@ export default function PMPCheckSheetPage() {
                                         initialPageSize={10}
                                         hasPagination={true}
                                         isLoading={isLoadingChecksheets}
-                                        // onFetchData={fetchData}
-                                        // totalCount={totalCount}
+                                        onFetchData={fetchCheckSheetPlan}
+                                        totalCount={totalCheckSheetPlanList}
+                                        stateSave={true}
+                                        stateDuration={0}
                                     />
                                 </div>
                             </div>
@@ -3408,7 +3433,7 @@ export default function PMPCheckSheetPage() {
                         {/* Header */}
                         <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
                             <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                                โปรดกรอกเหตุผล
+                                โปรดกรอกเหตุผล 555
                             </h2>
                             <button
                                 onClick={() => setShowClosePlanModal(false)}
