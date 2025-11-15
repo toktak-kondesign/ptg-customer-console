@@ -10,6 +10,7 @@ import Select, { SingleValue } from 'react-select';
 import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
 import Label from "@/components/form/Label";
+import { formatNumThousand, removeComma } from "@/utils/numberUtils";
 import PMPlanCard from '@/components/pmplan/PMPlanCard';
 import Select2 from "@/components/ui/select/Select2Api";
 import callApi, { API_BASE_URL } from "@/services/api";
@@ -37,12 +38,6 @@ interface LicensePlateOption {
     label: string;
 }
 
-// Define props interface for SearchForm component
-interface SearchFormProps {
-    placeholder?: string;
-    onSearch?: (searchTerm: string) => void;
-    className?: string;
-}
 
 
 // Helper function to allow only numbers and decimal point
@@ -65,94 +60,7 @@ const handleNumericInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
     // Prevent all other keys
     e.preventDefault();
 };
-// Helper function to format date from YYYY-MM-DD to DD/MM/YYYY
-const formatDateThai = (dateString: string): string => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const year = date.getFullYear() + 543; // Convert to Buddhist year
-    return `${day}/${month}/${year}`;
-};
 
-// SearchForm Component with TypeScript props
-function SearchForm({ placeholder = "ค้นหา", onSearch, className = "" }: SearchFormProps) {
-    const [search, setSearch] = useState('');
-
-    const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        setSearch(value);
-
-        // Call the onSearch callback if provided
-        if (onSearch) {
-            onSearch(value);
-        }
-    };
-
-    return (
-        <>
-            <div className={`flex items-center gap-2 relative w-full ${className}`}>
-                <input
-                    type="text"
-                    value={search}
-                    onChange={handleSearchChange}
-                    placeholder={placeholder}
-                    className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-4 pl-2 pr-10 text-sm"
-                />
-                <span className="absolute inset-y-0 right-0 flex items-center pr-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                    </svg>
-                </span>
-            </div>
-        </>
-    );
-}
-function LicensePlateMultiSelect() {
-    const [options, setOptions] = useState<LicensePlateOption[]>([]);
-    const [selectedOptions, setSelectedOptions] = useState<LicensePlateOption[]>([]);
-
-    useEffect(() => {
-        // Load car license plate data directly via import
-        const loadData = async () => {
-            try {
-                // Dynamic import of the JSON file
-                const licensePlateModule = await import('@/data/carLicense-plate.json');
-                const data = licensePlateModule.default;
-
-                // Transform data to format expected by react-select
-                const formattedOptions = data.map((item: { id: string; suffix: string; }) => ({
-                    value: item.id,
-                    label: `${item.id} ${item.suffix}`
-                }));
-
-                setOptions(formattedOptions);
-            } catch (error) {
-                console.error('Error loading license plate data:', error);
-            }
-        };
-
-        loadData();
-    }, []);
-
-    const handleChange = (newValue: SingleValue<LicensePlateOption>) => {
-        // Handle single value selection by wrapping it in an array
-        setSelectedOptions(newValue ? [newValue] : []);
-    };
-
-    return (
-        <Select
-            isMulti={false}
-            options={options}
-            value={selectedOptions}
-            onChange={handleChange}
-            classNamePrefix="select"
-            placeholder="เลือกอุปกรณ์..."
-            noOptionsMessage={() => "ไม่พบข้อมูลอุปกรณ์"}
-            className="basic-multi-select text-sm"
-        />
-    );
-}
 
 function EquipmentTypeSelect() {
     const [options, setOptions] = useState<LicensePlateOption[]>([]);
@@ -207,59 +115,210 @@ export default function PMPlistPage() {
     const [showItemModal, setShowItemModal] = useState(false);
     const [animateGroupModal, setAnimateGroupModal] = useState(false);
     const [animateItemModal, setAnimateItemModal] = useState(false);
-    const [, setSelectedMaintenanceType] = useState("");
-    const [selectedEquipmentType, setSelectedEquipmentType] = useState<string>('');
-    const equipmentOptions = [
-        { value: 'C3-P4', label: 'C3-P4 | ปั้มน้ำใต้โคนตัวใหญ่ โรงโม่ 3' },
-        { value: 'C310', label: 'C310 | 3CV.หิน3/8"ตะแกรง8*20F3ชั้นใหม่24”*41m20HP1450RPM' },
-        { value: 'CC26', label: 'CC26 | 2ConeCrusherVS4000MC340HP1450RPM' },
-    ];
+    const [selectedMaintenanceType, setSelectedMaintenanceType] = useState("");
+    const [selectedEquipTypeCode, setSelectedEquipTypeCode] = useState<string>('');
+    const [selectedEquipmentId, setSelectedEquipmentId] = useState<string>('');
+    const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('');
+    const [isEditMode, setIsEditMode] = useState(false);
+    const [lastestByDistance, setLastestByDistance] = useState<string>('-');
+    const [latestServiceDate, setLatestServiceDate] = useState<string>('');
+    const [byDistanceValue, setByDistanceValue] = useState<number>(0);
+    const [byTimePeriodDaysValue, setByTimePeriodDaysValue] = useState<number>(0);
+    const [serviceLogDisplayMap, setServiceLogDisplayMap] = useState<Record<number, {
+        latestServiceDate: string;
+        nextAppointmentDate: string;
+        nextAppointmentMileage: number | null;
+    }>>({});
+    const [repairListOptions, setRepairListOptions] = useState<Array<{ value: string; label: string }>>([]);
+    const [isSaving, setIsSaving] = useState(false);
+    const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
+    const [tableData, setTableData] = useState<Array<MaintenanceRecord>>([]);
+    const [keysearch, setKeysearch] = useState<string>('');
+    const [totalCount, setTotalCount] = useState<number>(0);
+    const [loading, setLoading] = useState(false);
+    const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
     const router = useRouter();
 
-    const handleHistoryBack = () => {
-        router.back();
+
+    const [machineListData, setMachineListData] = useState<Array<{
+        id: string;
+        EquipID: string;
+        equipType_code: string;
+        Description: string;
+        text: string;
+        repair_list: Array<{
+            running_no: number;
+            repair_list_id: string;
+            repair_list_name: string;
+        }>;
+    }>>([]);
+    const [searchmachineListData, setSearchmachineListData] = useState<Array<{
+        id: string;
+        EquipID: string;
+        equipType_code: string;
+        Description: string;
+        text: string;
+    }>>([]);
+
+    const machineListOptions = React.useMemo(
+        () =>
+            machineListData.map((item) => ({
+                value: item.EquipID,
+                label: `${item.text} | ${item.Description}`,
+            })),
+        [machineListData]
+    );
+
+    const searchMachineListOptions = React.useMemo(
+        () =>
+            searchmachineListData.map((item) => ({
+                value: item.EquipID,
+                label: `${item.text} | ${item.Description}`,
+            })),
+        [searchmachineListData]
+    );
+    // Fetch datatable List
+    const fetchData = React.useCallback(
+        async ({
+            page,
+            pageSize,
+            sortColumn,
+            sortDirection,
+        }: {
+            page: number;
+            pageSize: number;
+            sortColumn: string | null;
+            sortDirection: "desc" | "asc";
+        }) => {
+            setLoading(true);
+            try {
+                const params = new URLSearchParams({
+                    page: page.toString(),
+                    perPage: pageSize.toString(),
+                    order: sortColumn || 'createdDate',
+                    sort: sortDirection || 'desc',
+                    search: keysearch ?? '',
+                    repair_list_id: selectedCategoryFilter ?? '',
+                    repair_type_id: '',
+                    equipType_code: selectedEquipTypeCode ?? ''
+                });
+
+                const response = await callApi<{
+                    total: number;
+                    perPage: string;
+                    page: string;
+                    data?: MaintenanceRecord[];
+                }>(`${API_BASE_URL}/v1/pm-plan-vehicle/list?${params.toString()}`, 'GET');
+
+                const records = Array.isArray(response.data) ? response.data : [];
+
+                if (!Array.isArray(response.data)) {
+                    console.warn('Unexpected PM plan vehicle response format', response);
+                }
+
+                setTableData(records);
+                const recordDisplayMap = records.reduce((acc, record) => {
+                    if (record?.id === undefined || record?.id === null) {
+                        return acc;
+                    }
+
+                    const logEntry = record.PMServiceLog;
+                    const latestServiceDisplay = logEntry?.latest_serviceDate
+                        ? formatDateThai(logEntry.latest_serviceDate)
+                        : (record.latest_serviceDate || '');
+                    const nextAppointmentDisplay = logEntry?.next_appointmentDate
+                        ? formatDateThai(logEntry.next_appointmentDate)
+                        : (record.next_appointmentDate || '');
+                    const nextAppointmentMileageRaw = logEntry?.next_appointment_mileage ?? record.next_appointment_mileage;
+                    const nextAppointmentMileageNumber = nextAppointmentMileageRaw
+                        ? Number.parseInt(String(nextAppointmentMileageRaw), 10)
+                        : null;
+
+                    acc[record.id] = {
+                        latestServiceDate: latestServiceDisplay,
+                        nextAppointmentDate: nextAppointmentDisplay,
+                        nextAppointmentMileage: nextAppointmentMileageNumber,
+                    };
+                    return acc;
+                }, {} as Record<number, {
+                    latestServiceDate: string;
+                    nextAppointmentDate: string;
+                    nextAppointmentMileage: number | null;
+                }>);
+                setServiceLogDisplayMap(recordDisplayMap);
+                setTotalCount(response.total);
+            } catch (error) {
+                console.error('Error fetching PM plan table list:', error);
+                setTableData([]);
+                setServiceLogDisplayMap({});
+                setTotalCount(0);
+            } finally {
+                setLoading(false);
+            }
+        },
+        [keysearch, selectedCategoryFilter, selectedEquipTypeCode]
+    );
+    const handleResetFormSearch = () => {
+        setSelectedEquipmentType('');
+        setSelectedEquipTypeCode('');
+        setSelectedCategoryFilter('');
+        setKeysearch('');
+        setEquipmentListOptions([]);
+        setSearchCarListData([]);
+        setRefetchTrigger((prev) => prev + 1);
     };
     // Define table columns
     const columns: Column[] = [
-        { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
+        { id: 'Id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true, renderCell: (_value: string | number, _row: RowData, rowNumber?: number) => (<div>{rowNumber ?? '-'}</div>) },
         {
-            id: 'registrationNumber', label: 'เลขที่/ชื่ออุปกรณ์', align: 'left', sortable: true,
-            renderCell: (value, row: RowData) => {
-                // Use type assertion to access MaintenanceRecord properties
+            id: 'xVehicleID_c', label: 'เลขที่/ชื่ออุปกรณ์', align: 'left', sortable: true,
+            renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div>
-                        <div className="text-xs text-gray-500">[{maintenanceRow.vehicleType}]</div>
-                        <div>{maintenanceRow.registrationNumber}</div>
+                        <div className="text-xs text-gray-500">[{maintenanceRow.Description}]</div>
+                        <div>{maintenanceRow.xVehicleID_c}</div>
                     </div>
                 );
             },
         },
-
-        { id: 'responsiblePerson', label: 'ผู้รับผิดชอบ', align: 'left', sortable: true },
+        { id: 'chauffeur_name', label: 'พนักงาน', align: 'left', sortable: true },
         {
-            id: 'maintenanceItem',
+            id: 'repair_list_name',
             label: 'รายการ',
             align: 'left',
             sortable: true,
-            renderCell: (value, row: RowData) => {
-                // Use type assertion to access MaintenanceRecord properties
+            renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
+                const serviceLogDisplay = serviceLogDisplayMap[maintenanceRow.id as number];
+                const byTimePeriodDaysNumber = Number.parseInt(
+                    String(maintenanceRow.by_timePeriodDays ?? "0"),
+                    10
+                );
+                const byDistanceNumber = Number.parseInt(
+                    String(maintenanceRow.by_distance ?? "0"),
+                    10
+                );
+                const latestServiceDateDisplay = serviceLogDisplay?.latestServiceDate
+                    ?? (maintenanceRow.latest_serviceDate || '');
+                const nextAppointmentDateDisplay = serviceLogDisplay?.nextAppointmentDate
+                    ?? (maintenanceRow.next_appointmentDate || '');
+                const nextAppointmentMileageNumber = serviceLogDisplay?.nextAppointmentMileage ?? null;
                 return (
                     <div className="flex items-start">
-                        {maintenanceRow.maintenanceItem === 'น้ำมันเครื่อง' && (
-                            <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/engine-oil.svg" alt="Maintenance" width={64} height={64} /> </div>
-                        )}
-                        {maintenanceRow.maintenanceItem === 'น้ำมันเบรค' && (
-                            <div className="bg-gray-50 border border-gray-200 p-1 rounded-lg me-4 w-20 justify-center items-center"><Image src="/images/pm-plan/disc-brake.svg" alt="Maintenance" width={64} height={64} /> </div>
-                        )}
-
                         <div>
-                            <div className="font-medium">{maintenanceRow.maintenanceItem}</div>
-                            <div className="text-md"><span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{maintenanceRow.settingPeriod}</span> <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{maintenanceRow.settingMileage}</span> </div>
-                            <div className="text-xs text-blue-500 mt-2">บริการล่าสุด : {formatDateThai(maintenanceRow.lastCheckDate)} </div>
-                            <div className="text-xs text-yellow-600">นัดหมายครั้งถัดไป : {formatDateThai(maintenanceRow.nextDate)} |  <span className="text-xs text-gray-400 ">{maintenanceRow.mileage}</span></div>
-
+                            <div className="font-medium">{maintenanceRow.repair_list_name}</div>
+                            <div className="text-md">
+                                <span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{formatNumThousand(byTimePeriodDaysNumber)} วัน</span>
+                                <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(byDistanceNumber)} กม.</span>
+                            </div>
+                            <div className="text-xs text-blue-500 mt-2">
+                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay : ' - '}
+                            </div>
+                            <div className="text-xs text-yellow-600">
+                                นัดหมายครั้งถัดไป : {nextAppointmentDateDisplay ? nextAppointmentDateDisplay : ' - '}
+                                <span className="text-xs text-gray-500 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} กม.` : ''}</span>
+                            </div>
                         </div>
                     </div>
                 );
@@ -267,66 +326,24 @@ export default function PMPlistPage() {
         },
         {
             id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
-            renderCell: (value, row: RowData) => {
-                // Use type assertion to access MaintenanceRecord properties
+            renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
-                return (
-                    <div>{formatDateThai(maintenanceRow.createdDate)}</div>
-                );
+                return <div>{formatDateThai(maintenanceRow.createdDate ?? '')}</div>;
             }
         },
-        { id: 'createdBy', label: 'ผู้บันทึก', align: 'left', sortable: true },
+        { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
         {
             id: 'actions',
             label: 'จัดการ',
             align: 'center',
             width: '120px',
-            renderCell: (_, row: RowData) => {
-                // Type assertion for TableActions
-                return (
-                    <TableActions
-                        id={row.id}
-                        onEdit={() => alert(`แก้ไขรายการ ID: ${row.id}`)}
-                        onDelete={() => alert(`ลบรายการ ID: ${row.id}`)}
-                    />
-                );
-            }
-        }
-    ];
-
-    // Convert maintenance records to match RowData interface
-    const tableData: RowData[] = [
-        {
-            id: 1,
-            registrationNumber: 'กฉ 4488',
-            vehicleType: 'A10-40 : เก๋ง',
-            responsiblePerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
-            maintenanceItem: 'น้ำมันเครื่อง',
-            status: 'เปลี่ยนถ่ายครั้งถัดไป',
-            mileage: '60,0001 ชม.',
-            createdDate: '2023-06-01',
-            createdBy: 'พขร.พงศ์พันธ์ รัตนมุสิก',
-            lastCheckDate: '2025-10-28',
-            nextDate: '2025-10-28',
-            lastMileage: '60,0001 ชม.',
-            settingMileage: '10,000 ชม.',
-            settingPeriod: '1000 วัน'
-        },
-        {
-            id: 2,
-            registrationNumber: 'กฉ 4488 นศ',
-            vehicleType: 'C7-11 : เก๋ง',
-            responsiblePerson: 'พขร.วิมล ไชยศร',
-            maintenanceItem: 'น้ำมันเครื่อง',
-            status: 'เปลี่ยนถ่ายครั้งถัดไป',
-            mileage: '335,183 ชม.',
-            createdDate: '2023-06-01',
-            createdBy: 'พขร.วิมล ไชยศร',
-            lastCheckDate: '2025-10-28',
-            nextDate: '2025-10-28',
-            lastMileage: '60,0001 ชม.',
-            settingMileage: '10,000 ชม.',
-            settingPeriod: '1000 วัน'
+            renderCell: (_value, row: RowData) => (
+                <TableActions
+                    id={row.id}
+                    onEdit={() => handleEditRecord(row)}
+                    onDelete={(id) => handleDeleteRecord(id)}
+                />
+            )
         }
     ];
 
@@ -356,6 +373,243 @@ export default function PMPlistPage() {
         setShowItemModal(true);
     };
 
+    const clearModalForm = () => {
+        setSelectedEquipmentId('');
+        setSelectedMaintenanceType('');
+        setLastestByDistance('-');
+        setLatestServiceDate('');
+        setRepairListOptions([]);
+        setByDistanceValue(0);
+        setByTimePeriodDaysValue(0);
+        setIsEditMode(false);
+        setEditingRecordId(null);
+    }
+    const handleMachineSelect = async (value: string) => {
+        setSelectedEquipmentId(value);
+
+        // Clear maintenance items when vehicle is deselected
+        if (!value) {
+            clearModalForm();
+            return;
+        }
+
+        // Find the selected car in the last fetched data
+        // ลองหาทั้ง id และ EquipID เพราะ value อาจเป็นได้ทั้ง 2 แบบ
+        let selectedMachine = machineListData.find(car => car.EquipID === value || car.id === value);
+        console.log('Value get :', value);
+        console.log('Value clicked :', selectedMachine);
+        console.log('machineListData :', machineListData);
+
+        // ถ้าไม่พบหรือไม่มี repair_list ให้ fetch ข้อมูลจาก API
+        if (!selectedMachine || !selectedMachine.repair_list || selectedMachine.repair_list.length === 0) {
+            try {
+                // ถ้าเจออุปกรณืใน machineListData แต่ไม่มี repair_list ให้ใช้ EquipID ของอุปกรณ์นั้น
+                // ถ้าไม่เจอเลย ให้ใช้ value ที่ส่งมา
+                const searchValue = selectedMachine ? selectedMachine.EquipID : value;
+                console.log('Searching with:', searchValue);
+
+                const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
+                const response = await callApi<Array<{
+                    id: string;
+                    EquipID: string;
+                    equipType_code: string;
+                    Description: string;
+                    text: string;
+                    repair_list: Array<{
+                        running_no: number;
+                        repair_list_id: string;
+                        repair_list_name: string;
+                    }>;
+                }>>(
+                    url,
+                    'POST',
+                    {
+                        search: searchValue,
+                        length: ''
+                    },
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
+
+                console.log('API Response:', response);
+
+                // หารถที่เลือกจาก response โดยใช้ทั้ง id และ EquipID
+                const machineWithRepairList = response.find(car => car.EquipID === searchValue || car.id === value || car.EquipID === value);
+                console.log('machineWithRepairList found:', machineWithRepairList);
+
+                if (machineWithRepairList) {
+                    selectedMachine = machineWithRepairList;
+
+                    // เพิ่มอุปกรณ์นี้เข้า machineListData ถ้ายังไม่มี
+                    setMachineListData((prev) => {
+                        const exists = prev.some((item) => item.EquipID === value);
+                        if (exists) {
+                            // อัพเดทข้อมูล repair_list
+                            return prev.map(item =>
+                                item.EquipID === value ? machineWithRepairList : item
+                            );
+                        }
+                        return [...prev, machineWithRepairList];
+                    });
+                }
+            } catch (error) {
+                console.error('Error fetching car repair list:', error);
+                setRepairListOptions([]);
+                return;
+            }
+        }
+
+        console.log('Final selectedMachine before setting options:', selectedMachine);
+
+        if (selectedMachine && selectedMachine.repair_list) {
+            // Transform repair_list to options format
+            const options = selectedMachine.repair_list.map(repair => ({
+                value: repair.repair_list_id,
+                label: `- ${repair.repair_list_name}`
+            }));
+            console.log('Setting repair list options:', options);
+            setRepairListOptions(options);
+        } else {
+            console.log('No selectedMachine or repair_list, clearing options');
+            setRepairListOptions([]);
+        }
+    };
+
+    const fetchMachineListOptions = React.useCallback(async (query: string) => {
+        try {
+            const url = `${API_BASE_URL}/v1/select/equipmentsPMMachine`;
+            const response = await callApi<Array<{
+                id: string;
+                EquipID: string;
+                equipType_code: string;
+                Description: string;
+                text: string;
+                repair_list: Array<{
+                    running_no: number;
+                    repair_list_id: string;
+                    repair_list_name: string;
+                }>;
+            }>>(
+                url,
+                'POST',
+                {
+                    search: query || '',
+                    length: ''
+                },
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+            setMachineListData(response);
+
+            return response.map(item => ({
+                value: item.id,
+                label: `${item.text} | ${item.Description}`
+            }));
+        } catch (error) {
+            console.error('Error fetching equipment categories:', error);
+            setMachineListData([]);
+            return [];
+        }
+    }, []);
+
+    const handleRepairListSelect = async (value: string) => {
+        setSelectedMaintenanceType(value);
+        if (selectedEquipmentId && value) {
+            try {
+                // หา equipments_id (id) จาก EquipID
+                const selectedMachine = machineListData.find(machine => machine.EquipID === selectedEquipmentId);
+                const equipmentsId = selectedMachine?.id || selectedEquipmentId;
+
+                // เรียก API แบบ POST ส่ง JSON body
+                const response = await callApi<{
+                    success: boolean;
+                    message: string;
+                    data: {
+                        serviceReqList_id: string | null;
+                        equipments_id: string;
+                        EquipID: string;
+                        repair_list_id: string;
+                        latest_mileage: number;
+                        latest_serviceDate: string;
+                        next_appointment_hours: number | null;
+                        next_appointment_mileage: number;
+                    } | null;
+                    lastSetting: {
+                        equipments_id: string;
+                        EquipID: string;
+                        repair_list_id: string;
+                        by_distance: number;
+                        by_timePeriodDays: number;
+                        latest_mileage: number;
+                        latest_serviceDate: string;
+                        next_appointment_hours: number | null;
+                        next_appointment_mileage: number;
+                    } | null;
+                }>(
+                    `${API_BASE_URL}/v1/pm-plan-vehicle/getLastestSettingByEquipments`,
+                    'POST',
+                    {
+                        equipments_id: equipmentsId,
+                        repair_list_id: value
+                    },
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
+
+                // ส่วนของ "data" แสดงในเปลี่ยนถ่ายครั้งล่าสุด
+                const latestMileageSource = response.success
+                    ? (response.data?.latest_mileage ?? response.lastSetting?.latest_mileage ?? null)
+                    : null;
+                const latestServiceDateSource = response.success
+                    ? (response.data?.latest_serviceDate ?? response.lastSetting?.latest_serviceDate ?? '')
+                    : '';
+
+                setLastestByDistance(
+                    latestMileageSource !== null && latestMileageSource !== undefined
+                        ? latestMileageSource.toString()
+                        : '-'
+                );
+                setLatestServiceDate(latestServiceDateSource || '');
+
+                // ส่วนของ "lastSetting" กรอกลง form
+                if (response.lastSetting) {
+                    console.log('มีข้อมูล');
+                    setByDistanceValue(Number(response.lastSetting.by_distance ?? 0));
+                    setByTimePeriodDaysValue(Number(response.lastSetting.by_timePeriodDays ?? 0));
+                } else {
+                    console.log('ไม่มีข้อมูล');
+                    // ถ้าไม่มี lastSetting ให้ล้างค่า
+                    setByDistanceValue(0);
+                    setByTimePeriodDaysValue(0);
+                }
+            } catch (error: any) {
+                // Handle 404 error specifically
+                if (error.response?.status === 404) {
+                    // Expected case: no data found
+                    setLastestByDistance('-');
+                    setLatestServiceDate('');
+                    setByDistanceValue(0);
+                    setByTimePeriodDaysValue(0);
+                } else {
+                    // Log other errors
+                    console.error('Error fetching latest settings:', error);
+                    setLastestByDistance('-');
+                    setLatestServiceDate('');
+                    setByDistanceValue(0);
+                    setByTimePeriodDaysValue(0);
+                }
+            }
+        } else {
+            setSelectedMaintenanceType('');
+            setLastestByDistance('-');
+            setLatestServiceDate('');
+            setByDistanceValue(0);
+            setByTimePeriodDaysValue(0);
+        }
+    };
     // Helper function to format date from YYYY-MM-DD to DD/MM/YYYY
     const formatDateThai = (dateString: string): string => {
         if (!dateString) return '';
@@ -391,6 +645,98 @@ export default function PMPlistPage() {
         currentTarget.classList.toggle('active');
     };
 
+    /* บันทึกข้อมูลการตั้งค่าแบบเฉพาะรายการ */
+    const handleSave = async () => {
+        if (!byDistanceValue || !byTimePeriodDaysValue) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณากรอกข้อมูลระยะทางและระยะเวลาให้ครบถ้วน',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+        if (!isEditMode && (!selectedEquipmentId || !selectedMaintenanceType)) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณาเลือกทะเบียนรถและรายการซ่อมบำรุง',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        setIsSaving(true); // Disable button
+        try {
+            if (isEditMode) {
+                if (!editingRecordId) {
+                    throw new Error('Missing editing record ID');
+                }
+
+                const updatePayload = {
+                    by_distance: byDistanceValue || 0,
+                    by_timePeriodDays: byTimePeriodDaysValue || 0
+                };
+
+                const updateUrl = `${API_BASE_URL}/v1/pm-plan-vehicle/update/${editingRecordId}`;
+                const response = await callApi<string>(
+                    updateUrl,
+                    'POST',
+                    updatePayload,
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ',
+                    text: response || 'Update successfully',
+                    confirmButtonText: 'ตกลง'
+                });
+            } else {
+                const selectedVehicle = machineListData.find((vehicle) => vehicle.EquipID === selectedEquipmentId);
+                const payload = {
+                    equipments_id: selectedVehicle?.id || '',
+                    EquipID: selectedEquipmentId,
+                    repair_list_id: selectedMaintenanceType,
+                    by_distance: byDistanceValue || 0,
+                    by_timePeriodDays: byTimePeriodDaysValue || 0
+                };
+
+                await callApi(
+                    `${API_BASE_URL}/v1/pm-plan-vehicle/insert`,
+                    'POST',
+                    payload,
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ',
+                    text: 'บันทึกข้อมูลเรียบร้อยแล้ว',
+                    confirmButtonText: 'ตกลง'
+                });
+            }
+
+            // clearModalForm();
+            setRefetchTrigger((prev) => prev + 1);
+            closeModals();
+        } catch (error) {
+            console.error('Error saving data:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
+                confirmButtonText: 'ตกลง'
+            });
+        } finally {
+            setIsSaving(false); // Re-enable button
+        }
+    };
+
     return (
         <>
             <div>
@@ -421,12 +767,6 @@ export default function PMPlistPage() {
                     <div className="bg-white p-8 rounded-xl shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
                         <h1 className="flex text-lg dark:text-white/90 border-b">
                             <div className="flex-1"><span className="font-medium">วางแผนการบำรุงรักษา </span>:: หมวดเครื่องจักรโรงงาน</div>
-                            <Button className="ml-2 -mt-4 mb-2" variant="outline" size="sm" onClick={handleHistoryBack}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                                </svg>
-                                ย้อนกลับ
-                            </Button>
                         </h1>
                         <div className="mt-6">
                             <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
@@ -691,25 +1031,28 @@ export default function PMPlistPage() {
                                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                                             เลือกอุปกรณ์
                                                         </label>
-                                                        <LicensePlateMultiSelect />
+                                                        <Select2
+                                                            value={selectedEquipmentId}
+                                                            onChange={handleMachineSelect}
+                                                            options={machineListOptions}
+                                                            fetchOptions={fetchMachineListOptions}
+                                                            isSearchable={true}
+                                                            placeholder="เลือกอุปกรณ์"
+                                                            required={false}
+                                                            className="!h-11"
+                                                            disabled={isEditMode}
+                                                        />
                                                     </div>
                                                     <div className="mt-4">
                                                         <Label>รายการซ่อมบำรุง</Label>
                                                         <div className="relative">
                                                             <SelectComponent
-                                                                options={[
-                                                                    { value: 'MT0001', label: 'น้ำมันเกียร์' },
-                                                                    { value: 'MT0002', label: 'น้ำมันไฮดรอลิค' },
-                                                                    { value: 'MT0003', label: 'จาระบี' },
-                                                                    { value: 'MT0004', label: 'เทอร์ไบน์' },
-                                                                    { value: 'MT0005', label: 'Compressor' },
-                                                                    { value: 'MT0006', label: 'Gas Engine' },
-                                                                    { value: 'MT0007', label: 'น้ำมันเครื่อง' },
-                                                                    { value: 'MT0008', label: 'Hot oil' },
-                                                                ]}
+                                                                value={selectedMaintenanceType}
+                                                                options={repairListOptions}
                                                                 placeholder="เลือกประเภทการบำรุงรักษา"
-                                                                onChange={(value) => setSelectedMaintenanceType(value)}
+                                                                onChange={handleRepairListSelect}
                                                                 className="dark:bg-dark-900"
+                                                                disabled={isEditMode}
                                                             />
                                                             <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
                                                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
@@ -733,6 +1076,8 @@ export default function PMPlistPage() {
                                                                         inputMode="decimal"
                                                                         pattern="[0-9]*\.?[0-9]*"
                                                                         onKeyDown={handleNumericInput}
+                                                                        value={formatNumThousand(byDistanceValue)}
+                                                                        onChange={(e) => setByDistanceValue(removeComma(e.target.value))}
                                                                         className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
                                                                     <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
@@ -750,6 +1095,8 @@ export default function PMPlistPage() {
                                                                         inputMode="decimal"
                                                                         pattern="[0-9]*\.?[0-9]*"
                                                                         onKeyDown={handleNumericInput}
+                                                                        value={formatNumThousand(byTimePeriodDaysValue)}
+                                                                        onChange={(e) => setByTimePeriodDaysValue(removeComma(e.target.value))}
                                                                         className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
                                                                     <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
@@ -768,8 +1115,8 @@ export default function PMPlistPage() {
                                                                 <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
                                                                     <span className="items-center text-sm font-medium flex">
                                                                         ชั่วโมงการทำงาน (ชม.)
-                                                                        <span className="ml-2 text-emerald-600 text-2xl">4000</span>
-                                                                        <Image src="/images/time_calendar_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
+                                                                        <span className="ml-2 text-emerald-600 text-2xl">{formatNumThousand(parseInt(lastestByDistance) || 0)}</span>
+                                                                        <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -777,7 +1124,7 @@ export default function PMPlistPage() {
                                                                 <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
                                                                     <span className="items-center text-sm font-medium flex">
                                                                         วันที่ :
-                                                                        <span className="ml-2 text-emerald-600 text-2xl">{formatDateThai('05/03/2025')}</span>
+                                                                        <span className="ml-2 text-emerald-600 text-2xl">{(latestServiceDate !== null) ? formatDateThai(latestServiceDate) : '-'}</span>
                                                                         <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
                                                                     </span>
                                                                 </div>
@@ -787,7 +1134,7 @@ export default function PMPlistPage() {
                                                 </div>
                                             </div>
                                             <div className="flex justify-end">
-                                                <Button>บันทึก</Button>
+                                                <Button onClick={handleSave}>บันทึก</Button>
                                                 <Button
                                                     onClick={closeModals}
                                                     variant="outline"
@@ -808,11 +1155,18 @@ export default function PMPlistPage() {
                                 <div className="card-body text-sm">
                                     <h5 className="card-title text-base mb-2">รายการซ่อมบำรุง</h5>
                                     <DataTable
+                                        key={refetchTrigger}
                                         columns={columns}
                                         data={tableData}
                                         hasPagination={true}
+                                        onFetchData={fetchData}
+                                        totalCount={totalCount}
+                                        isLoading={loading}
                                         id="maintenance-records-table"
                                         emptyMessage="ไม่พบรายการซ่อมบำรุง"
+                                        pageSizeOptions={[10, 25, 50, 100]}
+                                        defaultSortColumn="id"
+                                        defaultSortDirection="desc"
                                         stateSave={true}
                                         stateDuration={0}
                                     />

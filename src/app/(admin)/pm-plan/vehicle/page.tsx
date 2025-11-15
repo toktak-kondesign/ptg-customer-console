@@ -178,9 +178,6 @@ export default function PMPlistPage() {
         }>;
     }>>([]);
 
-    const handleHistoryBack = () => {
-        router.back();
-    };
 
     // Fetch datatable List
     const fetchData = React.useCallback(

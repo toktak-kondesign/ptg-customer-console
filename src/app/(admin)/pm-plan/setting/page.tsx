@@ -78,7 +78,7 @@ export default function PMPlanPage() {
                 pageTitle="ตั้งค่าข้อมูล"
                 pageName={[
                     "วางแผนการบำรุงรักษา",
-                    "จัดการแผนบำรุงรักษา"
+                    "ตั้งค่าข้อมูล"
                 ]}
                 paths={[
                     '',
