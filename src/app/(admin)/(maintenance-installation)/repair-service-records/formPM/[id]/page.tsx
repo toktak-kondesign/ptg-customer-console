@@ -245,6 +245,8 @@ export default function UserGroupFormPage() {
   const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>([]);
   const [description, setDescription] = useState<string>();
   // const [pmSettingEvents, setPmSettingEvents] = useState<any>({});
+  const [is_delete, setIs_delete] = useState<boolean>(false);
+  const [event_id, setEvent_id] = useState<string>('');
 
   useEffect(() => {
     const fetchpmSettingEvents = async () => {
@@ -263,6 +265,7 @@ export default function UserGroupFormPage() {
             if (!str) return '';
             return str.replace(/<[^>]*>/g, ''); // ลบทุก tag
           }
+          setEvent_id(pmSettingEvents.event_id);
           setSelectedOptionRepairType(repairTypeOption);
           loadRepairItemOptions(pmSettingEvents.ServiceType.id);
           setIsFlagType(pmSettingEvents.ServiceType.is_flagtype?.toString() || '');
@@ -270,6 +273,7 @@ export default function UserGroupFormPage() {
           setEquipmentDetail(pmSettingEvents.equipment);
           setRepairItems([pmSettingEvents.repair_items]);
           setDescription(removeHtmlTags(pmSettingEvents.details) || '');
+          setLatestMileage(pmSettingEvents.latest_mileage?.toString() || '');
         }
       } catch (error) {
         console.error('Error loading user data:', error);
@@ -279,7 +283,7 @@ export default function UserGroupFormPage() {
       // เพิ่มการตรวจสอบ id ก่อน
       fetchpmSettingEvents();
     }
-  }, [id]);
+  }, [id, is_delete]);
   // ดึงข้อมูล USER
   useEffect(() => {
     if (!user) return;
@@ -329,12 +333,15 @@ export default function UserGroupFormPage() {
 
   /* ปิดการเรียกใช้งาน API เลขไมล์ชั่วคราว รอทำ Job update*/
 
-  // useEffect(() => {
-  //   callApiActualMileage();
-  // }, [equipmentDetail]);
+  useEffect(() => {
+    callApiActualMileage();
+  }, [equipmentDetail]);
 
   const callApiActualMileage = async () => {
+    console.log(`Start callApiActualMileage`);
+
     const carRegister = equipmentDetail?.option?.xVehicleID_c;
+    console.log(`xVehicleID_c: ${carRegister}`);
 
     // ไม่เรียก API ถ้า xVehicleID_c เป็น null, undefined, หรือ empty string
     if (!carRegister || carRegister.trim() === '') {
@@ -350,7 +357,7 @@ export default function UserGroupFormPage() {
       // เรียกผ่าน backend proxy แทนการเรียก external API โดยตรง เพื่อหลีกเลี่ยงปัญหา CORS
       const res = await callApi<any>('v1/equip/meterLogs', 'POST', body);
 
-      // console.log('CALL API ACTUAL MILEAGE :: 🛻 ::', res);
+      console.log('CALL API ACTUAL MILEAGE :: 🛻 ::', res);
       const ok = res?.status === 'success';
 
       if (!ok) {
@@ -365,7 +372,7 @@ export default function UserGroupFormPage() {
       // console.log('meterInput:', meterInput);
       setActualMileage(meterInput);
     } catch (err) {
-      console.error(err);
+      console.error(`callApiActualMileage :: `, err);
     }
   };
 
@@ -479,6 +486,7 @@ export default function UserGroupFormPage() {
     }
 
     setProblemDetails(problemDetails.filter((item) => item.running_no !== id));
+    setIs_delete(!is_delete);
   };
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -595,9 +603,7 @@ export default function UserGroupFormPage() {
     }
     setIsLoading(true);
     const method = 'POST';
-    const url = isEditMode
-      ? `${API_BASE_URL}/v1/repair-service-records/update/${id}`
-      : `${API_BASE_URL}/v1/repair-service-records/insert`;
+    const url = `${API_BASE_URL}/v1/repair-service-records/insert`;
 
     const formData = new FormData();
 
@@ -615,6 +621,7 @@ export default function UserGroupFormPage() {
     }
 
     formData.append('serviceReq_date', requestDate.toString());
+    formData.append('event_id', event_id.toString());
     problemDetails.forEach((problem, index) => {
       if (problem.serviceReqList_id && problem.serviceReqList_id.length > 0) return;
       formData.append(`list[${index}][problem_detail]`, problem.problem_detail);
@@ -798,16 +805,18 @@ export default function UserGroupFormPage() {
                   </label>
                   <AsyncSelect
                     instanceId="repair-item-select"
-                    key={selectedOptionRepairType?.value || 'no-type'}
-                    cacheOptions
-                    defaultOptions={!!selectedOptionRepairType}
+                    // key={selectedOptionRepairType?.value || 'no-type'}
+                    // cacheOptions
+                    // defaultOptions={!!selectedOptionRepairType}
                     loadOptions={(inputValue) =>
                       loadEquipmentOptions(inputValue, selectedOptionRepairType?.value || '')
                     }
+                    getOptionLabel={(option) => option.text}
+                    getOptionValue={(option) => option.id}
                     onChange={setEquipmentDetail}
                     value={equipmentDetail}
                     placeholder="กรุณาพิมพ์คำค้น"
-                    isDisabled={!selectedOptionRepairType}
+                    isDisabled={true}
                   />
                 </div>
               </div>
@@ -1033,15 +1042,17 @@ export default function UserGroupFormPage() {
                     </tbody>
                   </table>
                 </div>
-                <div className="mt-4 flex justify-start">
-                  <button
-                    type="button"
-                    onClick={handleAddProblem}
-                    className="rounded-md bg-blue-500 px-4 py-2 text-white"
-                  >
-                    [+] เพิ่มรายการ
-                  </button>
-                </div>
+                {problemDetails.length == 0 ? (
+                  <div className="mt-4 flex justify-start">
+                    <button
+                      type="button"
+                      onClick={handleAddProblem}
+                      className="rounded-md bg-blue-500 px-4 py-2 text-white"
+                    >
+                      [+] เพิ่มรายการ
+                    </button>
+                  </div>
+                ) : null}
               </div>
 
               <hr className="my-4" />
