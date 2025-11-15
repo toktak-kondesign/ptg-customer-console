@@ -639,6 +639,7 @@ export default function PMPlistPage() {
                 url,
                 'POST',
                 {
+                    pmType: 1, //1 คือ ยานพาหนะ
                     search: query || '',
                     length: ''
                 },
@@ -1269,7 +1270,6 @@ export default function PMPlistPage() {
                         opacity: animateItemModal ? 1 : 0,
                         backdropFilter: animateItemModal ? 'blur(3px)' : 'blur(0px)'
                     }}
-                    onClick={closeModals}
                 >
                     <div
                         className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-3xl transition-all duration-350 ease-in-out"

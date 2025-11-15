@@ -11,6 +11,9 @@ import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
 import Label from "@/components/form/Label";
 import PMPlanCard from '@/components/pmplan/PMPlanCard';
+import Select2 from "@/components/ui/select/Select2Api";
+import callApi, { API_BASE_URL } from "@/services/api";
+import Swal from 'sweetalert2';
 
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
@@ -425,26 +428,86 @@ export default function PMPlistPage() {
                                 ย้อนกลับ
                             </Button>
                         </h1>
-                        <h2 className="text-sm dark:text-white/90 mt-2 flex items-center">
-                            ประเภทอุปกรณ์ ::
-                            <SelectComponent
-                                options={equipmentOptions}
-                                value={selectedEquipmentType}
-                                onChange={(value) => setSelectedEquipmentType(value as string)}
-                                placeholder="เลือกหมวดหมู่"
-                                className="!w-105 ml-2"
-                            />
-                        </h2>
+                        <div className="mt-6">
+                            <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                                    {/* ประเภทอุปกรณ์ */}
+                                    <div className="md:col-span-3">
+                                        <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
+                                        <Select2
+
+                                            isSearchable={true}
+                                            placeholder="เลือกประเภทอุปกรณ์"
+                                            required={false}
+                                            className="!h-11"
+                                        />
+                                    </div>
+
+                                    {/* หมวดหมู่รายการ */}
+                                    <div className="md:col-span-3">
+                                        <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
+                                        <Select2
+
+                                            isSearchable={true}
+                                            placeholder="เลือกหมวดหมู่"
+                                            required={false}
+                                            className="!h-11"
+                                        />
+                                    </div>
+
+                                    {/* คำค้น */}
+                                    <div className="md:col-span-4">
+                                        <Label className="block text-sm font-medium mb-2">เลขทะเบียนรถ/เบอร์</Label>
+                                        <Select2
+
+                                            isSearchable={true}
+                                            placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
+                                            required={false}
+                                            className="!h-11"
+                                        />
+                                    </div>
+
+                                    {/* ปุ่มค้นหา */}
+                                    <div className="md:col-span-1 flex items-end pb-1">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="primary-root text-white w-full h-[40px]"
+                                            onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                                        >
+                                            ค้นหา
+                                        </Button>
+                                    </div>
+                                    <div className="md:col-span-1 flex items-end pb-1">
+                                        <Button
+                                            size="sm"
+                                            className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
+
+                                        >
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                className="w-5 h-5"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={2}
+                                                    d="M6 18L18 6M6 6l12 12"
+                                                />
+                                            </svg>
+                                            <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                         <div className="mt-6">
 
                             <div className="flex justify-end">
-                                <div className="grid w-6/12 gap-6 md:grid-cols-1 mr-4">
-                                    <SearchForm
-                                        placeholder="ค้นหาเลขที่/ชื่ออุปกรณ์"
-                                        onSearch={(term) => console.log("Searching for:", term)}
-                                        className="my-custom-class"
-                                    />
-                                </div>
+
                                 <div className="grid w-6/12 gap-6 md:grid-cols-2">
                                     <button
                                         onClick={openGroupModal}
@@ -602,7 +665,6 @@ export default function PMPlistPage() {
                                             opacity: animateItemModal ? 1 : 0,
                                             backdropFilter: animateItemModal ? 'blur(3px)' : 'blur(0px)'
                                         }}
-                                        onClick={closeModals}
                                     >
                                         <div
                                             className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-3xl transition-all duration-350 ease-in-out"

@@ -40,7 +40,7 @@ export default function PlanCheckDashboard({
               options={{
                 chart: {
                   type: 'pie',
-                  height: '90%',
+                  height: '60%',
                   backgroundColor: 'transparent',
                   spacing: [0, 0, 0, 0],
                   events: {
@@ -57,7 +57,7 @@ export default function PlanCheckDashboard({
                 title: { text: undefined },
                 plotOptions: {
                   pie: {
-                    innerSize: '60%',
+                    innerSize: '40%',
                     dataLabels: {
                       enabled: true,
                       format: '{point.y}',
@@ -132,7 +132,7 @@ export default function PlanCheckDashboard({
             <div key={d.label} className="flex flex-col text-xs">
               <div className="flex justify-start items-center mb-1">
                 <div className="mb-1 me-2">
-                  <Image src={d.icon} alt={d.label} width={32} height={32} />
+                  <Image src={d.icon} alt={d.label} width={48} height={48} className="w-12 h-12 rounded-md" />
                 </div>
                 <button
                   onClick={() => onLabelClick?.({ typeCode: d.typeCode, label: d.label })} // Pass object
