@@ -13,14 +13,49 @@ import Select, { MultiValue } from 'react-select';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
+import callApi from "@/services/api";
 
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
+interface CheckupHistoryApiResponse {
+    total: number;
+    perPage: number | null;
+    page: number | null;
+    data: CheckupHistoryApiItem[];
+}
+
+interface CheckupHistoryApiItem {
+    plan_id: string;
+    pm_no: string;
+    checkup_date: string;
+    EquipID: string;
+    EquipDescription: string;
+    equipType_id: string;
+    equipType_code: string;
+    checksheet_id: string;
+    qty_normal: number;
+    qty_abnormal: number;
+    qty_na: number;
+    qty_all: number;
+    pm_status_id: number;
+    remark: string;
+    recorder: string | null;
+    operator: string | null;
+    plan_date: string;
+    equipType_name: string;
+    locName: string | null;
+    checksheet_name: string;
+    recorder_name: string | null;
+    operator_name: string | null;
+    pass_status: string;
+}
+
 interface CheckupHistoryData extends RowData {
     id: number;
+    planId: string;
     workOrderNo: string;
     checkupDate: string;
     equipmentCode: string;
@@ -31,6 +66,7 @@ interface CheckupHistoryData extends RowData {
     passedItems: number;
     totalItems: number;
     status: string;
+    performedBy: string;
 }
 
 export default function PMPCheckupHistory() {
@@ -49,52 +85,117 @@ export default function PMPCheckupHistory() {
     const endCalendarRef = useRef<HTMLDivElement>(null);
 
     // State for checkup history data
-    const [checkupHistory, setCheckupHistory] = useState<CheckupHistoryData[]>([
-        {
-            id: 1,
-            workOrderNo: 'PM-2024-001',
-            checkupDate: '15/01/2024 09:30',
-            equipmentCode: 'MT63060163',
-            equipmentName: 'MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
-            equipmentType: 'MT001 - ฟีดเดอร์',
-            location: 'โรงงาน 1',
-            checksheetName: 'Boiler (ใบตรวจสอบมาตรฐาน : รายวัน)',
-            passedItems: 12,
-            totalItems: 12,
-            status: 'completed'
-        },
-        {
-            id: 2,
-            workOrderNo: 'PM-2024-002',
-            checkupDate: '16/01/2024 10:15',
-            equipmentCode: 'MT63060165',
-            equipmentName: 'MT 3GrizzlyfeederWVF4F*16F45คิว30HP970RPM',
-            equipmentType: 'MT002 - Jaw crusher',
-            location: 'โรงงาน 2',
-            checksheetName: 'FM-MT-04 Rev.01 Motor ( ทุก 7 วัน )',
-            passedItems: 18,
-            totalItems: 18,
-            status: 'completed'
-        },
-        {
-            id: 3,
-            workOrderNo: 'PM-2024-003',
-            checkupDate: '17/01/2024 14:00',
-            equipmentCode: 'MT630601124',
-            equipmentName: 'อาคารโรงโม่ 3',
-            equipmentType: 'MT003 - Cone Crusher',
-            location: 'โรงงาน 1',
-            checksheetName: 'PM เครื่องจักรโซ่ลำเลียง (ทุก2เดือน)',
-            passedItems: 10,
-            totalItems: 12,
-            status: 'pending'
+    const [checkupHistory, setCheckupHistory] = useState<CheckupHistoryData[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+
+    // Equipment type options
+    const [equipmentTypeOptions, setEquipmentTypeOptions] = useState<{ value: string; label: string }[]>([]);
+
+    // Map API response to CheckupHistoryData
+    const mapDataToCheckupHistory = (apiItems: CheckupHistoryApiItem[]): CheckupHistoryData[] => {
+        return apiItems.map((item, index) => ({
+            id: index + 1,
+            planId: item.plan_id || '',
+            workOrderNo: item.pm_no || '',
+            checkupDate: item.checkup_date || '',
+            equipmentCode: item.EquipID || '',
+            equipmentName: item.EquipDescription || '',
+            equipmentType: item.equipType_name || '',
+            location: item.locName || '-',
+            checksheetName: item.checksheet_name || '',
+            passedItems: item.qty_normal || 0,
+            totalItems: item.qty_all || 0,
+            status: String(item.pm_status_id || 1), // 1=รอดำเนินการตามแผน, 2=ดำเนินการเรียบร้อย, 3=ไม่ได้ดำเนินการ
+            performedBy: item.recorder_name || item.operator_name || '-'
+        }));
+    };
+
+    // Fetch checkup history data
+    const fetchCheckupHistory = async () => {
+        setIsLoading(true);
+        try {
+            const response = await callApi<CheckupHistoryApiResponse>(
+                '/v1/maintenance-plan/history-check-sheet',
+                'GET'
+            );
+
+            if (response && response.data && Array.isArray(response.data)) {
+                const mappedData = mapDataToCheckupHistory(response.data);
+                setCheckupHistory(mappedData);
+            } else {
+                setCheckupHistory([]);
+            }
+        } catch (error) {
+            console.error('Error fetching checkup history:', error);
+            setCheckupHistory([]);
+        } finally {
+            setIsLoading(false);
         }
-    ]);
+    };
+
+    // Fetch equipment type options
+    const fetchSelectEquipType = async () => {
+        try {
+            const response = await callApi<any>('/v1/select/equipType', 'POST');
+            if (response && response.length > 0) {
+                const optionsEquipType = response.map((item: any) => ({
+                    value: item.id,
+                    label: `${item.code}-${item.text}`
+                }));
+                setEquipmentTypeOptions(optionsEquipType);
+            }
+        } catch (error) {
+            console.error('Error fetching equipment types:', error);
+        }
+    };
+
+    // Fetch data on component mount
+    useEffect(() => {
+        fetchCheckupHistory();
+        fetchSelectEquipType();
+    }, []);
 
     // Handle search
-    const handleSearch = () => {
-        console.log('Search params:', searchParams);
-        // TODO: Call API to search
+    const handleSearch = async () => {
+        setIsLoading(true);
+        try {
+            // Build query parameters
+            const queryParams = new URLSearchParams();
+            if (searchParams.searchTerm) {
+                queryParams.append('search', searchParams.searchTerm);
+            }
+            if (searchParams.equipmentType) {
+                queryParams.append('equipment_type', searchParams.equipmentType);
+            }
+            if (searchParams.startDate) {
+                queryParams.append('start_date', searchParams.startDate);
+            }
+            if (searchParams.endDate) {
+                queryParams.append('end_date', searchParams.endDate);
+            }
+            if (searchParams.status) {
+                queryParams.append('status', searchParams.status);
+            }
+
+            const queryString = queryParams.toString();
+            const url = queryString
+                ? `/v1/maintenance-plan/history-check-sheet?${queryString}`
+                : '/v1/maintenance-plan/history-check-sheet';
+
+            const response = await callApi<CheckupHistoryApiResponse>(url, 'GET');
+
+            if (response && response.data && Array.isArray(response.data)) {
+                const mappedData = mapDataToCheckupHistory(response.data);
+                setCheckupHistory(mappedData);
+            } else {
+                setCheckupHistory([]);
+            }
+        } catch (error) {
+            console.error('Error searching checkup history:', error);
+            setCheckupHistory([]);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     // Handle reset
@@ -106,23 +207,59 @@ export default function PMPCheckupHistory() {
             endDate: '',
             status: ''
         });
+        // Fetch all data after reset
+        fetchCheckupHistory();
     };
 
     // Handle start date select
     const handleStartDateSelect = (date: dayjs.Dayjs) => {
-        setSearchParams(prev => ({
-            ...prev,
-            startDate: date.format('DD/MM/YYYY')
-        }));
+        setSearchParams(prev => {
+            const newStartDate = date.format('DD/MM/YYYY');
+            let newEndDate = prev.endDate;
+
+            // ถ้ามีวันที่สิ้นสุด และวันที่เริ่มต้นใหม่มากกว่าวันที่สิ้นสุด ให้สลับกัน
+            if (prev.endDate) {
+                const endDateObj = dayjs(prev.endDate, 'DD/MM/YYYY');
+                if (date.isAfter(endDateObj)) {
+                    newEndDate = newStartDate;
+                    return {
+                        ...prev,
+                        startDate: prev.endDate,
+                        endDate: newStartDate
+                    };
+                }
+            }
+
+            return {
+                ...prev,
+                startDate: newStartDate
+            };
+        });
         setStartCalendarOpen(false);
     };
 
     // Handle end date select
     const handleEndDateSelect = (date: dayjs.Dayjs) => {
-        setSearchParams(prev => ({
-            ...prev,
-            endDate: date.format('DD/MM/YYYY')
-        }));
+        setSearchParams(prev => {
+            const newEndDate = date.format('DD/MM/YYYY');
+
+            // ถ้ามีวันที่เริ่มต้น และวันที่สิ้นสุดใหม่น้อยกว่าวันที่เริ่มต้น ให้สลับกัน
+            if (prev.startDate) {
+                const startDateObj = dayjs(prev.startDate, 'DD/MM/YYYY');
+                if (date.isBefore(startDateObj)) {
+                    return {
+                        ...prev,
+                        startDate: newEndDate,
+                        endDate: prev.startDate
+                    };
+                }
+            }
+
+            return {
+                ...prev,
+                endDate: newEndDate
+            };
+        });
         setEndCalendarOpen(false);
     };
 
@@ -218,16 +355,22 @@ export default function PMPCheckupHistory() {
             verticalAlign: 'top',
             sortable: true,
             nowrap: true,
-            renderCell: (value, row) => (
-                <a
-                    href={`/pm-plan/checkup-history/view/${row.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="whitespace-nowrap font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 underline cursor-pointer"
-                >
-                    {value}
-                </a>
-            )
+            renderCell: (value, row) => {
+                const checkupHistoryRow = row as CheckupHistoryData;
+                const url = checkupHistoryRow.planId
+                    ? `/pm-plan/checkup-history/view/${row.id}?part_id=${checkupHistoryRow.planId}`
+                    : `/pm-plan/checkup-history/view/${row.id}`;
+                return (
+                    <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="whitespace-nowrap font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 underline cursor-pointer"
+                    >
+                        {value}
+                    </a>
+                );
+            }
         },
         {
             id: 'checkupDate',
@@ -367,7 +510,7 @@ export default function PMPCheckupHistory() {
                         <input
                             type="text"
                             value={searchParams.searchTerm}
-                            onChange={(e) => setSearchParams(prev => ({ ...prev, searchTerm: e.target.value }))}
+                            onChange={(e) => setSearchParams(prev => ({ ...prev, searchTerm: e.target.value.trim() }))}
                             placeholder="ระบุเลขที่ใบงาน PM, เลขอุปกรณ์"
                             className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
                         />
@@ -381,10 +524,7 @@ export default function PMPCheckupHistory() {
                         <Select2
                             options={[
                                 { value: '', label: 'ทั้งหมด' },
-                                { value: 'MT001', label: 'MT001 - ฟีดเดอร์' },
-                                { value: 'MT002', label: 'MT002 - Jaw crusher' },
-                                { value: 'MT003', label: 'MT003 - Cone Crusher' },
-                                { value: 'MT004', label: 'MT004 - สายพานลำเลียง' }
+                                ...equipmentTypeOptions
                             ]}
                             value={searchParams.equipmentType}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, equipmentType: value }))}
@@ -399,9 +539,9 @@ export default function PMPCheckupHistory() {
                         <Select2
                             options={[
                                 { value: '', label: 'ทั้งหมด' },
-                                { value: 'completed', label: 'ดำเนินการเรียบร้อย' },
-                                { value: 'pending', label: 'รอดำเนินการตามแผน' },
-                                { value: 'not_performed', label: 'ไม่ได้ดำเนินการ' }
+                                { value: '1', label: 'รอดำเนินการตามแผน' },
+                                { value: '2', label: 'ดำเนินการเรียบร้อย' },
+                                { value: '3', label: 'ไม่ได้ดำเนินการ' }
                             ]}
                             value={searchParams.status}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, status: value }))}
@@ -507,7 +647,7 @@ export default function PMPCheckupHistory() {
                         data={checkupHistory}
                         initialPageSize={10}
                         hasPagination={true}
-                        isLoading={false}
+                        isLoading={isLoading}
                         emptyMessage="ไม่พบข้อมูลประวัติการตรวจเช็ค"
                     />
                 </div>

@@ -1,11 +1,12 @@
 'use client';
 import * as React from "react";
-// import { useParams } from "next/navigation"; // TODO: Uncomment when implementing API fetch
+import { useParams, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Button from "@/components/ui/button/Button";
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
+import callApi from "@/services/api";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -46,13 +47,84 @@ interface CheckupReportData {
     signature: string;
 }
 
-export default function PMCheckupReportView() {
-    // TODO: Use params.id to fetch data from API
-    // const params = useParams();
-    // const id = params.id as string;
+// API Response Interfaces
+interface PlanByEquipmentListItem {
+    pl_id: number;
+    plan_id: string;
+    checksheetList_id: string;
+    checkpoint_images: string | null;
+    checkpoint_name: string;
+    standards: string;
+    inspection_methods: string;
+    abnormal_behavior: string;
+    data_results: number; // 0 = not selected, 1 = pass, 2 = fail
+    data_values: number | string;
+    data_images: string | null;
+    create_date: string;
+    create_by: number;
+    update_date: string;
+    update_by: number;
+}
 
-    // Mock data - replace with API call
-    const [reportData] = React.useState<CheckupReportData>({
+interface PMPlanResultApiData {
+    running_no: number;
+    plan_id: string;
+    ckByEquipments_id: string;
+    pm_no: string;
+    equipType_id: string;
+    equipType_code: string;
+    EquipID: string;
+    EquipDescription: string;
+    xVehicleID_c: string;
+    plan_date: string;
+    checksheet_id: string;
+    frequency_id: number;
+    frequency_num_days: number;
+    alert_id: number;
+    alert_num_days: number;
+    part_id: string;
+    part_code: string | null;
+    department_id: string;
+    company_id: string;
+    pm_status_id: number;
+    assignee: string | null;
+    recorder: string | null;
+    remark: string;
+    qty_normal: number;
+    qty_abnormal: number;
+    qty_na: number;
+    qty_all: number;
+    checkup_date: string;
+    create_date: string | null;
+    create_by: number;
+    update_date: string | null;
+    update_by: number | null;
+    operator: string | null;
+    assign_date: string | null;
+    assign_by: number | null;
+    assign_status: number;
+    equipType_name: string;
+    EquipID_value: string;
+    locName: string | null;
+    checksheet_name: string;
+    recorder_name: string | null;
+    operator_name: string | null;
+    planByEquipmentList: PlanByEquipmentListItem[];
+}
+
+interface PMPlanResultApiResponse {
+    status: boolean;
+    message: string;
+    data: PMPlanResultApiData;
+}
+
+export default function PMCheckupReportView() {
+    const params = useParams();
+    const searchParams = useSearchParams();
+    const id = (params && params.id) as string | undefined;
+    const partId = searchParams ? searchParams.get('part_id') : null;
+
+    const [reportData, setReportData] = React.useState<CheckupReportData>({
         id: 1,
         workOrderNo: 'PM_29/10/2025_0008',
         equipmentCode: 'MT630600070',
@@ -88,6 +160,89 @@ export default function PMCheckupReportView() {
         signature: ''
     });
 
+    const [isLoading, setIsLoading] = React.useState(false);
+
+    // Map API response to CheckupReportData
+    const mapApiDataToReportData = (apiData: PMPlanResultApiData): CheckupReportData => {
+        // Map inspection items
+        const inspectionItems: InspectionItem[] = (apiData.planByEquipmentList || []).map((item, index) => {
+            // Map data_results: 0 = not selected, 1 = pass, 2 = fail
+            let result = '';
+            if (item.data_results === 1) {
+                result = 'pass';
+            } else if (item.data_results === 2) {
+                result = 'fail';
+            }
+
+            return {
+                no: index + 1,
+                item: item.checkpoint_name || '',
+                standard: item.standards || '',
+                method: item.inspection_methods || '',
+                resultName: item.data_values ? String(item.data_values) : '',
+                resultValue: item.data_values ? String(item.data_values) : '',
+                minValue: '',
+                maxValue: '',
+                result: result,
+                note: item.abnormal_behavior || '',
+                img: item.data_images || item.checkpoint_images || ''
+            };
+        });
+
+        // Format dates
+        const planDate = apiData.plan_date ? dayjs(apiData.plan_date).format('DD MMM BBBB') : '';
+        const checkupDateTime = apiData.checkup_date ? dayjs(apiData.checkup_date).format('DD/MM/YYYY HH:mm') : '';
+
+        return {
+            id: apiData.running_no || 0,
+            workOrderNo: apiData.pm_no || '',
+            equipmentCode: apiData.EquipID || '',
+            equipmentName: apiData.EquipDescription || '',
+            equipmentType: apiData.equipType_name || '',
+            location: apiData.locName || '-',
+            department: '', // Not available in API response
+            checksheetName: apiData.checksheet_name || '',
+            operatedBy: apiData.recorder_name || '', // บันทึกผลโดย = recorder_name
+            employee: apiData.operator_name || '-', // มอบหมายโดย = operator_name
+            performedBy: apiData.remark || '',
+            completionDate: planDate, // วันที่กำหนดการตรวจ = plan_date
+            startTime: checkupDateTime, // วันเวลาที่ดำเนินการจริง = checkup_date
+            endTime: '-',
+            usedTime: '- minute',
+            calculatedTime: '- minute',
+            inspectionItems: inspectionItems,
+            signature: ''
+        };
+    };
+
+    // Fetch data from API if part_id exists
+    React.useEffect(() => {
+        const fetchData = async () => {
+            if (!partId) {
+                return; // No part_id, use mock data
+            }
+
+            setIsLoading(true);
+            try {
+                const response = await callApi<PMPlanResultApiResponse>(
+                    `/v1/maintenance-plan/view-pm-plan-result/${partId}`,
+                    'GET'
+                );
+
+                if (response && response.status && response.data) {
+                    const mappedData = mapApiDataToReportData(response.data);
+                    setReportData(mappedData);
+                }
+            } catch (error) {
+                console.error('Error fetching PM plan result:', error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchData();
+    }, [partId]);
+
     const handlePrint = () => {
         window.print();
     };
@@ -95,6 +250,17 @@ export default function PMCheckupReportView() {
     const handleClose = () => {
         window.close();
     };
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+                <div className="flex flex-col items-center gap-4">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                    <p className="text-gray-600">กำลังโหลดข้อมูล...</p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-gray-100">
@@ -160,7 +326,7 @@ export default function PMCheckupReportView() {
                         <div className="grid grid-cols-3 gap-4 mb-3">
                             <div>
                                 <span className="font-medium text-cyan-600">ชื่อเช็คชีท</span>
-                                <div>{reportData.checksheetName}</div>
+                                <div>{reportData.checksheetName || '-'}</div>
                             </div>
                             <div>
                                 <span className="font-medium text-cyan-600">บันทึกผลโดย</span>
@@ -168,19 +334,19 @@ export default function PMCheckupReportView() {
                             </div>
                             <div>
                                 <span className="font-medium text-cyan-600">มอบหมายโดย</span>
-                                <div>{reportData.employee}</div>
+                                <div>{reportData.employee || '-'}</div>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-3 gap-4 mb-3">
                             <div>
                                 <span className="font-medium text-cyan-600">วันที่กำหนดการตรวจ</span>
-                                <div>{reportData.completionDate}</div>
+                                <div>{reportData.completionDate || '-'}</div>
                             </div>
                             <div>
                                 <span className="font-medium text-cyan-600">วันเวลาที่ดำเนินการจริง</span>
                                 <div className="grid grid-cols-2 gap-4">
-                                    <div><span className="text-blue-600"></span> {reportData.startTime}</div>
+                                    <div><span className="text-blue-600"></span> {reportData.startTime || '-'}</div>
                                 </div>
                             </div>
                             <div></div>
@@ -208,9 +374,9 @@ export default function PMCheckupReportView() {
 
                             </thead>
                             <tbody>
-                                {reportData.inspectionItems.map((item) => (
+                                {(reportData.inspectionItems || []).map((item) => (
                                     <tr key={item.no}>
-                                        <td className="border border-gray-300 p-2 text-center">
+                                        <td className="border border-gray-300 p-2 text-center align-top">
                                             {item.result === 'pass' && (
                                                 <div className="flex justify-center">
                                                     <Image
@@ -234,7 +400,7 @@ export default function PMCheckupReportView() {
                                             )}
                                             {!item.result && <span>-</span>}
                                         </td>
-                                        <td className="border border-gray-300 p-2">{item.item}
+                                        <td className="border border-gray-300 p-2 align-top">{item.item}
 
                                             {item.img && (
                                                 <div className="flex justify-center">
@@ -248,9 +414,9 @@ export default function PMCheckupReportView() {
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="border border-gray-300 p-2">{item.standard}</td>
-                                        <td className="border border-gray-300 p-2">{item.method}</td>
-                                        <td className="border border-gray-300 p-2">{item.resultName}</td>
+                                        <td className="border border-gray-300 p-2 align-top">{item.standard}</td>
+                                        <td className="border border-gray-300 p-2 align-top">{item.method}</td>
+                                        <td className="border border-gray-300 p-2 align-top">{item.resultName}</td>
                                     </tr>
                                 ))}
                             </tbody>
