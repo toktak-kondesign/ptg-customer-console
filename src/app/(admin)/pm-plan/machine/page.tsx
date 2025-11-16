@@ -1050,7 +1050,7 @@ export default function PMPlistPage() {
                                         <Button
                                             size="sm"
                                             className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
-
+                                            onClick={handleResetFormSearch}
                                         >
                                             <svg
                                                 xmlns="http://www.w3.org/2000/svg"
