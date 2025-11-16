@@ -143,21 +143,50 @@ export default function ListCheckPage() {
     // Handle search
     const handleSearch = () => {
         console.log('Search params:', searchParams);
-        // TODO: Call API to search
+        if (viewMode === 'list') {
+            setCurrentPage(1); // Reset to first page when searching
+            fetchListData(1);
+        } else {
+            // For calendar view, use the current calendar date range
+            if (calendarDateRange) {
+                fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate);
+            }
+        }
     };
 
     // Handle reset
     const handleReset = () => {
+        // Reset to initial date range (current month)
+        const today = dayjs();
+        const startOfMonth = today.startOf('month');
+        const endOfMonth = today.endOf('month');
+        const startDateISO = startOfMonth.format('YYYY-MM-DD');
+        const endDateISO = endOfMonth.format('YYYY-MM-DD');
+
+        const startDateBuddhist = formatToBuddhistDate(startOfMonth);
+        const endDateBuddhist = formatToBuddhistDate(endOfMonth);
+
         setSearchParams({
             searchTerm: '',
             equipmentType: '',
-            startDate: '',
-            endDate: '',
+            startDate: startDateBuddhist,
+            endDate: endDateBuddhist,
             status: '',
             company: '',
             department: '',
             division: ''
         });
+
+        // Update calendar date range
+        setCalendarDateRange({ startDate: startDateISO, endDate: endDateISO });
+
+        // Refresh data after reset
+        if (viewMode === 'list') {
+            setCurrentPage(1);
+            fetchListData(1);
+        } else {
+            fetchCalendarData(startDateISO, endDateISO);
+        }
     };
 
     // Format date as Buddhist Era (BE)
@@ -298,12 +327,57 @@ export default function ListCheckPage() {
         return { date: parsedDate, isFuture, isToday };
     };
 
+    // Build query string from search params
+    const buildQueryString = (baseParams: Record<string, string> = {}) => {
+        const params = new URLSearchParams();
+
+        // Add base params
+        Object.entries(baseParams).forEach(([key, value]) => {
+            if (value) params.append(key, value);
+        });
+
+        // Add filter params
+        if (searchParams.searchTerm) {
+            params.append('search', searchParams.searchTerm);
+        }
+        if (searchParams.equipmentType) {
+            params.append('equipType_id', searchParams.equipmentType);
+        }
+        if (searchParams.startDate) {
+            const startDateISO = convertBuddhistToISO(searchParams.startDate);
+            if (startDateISO) params.append('start_date', startDateISO);
+        }
+        if (searchParams.endDate) {
+            const endDateISO = convertBuddhistToISO(searchParams.endDate);
+            if (endDateISO) params.append('end_date', endDateISO);
+        }
+        if (searchParams.status) {
+            params.append('pm_status_id', searchParams.status);
+        }
+        if (searchParams.company) {
+            params.append('company_id', searchParams.company);
+        }
+        if (searchParams.department) {
+            params.append('department_id', searchParams.department);
+        }
+        if (searchParams.division) {
+            params.append('part_id', searchParams.division);
+        }
+
+        return params.toString();
+    };
+
     // Fetch calendar data from API
     const fetchCalendarData = async (startDate: string, endDate: string) => {
         setIsLoadingCalendar(true);
         try {
+            const queryString = buildQueryString({
+                start_date: startDate,
+                end_date: endDate
+            });
+
             const response = await callApi<CalendarPlanEquipmentApiResponse>(
-                `/v1/maintenance-plan/calendar-plan-equipments?start_date=${startDate}&end_date=${endDate}`,
+                `/v1/maintenance-plan/calendar-plan-equipments?${queryString}`,
                 'GET'
             );
 
@@ -395,8 +469,13 @@ export default function ListCheckPage() {
     const fetchListData = async (page: number = 1) => {
         setIsLoadingList(true);
         try {
+            const queryString = buildQueryString({
+                page: String(page),
+                per_page: String(perPage)
+            });
+
             const response = await callApi<ListPlanEquipmentsApiResponse>(
-                `/v1/maintenance-plan/list-plan-equipments?page=${page}&per_page=${perPage}`,
+                `/v1/maintenance-plan/list-plan-equipments?${queryString}`,
                 'GET'
             );
 
