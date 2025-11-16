@@ -1283,18 +1283,7 @@ export default function PMPlistPage() {
                                     <div className="flex justify-end">
 
                                         <div className="w-4/12 gap-6 md:grid-cols-2 flex justify-end -mb-4">
-                                            {/* <button
-                                                onClick={openGroupModal}
-                                                className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
-                                            >
-                                                <div className="block">
-                                                    <div className="w-full text-[11px] text-gray-400">คลิกเพื่อเลือก</div>
-                                                    <div className="w-full text-base">ประเภทอุปกรณ์ที่ทำรายการ</div>
-                                                </div>
-                                                <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                                                </svg>
-                                            </button> */}
+
                                             <button
                                                 onClick={openItemModal}
                                                 className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
@@ -1308,127 +1297,6 @@ export default function PMPlistPage() {
                                                 </svg>
                                             </button>
                                         </div>
-
-                                        {/* Group Modal */}
-                                        {showGroupModal && (
-                                            <div
-                                                className="fixed inset-0 z-[1060] flex items-center justify-center transition-all duration-350 ease-in-out"
-                                                style={{
-                                                    backgroundColor: '#101828BE',
-                                                    opacity: animateGroupModal ? 1 : 0,
-                                                    backdropFilter: animateGroupModal ? 'blur(3px)' : 'blur(0px)'
-                                                }}
-                                                onClick={closeModals}
-                                            >
-                                                <div
-                                                    className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-3xl transition-all duration-350 ease-in-out"
-                                                    style={{
-                                                        transform: animateGroupModal ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(10px)',
-                                                        opacity: animateGroupModal ? 1 : 0
-                                                    }}
-                                                    onClick={(e) => e.stopPropagation()}>
-                                                    <div className="flex justify-between items-center mb-4 border-b border-gray-200 dark:border-gray-700">
-                                                        <h3 className="text-lg font-medium">ตั้งค่าแบบกลุ่ม</h3>
-                                                        <button
-                                                            onClick={closeModals}
-                                                            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-                                                        >
-                                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                            </svg>
-                                                        </button>
-                                                    </div>
-                                                    <div className="mb-4">
-                                                        {/* Modal content for item settings goes here */}
-                                                        <div className="space-y-4 overflow-y-auto h-[calc(100vh-200px)]">
-                                                            <div>
-                                                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                                    เลือกประเภทอุปกรณ์
-                                                                </label>
-                                                                <EquipmentTypeSelect />
-                                                            </div>
-                                                            <div className="mt-4">
-                                                                <Label>รายการซ่อมบำรุง</Label>
-                                                                <div className="relative">
-                                                                    <SelectComponent
-                                                                        options={[
-                                                                            { value: 'MT0001', label: 'น้ำมันเกียร์' },
-                                                                            { value: 'MT0002', label: 'น้ำมันไฮดรอลิค' },
-                                                                            { value: 'MT0003', label: 'จาระบี' },
-                                                                            { value: 'MT0004', label: 'เทอร์ไบน์' },
-                                                                            { value: 'MT0005', label: 'Compressor' },
-                                                                            { value: 'MT0006', label: 'Gas Engine' },
-                                                                            { value: 'MT0007', label: 'น้ำมันเครื่อง' },
-                                                                            { value: 'MT0008', label: 'Hot oil' },
-                                                                        ]}
-                                                                        placeholder="เลือกประเภทการบำรุงรักษา"
-                                                                        onChange={(value) => setSelectedMaintenanceType(value)}
-                                                                        className="dark:bg-dark-900"
-                                                                    />
-                                                                    <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
-                                                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                                                                            <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                                                                        </svg>
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                            <div className="mb-4">
-                                                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                                    กำหนดการเปลี่ยนถ่าย:
-                                                                </label>
-                                                                <div className="grid grid-cols-1 gap-2 text-sm">
-                                                                    <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
-                                                                        <span className="min-w-[120px]">
-                                                                            <Image src="/images/time_icon.svg" alt="Time" width={48} height={48} />
-                                                                            ตามชั่วโมงการทำงาน (ชม.)</span>
-                                                                        <div className="relative flex-1">
-                                                                            <input
-                                                                                type="text"
-                                                                                inputMode="decimal"
-                                                                                pattern="[0-9]*\.?[0-9]*"
-                                                                                onKeyDown={handleNumericInput}
-                                                                                className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
-                                                                            />
-                                                                            <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
-                                                                                ชม.
-                                                                            </span>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
-                                                                        <span className="min-w-[120px]">
-                                                                            <Image src="/images/time_calendar_icon.svg" alt="time" width={48} height={48} />
-                                                                            ตามระยะเวลา (วัน)</span>
-                                                                        <div className="relative flex-1">
-                                                                            <input
-                                                                                type="text"
-                                                                                inputMode="decimal"
-                                                                                pattern="[0-9]*\.?[0-9]*"
-                                                                                onKeyDown={handleNumericInput}
-                                                                                className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
-                                                                            />
-                                                                            <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
-                                                                                วัน
-                                                                            </span>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-
-                                                        </div>
-                                                    </div>
-                                                    <div className="flex justify-end">
-                                                        <Button>บันทึก</Button>
-                                                        <Button
-                                                            onClick={closeModals}
-                                                            variant="outline"
-                                                            className="ml-2"
-                                                        >
-                                                            ยกเลิก
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
 
                                         {/* Item Modal */}
                                         {showItemModal && (
@@ -1615,13 +1483,217 @@ export default function PMPlistPage() {
 
                         {/* Tab Content: ตั้งค่าแบบกลุ่ม */}
                         {activeTab === 'group' && (
-                            <div className="mt-6">
-                                <div className="bg-blue-50 border border-blue-200 p-8 rounded-lg text-center">
-                                    <p className="text-gray-600 dark:text-gray-400">
-                                        เนื้อหาสำหรับการตั้งค่าแบบกลุ่มจะแสดงที่นี่
-                                    </p>
+                            <>
+                                <div className="mt-6">
+                                    <div className="mt-6">
+                                        <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
+                                            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+
+                                                {/* ประเภทอุปกรณ์ */}
+                                                <div className="md:col-span-5">
+                                                    <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
+                                                    <Select2
+                                                        value={selectedEquipmentType}
+                                                        onChange={handleEquipmentSelect}
+                                                        fetchOptions={fetchEquipmentOptions}
+                                                        isSearchable={true}
+                                                        placeholder="เลือกประเภทอุปกรณ์"
+                                                        required={false}
+                                                        className="!h-11"
+                                                    />
+                                                </div>
+                                                {/* หมวดหมู่รายการ */}
+                                                <div className="md:col-span-5">
+                                                    <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
+                                                    <Select2
+                                                        value={selectedCategoryFilter}
+                                                        onChange={(value) => setSelectedCategoryFilter(value)}
+                                                        options={equipmentListOptions}
+                                                        isSearchable={true}
+                                                        placeholder="เลือกหมวดหมู่"
+                                                        required={false}
+                                                        className="!h-11"
+                                                    />
+                                                </div>
+
+                                                {/* ปุ่มค้นหา */}
+                                                <div className="md:col-span-1 flex items-end pb-1">
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="primary-root text-white w-full h-[40px]"
+                                                        onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                                                    >
+                                                        ค้นหา
+                                                    </Button>
+                                                </div>
+                                                <div className="md:col-span-1 flex items-end pb-1">
+                                                    <Button
+                                                        size="sm"
+                                                        className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
+                                                        onClick={handleResetFormSearch}
+                                                    >
+                                                        <svg
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                            className="w-5 h-5"
+                                                            fill="none"
+                                                            viewBox="0 0 24 24"
+                                                            stroke="currentColor"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                strokeWidth={2}
+                                                                d="M6 18L18 6M6 6l12 12"
+                                                            />
+                                                        </svg>
+                                                        <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="mt-6">
+                                        <div className="flex justify-end">
+                                            <div className="w-4/12 gap-6 md:grid-cols-2 flex justify-end -mb-4">
+                                                <button
+                                                    onClick={openGroupModal}
+                                                    className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
+                                                >
+                                                    <div className="block">
+                                                        <div className="w-full text-[11px] text-gray-400">คลิกเพื่อเลือก</div>
+                                                        <div className="w-full text-base">ประเภทอุปกรณ์ที่ทำรายการ</div>
+                                                    </div>
+                                                    <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
+                                {/* Group Modal */}
+                                {showGroupModal && (
+                                    <div
+                                        className="fixed inset-0 z-[1060] flex items-center justify-center transition-all duration-350 ease-in-out"
+                                        style={{
+                                            backgroundColor: '#101828BE',
+                                            opacity: animateGroupModal ? 1 : 0,
+                                            backdropFilter: animateGroupModal ? 'blur(3px)' : 'blur(0px)'
+                                        }}
+                                        onClick={closeModals}
+                                    >
+                                        <div
+                                            className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-3xl transition-all duration-350 ease-in-out"
+                                            style={{
+                                                transform: animateGroupModal ? 'scale(1) translateY(0)' : 'scale(0.95) translateY(10px)',
+                                                opacity: animateGroupModal ? 1 : 0
+                                            }}
+                                            onClick={(e) => e.stopPropagation()}>
+                                            <div className="flex justify-between items-center mb-4 border-b border-gray-200 dark:border-gray-700">
+                                                <h3 className="text-lg font-medium">ตั้งค่าแบบกลุ่ม</h3>
+                                                <button
+                                                    onClick={closeModals}
+                                                    className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                                                >
+                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                            <div className="mb-4">
+                                                {/* Modal content for item settings goes here */}
+                                                <div className="space-y-4 overflow-y-auto h-[calc(100vh-200px)]">
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                            เลือกประเภทอุปกรณ์
+                                                        </label>
+                                                        <EquipmentTypeSelect />
+                                                    </div>
+                                                    <div className="mt-4">
+                                                        <Label>รายการซ่อมบำรุง</Label>
+                                                        <div className="relative">
+                                                            <SelectComponent
+                                                                options={[
+                                                                    { value: 'MT0001', label: 'น้ำมันเกียร์' },
+                                                                    { value: 'MT0002', label: 'น้ำมันไฮดรอลิค' },
+                                                                    { value: 'MT0003', label: 'จาระบี' },
+                                                                    { value: 'MT0004', label: 'เทอร์ไบน์' },
+                                                                    { value: 'MT0005', label: 'Compressor' },
+                                                                    { value: 'MT0006', label: 'Gas Engine' },
+                                                                    { value: 'MT0007', label: 'น้ำมันเครื่อง' },
+                                                                    { value: 'MT0008', label: 'Hot oil' },
+                                                                ]}
+                                                                placeholder="เลือกประเภทการบำรุงรักษา"
+                                                                onChange={(value) => setSelectedMaintenanceType(value)}
+                                                                className="dark:bg-dark-900"
+                                                            />
+                                                            <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                                                </svg>
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="mb-4">
+                                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                            กำหนดการเปลี่ยนถ่าย:
+                                                        </label>
+                                                        <div className="grid grid-cols-1 gap-2 text-sm">
+                                                            <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
+                                                                <span className="min-w-[120px]">
+                                                                    <Image src="/images/time_icon.svg" alt="Time" width={48} height={48} />
+                                                                    ตามชั่วโมงการทำงาน (ชม.)</span>
+                                                                <div className="relative flex-1">
+                                                                    <input
+                                                                        type="text"
+                                                                        inputMode="decimal"
+                                                                        pattern="[0-9]*\.?[0-9]*"
+                                                                        onKeyDown={handleNumericInput}
+                                                                        className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                                    />
+                                                                    <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                                        ชม.
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 p-4 border rounded-lg bg-gray-100 dark:bg-gray-800 dark:text-gray-300">
+                                                                <span className="min-w-[120px]">
+                                                                    <Image src="/images/time_calendar_icon.svg" alt="time" width={48} height={48} />
+                                                                    ตามระยะเวลา (วัน)</span>
+                                                                <div className="relative flex-1">
+                                                                    <input
+                                                                        type="text"
+                                                                        inputMode="decimal"
+                                                                        pattern="[0-9]*\.?[0-9]*"
+                                                                        onKeyDown={handleNumericInput}
+                                                                        className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                                                                    />
+                                                                    <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
+                                                                        วัน
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+                                            <div className="flex justify-end">
+                                                <Button>บันทึก</Button>
+                                                <Button
+                                                    onClick={closeModals}
+                                                    variant="outline"
+                                                    className="ml-2"
+                                                >
+                                                    ยกเลิก
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                                {/* Group Modal */}
+                            </>
                         )}
                     </div>
                 </div>
