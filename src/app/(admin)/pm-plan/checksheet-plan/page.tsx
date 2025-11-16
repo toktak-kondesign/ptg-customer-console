@@ -2440,7 +2440,7 @@ export default function PMPCheckSheetPage() {
                             )}
 
                             {/* ตารางประวัติรายการ */}
-                            <div className="mt-6">
+                            {/* <div className="mt-6">
                                 <div className="w-full inline-block align-middle overflow-x-auto">
                                     <DataTable
                                         columns={pmPlanColumns}
@@ -2454,7 +2454,7 @@ export default function PMPCheckSheetPage() {
                                         stateDuration={0}
                                     />
                                 </div>
-                            </div>
+                            </div> */}
                         </div>
                     )}
                     {/* ตั้งค่าแบบกลุ่ม */}
@@ -2712,7 +2712,7 @@ export default function PMPCheckSheetPage() {
                             </div>
 
                             {/* ตารางประวัติรายการ */}
-                            <div className="mt-6">
+                            {/* <div className="mt-6">
                                 <div className="w-full inline-block align-middle overflow-x-auto">
                                     <DataTable
                                         columns={pmPlanColumns}
@@ -2720,10 +2720,26 @@ export default function PMPCheckSheetPage() {
                                         initialPageSize={10}
                                     />
                                 </div>
-                            </div>
+                            </div> */}
                         </div>
                     )}
                     {/* ตั้งค่าเฉพาะรายการ */}
+
+                    <div className="mt-6">
+                        <div className="w-full inline-block align-middle overflow-x-auto">
+                            <DataTable
+                                columns={pmPlanColumns}
+                                data={pmPlanList}
+                                initialPageSize={10}
+                                hasPagination={true}
+                                isLoading={isLoadingChecksheets}
+                                onFetchData={fetchCheckSheetPlan}
+                                totalCount={totalCheckSheetPlanList}
+                                stateSave={true}
+                                stateDuration={0}
+                            />
+                        </div>
+                    </div>
                 </div>
             ) : (
                 <></>
