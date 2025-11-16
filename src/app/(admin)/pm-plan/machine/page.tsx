@@ -918,7 +918,7 @@ export default function PMPlistPage() {
                 console.log('machineListData ->', machineListData);
                 console.log('selectedVehicle ->', selectedVehicle);
                 console.log('state selectedEquipmentId ->', selectedEquipmentId);
-                return false;
+                // return false;
                 const payload = {
                     equipments_id: selectedEquipmentId,
                     EquipID: selectedVehicle?.EquipID || '',
