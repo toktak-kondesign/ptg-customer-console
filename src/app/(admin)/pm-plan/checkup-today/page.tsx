@@ -25,6 +25,7 @@ interface CheckupTask {
     qrCode: string;
     barcode: string;
     department: string;
+    departmentId: string | null; // department_id from API
     workOrderNo: string;
     location: string;
     status: 'pending' | 'completed';
@@ -257,6 +258,7 @@ export default function PMCheckupToday() {
                         qrCode: item.EquipID || '-',
                         barcode: item.equipType_code || '-',
                         department: item.department_name || '-',
+                        departmentId: item.department_id || null,
                         workOrderNo: workOrderNo,
                         location: item.locName || '-',
                         status: (item.plan_status_id === 1) ? 'completed' : 'pending',
@@ -365,21 +367,56 @@ export default function PMCheckupToday() {
             const user = JSON.parse(userStr);
             const groupLevel = user?.group_level;
             const userRunningNo = user?.running_no;
+            const userPartId = user?.part_id;
+            const userDepartmentId = user?.department_id;
 
-            // Check if group_level is 5 or 2
-            if (groupLevel !== 5 && groupLevel !== 2) {
-                return false;
-            }
-
-            // Check if running_no from localStorage matches task.id (running_no from API)
-            // If they match, don't show the button
+            // เงื่อนไข 2: เห็นเฉพาะที่ตัวเองได้รับมอบหมาย (ดู running_no)
+            // ถ้า running_no จาก localStorage ตรงกับ task.id (running_no จาก API) = ได้รับมอบหมายแล้ว
+            // ไม่ต้องเช็ค group_level
             if (userRunningNo !== undefined && userRunningNo !== null && task.id === userRunningNo) {
-                return false;
+                return true; // ได้รับมอบหมายแล้ว แสดงปุ่ม
             }
 
-            return true;
+            // เงื่อนไข 3: ดูว่า part_id จาก localStorage ถ้าตรงกับ card แล้ว ยังไม่ได้รับมอบหมาย
+            // ถ้า part_id ตรงกับ task.planId และยังไม่ได้รับมอบหมาย (!task.hasAssignee)
+            // ไม่ต้องเช็ค group_level
+            if (userPartId && task.planId && userPartId === task.planId && !task.hasAssignee) {
+                return true; // part_id ตรงกันและยังไม่ได้รับมอบหมาย แสดงปุ่ม
+            }
+
+            // เงื่อนไข 4: เห็นทั้งหมดของฝ่ายตัวเอง (ดู department_id)
+            // ถ้า department_id จาก localStorage ตรงกับ task.departmentId
+            // ไม่ต้องเช็ค group_level
+            if (userDepartmentId && task.departmentId && userDepartmentId === task.departmentId) {
+                return true; // ฝ่ายเดียวกัน แสดงปุ่ม
+            }
+
+            // เงื่อนไข 1: ต้องเป็น group_level 2, 5, หรือ 7 (สำหรับกรณีอื่นๆ)
+            if (groupLevel === 2 || groupLevel === 5 || groupLevel === 7) {
+                return true;
+            }
+
+            return false;
         } catch (error) {
             console.error('Error checking start recording button condition:', error);
+            return false;
+        }
+    };
+
+    // Helper function to check if "มอบหมายงาน" button should be shown
+    const shouldShowAssignButton = (): boolean => {
+        if (typeof window === 'undefined') return false;
+        try {
+            const userStr = localStorage.getItem('user');
+            if (!userStr) return false;
+
+            const user = JSON.parse(userStr);
+            const groupLevel = user?.group_level;
+
+            // Check if group_level is 2, 5, or 7
+            return groupLevel === 2 || groupLevel === 5 || groupLevel === 7;
+        } catch (error) {
+            console.error('Error checking assign button condition:', error);
             return false;
         }
     };
@@ -1210,7 +1247,7 @@ export default function PMCheckupToday() {
                                         </span>
                                     </div>
                                     {/* Assign Work Button or Status Badge */}
-                                    {!task.hasAssignee && task.assignStatus !== 1 && (
+                                    {shouldShowAssignButton() && !task.hasAssignee && task.assignStatus !== 1 && (
                                         <span
                                             onClick={(e) => {
                                                 e.stopPropagation();
@@ -1220,7 +1257,7 @@ export default function PMCheckupToday() {
                                             มอบหมายงาน
                                         </span>
                                     )}
-                                    {task.assignStatus === 1 && (
+                                    {shouldShowAssignButton() && task.assignStatus === 1 && (
                                         <span
                                             onClick={(e) => {
                                                 e.stopPropagation();
@@ -1355,7 +1392,7 @@ export default function PMCheckupToday() {
                                                     {task.date}
                                                 </span>
 
-                                                {!task.hasAssignee && task.assignStatus !== 1 && <span
+                                                {shouldShowAssignButton() && !task.hasAssignee && task.assignStatus !== 1 && <span
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         handleAssignWork(task);
@@ -1363,7 +1400,7 @@ export default function PMCheckupToday() {
                                                     className="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold text-sm cursor-pointer hover:bg-blue-700 transition-colors">
                                                     มอบหมายงาน
                                                 </span>}
-                                                {task.assignStatus === 1 && <span
+                                                {shouldShowAssignButton() && task.assignStatus === 1 && <span
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         handleAssignWork(task);

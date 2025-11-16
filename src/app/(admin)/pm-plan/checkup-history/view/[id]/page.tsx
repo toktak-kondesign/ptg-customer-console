@@ -45,6 +45,7 @@ interface CheckupReportData {
     calculatedTime: string;
     inspectionItems: InspectionItem[];
     signature: string;
+    doc_no: string | null;
 }
 
 // API Response Interfaces
@@ -109,6 +110,7 @@ interface PMPlanResultApiData {
     checksheet_name: string;
     recorder_name: string | null;
     operator_name: string | null;
+    doc_no: string | null;
     planByEquipmentList: PlanByEquipmentListItem[];
 }
 
@@ -157,7 +159,8 @@ export default function PMCheckupReportView() {
             { no: 11, item: 'มูเล่ย์ท้ายคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
             { no: 12, item: 'ลูกปืนตุ๊กตา', standard: 'มีจารบีหล่อลื่น', method: 'อัดจารบี', resultName: '', resultValue: '', minValue: '', maxValue: '', result: '', note: '', img: '' }
         ],
-        signature: ''
+        signature: '',
+        doc_no: null
     });
 
     const [isLoading, setIsLoading] = React.useState(false);
@@ -211,7 +214,8 @@ export default function PMCheckupReportView() {
             usedTime: '- minute',
             calculatedTime: '- minute',
             inspectionItems: inspectionItems,
-            signature: ''
+            signature: '',
+            doc_no: apiData.doc_no || null
         };
     };
 
@@ -433,7 +437,7 @@ export default function PMCheckupReportView() {
                                 )}
                             </div>
                             <div className="border-t border-gray-400 pt-2">
-                                เลขที่เอกสารควบคุมใบ PM : {reportData.signature || '-'}
+                                เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no || '-'}
                             </div>
                         </div>
                     </div>

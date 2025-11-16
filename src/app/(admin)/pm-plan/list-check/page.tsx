@@ -132,6 +132,14 @@ export default function ListCheckPage() {
     // Equipment type options
     const [equipmentTypeOptions, setEquipmentTypeOptions] = useState<{ value: string; label: string }[]>([]);
 
+    // Company, Part (ฝ่าย), Department (แผนก) options
+    const [companyOptions, setCompanyOptions] = useState<{ value: string; label: string }[]>([]);
+    const [partOptions, setPartOptions] = useState<{ value: string; label: string }[]>([]);
+    const [departmentOptions, setDepartmentOptions] = useState<{ value: string; label: string }[]>([]);
+
+    // Calendar date range state
+    const [calendarDateRange, setCalendarDateRange] = useState<{ startDate: string; endDate: string } | null>(null);
+
     // Handle search
     const handleSearch = () => {
         console.log('Search params:', searchParams);
@@ -444,10 +452,106 @@ export default function ListCheckPage() {
         }
     };
 
-    // Fetch equipment types on component mount
+    // Fetch company options
+    const fetchSelectCompany = async () => {
+        try {
+            const response = await callApi<any>('/v1/select/company', 'POST');
+            if (response && Array.isArray(response) && response.length > 0) {
+                const options = response.map((item: any) => ({
+                    value: item.id,
+                    label: item.text
+                }));
+                setCompanyOptions(options);
+            } else {
+                setCompanyOptions([]);
+            }
+        } catch (error: any) {
+            if (error?.response?.status === 404) {
+                console.error('Company data not found (404).');
+            } else {
+                console.error('Failed to fetch companies:', error);
+            }
+            setCompanyOptions([]);
+        }
+    };
+
+    // Fetch part (ฝ่าย) options by company
+    const fetchSelectPart = async (companyId: string) => {
+        try {
+            const response = await callApi<any>(`/v1/select/partsBycompany/${companyId}`, 'POST');
+            if (response && Array.isArray(response) && response.length > 0) {
+                const options = response.map((item: any) => ({
+                    value: item.id,
+                    label: item.text
+                }));
+                setPartOptions(options);
+            } else {
+                setPartOptions([]);
+            }
+        } catch (error: any) {
+            if (error?.response?.status === 404) {
+                console.error('Part data not found (404).');
+            } else {
+                console.error('Failed to fetch parts:', error);
+            }
+            setPartOptions([]);
+        }
+    };
+
+    // Fetch department (แผนก) options by part
+    const fetchSelectDepartment = async (partId: string) => {
+        try {
+            const response = await callApi<any>(`/v1/select/departmentsBypart/${partId}`, 'POST');
+            if (response && Array.isArray(response) && response.length > 0) {
+                const options = response.map((item: any) => ({
+                    value: item.id,
+                    label: item.text
+                }));
+                setDepartmentOptions(options);
+            } else {
+                setDepartmentOptions([]);
+            }
+        } catch (error: any) {
+            if (error?.response?.status === 404) {
+                console.error('Department data not found (404).');
+            } else {
+                console.error('Failed to fetch departments:', error);
+            }
+            setDepartmentOptions([]);
+        }
+    };
+
+    // Fetch equipment types and company on component mount
     useEffect(() => {
         fetchSelectEquipType();
+        fetchSelectCompany();
     }, []);
+
+    // Fetch part (ฝ่าย) when company is selected
+    useEffect(() => {
+        if (searchParams.company) {
+            fetchSelectPart(searchParams.company);
+            // Reset part and department when company changes
+            setSearchParams(prev => ({ ...prev, department: '', division: '' }));
+            setPartOptions([]);
+            setDepartmentOptions([]);
+        } else {
+            setPartOptions([]);
+            setDepartmentOptions([]);
+        }
+    }, [searchParams.company]);
+
+    // Fetch department (แผนก) when part is selected
+    useEffect(() => {
+        if (searchParams.department) {
+            fetchSelectDepartment(searchParams.department);
+            // Reset division when part changes
+            setSearchParams(prev => ({ ...prev, division: '' }));
+            setDepartmentOptions([]);
+        } else {
+            setDepartmentOptions([]);
+        }
+    }, [searchParams.department]);
 
     // Inject CSS for calendar event scrolling
     useEffect(() => {
@@ -627,6 +731,39 @@ export default function ListCheckPage() {
         calendarApiCalledRef.current = false;
     }, [viewMode]);
 
+    // Initialize calendar date range and search params on component mount
+    useEffect(() => {
+        // ตั้งค่าเริ่มต้นของ calendarDateRange เป็นช่วงวันที่ที่แสดงจริงในปฏิทิน
+        // FullCalendar จะแสดงวันที่จากเดือนก่อนหน้าและถัดไปด้วย
+        const today = dayjs();
+        const startOfMonth = today.startOf('month');
+        const endOfMonth = today.endOf('month');
+
+        // คำนวณวันที่แรกที่แสดงในปฏิทิน (วันแรกของสัปดาห์ที่เดือนเริ่ม)
+        const firstDayOfWeek = startOfMonth.day(); // 0 = Sunday, 1 = Monday, etc.
+        const calendarStart = startOfMonth.subtract(firstDayOfWeek, 'day');
+
+        // คำนวณวันสุดท้ายที่แสดงในปฏิทิน (วันสุดท้ายของสัปดาห์ที่เดือนสิ้นสุด)
+        const lastDayOfWeek = endOfMonth.day();
+        const daysToAdd = 6 - lastDayOfWeek; // จำนวนวันที่ต้องเพิ่มเพื่อให้ครบสัปดาห์
+        const calendarEnd = endOfMonth.add(daysToAdd, 'day');
+
+        const startDate = calendarStart.format('YYYY-MM-DD');
+        const endDate = calendarEnd.format('YYYY-MM-DD');
+
+        setCalendarDateRange({ startDate, endDate });
+
+        // ตั้งค่าเริ่มต้นของวันที่ใน searchParams
+        const startDateBuddhist = formatToBuddhistDate(calendarStart);
+        const endDateBuddhist = formatToBuddhistDate(calendarEnd);
+
+        setSearchParams(prev => ({
+            ...prev,
+            startDate: startDateBuddhist,
+            endDate: endDateBuddhist
+        }));
+    }, []);
+
     // Fetch calendar data when view mode is 'calendar'
     useEffect(() => {
         if (viewMode === 'calendar') {
@@ -636,10 +773,35 @@ export default function ListCheckPage() {
             const endOfMonth = today.endOf('month');
             const startDate = startOfMonth.format('YYYY-MM-DD');
             const endDate = endOfMonth.format('YYYY-MM-DD');
+
+            // เก็บช่วงวันที่เริ่มต้น
+            setCalendarDateRange({ startDate, endDate });
+
             fetchCalendarData(startDate, endDate);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [viewMode]);
+
+    // Set default date range from calendar when switching to list view
+    useEffect(() => {
+        if (viewMode === 'list' && calendarDateRange) {
+            // แปลงจาก ISO format (YYYY-MM-DD) เป็น Buddhist format (DD MMMM BBBB)
+            const startDateISO = calendarDateRange.startDate;
+            const endDateISO = calendarDateRange.endDate;
+
+            if (startDateISO && endDateISO) {
+                const startDateBuddhist = formatToBuddhistDate(dayjs(startDateISO));
+                const endDateBuddhist = formatToBuddhistDate(dayjs(endDateISO));
+
+                // ตั้งค่าตามช่วงวันที่ของปฏิทินเสมอเมื่อเปลี่ยนเป็น list view
+                setSearchParams(prev => ({
+                    ...prev,
+                    startDate: startDateBuddhist,
+                    endDate: endDateBuddhist
+                }));
+            }
+        }
+    }, [viewMode, calendarDateRange]);
 
     // Fetch list data when view mode is 'list' or page changes
     useEffect(() => {
@@ -911,12 +1073,10 @@ export default function ListCheckPage() {
                                 <Select2
                                     options={[
                                         { value: '', label: 'ทั้งหมด' },
-                                        { value: 'PTG001', label: 'บริษัท เอกทรานสปอร์ต 2016 จำกัด' },
-                                        { value: 'PTG002', label: 'บริษัท ผาทองทุ่งสง จำกัด' },
-                                        { value: 'PTG003', label: 'บริษัท ผาทอง24 จำกัด' }
+                                        ...companyOptions
                                     ]}
                                     value={searchParams.company}
-                                    onChange={(value) => setSearchParams(prev => ({ ...prev, company: value }))}
+                                    onChange={(value) => setSearchParams(prev => ({ ...prev, company: value, department: '', division: '' }))}
                                     placeholder="เลือกบริษัท"
                                     isSearchable={true}
                                 />
@@ -930,15 +1090,13 @@ export default function ListCheckPage() {
                                 <Select2
                                     options={[
                                         { value: '', label: 'ทั้งหมด' },
-                                        { value: 'DEPT001', label: 'ฝ่ายผลิต' },
-                                        { value: 'DEPT002', label: 'ฝ่ายบำรุงรักษา' },
-                                        { value: 'DEPT003', label: 'ฝ่ายวิศวกรรม' },
-                                        { value: 'DEPT004', label: 'ฝ่ายโลจิสติกส์' }
+                                        ...partOptions
                                     ]}
                                     value={searchParams.department}
-                                    onChange={(value) => setSearchParams(prev => ({ ...prev, department: value }))}
+                                    onChange={(value) => setSearchParams(prev => ({ ...prev, department: value, division: '' }))}
                                     placeholder="เลือกฝ่าย"
                                     isSearchable={true}
+                                    disabled={!searchParams.company}
                                 />
                             </div>
 
@@ -950,15 +1108,13 @@ export default function ListCheckPage() {
                                 <Select2
                                     options={[
                                         { value: '', label: 'ทั้งหมด' },
-                                        { value: 'DIV001', label: 'แผนกเครื่องจักร' },
-                                        { value: 'DIV002', label: 'แผนกไฟฟ้า' },
-                                        { value: 'DIV003', label: 'แผนกซ่อมบำรุง' },
-                                        { value: 'DIV004', label: 'แผนกคลังอะไหล่' }
+                                        ...departmentOptions
                                     ]}
                                     value={searchParams.division}
                                     onChange={(value) => setSearchParams(prev => ({ ...prev, division: value }))}
                                     placeholder="เลือกแผนก"
                                     isSearchable={true}
+                                    disabled={!searchParams.department}
                                 />
                             </div>
                             {viewMode === 'list' ? (
@@ -1130,6 +1286,9 @@ export default function ListCheckPage() {
                                     console.log(`${viewType} ${title}`);
                                     console.log(`start_date : ${startDate}`);
                                     console.log(`end_date : ${endDate}`);
+
+                                    // เก็บช่วงวันที่ของปฏิทิน
+                                    setCalendarDateRange({ startDate, endDate });
 
                                     // เรียก API เพื่อดึงข้อมูล
                                     fetchCalendarData(startDate, endDate);
