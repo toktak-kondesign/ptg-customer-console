@@ -7,7 +7,7 @@ import Input from '@/components/form/input/InputField';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
-import Select from '@/components/form/Select';
+import Select2 from '@/components/ui/select/Select2Api';
 import callApi, { API_BASE_URL } from '@/services/api';
 
 export interface ResponseDataTable {
@@ -98,7 +98,7 @@ export default function RepairServiceWaitingPage() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
         <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-          <div className="relative w-7/12">
+          <div className="relative w-2/12">
             <Label>คำค้น</Label>
             <Input
               placeholder="ระบุเลขที่/ชื่ออุปกรณ์"
@@ -106,7 +106,7 @@ export default function RepairServiceWaitingPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="relative w-3/12">
+          {/* <div className="relative w-3/12">
             <Label>ประเภทอุปกรณ์</Label>
             <Select
               placeholder="ทั้งหมด"
@@ -118,8 +118,35 @@ export default function RepairServiceWaitingPage() {
               ]}
               onChange={(value) => setStatusFilter(value)}
             />
+          </div> */}
+          {/* ประเภทอุปกรณ์ */}
+          <div className="relative w-3/12">
+            <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
+            <Select2
+              // value={selectedEquipmentType}
+              // onChange={handleEquipmentSelect}
+              // fetchOptions={fetchEquipmentOptions}
+              isSearchable={true}
+              placeholder="เลือกประเภทอุปกรณ์"
+              required={false}
+              className="!h-11"
+            />
           </div>
-          <div className="w-2/12">
+
+          {/* หมวดหมู่รายการ */}
+          <div className="relative w-3/12">
+            <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
+            <Select2
+              // value={selectedCategoryFilter}
+              // onChange={(value) => setSelectedCategoryFilter(value)}
+              // options={equipmentListOptions}
+              isSearchable={true}
+              placeholder="เลือกหมวดหมู่"
+              required={false}
+              className="!h-11"
+            />
+          </div>
+          <div className="w-2/12 flex items-end">
             <Button
               size="sm"
               className="w-full mt-6 primary-root"
@@ -140,6 +167,29 @@ export default function RepairServiceWaitingPage() {
                 />
               </svg>
               ค้นหา
+            </Button>
+          </div>
+          <div className="w-2/12 flex items-end">
+            <Button
+              size="sm"
+              className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
+              // onClick={handleResetFormSearch}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </Button>
           </div>
         </div>
@@ -168,7 +218,7 @@ export default function RepairServiceWaitingPage() {
                 },
               },
               {
-                id: 'chauffeur_name',
+                id: 'staffName',
                 label: 'ผู้รับผิดชอบ',
                 align: 'left',
                 nowrap: true,
