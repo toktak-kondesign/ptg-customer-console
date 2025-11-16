@@ -467,6 +467,7 @@ export default function PMPlistPage() {
 
         // ถ้ามีการเลือกรถในฟอร์มค้นหา ให้ auto-select ในฟอร์มเพิ่ม/แก้ไข
         if (keysearch) {
+            console.log('checkJKeyword :', keysearch);
             setSelectedEquipmentId(keysearch);
 
             // ค้นหารถที่เลือกจาก searchCarListData หรือ carListData
@@ -913,10 +914,10 @@ export default function PMPlistPage() {
             } else {
                 const selectedVehicle = machineListData.find((vehicle) => vehicle.id === selectedEquipmentId);
                 //EquipID
-                //console.log('machineListData ->', machineListData);
-                //console.log('selectedVehicle ->', selectedVehicle);
-                //console.log('state selectedEquipmentId ->', selectedEquipmentId);
-                // return false;
+                console.log('machineListData ->', machineListData);
+                console.log('selectedVehicle ->', selectedVehicle);
+                console.log('state selectedEquipmentId ->', selectedEquipmentId);
+                return false;
                 const payload = {
                     equipments_id: selectedEquipmentId,
                     EquipID: selectedVehicle?.EquipID || '',
@@ -988,6 +989,7 @@ export default function PMPlistPage() {
                     <div className="bg-white p-8 rounded-xl shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
                         <h1 className="flex text-lg dark:text-white/90 border-b">
                             <div className="flex-1"><span className="font-medium">วางแผนการบำรุงรักษา </span>:: หมวดเครื่องจักรโรงงาน</div>
+                            <div>tab button</div>
                         </h1>
                         <div className="mt-6">
                             <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
@@ -1083,7 +1085,7 @@ export default function PMPlistPage() {
                                     >
                                         <div className="block">
                                             <div className="w-full text-[11px] text-gray-400">คลิกเพื่อเลือก</div>
-                                            <div className="w-full text-base">ตั้งค่าแบบกลุ่ม</div>
+                                            <div className="w-full text-base">ประเภทอุปกรณ์ที่ทำรายการ</div>
                                         </div>
                                         <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
@@ -1095,7 +1097,7 @@ export default function PMPlistPage() {
                                     >
                                         <div className="block">
                                             <div className="w-full text-[11px] text-gray-400">คลิกเพื่อเลือก</div>
-                                            <div className="w-full text-base">ตั้งค่าเฉพาะรายการ</div>
+                                            <div className="w-full text-base">เครื่องจักรที่ต้องการทำรายการ</div>
                                         </div>
                                         <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
@@ -1227,7 +1229,7 @@ export default function PMPlistPage() {
                                 {/* Item Modal */}
                                 {showItemModal && (
                                     <div
-                                        className="fixed inset-0 z-99999 flex items-center justify-center transition-all duration-350 ease-in-out"
+                                        className="fixed inset-0 z-[1060] flex items-center justify-center transition-all duration-350 ease-in-out"
                                         style={{
                                             backgroundColor: '#101828BE',
                                             opacity: animateItemModal ? 1 : 0,
