@@ -194,7 +194,8 @@ export default function PMPCheckSheetPage() {
         frequency: '',
         notification: '',
         weekdays: [] as string[],
-        newStartDate: ''
+        newStartDate: '',
+        ckByEquipments_id: '',
     });
 
     // State for close plan modal
@@ -406,6 +407,8 @@ export default function PMPCheckSheetPage() {
                     lastModifyDate: item.update_date ? dayjs(item.update_date).format('DD/MM/BBBB HH:mm') : '-',
                     lastModifier: item.update_by_name || '-',
                     ckByEquipments_id: item.ckByEquipments_id,
+                    frequency_id: item.frequency_id,
+                    alert_id: item.alert_id,
                 }));
                 setPmPlanList(transformedData);
                 setTotalCheckSheetPlanList(response.total);
@@ -549,26 +552,52 @@ export default function PMPCheckSheetPage() {
 
     // Handle edit
     const handleEdit = (ckByEquipments_id: string) => {
-        console.log('Edit:', ckByEquipments_id);
         // Find the plan to edit
         const planToEdit = pmPlanList.find((plan: any) => plan.ckByEquipments_id === ckByEquipments_id);
+        console.log("planToEdit:::", planToEdit)
         if (planToEdit) {
             setEditingPlan(planToEdit);
             setEditFormData({
-                frequency: planToEdit.frequency,
-                notification: planToEdit.alertBefore,
+                frequency: planToEdit.frequency_id,
+                notification: planToEdit.alert_id,
                 weekdays: planToEdit.dayOfRound ? planToEdit.dayOfRound.split(',').map(d => d.trim()) : [],
-                newStartDate: dayjs().format('DD/MM/YYYY')
+                newStartDate: planToEdit.startDate,
+                ckByEquipments_id: ckByEquipments_id
             });
             setShowEditModal(true);
         }
     };
 
     // Handle save edited plan
-    const handleSaveEdit = () => {
-        console.log('Save edited plan:', editFormData);
+    const handleSaveEdit = async () => {
         // TODO: Save to API
-        alert('บันทึกข้อมูลสำเร็จ');
+        const reqBody = {
+            ckByEquipments_id: editFormData.ckByEquipments_id,
+            frequency_id: parseInt(editFormData.frequency),
+            alert_id: parseInt(editFormData.notification),
+            start_plan_date: dayjs(editFormData.newStartDate, 'DD/MM/YYYY', 'th').format('YYYY-MM-DD')
+        }
+
+        const response: any = await callApi(`/v1/maintenance-plan/update-plan-pm`, 'POST', reqBody);
+        if(response.status === 200){
+            Swal.fire({
+                title: 'บันทึกสำเร็จ!',
+                text: 'บันทึกสำเร็จ',
+                icon: 'success',
+                showConfirmButton: false,
+                timer: 1500
+            }).then(() => {
+                fetchCheckSheetPlan({ page: 1, pageSize: 10, sortColumn: 'running_no', sortDirection: 'desc' });
+            });
+        } else {
+            Swal.fire({
+                title: 'บันทึกไม่สำเร็จ!',
+                text: 'บันทึกไม่สำเร็จ',
+                icon: 'error',
+                showConfirmButton: false,
+                timer: 1500
+            });
+        }
         setShowEditModal(false);
         setEditingPlan(null);
     };
