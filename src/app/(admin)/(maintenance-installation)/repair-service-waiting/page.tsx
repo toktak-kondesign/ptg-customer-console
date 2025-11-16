@@ -26,28 +26,26 @@ export default function RepairServiceWaitingPage() {
 
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
 
-  // Original data from API (with numeric IDs)
-  // const originalData = [
-  //   {
-  //     id: 1,
-  //     regisNumber: 'กฉ 4488',
-  //     number: 'A10-40 : เก๋ง',
-  //     responPerson: 'พขร.พงศ์พันธ์ รัตนมุสิก',
-  //     list: 'น้ำมันเครื่อง<br/><span style="color:red"> ครบกำหนดเปลี่ยน</span><br/>60,0001 กม.',
-  //   },
-  //   {
-  //     id: 2,
-  //     regisNumber: 'กฉ 4488 นศ',
-  //     number: 'C7-11 : เก๋ง',
-  //     responPerson: 'พขร.วิมล ไชยศร',
-  //     list: 'น้ำมันเครื่อง<br/><span style="color:red"> ครบกำหนดเปลี่ยน</span><br/>335,183 กม.',
-  //   },
-  // ];
-
-  // Use original data with numeric IDs for display
-  // const repairServiceWaiting: RowData[] = originalData;
+  const [selectedEquipmentType, setSelectedEquipmentType] = useState<string>('');
+  const [equipmentListData, setEquipmentListData] = useState<
+    Array<{
+      id: string;
+      code: string;
+      repair_type: string;
+      text: string;
+      repair_list: Array<{
+        running_no: number;
+        repair_list_id: string;
+        repair_list_name: string;
+      }>;
+    }>
+  >([]);
+  const [selectedEquipTypeCode, setSelectedEquipTypeCode] = useState<string>('');
+  const [equipmentListOptions, setEquipmentListOptions] = useState<
+    Array<{ value: string; label: string }>
+  >([]);
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('');
 
   const fetchData = useCallback(
     async ({
@@ -67,9 +65,9 @@ export default function RepairServiceWaitingPage() {
         perPage: pageSize.toString(),
         order: sortColumn || '',
         sort: sortDirection,
-        // search: search,
-        // pm_status: pmstatus,
-        // repair_type_id: repair_type_id,
+        repair_list_id: selectedCategoryFilter ?? '',
+        equipType_code: selectedEquipTypeCode ?? '',
+        search: searchTerm,
       });
 
       const response = await callApi<ResponseDataTable>(
@@ -81,13 +79,84 @@ export default function RepairServiceWaitingPage() {
     },
     [refetchTrigger],
   );
+  const fetchEquipmentOptions = React.useCallback(async (query: string) => {
+    try {
+      const url = `${API_BASE_URL}/v1/select/equipTypePM`;
+      const response = await callApi<
+        Array<{
+          id: string;
+          code: string;
+          text: string;
+          repair_type: string;
+          repair_list: Array<{
+            running_no: number;
+            repair_list_id: string;
+            repair_list_name: string;
+          }>;
+        }>
+      >(
+        url,
+        'POST',
+        {
+          // pmType: 1, //1 คือ ยานพาหนะ
+          search: query || '',
+          length: '',
+        },
+        {
+          'Content-Type': 'application/json',
+        },
+      );
 
+      setEquipmentListData(response);
+
+      return response.map((item) => ({
+        value: item.id,
+        label: `${item.code} - ${item.text}`,
+      }));
+    } catch (error) {
+      console.error('Error fetching equipment types:', error);
+      setEquipmentListData([]);
+      return [];
+    }
+  }, []);
+
+  const handleEquipmentSelect = (value: string) => {
+    setSelectedEquipmentType(value);
+
+    const selectedEquipment = equipmentListData.find((equipType) => equipType.id === value);
+    setSelectedEquipTypeCode(selectedEquipment?.code ?? '');
+
+    if (!value) {
+      setEquipmentListOptions([]);
+      return;
+    }
+
+    if (selectedEquipment && selectedEquipment.repair_list) {
+      // Transform repair_list to options format
+      const options = selectedEquipment.repair_list.map((equip) => ({
+        value: equip.repair_list_id,
+        label: ` - ${equip.repair_list_name}`,
+      }));
+      setEquipmentListOptions(options);
+    } else {
+      setEquipmentListOptions([]);
+    }
+  };
+  const handleResetFormSearch = () => {
+    setSearchTerm('');
+    setSelectedEquipmentType('');
+    setSelectedEquipTypeCode('');
+    setSelectedCategoryFilter('');
+    setEquipmentListOptions([]);
+    setRefetchTrigger((prev) => prev + 1);
+  };
   // Handler for search
   // const handleSearch = () => {
   //   console.log('Search term:', searchTerm);
   //   console.log('Status filter:', statusFilter);
   //   // Implement actual search logic here
   // };
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -96,105 +165,81 @@ export default function RepairServiceWaitingPage() {
         paths={['', '']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        {/* Search and Filter */}
-        <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-          <div className="relative w-2/12">
-            <Label>คำค้น</Label>
-            <Input
-              placeholder="ระบุเลขที่/ชื่ออุปกรณ์"
-              type="text"
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          {/* <div className="relative w-3/12">
-            <Label>ประเภทอุปกรณ์</Label>
-            <Select
-              placeholder="ทั้งหมด"
-              options={[
-                { value: '0', label: 'EQ01 : รถบรรทุก / รถพ่วง' },
-                { value: '1', label: 'EQ02 : ถังยางมะตอย' },
-                { value: '2', label: 'EQ03 : ถังน้ำมันมันเตา' },
-                { value: '4', label: 'EQ04 : ปั่นจั่นตอกเสาเข็ม' },
-              ]}
-              onChange={(value) => setStatusFilter(value)}
-            />
-          </div> */}
-          {/* ประเภทอุปกรณ์ */}
-          <div className="relative w-3/12">
-            <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
-            <Select2
-              // value={selectedEquipmentType}
-              // onChange={handleEquipmentSelect}
-              // fetchOptions={fetchEquipmentOptions}
-              isSearchable={true}
-              placeholder="เลือกประเภทอุปกรณ์"
-              required={false}
-              className="!h-11"
-            />
-          </div>
+        <div className=" p-4 ">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div className="md:col-span-3">
+              <Label>คำค้น</Label>
+              <Input
+                placeholder="ระบุเลขที่/ชื่ออุปกรณ์"
+                type="text"
+                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchTerm}
+              />
+            </div>
+            {/* ประเภทอุปกรณ์ */}
+            <div className="md:col-span-3">
+              <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
+              <Select2
+                value={selectedEquipmentType}
+                onChange={handleEquipmentSelect}
+                fetchOptions={fetchEquipmentOptions}
+                isSearchable={true}
+                placeholder="เลือกประเภทอุปกรณ์"
+                required={false}
+                className="!h-11"
+              />
+            </div>
 
-          {/* หมวดหมู่รายการ */}
-          <div className="relative w-3/12">
-            <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
-            <Select2
-              // value={selectedCategoryFilter}
-              // onChange={(value) => setSelectedCategoryFilter(value)}
-              // options={equipmentListOptions}
-              isSearchable={true}
-              placeholder="เลือกหมวดหมู่"
-              required={false}
-              className="!h-11"
-            />
-          </div>
-          <div className="w-2/12 flex items-end">
-            <Button
-              size="sm"
-              className="w-full mt-6 primary-root"
-              onClick={() => setRefetchTrigger((prev) => prev + 1)}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="size-5"
+            {/* หมวดหมู่รายการ */}
+            <div className="md:col-span-3">
+              <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
+              <Select2
+                value={selectedCategoryFilter}
+                onChange={(value) => setSelectedCategoryFilter(value)}
+                options={equipmentListOptions}
+                isSearchable={true}
+                placeholder="เลือกหมวดหมู่"
+                required={false}
+                className="!h-11"
+              />
+            </div>
+
+            {/* ปุ่มค้นหา */}
+            <div className="md:col-span-1 flex items-end pb-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="primary-root text-white w-full h-[40px]"
+                onClick={() => setRefetchTrigger((prev) => prev + 1)}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                />
-              </svg>
-              ค้นหา
-            </Button>
-          </div>
-          <div className="w-2/12 flex items-end">
-            <Button
-              size="sm"
-              className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
-              // onClick={handleResetFormSearch}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-5 h-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
+                ค้นหา
+              </Button>
+            </div>
+            <div className="md:col-span-1 flex items-end pb-1">
+              <Button
+                size="sm"
+                className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
+                onClick={handleResetFormSearch}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-              <span className="text-sm whitespace-nowrap">ล้างค่า</span>
-            </Button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+                <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+              </Button>
+            </div>
           </div>
         </div>
-        {/* Search and Filter */}
-
         <div className="mt-3">
           <DataTable
             className="w-full text-sm"
