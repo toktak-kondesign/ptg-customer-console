@@ -45,6 +45,7 @@ interface CheckupReportData {
     calculatedTime: string;
     inspectionItems: InspectionItem[];
     signature: string;
+    doc_no: string | null;
 }
 
 interface CheckpointItem {
@@ -79,7 +80,7 @@ interface ApiResponse {
 
 export default function PMCheckupReportView() {
     const params = useParams();
-    const id = params.id as string;
+    const id = (params && params.id) as string | undefined;
     const [isLoading, setIsLoading] = React.useState(true);
     const [reportData, setReportData] = React.useState<CheckupReportData>({
         id: 0,
@@ -99,7 +100,8 @@ export default function PMCheckupReportView() {
         usedTime: '-',
         calculatedTime: '-',
         inspectionItems: [],
-        signature: ''
+        signature: '',
+        doc_no: null
     });
 
     React.useEffect(() => {
@@ -130,20 +132,31 @@ export default function PMCheckupReportView() {
                         endTime: '-',
                         usedTime: '-',
                         calculatedTime: '-',
-                        inspectionItems: response.checksheetList?.map((item, index) => ({
-                            no: index + 1,
-                            item: item.checkpoint_name || '',
-                            standard: item.standards || '',
-                            method: item.inspection_methods || '',
-                            resultName: '',
-                            resultValue: '',
-                            minValue: '',
-                            maxValue: '',
-                            result: item.check_results === 1 ? 'pass' : 'fail',
-                            note: item.abnormal_behavior || '',
-                            img: item.images || ''
-                        })) || [],
-                        signature: response.create_by ? `User ${response.create_by}` : ''
+                        inspectionItems: response.checksheetList?.map((item, index) => {
+                            // Map check_results: 0 = not selected, 1 = pass, 2 = fail
+                            let result = '';
+                            if (item.check_results === 1) {
+                                result = 'pass';
+                            } else if (item.check_results === 2) {
+                                result = 'fail';
+                            }
+
+                            return {
+                                no: index + 1,
+                                item: item.checkpoint_name || '',
+                                standard: item.standards || '',
+                                method: item.inspection_methods || '',
+                                resultName: '',
+                                resultValue: '',
+                                minValue: '',
+                                maxValue: '',
+                                result: result,
+                                note: item.abnormal_behavior || '',
+                                img: item.images || ''
+                            };
+                        }) || [],
+                        signature: response.create_by ? `User ${response.create_by}` : '',
+                        doc_no: response.doc_no || null
                     });
                 }
             } catch (error) {
@@ -156,6 +169,8 @@ export default function PMCheckupReportView() {
 
         if (id) {
             fetchData();
+        } else {
+            setIsLoading(false);
         }
     }, [id]);
 
@@ -166,6 +181,74 @@ export default function PMCheckupReportView() {
     const handleClose = () => {
         window.close();
     };
+
+    // Helper function to format equipment display
+    const formatEquipment = (code: string, name: string): string => {
+        const hasCode = code && code !== '-';
+        const hasName = name && name !== '-';
+
+        if (!hasCode && !hasName) {
+            return '-';
+        }
+
+        if (hasCode && hasName) {
+            return `${code} - ${name}`;
+        }
+
+        return hasCode ? code : name;
+    };
+
+    // Helper function to get image URL
+    const getImageUrl = (imagePath: string | null | undefined): string | null => {
+        if (!imagePath || imagePath.trim() === '') return null;
+
+        // Get API base URL
+        const getApiBaseUrl = () => {
+            if (typeof window !== "undefined") {
+                const hostname = window.location.hostname;
+                const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com";
+                const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com";
+
+                if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else if (hostname.includes(DOMAIN_DEV)) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else {
+                    return `https://www.${DOMAIN_PROD}/api/`;
+                }
+            }
+            return process.env.NEXT_PUBLIC_ENV === "development"
+                ? `https://www.${process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com"}/api/`
+                : `https://www.${process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com"}/api/`;
+        };
+
+        const baseUrl = getApiBaseUrl();
+        // Ensure baseUrl ends with /api/
+        const cleanBaseUrl = baseUrl.endsWith('/api/') ? baseUrl : baseUrl.replace(/\/$/, '') + '/api/';
+
+        // Handle image path - if it's already a full URL, return it
+        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+            return imagePath;
+        }
+
+        // Remove leading slash from imagePath if exists
+        const cleanImagePath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
+
+        // API serves images from /api/uploads/PmPlan/{path}
+        // Example: "PmPlan/20251113114812-xxx.jpg" -> "https://www.domain.com/api/uploads/PmPlan/20251113114812-xxx.jpg"
+        return `${cleanBaseUrl}uploads/${cleanImagePath}`;
+    };
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+                <div className="flex flex-col items-center gap-4">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                    <p className="text-gray-600">กำลังโหลดข้อมูล...</p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-gray-100">
@@ -215,23 +298,25 @@ export default function PMCheckupReportView() {
                         <div className="grid grid-cols-3 gap-4 mb-3">
                             <div>
                                 <span className="font-medium text-cyan-600">ประเภทอุปกรณ์</span>
-                                <div>{reportData.equipmentType}</div>
+                                <div>{reportData.equipmentType || '-'}</div>
                             </div>
                             <div>
                                 <span className="font-medium text-cyan-600">อุปกรณ์</span>
-                                <div>{reportData.equipmentCode} - {reportData.equipmentName}</div>
+                                <div>{formatEquipment(reportData.equipmentCode || '-', reportData.equipmentName || '-')}</div>
                             </div>
                             <div>
                                 <span className="font-medium text-cyan-600">ตำแหน่งที่ตั้ง</span>
-                                <div>{reportData.location}</div>
-                                <div className="text-gray-600">{reportData.department}</div>
+                                <div>{reportData.location || '-'}</div>
+                                {reportData.department && reportData.department !== '-' && (
+                                    <div className="text-gray-600">{reportData.department}</div>
+                                )}
                             </div>
                         </div>
 
                         <div className="grid grid-cols-3 gap-4 mb-3">
                             <div>
                                 <span className="font-medium text-cyan-600">ชื่อเช็คชีท</span>
-                                <div>{reportData.checksheetName}</div>
+                                <div>{reportData.checksheetName || '-'}</div>
                             </div>
                             <div>
                                 <span className="font-medium text-cyan-600">บันทึกผลโดย</span>
@@ -239,19 +324,20 @@ export default function PMCheckupReportView() {
                             </div>
                             <div>
                                 <span className="font-medium text-cyan-600">มอบหมายโดย</span>
-                                <div>{reportData.employee}</div>
+                                {/* <div>{reportData.employee && reportData.employee.trim() !== '' ? reportData.employee : '-'}</div> */}
+                                <div>-</div>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-3 gap-4 mb-3">
                             <div>
                                 <span className="font-medium text-cyan-600">วันที่กำหนดการตรวจ</span>
-                                <div>{reportData.completionDate}</div>
+                                <div>{reportData.completionDate || '-'}</div>
                             </div>
                             <div>
                                 <span className="font-medium text-cyan-600">วันเวลาที่ดำเนินการจริง</span>
                                 <div className="grid grid-cols-2 gap-4">
-                                    <div><span className="text-blue-600"></span> {reportData.startTime}</div>
+                                    <div><span className="text-blue-600"></span> {reportData.startTime || '-'}</div>
                                 </div>
                             </div>
                             <div></div>
@@ -279,10 +365,10 @@ export default function PMCheckupReportView() {
 
                             </thead>
                             <tbody>
-                                {reportData.inspectionItems.map((item) => (
+                                {(reportData.inspectionItems || []).map((item) => (
                                     <tr key={item.no}>
-                                        <td className="border border-gray-300 p-2 text-center">
-                                            {/* {item.result === 'pass' && (
+                                        <td className="border border-gray-300 p-2 text-center align-top">
+                                            {item.result === 'pass' && (
                                                 <div className="flex justify-center">
                                                     <Image
                                                         src="/images/approved.svg"
@@ -303,14 +389,14 @@ export default function PMCheckupReportView() {
                                                     />
                                                 </div>
                                             )}
-                                            {!item.result && <span>-</span>} */}
+                                            {!item.result && <span>-</span>}
                                         </td>
-                                        <td className="border border-gray-300 p-2">{item.item}
+                                        <td className="border border-gray-300 p-2 align-top">{item.item || '-'}
 
-                                            {item.img && (
+                                            {item.img && getImageUrl(item.img) && (
                                                 <div className="flex justify-center">
                                                     <Image
-                                                        src={item.img}
+                                                        src={getImageUrl(item.img) || ''}
                                                         alt="รูปภาพ"
                                                         width={100}
                                                         height={100}
@@ -319,9 +405,9 @@ export default function PMCheckupReportView() {
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="border border-gray-300 p-2">{item.standard}</td>
-                                        <td className="border border-gray-300 p-2">{item.method}</td>
-                                        <td className="border border-gray-300 p-2">{item.resultName}</td>
+                                        <td className="border border-gray-300 p-2 align-top">{item.standard || '-'}</td>
+                                        <td className="border border-gray-300 p-2 align-top">{item.method || '-'}</td>
+                                        <td className="border border-gray-300 p-2 align-top">{item.resultName || '-'}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -332,8 +418,13 @@ export default function PMCheckupReportView() {
                     <div className="mt-12 text-right text-sm">
                         <div className="inline-block">
                             <div className="mb-16">ลายชื่อผู้บันทึก</div>
+                            {reportData.operatedBy && reportData.operatedBy !== '-' && (
+                                <div style={{ justifySelf: 'center' }} className="mb-2">
+                                    {reportData.operatedBy}
+                                </div>
+                            )}
                             <div className="border-t border-gray-400 pt-2">
-                                เลขที่เอกสารควบคุมใบ PM : {reportData.workOrderNo || '-'}
+                                เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no && reportData.doc_no !== '-' ? reportData.doc_no : ''}
                             </div>
                         </div>
                     </div>

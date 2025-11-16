@@ -529,7 +529,7 @@ export default function PMPCheckSheetPage() {
                         id={row.id}
                         onEdit={(id) => handleEditChecksheet(Number(id), row?.checksheetId as string)}
                         onDelete={() => handleDelete(row?.checksheetId as string)}
-                        // onView={(id) => handleView(row.checksheetId as string)}
+                        onView={(id) => handleView(row.checksheetId as string)}
                         onCopCheckSheet={(id) => handleCopCheckSheet(row?.checksheetId as string)}
                     />
                 </div>
