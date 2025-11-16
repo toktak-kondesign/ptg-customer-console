@@ -42,10 +42,17 @@ interface MaintenanceRecord {
         next_appointment_mileage: number | string;
     };
 }
-// Define type for license plate options
-interface LicensePlateOption {
-    value: string;
-    label: string;
+interface PmPlanMachineDetail {
+    equipType_code: string;
+    id: number;
+    equipments_id: string;
+    EquipID: string;
+    repair_list_id: string;
+    by_distance: number | string;
+    by_timePeriodHours: number | string;
+    by_timePeriodDays: number;
+    latest_mileage?: number;
+    latest_serviceDate?: string;
 }
 
 
@@ -318,6 +325,7 @@ export default function PMPlistPage() {
             label: 'รายการ',
             align: 'left',
             sortable: true,
+            nowrap: true,
             renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 const serviceLogDisplay = serviceLogDisplayMap[maintenanceRow.id as number];
@@ -554,6 +562,161 @@ export default function PMPlistPage() {
 
         setShowItemModal(true);
     };
+
+    const handleEditRecord = async (row: RowData) => {
+        const parsedRow = row as MaintenanceRecord & RowData;
+        const recordId = parsedRow.id;
+
+        if (!recordId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูลสำหรับการแก้ไข',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        //  clearModalForm();
+        setIsEditMode(true);
+        setEditingRecordId(Number(recordId));
+
+        try {
+            const detailUrl = `${API_BASE_URL}/v1/pm-plan-machine/view/${recordId}`.replace(/([^:]\/)\/+/g, '$1');
+            const detail = await callApi<PmPlanMachineDetail>(detailUrl, 'GET');
+            //console.log('edit detail data ::', detail);
+            setSelectedEquipmentId(detail.EquipID || '');
+            setSelectedMaintenanceType(detail.repair_list_id || '');
+            setByDistanceValue(Number(detail.by_timePeriodHours ?? 0));
+            setByTimePeriodDaysValue(Number(detail.by_timePeriodDays ?? 0));
+            setLastestByDistance(
+                detail.latest_mileage !== undefined && detail.latest_mileage !== null
+                    ? detail.latest_mileage.toString()
+                    : '-'
+            );
+            setLatestServiceDate(detail.latest_serviceDate || '');
+
+            // console.log('check:: ', detail.equipments_id + "||" + detail.repair_list_id);
+
+            if (detail.EquipID) {
+                setMachineListData((prev) => {
+                    const exists = prev.some((item) => item.EquipID === detail.EquipID);
+                    if (exists) {
+                        return prev;
+                    }
+                    return [
+                        ...prev,
+                        {
+                            id: detail.equipments_id,
+                            EquipID: detail.EquipID || '',
+                            equipType_code: detail.equipType_code || '',
+                            Description: parsedRow.Description || '',
+                            text: parsedRow.xVehicleID_c || '',
+                            repair_list: []
+                        }
+                    ];
+                });
+            }
+
+            if (detail.repair_list_id) {
+                const repairLabel = parsedRow.repair_list_name
+                    ? `- ${parsedRow.repair_list_name}`
+                    : parsedRow.repair_list_id || '';
+                setRepairListOptions([
+                    {
+                        value: detail.repair_list_id,
+                        label: repairLabel
+                    }
+                ]);
+            }
+
+            setShowItemModal(true);
+        } catch (error) {
+            console.error('Error fetching PM plan vehicle detail:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถโหลดข้อมูลสำหรับการแก้ไขได้',
+                confirmButtonText: 'ตกลง'
+            });
+            clearModalForm();
+        }
+    };
+
+    const handleDeleteRecord = async (recordId?: string | number) => {
+        if (!recordId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูลสำหรับการลบ',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        const result = await Swal.fire({
+            title: 'ยืนยันการลบข้อมูล?',
+            text: 'การลบข้อมูลจะไม่สามารถกู้คืนได้',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยัน',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6'
+        });
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        const cleanedUrl = `${API_BASE_URL}/v1/pm-plan-machine/delete/${recordId}`.replace(/([^:]\/)\/+/g, '$1');
+
+        try {
+            const response = await callApi<string>(
+                cleanedUrl,
+                'POST',
+                {},
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+
+            if (isEditMode && Number(recordId) === editingRecordId) {
+                clearModalForm();
+            }
+
+            setRefetchTrigger((prev) => prev + 1);
+
+            Swal.fire({
+                icon: 'success',
+                title: 'ลบสำเร็จ',
+                text: response || 'ลบข้อมูลเรียบร้อยแล้ว',
+                confirmButtonText: 'ตกลง'
+            });
+        } catch (error: unknown) {
+            console.error('Error deleting data:', error);
+            let errorMessage = 'เกิดข้อผิดพลาดในการลบข้อมูล';
+
+            if (typeof error === 'object' && error !== null) {
+                const maybeAxiosError = error as {
+                    response?: { data?: { message?: string } };
+                    message?: string;
+                };
+
+                errorMessage = maybeAxiosError.response?.data?.message
+                    ?? maybeAxiosError.message
+                    ?? errorMessage;
+            }
+
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: errorMessage,
+                confirmButtonText: 'ตกลง'
+            });
+        }
+    };
+
 
     const clearModalForm = () => {
         setSelectedEquipmentId('');
@@ -1119,8 +1282,8 @@ export default function PMPlistPage() {
 
                                     <div className="flex justify-end">
 
-                                        <div className="grid w-7/12 gap-6 md:grid-cols-2">
-                                            <button
+                                        <div className="w-4/12 gap-6 md:grid-cols-2 flex justify-end -mb-4">
+                                            {/* <button
                                                 onClick={openGroupModal}
                                                 className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
                                             >
@@ -1131,7 +1294,7 @@ export default function PMPlistPage() {
                                                 <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                                                 </svg>
-                                            </button>
+                                            </button> */}
                                             <button
                                                 onClick={openItemModal}
                                                 className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
