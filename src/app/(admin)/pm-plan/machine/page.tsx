@@ -462,7 +462,93 @@ export default function PMPlistPage() {
         setShowGroupModal(true);
     };
 
-    const openItemModal = () => {
+    const openItemModal = async () => {
+        clearModalForm();
+
+        // ถ้ามีการเลือกรถในฟอร์มค้นหา ให้ auto-select ในฟอร์มเพิ่ม/แก้ไข
+        if (keysearch) {
+            setSelectedEquipmentId(keysearch);
+
+            // ค้นหารถที่เลือกจาก searchCarListData หรือ carListData
+            let selectedMachine = machineListData.find(machine => machine.EquipID === keysearch);
+
+            // ถ้าไม่เจอใน searchCarListData ให้ลองหาใน carListData
+            if (!selectedMachine) {
+                const machineInList = machineListData.find(machine => machine.EquipID === keysearch);
+                if (machineInList) {
+                    selectedMachine = {
+                        id: machineInList.id,
+                        EquipID: machineInList.EquipID,
+                        equipType_code: machineInList.equipType_code,
+                        Description: machineInList.Description,
+                        text: machineInList.text,
+                        repair_list: machineInList.repair_list ?? []
+                    };
+                } else {
+                    const machineInSearchList = searchmachineListData.find(machine => machine.EquipID === keysearch);
+                    if (machineInSearchList) {
+                        selectedMachine = {
+                            id: machineInSearchList.id,
+                            EquipID: machineInSearchList.EquipID,
+                            equipType_code: machineInSearchList.equipType_code,
+                            Description: machineInSearchList.Description,
+                            text: machineInSearchList.text,
+                            repair_list: []
+                        };
+                    }
+                }
+            }
+
+            if (selectedMachine) {
+                // ถ้าเจอรถ ให้ fetch repair list options
+                try {
+                    const url = `${API_BASE_URL}/v1/select/equipmentsPMMachine`;
+                    const response = await callApi<Array<{
+                        id: string;
+                        EquipID: string;
+                        equipType_code: string;
+                        Description: string;
+                        text: string;
+                        repair_list: Array<{
+                            running_no: number;
+                            repair_list_id: string;
+                            repair_list_name: string;
+                        }>;
+                    }>>(
+                        url,
+                        'POST',
+                        {
+                            search: selectedMachine.EquipID || '',
+                            length: ''
+                        },
+                        {
+                            'Content-Type': 'application/json'
+                        }
+                    );
+
+                    // หา repair list ของรถคันนี้
+                    const machineWithRepairList = response.find(machine => machine.EquipID === keysearch);
+
+                    if (machineWithRepairList && machineWithRepairList.repair_list) {
+                        const options = machineWithRepairList.repair_list.map(repair => ({
+                            value: repair.repair_list_id,
+                            label: `- ${repair.repair_list_name}`
+                        }));
+                        setRepairListOptions(options);
+
+                        // เพิ่มรถนี้เข้า carListData ถ้ายังไม่มี
+                        setMachineListData((prev) => {
+                            const exists = prev.some((item) => item.EquipID === keysearch);
+                            if (exists) return prev;
+                            return [...prev, machineWithRepairList];
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error fetching car repair list:', error);
+                }
+            }
+        }
+
         setShowItemModal(true);
     };
 
@@ -706,7 +792,7 @@ export default function PMPlistPage() {
 
                 // ส่วนของ "lastSetting" กรอกลง form
                 if (response.lastSetting) {
-                    console.log('มีข้อมูล');
+                    console.log('มีข้อมูล', response.lastSetting);
                     setByDistanceValue(Number(response.lastSetting.by_timePeriodHours ?? 0));
                     setByTimePeriodDaysValue(Number(response.lastSetting.by_timePeriodDays ?? 0));
                 } else {
