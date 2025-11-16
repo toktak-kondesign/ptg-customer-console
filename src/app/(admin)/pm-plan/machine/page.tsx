@@ -467,8 +467,6 @@ export default function PMPlistPage() {
 
         // ถ้ามีการเลือกรถในฟอร์มค้นหา ให้ auto-select ในฟอร์มเพิ่ม/แก้ไข
         if (keysearch) {
-            console.log('checkJKeyword :', keysearch);
-            setSelectedEquipmentId(keysearch);
 
             // ค้นหารถที่เลือกจาก searchCarListData หรือ carListData
             let selectedMachine = machineListData.find(machine => machine.EquipID === keysearch);
@@ -501,6 +499,9 @@ export default function PMPlistPage() {
             }
 
             if (selectedMachine) {
+                // เซ็ต selectedEquipmentId เป็น id ของอุปกรณ์ที่เลือก
+                setSelectedEquipmentId(selectedMachine.id);
+
                 // ถ้าเจอรถ ให้ fetch repair list options
                 try {
                     const url = `${API_BASE_URL}/v1/select/equipmentsPMMachine`;
@@ -802,9 +803,9 @@ export default function PMPlistPage() {
                     setByDistanceValue(0);
                     setByTimePeriodDaysValue(0);
                 }
-            } catch (error: any) {
+            } catch (error: unknown) {
                 // Handle 404 error specifically
-                if (error.response?.status === 404) {
+                if ((error as { response?: { status?: number } }).response?.status === 404) {
                     // Expected case: no data found
                     setLastestByDistance('-');
                     setLatestServiceDate('');
@@ -1365,7 +1366,9 @@ export default function PMPlistPage() {
                                                 </div>
                                             </div>
                                             <div className="flex justify-end">
-                                                <Button onClick={handleSave}>บันทึก</Button>
+                                                <Button onClick={handleSave} disabled={isSaving}>
+                                                    {isSaving ? 'กำลังบันทึก...' : 'บันทึก'}
+                                                </Button>
                                                 <Button
                                                     onClick={closeModals}
                                                     variant="outline"
