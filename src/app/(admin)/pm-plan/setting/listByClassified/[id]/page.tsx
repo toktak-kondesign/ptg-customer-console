@@ -12,6 +12,7 @@ import SelectComponent from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { numberFormat } from 'highcharts';
+import Select2 from '@/components/ui/select/Select2Api';
 export interface ResponseDataTable {
   data: dataApi[];
   total: number;
@@ -43,15 +44,22 @@ export default function ListByClassified() {
   const params = useParams();
   const label = searchParams.get('label') || 'รายการ';
   const repair_type_id = (params?.id as string) || '';
-  console.log(`params repair_type_id: ${repair_type_id}`);
+  // console.log(`params repair_type_id: ${repair_type_id}`);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [dataList, setdataList] = useState<dataApi[]>([]);
   const [search, setSearch] = useState<string>('');
   const [pmstatus, setPmstatus] = useState<string>('');
+  const [selectedRepairList, setSelectedRepairList] = useState<string>('');
   const handleHistoryBack = () => {
     router.back();
+  };
+  const handleResetFormSearch = () => {
+    setSelectedRepairList('');
+    setPmstatus('');
+    setSearch('');
+    setRefetchTrigger((prev) => prev + 1);
   };
   const fetchData = useCallback(
     async ({
@@ -74,6 +82,7 @@ export default function ListByClassified() {
         search: search,
         pm_status: pmstatus,
         repair_type_id: repair_type_id,
+        repair_list_id: selectedRepairList,
       });
 
       const response = await callApi<ResponseDataTable>(
@@ -91,6 +100,22 @@ export default function ListByClassified() {
     },
     [refetchTrigger],
   );
+  const fetchRepairList = async (query: string) => {
+    const response = await callApi<{ id: string; text: string }[]>(
+      `${API_BASE_URL}/v1/select/repairListByRepairType/${repair_type_id}`,
+      'POST',
+      {
+        search: query || '',
+        length: '10',
+        pmType: 1, //1 คือ ยานพาหนะ
+      },
+    );
+    return response.map((item) => ({
+      value: item.id,
+      label: item.text,
+    }));
+  };
+  // repairListByRepairType
   const columns: Column[] = [
     { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
     {
@@ -222,7 +247,7 @@ export default function ListByClassified() {
             <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                 {/* คำค้น - ขยายให้กว้างขึ้น */}
-                <div className="md:col-span-7">
+                <div className="md:col-span-3">
                   <Label className="block text-sm font-medium mb-2">คำค้น</Label>
                   <div className="relative">
                     <input
@@ -233,10 +258,24 @@ export default function ListByClassified() {
                     />
                   </div>
                 </div>
+                {/* หมวดหมู่รายการ */}
+                <div className="md:col-span-3">
+                  <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
+                  <Select2
+                    value={selectedRepairList}
+                    onChange={(value) => setSelectedRepairList(value)}
+                    fetchOptions={fetchRepairList}
+                    isSearchable={true}
+                    placeholder="เลือกหมวดหมู่"
+                    required={false}
+                    className="!h-11"
+                  />
+                </div>
                 <div className="md:col-span-3">
                   <Label className="block text-sm font-medium mb-2">สถานะ</Label>
                   <div className="relative">
                     <select
+                      value={pmstatus}
                       onChange={(e) => setPmstatus(e.target.value)}
                       className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-3 pl-2 pr-2 text-sm"
                     >
@@ -249,7 +288,7 @@ export default function ListByClassified() {
                 </div>
 
                 {/* ปุ่มค้นหา - ลดขนาดลง */}
-                <div className="md:col-span-2 flex items-end">
+                {/* <div className="md:col-span-2 flex items-end">
                   <Button
                     variant="outline"
                     size="sm"
@@ -271,6 +310,39 @@ export default function ListByClassified() {
                       />
                     </svg>
                     ค้นหา
+                  </Button>
+                </div> */}
+                <div className="md:col-span-1 flex items-end pb-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="primary-root text-white w-full h-[40px]"
+                    onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                  >
+                    ค้นหา
+                  </Button>
+                </div>
+                <div className="md:col-span-1 flex items-end pb-1">
+                  <Button
+                    size="sm"
+                    className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
+                    onClick={handleResetFormSearch}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="w-5 h-5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                    <span className="text-sm whitespace-nowrap">ล้างค่า</span>
                   </Button>
                 </div>
               </div>
