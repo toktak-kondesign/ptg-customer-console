@@ -125,6 +125,7 @@ export default function PMPlistPage() {
     const [animateGroupModal, setAnimateGroupModal] = useState(false);
     const [animateItemModal, setAnimateItemModal] = useState(false);
     const [selectedMaintenanceType, setSelectedMaintenanceType] = useState("");
+    const [selectedEquipmentType, setSelectedEquipmentType] = useState<string>('');
     const [selectedEquipTypeCode, setSelectedEquipTypeCode] = useState<string>('');
     const [selectedEquipmentId, setSelectedEquipmentId] = useState<string>('');
     const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('');
@@ -139,6 +140,7 @@ export default function PMPlistPage() {
         nextAppointmentMileage: number | null;
     }>>({});
     const [repairListOptions, setRepairListOptions] = useState<Array<{ value: string; label: string }>>([]);
+    const [equipmentListOptions, setEquipmentListOptions] = useState<Array<{ value: string; label: string }>>([]);
     const [isSaving, setIsSaving] = useState(false);
     const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
     const [tableData, setTableData] = useState<Array<MaintenanceRecord>>([]);
@@ -186,6 +188,17 @@ export default function PMPlistPage() {
             })),
         [searchmachineListData]
     );
+    const [equipmentListData, setEquipmentListData] = useState<Array<{
+        id: string;
+        code: string;
+        repair_type: string;
+        text: string;
+        repair_list: Array<{
+            running_no: number;
+            repair_list_id: string;
+            repair_list_name: string;
+        }>;
+    }>>([]);
     // Fetch datatable List
     const fetchData = React.useCallback(
         async ({
@@ -268,6 +281,10 @@ export default function PMPlistPage() {
         },
         [keysearch, selectedCategoryFilter, selectedEquipTypeCode]
     );
+
+    const handleSearchMachineSelect = (value: string) => {
+        setKeysearch(value);
+    };
     const handleResetFormSearch = () => {
         setSelectedEquipmentType('');
         setSelectedEquipTypeCode('');
@@ -356,6 +373,70 @@ export default function PMPlistPage() {
             )
         }
     ];
+
+    /* Form Search */
+    const fetchEquipmentOptions = React.useCallback(async (query: string) => {
+        try {
+            const url = `${API_BASE_URL}/v1/select/equipTypePM`;
+            const response = await callApi<Array<{
+                id: string;
+                code: string;
+                text: string;
+                repair_type: string;
+                repair_list: Array<{
+                    running_no: number;
+                    repair_list_id: string;
+                    repair_list_name: string;
+                }>;
+            }>>(
+                url,
+                'POST',
+                {
+                    pmType: 2, //2 คือ เครื่องจักร
+                    search: query || '',
+                    length: ''
+                },
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+
+            setEquipmentListData(response);
+
+            return response.map(item => ({
+                value: item.id,
+                label: `${item.code} - ${item.text}`
+            }));
+        } catch (error) {
+            console.error('Error fetching equipment types:', error);
+            setEquipmentListData([]);
+            return [];
+        }
+    }, []);
+
+    const handleEquipmentSelect = (value: string) => {
+        setSelectedEquipmentType(value);
+
+        const selectedEquipment = equipmentListData.find(equipType => equipType.id === value);
+        setSelectedEquipTypeCode(selectedEquipment?.code ?? '');
+
+        if (!value) {
+            setEquipmentListOptions([]);
+            return;
+        }
+
+        if (selectedEquipment && selectedEquipment.repair_list) {
+            // Transform repair_list to options format
+            const options = selectedEquipment.repair_list.map(equip => ({
+                value: equip.repair_list_id,
+                label: ` - ${equip.repair_list_name}`
+            }));
+            setEquipmentListOptions(options);
+        } else {
+            setEquipmentListOptions([]);
+        }
+    };
+    /* Form Search */
 
     // Add animation effect when modal opens
     useEffect(() => {
@@ -524,6 +605,43 @@ export default function PMPlistPage() {
         }
     }, []);
 
+    const fetchSearchMachineOptions = React.useCallback(async (query: string) => {
+        try {
+            const url = `${API_BASE_URL}/v1/select/equipmentsPMMachine`;
+            const response = await callApi<Array<{
+                id: string;
+                EquipID: string;
+                equipType_code: string;
+                Description: string;
+                text: string;
+            }>>(
+                url,
+                'POST',
+                {
+                    search: query || '',
+                    length: ''
+                },
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+
+            const uniqueByEquipId = Array.from(
+                new Map(response.map(item => [item.EquipID, item])).values()
+            );
+
+            setSearchmachineListData(uniqueByEquipId);
+
+            return uniqueByEquipId.map(item => ({
+                value: item.EquipID,
+                label: `${item.text} | ${item.Description}`
+            }));
+        } catch (error) {
+            console.error('Error fetching search equipment options:', error);
+            setSearchmachineListData([]);
+            return [];
+        }
+    }, []);
     const handleRepairListSelect = async (value: string) => {
         setSelectedMaintenanceType(value);
         if (selectedEquipmentId && value) {
@@ -790,7 +908,9 @@ export default function PMPlistPage() {
                                     <div className="md:col-span-3">
                                         <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
                                         <Select2
-
+                                            value={selectedEquipmentType}
+                                            onChange={handleEquipmentSelect}
+                                            fetchOptions={fetchEquipmentOptions}
                                             isSearchable={true}
                                             placeholder="เลือกประเภทอุปกรณ์"
                                             required={false}
@@ -802,7 +922,9 @@ export default function PMPlistPage() {
                                     <div className="md:col-span-3">
                                         <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
                                         <Select2
-
+                                            value={selectedCategoryFilter}
+                                            onChange={(value) => setSelectedCategoryFilter(value)}
+                                            options={equipmentListOptions}
                                             isSearchable={true}
                                             placeholder="เลือกหมวดหมู่"
                                             required={false}
@@ -812,11 +934,14 @@ export default function PMPlistPage() {
 
                                     {/* คำค้น */}
                                     <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">เลขทะเบียนรถ/เบอร์</Label>
+                                        <Label className="block text-sm font-medium mb-2">เลขที่/อุปกรณ์</Label>
                                         <Select2
-
+                                            value={keysearch}
+                                            onChange={handleSearchMachineSelect}
+                                            options={searchMachineListOptions}
+                                            fetchOptions={fetchSearchMachineOptions}
                                             isSearchable={true}
-                                            placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
+                                            placeholder="ค้นหาเลขที่/อุปกรณ์"
                                             required={false}
                                             className="!h-11"
                                         />
