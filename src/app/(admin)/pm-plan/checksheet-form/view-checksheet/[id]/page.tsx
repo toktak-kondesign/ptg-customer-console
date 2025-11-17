@@ -368,7 +368,7 @@ export default function PMCheckupReportView() {
                                 {(reportData.inspectionItems || []).map((item) => (
                                     <tr key={item.no}>
                                         <td className="border border-gray-300 p-2 text-center align-top">
-                                            {item.result === 'pass' && (
+                                            {/* {item.result === 'pass' && (
                                                 <div className="flex justify-center">
                                                     <Image
                                                         src="/images/approved.svg"
@@ -389,7 +389,8 @@ export default function PMCheckupReportView() {
                                                     />
                                                 </div>
                                             )}
-                                            {!item.result && <span>-</span>}
+                                            {!item.result && <span>-</span>} */}
+                                            <span>-</span>
                                         </td>
                                         <td className="border border-gray-300 p-2 align-top">{item.item || '-'}
 

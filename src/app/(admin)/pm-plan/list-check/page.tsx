@@ -1,6 +1,6 @@
 'use client';
 import * as React from "react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from 'react-dom';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Image from "next/image";
@@ -303,27 +303,57 @@ export default function ListCheckPage() {
         // ถ้ามี space ให้แยกเฉพาะส่วนวันที่
         const datePart = dateStr.includes(' ') ? dateStr.split(' ')[0] : dateStr;
 
-        // Parse date from DD/MM/BBBB format
+        let parsedDate: dayjs.Dayjs | null = null;
+
+        // ลอง parse หลาย format
+        // 1. Format DD/MM/BBBB (Buddhist Era)
         const dateParts = datePart.split('/');
         if (dateParts.length === 3) {
             const day = parseInt(dateParts[0]);
-            const month = parseInt(dateParts[1]) - 1; // month is 0-indexed
+            const month = parseInt(dateParts[1]);
             const yearBE = parseInt(dateParts[2]);
-            const yearAD = yearBE - 543; // Convert Buddhist era to AD
 
-            const parsedDate = dayjs(new Date(yearAD, month, day));
-            const today = dayjs().startOf('day');
-            const isToday = parsedDate.isSame(today, 'day');
-            const isFuture = parsedDate.isAfter(today);
-
-            return { date: parsedDate, isFuture, isToday };
+            if (!isNaN(day) && !isNaN(month) && !isNaN(yearBE)) {
+                // ถ้า yearBE มากกว่า 2500 แสดงว่าเป็น Buddhist Era
+                if (yearBE > 2500) {
+                    const yearAD = yearBE - 543;
+                    parsedDate = dayjs(`${yearAD}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`);
+                } else {
+                    // ถ้า yearBE น้อยกว่า 2500 แสดงว่าเป็น AD แล้ว
+                    parsedDate = dayjs(`${yearBE}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`);
+                }
+            }
         }
 
-        // ถ้า parse ไม่ได้ ให้ลองใช้ dayjs โดยตรง
-        const parsedDate = dayjs(datePart, 'DD/MM/BBBB');
+        // 2. Format YYYY-MM-DD (ISO format)
+        if (!parsedDate || !parsedDate.isValid()) {
+            parsedDate = dayjs(datePart, 'YYYY-MM-DD', true);
+        }
+
+        // 3. Format DD/MM/YYYY
+        if (!parsedDate || !parsedDate.isValid()) {
+            parsedDate = dayjs(datePart, 'DD/MM/YYYY', true);
+        }
+
+        // 4. Format DD/MM/BBBB (ใช้ dayjs โดยตรง)
+        if (!parsedDate || !parsedDate.isValid()) {
+            parsedDate = dayjs(datePart, 'DD/MM/BBBB', true);
+        }
+
+        // 5. ลอง parse โดยอัตโนมัติ
+        if (!parsedDate || !parsedDate.isValid()) {
+            parsedDate = dayjs(datePart);
+        }
+
+        // ถ้ายัง parse ไม่ได้ ให้ใช้วันนี้
+        if (!parsedDate || !parsedDate.isValid()) {
+            parsedDate = dayjs();
+        }
+
         const today = dayjs().startOf('day');
-        const isToday = parsedDate.isSame(today, 'day');
-        const isFuture = parsedDate.isAfter(today);
+        const parsedDateStart = parsedDate.startOf('day');
+        const isToday = parsedDateStart.isSame(today, 'day');
+        const isFuture = parsedDateStart.isAfter(today);
 
         return { date: parsedDate, isFuture, isToday };
     };
@@ -930,23 +960,25 @@ export default function ListCheckPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [viewMode, currentPage, pageSize]);
 
-    // Convert data to calendar events
-    const calendarEvents = checkListData.map(item => ({
-        id: String(item.id),
-        title: `${item.workOrderNo} - ${item.equipmentName}`,
-        start: item.scheduledDate,
-        backgroundColor:
-            item.status === 'completed' ? '#10b981' :
-                item.status === 'pending' ? '#6b7280' :
-                    '#ef4444',
-        borderColor:
-            item.status === 'completed' ? '#10b981' :
-                item.status === 'pending' ? '#6b7280' :
-                    '#ef4444',
-        extendedProps: {
-            ...item
-        }
-    }));
+    // Convert data to calendar events with useMemo to ensure recalculation when data changes
+    const calendarEvents = useMemo(() => {
+        return checkListData.map(item => ({
+            id: String(item.id),
+            title: `${item.workOrderNo} - ${item.equipmentName}`,
+            start: item.scheduledDate,
+            backgroundColor:
+                item.status === 'completed' ? '#10b981' :
+                    item.status === 'pending' ? '#6b7280' :
+                        '#ef4444',
+            borderColor:
+                item.status === 'completed' ? '#10b981' :
+                    item.status === 'pending' ? '#6b7280' :
+                        '#ef4444',
+            extendedProps: {
+                ...item
+            }
+        }));
+    }, [checkListData]);
 
     // Define columns for DataTable
     const columns: Column[] = [
@@ -1377,6 +1409,7 @@ export default function ListCheckPage() {
                             </div>
                         )}
                         <FullCalendar
+                            key={`calendar-${checkListData.length}-${checkListData.map(e => `${e.id}-${e.status}`).join(',')}`}
                             plugins={[dayGridPlugin, interactionPlugin]}
                             initialView="dayGridMonth"
                             locale={thLocale}
