@@ -526,7 +526,7 @@ export default function PMPlistPage() {
         { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
         {
             id: 'actions',
-            label: 'จัดการ',
+            label: 'ดำเนินการ',
             align: 'center',
             width: '120px',
             renderCell: (_value, row: RowData) => (

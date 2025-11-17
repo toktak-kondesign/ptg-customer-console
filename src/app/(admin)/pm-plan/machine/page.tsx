@@ -6,7 +6,7 @@ import Image from "next/image";
 import Button from "@/components/ui/button/Button";
 import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
-import Select, { SingleValue } from 'react-select';
+import Select, { MultiValue } from 'react-select';
 import { useRouter } from 'next/navigation';
 import SelectComponent from "@/components/form/Select";
 import Label from "@/components/form/Label";
@@ -79,25 +79,28 @@ const handleNumericInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
 };
 
 
-function EquipmentTypeSelect() {
-    const [options, setOptions] = useState<LicensePlateOption[]>([]);
-    const [selectedOptions, setSelectedOptions] = useState<LicensePlateOption[]>([]);
+interface EquipmentTypeSelectProps {
+    value?: string[];
+    onChange?: (selectedIds: string[], selectedCodes: string[]) => void;
+    disabled?: boolean;
+}
+
+function EquipmentTypeSelect({ value = [], onChange, disabled = false }: EquipmentTypeSelectProps) {
+    const [options, setOptions] = useState<Array<{ value: string; label: string; code: string }>>([]);
 
     useEffect(() => {
-        // Load equipment type data - you can replace this with actual data fetching
         const loadData = async () => {
             try {
-                // This is a placeholder - replace with actual data source
-                const equipmentTypes = [
-                    { id: 'type1', name: 'เครื่องจักรกลหนัก' },
-                    { id: 'type2', name: 'เครื่องมือไฟฟ้า' },
-                    { id: 'type3', name: 'อุปกรณ์สำนักงาน' },
-                    // Add more equipment types as needed
-                ];
+                const response = await callApi<Array<{ id: string; name: string; code: string }>>(
+                    `${API_BASE_URL}/v1/select/equipment-type`,
+                    'POST',
+                    {}
+                );
 
-                const formattedOptions = equipmentTypes.map(item => ({
+                const formattedOptions = response.map(item => ({
                     value: item.id,
-                    label: item.name
+                    label: item.name,
+                    code: item.code
                 }));
 
                 setOptions(formattedOptions);
@@ -109,13 +112,18 @@ function EquipmentTypeSelect() {
         loadData();
     }, []);
 
-    const handleChange = (newValue: SingleValue<LicensePlateOption>) => {
-        setSelectedOptions(newValue ? [newValue] : []);
+    const selectedOptions = options.filter(opt => value.includes(opt.value));
+
+    const handleChange = (newValue: MultiValue<{ value: string; label: string; code: string }>) => {
+        const selected = newValue || [];
+        const selectedIds = selected.map((item) => item.value);
+        const selectedCodes = selected.map((item) => item.code);
+        onChange?.(selectedIds, selectedCodes);
     };
 
     return (
         <Select
-            isMulti={false}
+            isMulti={true}
             options={options}
             value={selectedOptions}
             onChange={handleChange}
@@ -123,6 +131,7 @@ function EquipmentTypeSelect() {
             placeholder="เลือกประเภทอุปกรณ์"
             noOptionsMessage={() => "ไม่พบข้อมูลประเภทอุปกรณ์"}
             className="basic-multi-select text-sm"
+            isDisabled={disabled}
         />
     );
 }
@@ -143,6 +152,12 @@ export default function PMPlistPage() {
     const [latestServiceDate, setLatestServiceDate] = useState<string>('');
     const [byDistanceValue, setByDistanceValue] = useState<number>(0);
     const [byTimePeriodDaysValue, setByTimePeriodDaysValue] = useState<number>(0);
+
+    // Group modal separate states
+    const [groupSelectedMaintenanceType, setGroupSelectedMaintenanceType] = useState("");
+    const [groupByDistanceValue, setGroupByDistanceValue] = useState<number>(0);
+    const [groupByTimePeriodDaysValue, setGroupByTimePeriodDaysValue] = useState<number>(0);
+    const [isSavingGroup, setIsSavingGroup] = useState(false);
     const [serviceLogDisplayMap, setServiceLogDisplayMap] = useState<Record<number, {
         next_appointment_hours: null;
         latestServiceDate: string;
@@ -160,6 +175,17 @@ export default function PMPlistPage() {
     const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
     const router = useRouter();
 
+    /* การตั้งค่าแบบกลุ่ม */
+    const [selectedEquipmentTypeGroup, setSelectedEquipmentTypeGroup] = useState<string>('');
+    const [selectedEquipTypeCodeGroup, setSelectedEquipTypeCodeGroup] = useState<string>('');
+    const [selectedCategoryFilterGroup, setSelectedCategoryFilterGroup] = useState<string>('');
+    const [keysearchGroup, setKeysearchGroup] = useState<string>('');
+    const [equipmentListOptionsGroup, setEquipmentListOptionsGroup] = useState<Array<{ value: string; label: string }>>([]);
+    const [searchmachineListDataGroup, setSearchmachineListDataGroup] = useState<Array<{ id: string; EquipID: string; equipType_code: string; Description: string; text: string }>>([]);
+    const [refetchTriggerGroup, setRefetchTriggerGroup] = useState<number>(0);
+    const [tableDataGroup, setTableDataGroup] = useState<Array<MaintenanceRecord>>([]);
+    const [totalCountGroup, setTotalCountGroup] = useState<number>(0);
+    const [loadingGroup, setLoadingGroup] = useState(false);
 
     const [machineListData, setMachineListData] = useState<Array<{
         id: string;
@@ -292,6 +318,59 @@ export default function PMPlistPage() {
         [keysearch, selectedCategoryFilter, selectedEquipTypeCode]
     );
 
+    // Fetch datatable List for Group tab
+    const fetchDataGroup = React.useCallback(
+        async ({
+            page,
+            pageSize,
+            sortColumn,
+            sortDirection,
+        }: {
+            page: number;
+            pageSize: number;
+            sortColumn: string | null;
+            sortDirection: "desc" | "asc";
+        }) => {
+            setLoadingGroup(true);
+            try {
+                const params = new URLSearchParams({
+                    page: page.toString(),
+                    perPage: pageSize.toString(),
+                    order: sortColumn || 'createdDate',
+                    sort: sortDirection || 'desc',
+                    search: keysearchGroup ?? '',
+                    repair_list_id: selectedCategoryFilterGroup ?? '',
+                    repair_type_id: '',
+                    equipType_code: selectedEquipTypeCodeGroup ?? '',
+                    is_flagtype: '2'
+                });
+
+                const response = await callApi<{
+                    total: number;
+                    perPage: string;
+                    page: string;
+                    data?: MaintenanceRecord[];
+                }>(`${API_BASE_URL}v1/pm-plan-machine-group/list?${params.toString()}`, 'GET');
+
+                const records = Array.isArray(response.data) ? response.data : [];
+                console.log('fetchDataGroup Init ->', records);
+                if (!Array.isArray(response.data)) {
+                    console.warn('Unexpected PM plan machine response format', response);
+                }
+
+                setTableDataGroup(records);
+                setTotalCountGroup(response.total);
+            } catch (error) {
+                console.error('Error fetching PM plan table list for group:', error);
+                setTableDataGroup([]);
+                setTotalCountGroup(0);
+            } finally {
+                setLoadingGroup(false);
+            }
+        },
+        [keysearchGroup, selectedCategoryFilterGroup, selectedEquipTypeCodeGroup]
+    );
+
     const handleSearchMachineSelect = (value: string) => {
         setKeysearch(value);
     };
@@ -304,11 +383,20 @@ export default function PMPlistPage() {
         setSearchmachineListData([]);
         setRefetchTrigger((prev) => prev + 1);
     };
+    const handleResetFormSearchGroup = () => {
+        setSelectedEquipmentTypeGroup('');
+        setSelectedEquipTypeCodeGroup('');
+        setSelectedCategoryFilterGroup('');
+        setKeysearchGroup('');
+        setEquipmentListOptionsGroup([]);
+        setSearchmachineListDataGroup([]);
+        setRefetchTriggerGroup((prev) => prev + 1);
+    };
     // Define table columns
     const columns: Column[] = [
         { id: 'Id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true, renderCell: (_value: string | number, _row: RowData, rowNumber?: number) => (<div>{rowNumber ?? '-'}</div>) },
         {
-            id: 'xVehicleID_c', label: 'เลขที่/ชื่ออุปกรณ์', align: 'left', sortable: true,
+            id: 'xVehicleID_c', label: 'ประเภทอุปกรณ์', align: 'left', sortable: true,
             renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
@@ -319,7 +407,7 @@ export default function PMPlistPage() {
                 );
             },
         },
-        { id: 'chauffeur_name', label: 'พนักงาน', align: 'left', sortable: true },
+
         {
             id: 'repair_list_name',
             label: 'รายการ',
@@ -372,7 +460,7 @@ export default function PMPlistPage() {
         { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
         {
             id: 'actions',
-            label: 'จัดการ',
+            label: 'ดำเนินการ',
             align: 'center',
             width: '120px',
             renderCell: (_value, row: RowData) => (
@@ -445,6 +533,28 @@ export default function PMPlistPage() {
             setEquipmentListOptions(options);
         } else {
             setEquipmentListOptions([]);
+        }
+    };
+    const handleEquipmentSelectGroup = (value: string) => {
+        setSelectedEquipmentTypeGroup(value);
+
+        const selectedEquipment = equipmentListData.find(equipType => equipType.id === value);
+        setSelectedEquipTypeCodeGroup(selectedEquipment?.code ?? '');
+
+        if (!value) {
+            setEquipmentListOptionsGroup([]);
+            return;
+        }
+
+        if (selectedEquipment && selectedEquipment.repair_list) {
+            // Transform repair_list to options format
+            const options = selectedEquipment.repair_list.map(equip => ({
+                value: equip.repair_list_id,
+                label: ` - ${equip.repair_list_name}`
+            }));
+            setEquipmentListOptionsGroup(options);
+        } else {
+            setEquipmentListOptionsGroup([]);
         }
     };
     /* Form Search */
@@ -1092,7 +1202,7 @@ export default function PMPlistPage() {
                 };
 
                 await callApi(
-                    `${API_BASE_URL}/v1/pm-plan-machine/insert`,
+                    `${API_BASE_URL}v1/pm-plan-machine/insert`,
                     'POST',
                     payload,
                     {
@@ -1121,6 +1231,71 @@ export default function PMPlistPage() {
             });
         } finally {
             setIsSaving(false); // Re-enable button
+        }
+    };
+
+    /* บันทึกข้อมูลการตั้งค่าแบบกลุ่ม */
+    const handleSaveGroup = async () => {
+        // Validation
+        if (!groupByDistanceValue || !groupByTimePeriodDaysValue) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        if (!selectedCategoryFilterGroup || !selectedEquipmentTypeGroup) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'กรุณาเลือกประเภทอุปกรณ์และรายการซ่อมบำรุง',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+        setIsSavingGroup(true);
+        try {
+            // บันทึกข้อมูล - Backend จะจัดการทั้งตารางหลักและตารางรายการอุปกรณ์
+            const settingPayload = {
+                equipType_id: selectedEquipmentTypeGroup,
+                equipType_code: selectedEquipTypeCodeGroup,
+                repair_list_id: selectedCategoryFilterGroup,
+                by_timePeriodHours: groupByDistanceValue || 0,
+                by_timePeriodDays: groupByTimePeriodDaysValue || 0
+            };
+
+            await callApi(
+                `${API_BASE_URL}v1/pm-plan-machine-group/insert`,
+                'POST',
+                settingPayload,
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+
+            Swal.fire({
+                icon: 'success',
+                title: 'บันทึกสำเร็จ',
+                text: `บันทึกข้อมูลเรียบร้อยแล้ว`,
+                confirmButtonText: 'ตกลง'
+            });
+
+            // Refresh table and close modal
+            setRefetchTriggerGroup((prev) => prev + 1);
+            closeModals();
+        } catch (error) {
+            console.error('Error saving group data:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
+                confirmButtonText: 'ตกลง'
+            });
+        } finally {
+            setIsSavingGroup(false);
         }
     };
 
@@ -1493,8 +1668,8 @@ export default function PMPlistPage() {
                                                 <div className="md:col-span-5">
                                                     <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
                                                     <Select2
-                                                        value={selectedEquipmentType}
-                                                        onChange={handleEquipmentSelect}
+                                                        value={selectedEquipmentTypeGroup}
+                                                        onChange={handleEquipmentSelectGroup}
                                                         fetchOptions={fetchEquipmentOptions}
                                                         isSearchable={true}
                                                         placeholder="เลือกประเภทอุปกรณ์"
@@ -1506,9 +1681,9 @@ export default function PMPlistPage() {
                                                 <div className="md:col-span-5">
                                                     <Label className="block text-sm font-medium mb-2">หมวดหมู่รายการ</Label>
                                                     <Select2
-                                                        value={selectedCategoryFilter}
-                                                        onChange={(value) => setSelectedCategoryFilter(value)}
-                                                        options={equipmentListOptions}
+                                                        value={selectedCategoryFilterGroup}
+                                                        onChange={(value) => setSelectedCategoryFilterGroup(value)}
+                                                        options={equipmentListOptionsGroup}
                                                         isSearchable={true}
                                                         placeholder="เลือกหมวดหมู่"
                                                         required={false}
@@ -1522,7 +1697,7 @@ export default function PMPlistPage() {
                                                         variant="outline"
                                                         size="sm"
                                                         className="primary-root text-white w-full h-[40px]"
-                                                        onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                                                        onClick={() => setRefetchTriggerGroup((prev) => prev + 1)}
                                                     >
                                                         ค้นหา
                                                     </Button>
@@ -1531,7 +1706,7 @@ export default function PMPlistPage() {
                                                     <Button
                                                         size="sm"
                                                         className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1 w-full h-[40px]"
-                                                        onClick={handleResetFormSearch}
+                                                        onClick={handleResetFormSearchGroup}
                                                     >
                                                         <svg
                                                             xmlns="http://www.w3.org/2000/svg"
@@ -1581,7 +1756,6 @@ export default function PMPlistPage() {
                                             opacity: animateGroupModal ? 1 : 0,
                                             backdropFilter: animateGroupModal ? 'blur(3px)' : 'blur(0px)'
                                         }}
-                                        onClick={closeModals}
                                     >
                                         <div
                                             className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg w-full max-w-3xl transition-all duration-350 ease-in-out"
@@ -1608,31 +1782,36 @@ export default function PMPlistPage() {
                                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                                             เลือกประเภทอุปกรณ์
                                                         </label>
-                                                        <EquipmentTypeSelect />
+
+                                                        <Select2
+                                                            value={selectedEquipmentTypeGroup}
+                                                            onChange={handleEquipmentSelectGroup}
+                                                            fetchOptions={fetchEquipmentOptions}
+                                                            isSearchable={true}
+                                                            placeholder="เลือกประเภทอุปกรณ์"
+                                                            required={false}
+                                                            className="!h-11"
+                                                            disabled={isEditMode}
+                                                        />
                                                     </div>
                                                     <div className="mt-4">
                                                         <Label>รายการซ่อมบำรุง</Label>
                                                         <div className="relative">
-                                                            <SelectComponent
-                                                                options={[
-                                                                    { value: 'MT0001', label: 'น้ำมันเกียร์' },
-                                                                    { value: 'MT0002', label: 'น้ำมันไฮดรอลิค' },
-                                                                    { value: 'MT0003', label: 'จาระบี' },
-                                                                    { value: 'MT0004', label: 'เทอร์ไบน์' },
-                                                                    { value: 'MT0005', label: 'Compressor' },
-                                                                    { value: 'MT0006', label: 'Gas Engine' },
-                                                                    { value: 'MT0007', label: 'น้ำมันเครื่อง' },
-                                                                    { value: 'MT0008', label: 'Hot oil' },
-                                                                ]}
-                                                                placeholder="เลือกประเภทการบำรุงรักษา"
-                                                                onChange={(value) => setSelectedMaintenanceType(value)}
-                                                                className="dark:bg-dark-900"
-                                                            />
+
                                                             <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
                                                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
                                                                     <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                                                                 </svg>
                                                             </span>
+                                                            <Select2
+                                                                value={selectedCategoryFilterGroup}
+                                                                onChange={(value) => setSelectedCategoryFilterGroup(value)}
+                                                                options={equipmentListOptionsGroup}
+                                                                isSearchable={true}
+                                                                placeholder="เลือกหมวดหมู่"
+                                                                required={false}
+                                                                className="!h-11"
+                                                            />
                                                         </div>
                                                     </div>
                                                     <div className="mb-4">
@@ -1650,6 +1829,8 @@ export default function PMPlistPage() {
                                                                         inputMode="decimal"
                                                                         pattern="[0-9]*\.?[0-9]*"
                                                                         onKeyDown={handleNumericInput}
+                                                                        value={formatNumThousand(groupByDistanceValue)}
+                                                                        onChange={(e) => setGroupByDistanceValue(removeComma(e.target.value))}
                                                                         className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
                                                                     <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
@@ -1667,6 +1848,8 @@ export default function PMPlistPage() {
                                                                         inputMode="decimal"
                                                                         pattern="[0-9]*\.?[0-9]*"
                                                                         onKeyDown={handleNumericInput}
+                                                                        value={formatNumThousand(groupByTimePeriodDaysValue)}
+                                                                        onChange={(e) => setGroupByTimePeriodDaysValue(removeComma(e.target.value))}
                                                                         className="bg-white w-full px-3 py-4 text-4xl text-orange-500 border rounded-lg focus:outline-none focus:border-blue-500 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
                                                                     />
                                                                     <span className="absolute right-10 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none dark:text-gray-400">
@@ -1680,7 +1863,9 @@ export default function PMPlistPage() {
                                                 </div>
                                             </div>
                                             <div className="flex justify-end">
-                                                <Button>บันทึก</Button>
+                                                <Button onClick={handleSaveGroup} disabled={isSavingGroup}>
+                                                    {isSavingGroup ? 'กำลังบันทึก...' : 'บันทึก'}
+                                                </Button>
                                                 <Button
                                                     onClick={closeModals}
                                                     variant="outline"
@@ -1693,6 +1878,30 @@ export default function PMPlistPage() {
                                     </div>
                                 )}
                                 {/* Group Modal */}
+                                <div className="mt-6">
+                                    {/* ตารางรายการ */}
+                                    <div className="card">
+                                        <div className="card-body text-sm">
+                                            <h5 className="card-title text-base mb-2">รายการซ่อมบำรุง</h5>
+                                            <DataTable
+                                                key={refetchTriggerGroup}
+                                                columns={columns}
+                                                data={tableDataGroup}
+                                                hasPagination={true}
+                                                onFetchData={fetchDataGroup}
+                                                totalCount={totalCountGroup}
+                                                isLoading={loadingGroup}
+                                                id="maintenance-records-table-group"
+                                                emptyMessage="ไม่พบรายการซ่อมบำรุง"
+                                                pageSizeOptions={[10, 25, 50, 100]}
+                                                defaultSortColumn="id"
+                                                defaultSortDirection="desc"
+                                                stateSave={true}
+                                                stateDuration={0}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
                             </>
                         )}
                     </div>
