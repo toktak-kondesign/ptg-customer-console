@@ -312,7 +312,7 @@ export default function UserGroupFormPage() {
     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
     { value: '11', label: 'รออนุมัติปิดใบแจ้งซ่อม' },
   ];
-  const [typeOption, setTypeOption] = useState<string>('1');
+  const [typeOption, setTypeOption] = useState<string>('');
 
   const [nowMinutes, setNowMinutes] = useState(() => {
     const d = new Date();
@@ -478,6 +478,9 @@ export default function UserGroupFormPage() {
       setAssignedDate(response?.assigned_date);
       setEstimateDate(response?.estimate_date);
       setReqCloseDate(response?.reqClose_date);
+      if (response?.serviceType_id) {
+        setTypeOption(response.serviceType_id.toString());
+      }
       handleSelectResult(response?.ticket_no);
       setMainData(response);
 
@@ -680,13 +683,21 @@ export default function UserGroupFormPage() {
     }
   };
 
-  const canSave = isEditMode && operationalDetails.trim() !== '';
+  const canSave = isEditMode && operationalDetails.trim() !== '' && typeOption.trim() !== '';
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // console.log('images', images);
     // return;
+    if (typeOption.trim() === '') {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ไม่สามารถบันทึกได้',
+        text: 'กรุณาเลือกประเภทบริการ',
+      });
+      return;
+    }
     if (operationalDetails.trim() === '') {
       Swal.fire({
         icon: 'warning',
@@ -968,6 +979,22 @@ export default function UserGroupFormPage() {
 
   // ฟังก์ชันสำหรับทำการปิดงานหลังจากบันทึกการปฏิบัติงานเสร็จ
   const handleCloseWorkAfterNote = async () => {
+    if (typeOption.trim() === '') {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ไม่สามารถบันทึกได้',
+        text: 'กรุณาเลือกประเภทบริการ',
+      });
+      return;
+    }
+    if (operationalDetails.trim() === '') {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ไม่สามารถบันทึกได้',
+        text: 'กรุณากรอกข้อมูลให้ครบถ้วน',
+      });
+      return;
+    }
     try {
       const formData = new FormData();
       formData.append('serviceReqAssign_id', assignList?.serviceReqAssign_id);

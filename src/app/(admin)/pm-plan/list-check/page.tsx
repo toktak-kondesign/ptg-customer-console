@@ -125,7 +125,8 @@ export default function ListCheckPage() {
     const [listData, setListData] = useState<CheckListData[]>([]);
     const [isLoadingList, setIsLoadingList] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
-    const [perPage] = useState(10);
+    const [pageSize, setPageSize] = useState(10);
+    const [pageSizeOptions] = useState([10, 25, 50, 100]);
     const [totalPages, setTotalPages] = useState(1);
     const [totalItems, setTotalItems] = useState(0);
 
@@ -145,7 +146,7 @@ export default function ListCheckPage() {
         console.log('Search params:', searchParams);
         if (viewMode === 'list') {
             setCurrentPage(1); // Reset to first page when searching
-            fetchListData(1);
+            fetchListData(1, pageSize);
         } else {
             // For calendar view, use the current calendar date range
             if (calendarDateRange) {
@@ -183,7 +184,7 @@ export default function ListCheckPage() {
         // Refresh data after reset
         if (viewMode === 'list') {
             setCurrentPage(1);
-            fetchListData(1);
+            fetchListData(1, pageSize);
         } else {
             fetchCalendarData(startDateISO, endDateISO);
         }
@@ -466,12 +467,12 @@ export default function ListCheckPage() {
     };
 
     // Fetch list data from API
-    const fetchListData = async (page: number = 1) => {
+    const fetchListData = async (page: number = 1, perPageSize: number = pageSize) => {
         setIsLoadingList(true);
         try {
             const queryString = buildQueryString({
                 page: String(page),
-                per_page: String(perPage)
+                per_page: String(perPageSize)
             });
 
             const response = await callApi<ListPlanEquipmentsApiResponse>(
@@ -519,7 +520,7 @@ export default function ListCheckPage() {
                     }
 
                     return {
-                        id: (page - 1) * perPage + index + 1,
+                        id: (page - 1) * perPageSize + index + 1,
                         workOrderNo: item.pm_no || '',
                         scheduledDate: planDate,
                         equipmentCode: item.EquipID || '',
@@ -924,10 +925,10 @@ export default function ListCheckPage() {
     // Fetch list data when view mode is 'list' or page changes
     useEffect(() => {
         if (viewMode === 'list') {
-            fetchListData(currentPage);
+            fetchListData(currentPage, pageSize);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [viewMode, currentPage]);
+    }, [viewMode, currentPage, pageSize]);
 
     // Convert data to calendar events
     const calendarEvents = checkListData.map(item => ({
@@ -1470,51 +1471,96 @@ export default function ListCheckPage() {
                             emptyMessage="ไม่พบข้อมูลรายการตรวจเช็ค"
                         />
                         {/* Custom Pagination */}
-                        {!isLoadingList && totalPages > 1 && (
-                            <div className="flex items-center justify-between mt-4 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
-                                <div className="text-sm text-gray-700 dark:text-gray-300">
-                                    แสดง {((currentPage - 1) * perPage) + 1} - {Math.min(currentPage * perPage, totalItems)} จาก {totalItems} รายการ
+                        {!isLoadingList && (
+                            <div className="flex flex-col md:flex-row justify-between items-center mt-4 gap-4 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+                                <div className="flex items-center space-x-2">
+                                    <label
+                                        htmlFor="list-check-page-size"
+                                        className="text-sm text-gray-600 dark:text-gray-400"
+                                    >
+                                        แสดง
+                                    </label>
+                                    <select
+                                        id="list-check-page-size"
+                                        className="border rounded px-2 py-1 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                        value={pageSize}
+                                        onChange={(e) => {
+                                            setPageSize(Number(e.target.value));
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        {pageSizeOptions.map((size) => (
+                                            <option key={size} value={size}>
+                                                {size}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <span className="text-sm text-gray-600 dark:text-gray-400">รายการต่อหน้า</span>
                                 </div>
-                                <div className="flex items-center gap-2">
+
+                                <div className="text-sm text-gray-500 dark:text-gray-400">
+                                    แสดง {listData.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} ถึง{" "}
+                                    {Math.min(currentPage * pageSize, totalItems)}{" "}
+                                    จากทั้งหมด {totalItems} รายการ
+                                </div>
+
+                                <div className="flex items-center space-x-1">
                                     <button
-                                        onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                        className="px-3 py-1 rounded border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 dark:bg-gray-800"
                                         disabled={currentPage === 1}
-                                        className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        onClick={() => setCurrentPage(1)}
                                     >
-                                        ก่อนหน้า
+                                        «
                                     </button>
-                                    <div className="flex items-center gap-1">
-                                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                            let pageNum;
-                                            if (totalPages <= 5) {
-                                                pageNum = i + 1;
-                                            } else if (currentPage <= 3) {
-                                                pageNum = i + 1;
-                                            } else if (currentPage >= totalPages - 2) {
-                                                pageNum = totalPages - 4 + i;
-                                            } else {
-                                                pageNum = currentPage - 2 + i;
-                                            }
-                                            return (
-                                                <button
-                                                    key={pageNum}
-                                                    onClick={() => setCurrentPage(pageNum)}
-                                                    className={`px-3 py-1.5 text-sm font-medium rounded-md ${currentPage === pageNum
-                                                        ? 'bg-blue-600 text-white'
-                                                        : 'text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
-                                                        }`}
-                                                >
-                                                    {pageNum}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
                                     <button
-                                        onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                        disabled={currentPage === totalPages}
-                                        className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="px-3 py-1 rounded border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 dark:bg-gray-800"
+                                        disabled={currentPage === 1}
+                                        onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                                     >
-                                        ถัดไป
+                                        ‹
+                                    </button>
+
+                                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                        let pageNum;
+                                        if (totalPages <= 5) {
+                                            pageNum = i + 1;
+                                        } else if (currentPage <= 3) {
+                                            pageNum = i + 1;
+                                        } else if (currentPage >= totalPages - 2) {
+                                            pageNum = totalPages - 4 + i;
+                                        } else {
+                                            pageNum = currentPage - 2 + i;
+                                        }
+
+                                        return (
+                                            <button
+                                                key={pageNum}
+                                                className={`px-3 py-1 rounded border ${currentPage === pageNum
+                                                    ? "bg-blue-500 text-white border-blue-500"
+                                                    : "border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 dark:bg-gray-800"
+                                                    }`}
+                                                onClick={() => setCurrentPage(pageNum)}
+                                            >
+                                                {pageNum}
+                                            </button>
+                                        );
+                                    })}
+
+                                    <button
+                                        className="px-3 py-1 rounded border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 dark:bg-gray-800"
+                                        disabled={currentPage === totalPages}
+                                        onClick={() =>
+                                            setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                                        }
+                                    >
+                                        ›
+                                    </button>
+                                    <button
+                                        className="px-3 py-1 rounded border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 dark:bg-gray-800"
+                                        disabled={currentPage === totalPages}
+                                        onClick={() => setCurrentPage(totalPages)}
+                                    >
+                                        »
                                     </button>
                                 </div>
                             </div>
