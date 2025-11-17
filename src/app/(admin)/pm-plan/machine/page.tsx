@@ -407,7 +407,85 @@ export default function PMPlistPage() {
                 );
             },
         },
-
+        { id: 'chauffeur_name', label: 'พนักงาน', align: 'left', sortable: true },
+        {
+            id: 'repair_list_name',
+            label: 'รายการ',
+            align: 'left',
+            sortable: true,
+            nowrap: true,
+            renderCell: (_value, row: RowData) => {
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                const serviceLogDisplay = serviceLogDisplayMap[maintenanceRow.id as number];
+                const byTimePeriodDaysNumber = Number.parseInt(
+                    String(maintenanceRow.by_timePeriodDays ?? "0"),
+                    10
+                );
+                const byDistanceNumber = Number.parseInt(
+                    String(maintenanceRow.by_timePeriodHours ?? "0"),
+                    10
+                );
+                const latestServiceDateDisplay = serviceLogDisplay?.latestServiceDate
+                    ?? (maintenanceRow.latest_serviceDate || '');
+                const nextAppointmentDateDisplay = serviceLogDisplay?.nextAppointmentDate
+                    ?? (maintenanceRow.next_appointmentDate || '');
+                const nextAppointmentMileageNumber = serviceLogDisplay?.next_appointment_hours ?? null;
+                return (
+                    <div className="flex items-start">
+                        <div>
+                            <div className="font-medium">{maintenanceRow.repair_list_name}</div>
+                            <div className="text-md">
+                                <span className="px-2 -py-1 rounded-lg bg-blue-500 text-white me-1">{formatNumThousand(byTimePeriodDaysNumber)} วัน</span>
+                                <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(byDistanceNumber)} ชม.</span>
+                            </div>
+                            <div className="text-xs text-blue-500 mt-2">
+                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay : ' - '}
+                            </div>
+                            <div className="text-xs text-yellow-600">
+                                นัดหมายครั้งถัดไป : {nextAppointmentDateDisplay ? nextAppointmentDateDisplay : ' - '}
+                                <span className="text-xs text-gray-500 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} ชม.` : ''}</span>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+        },
+        {
+            id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            renderCell: (_value, row: RowData) => {
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return <div>{formatDateThai(maintenanceRow.createdDate ?? '')}</div>;
+            }
+        },
+        { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
+        {
+            id: 'actions',
+            label: 'ดำเนินการ',
+            align: 'center',
+            width: '120px',
+            renderCell: (_value, row: RowData) => (
+                <TableActions
+                    id={row.id}
+                    onEdit={() => handleEditRecord(row)}
+                    onDelete={(id) => handleDeleteRecord(id)}
+                />
+            )
+        }
+    ];
+    const columnsGroup: Column[] = [
+        { id: 'Id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true, renderCell: (_value: string | number, _row: RowData, rowNumber?: number) => (<div>{rowNumber ?? '-'}</div>) },
+        {
+            id: 'xVehicleID_c', label: 'ประเภทอุปกรณ์', align: 'left', sortable: true,
+            renderCell: (_value, row: RowData) => {
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return (
+                    <div>
+                        <div className="text-xs text-gray-500">[{maintenanceRow.equipType_code}]</div>
+                        <div>{maintenanceRow.equipType_name}</div>
+                    </div>
+                );
+            },
+        },
         {
             id: 'repair_list_name',
             label: 'รายการ',
@@ -1885,7 +1963,7 @@ export default function PMPlistPage() {
                                             <h5 className="card-title text-base mb-2">รายการซ่อมบำรุง</h5>
                                             <DataTable
                                                 key={refetchTriggerGroup}
-                                                columns={columns}
+                                                columns={columnsGroup}
                                                 data={tableDataGroup}
                                                 hasPagination={true}
                                                 onFetchData={fetchDataGroup}
