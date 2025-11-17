@@ -17,6 +17,8 @@ import 'dayjs/locale/th';
 import callApi from '@/services/api';
 import Swal from 'sweetalert2';
 import router from "next/router";
+import type { SweetAlertResult } from "sweetalert2";
+
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -1911,7 +1913,7 @@ export default function PMPCheckSheetPage() {
                             row.plan_status_id == 2 ?
                                 <TableActions
                                     id={row.id}
-                                    onView={(id) => alert('onView')}
+                                    onView={(id) => handleOpenPmPlan(row.ckByEquipments_id)}
                                     onEdit={(id) => handleEdit(row.ckByEquipments_id)}
                                 />
                                 :
@@ -1929,6 +1931,46 @@ export default function PMPCheckSheetPage() {
             nowrap: true
         }
     ];
+
+    const handleOpenPmPlan = async (ckByEquipments_id: string) => {
+        const reqBody = {
+            ckByEquipments_id: ckByEquipments_id
+        }
+
+        Swal.fire({
+            title: "คุณแน่ใจหรือไม่?",
+            text: "คุณต้องการที่เปิดแผนใช่หรือไม่?",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "ใช่, เปิดเลย!",
+            cancelButtonText: "ยกเลิก",
+        }).then(async (result: SweetAlertResult) => {
+            if (result.isConfirmed) {
+                // Delete logic here
+                const response: any = await callApi(`/v1/maintenance-plan/open-plan-pm`, 'POST', reqBody);
+                console.log("response => ", response)
+                if (response.status === 201) {
+                    Swal.fire({
+                        title: 'เปิดแผนสำเร็จ!',
+                        icon: 'success',
+                        showConfirmButton: false,
+                        timer: 1500
+                    }).then(() => {
+                        fetchCheckSheetPlan({ page: 1, pageSize: 10, sortColumn: 'running_no', sortDirection: 'desc' });
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'เปิดแผนไม่สำเร็จ!',
+                        icon: 'error',
+                        showConfirmButton: false,
+                        timer: 1500
+                    });
+                }
+            }
+        });
+    }
 
     const fetchSelectCompany = async () => {
         try {
