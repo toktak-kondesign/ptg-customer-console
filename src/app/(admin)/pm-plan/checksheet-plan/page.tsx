@@ -375,52 +375,53 @@ export default function PMPCheckSheetPage() {
 
     const fetchCheckSheetPlan = useCallback(
         async ({
-          page,
-          pageSize,
-          sortColumn,
-          sortDirection,
+            page,
+            pageSize,
+            sortColumn,
+            sortDirection,
         }: {
-          page: number;
-          pageSize: number;
-          sortColumn: string | null;
-          sortDirection: "asc" | "desc";
+            page: number;
+            pageSize: number;
+            sortColumn: string | null;
+            sortDirection: "asc" | "desc";
         }) => {
-        try {
-            const response = await callApi<any>(`/v1/maintenance-plan/get-plan-pm?page=${page}&perPage=${pageSize}&order=running_no&sort=desc`, 'GET');
+            try {
+                const response = await callApi<any>(`/v1/maintenance-plan/get-plan-pm?page=${page}&perPage=${pageSize}&order=running_no&sort=desc`, 'GET');
 
-            if (response && response.data && Array.isArray(response.data)) {
-                const transformedData: PMPlanData[] = response.data.map((item: any, index: number) => ({
-                    id: item.pm_plan_id, // Assuming the ID field is pm_plan_id
-                    index: (page - 1) * pageSize + index + 1,
-                    reasonClosePlan: item.reason_close_plan || '-',
-                    autoAssign: item.is_auto_assign === 1 ? 'มอบหมายอัตโนมัติ' : 'ไม่มอบหมาย',
-                    machineType: `${item.equipType_code} - ${item.equipType_name}`,
-                    machineName: `${item.EquipID} | ${item.EquipDescription}`,
-                    machineLocation: item.location_name || 'N/A',
-                    startDate: item.start_plan_date ? dayjs(item.start_plan_date).format('DD/MM/BBBB') : '-',
-                    checksheetName: item.checksheet_name,
-                    frequency: item.frequency_name,
-                    alertBefore: item.alert_name,
-                    dayOfRound: item.day_of_round || '-',
-                    createDate: item.create_date ? dayjs(item.create_date).format('DD/MM/BBBB HH:mm') : '-',
-                    createBy: item.create_by_name,
-                    lastModifyDate: item.update_date ? dayjs(item.update_date).format('DD/MM/BBBB HH:mm') : '-',
-                    lastModifier: item.update_by_name || '-',
-                    ckByEquipments_id: item.ckByEquipments_id,
-                    frequency_id: item.frequency_id,
-                    alert_id: item.alert_id,
-                }));
-                setPmPlanList(transformedData);
-                setTotalCheckSheetPlanList(response.total);
-            } else {
-                console.error('API response error: Invalid data structure for PM Plan');
+                if (response && response.data && Array.isArray(response.data)) {
+                    const transformedData: PMPlanData[] = response.data.map((item: any, index: number) => ({
+                        id: item.pm_plan_id, // Assuming the ID field is pm_plan_id
+                        index: (page - 1) * pageSize + index + 1,
+                        reasonClosePlan: item.reason_close_plan || '-',
+                        autoAssign: item.is_auto_assign === 1 ? 'มอบหมายอัตโนมัติ' : 'ไม่มอบหมาย',
+                        machineType: `${item.equipType_code} - ${item.equipType_name}`,
+                        machineName: `${item.EquipID} | ${item.EquipDescription}`,
+                        machineLocation: item.location_name || 'N/A',
+                        startDate: item.start_plan_date ? dayjs(item.start_plan_date).format('DD/MM/BBBB') : '-',
+                        checksheetName: item.checksheet_name,
+                        frequency: item.frequency_name,
+                        alertBefore: item.alert_name,
+                        dayOfRound: item.day_of_round || '-',
+                        createDate: item.create_date ? dayjs(item.create_date).format('DD/MM/BBBB HH:mm') : '-',
+                        createBy: item.create_by_name,
+                        lastModifyDate: item.update_date ? dayjs(item.update_date).format('DD/MM/BBBB HH:mm') : '-',
+                        lastModifier: item.update_by_name || '-',
+                        ckByEquipments_id: item.ckByEquipments_id,
+                        frequency_id: item.frequency_id,
+                        alert_id: item.alert_id,
+                        plan_status_id: item.plan_status_id,
+                    }));
+                    setPmPlanList(transformedData);
+                    setTotalCheckSheetPlanList(response.total);
+                } else {
+                    console.error('API response error: Invalid data structure for PM Plan');
+                    setPmPlanList([]);
+                }
+            } catch (error) {
+                console.error('Error fetching PM Plan list:', error);
                 setPmPlanList([]);
             }
-        } catch (error) {
-            console.error('Error fetching PM Plan list:', error);
-            setPmPlanList([]);
-        }
-    }, []);
+        }, []);
 
     // Fetch data on component mount
     useEffect(() => {
@@ -554,7 +555,7 @@ export default function PMPCheckSheetPage() {
     const handleEdit = (ckByEquipments_id: string) => {
         // Find the plan to edit
         const planToEdit = pmPlanList.find((plan: any) => plan.ckByEquipments_id === ckByEquipments_id);
-        console.log("planToEdit:::", planToEdit)
+
         if (planToEdit) {
             setEditingPlan(planToEdit);
             setEditFormData({
@@ -579,7 +580,7 @@ export default function PMPCheckSheetPage() {
         }
 
         const response: any = await callApi(`/v1/maintenance-plan/update-plan-pm`, 'POST', reqBody);
-        if(response.status === 200){
+        if (response.status === 200) {
             Swal.fire({
                 title: 'บันทึกสำเร็จ!',
                 text: 'บันทึกสำเร็จ',
@@ -604,7 +605,7 @@ export default function PMPCheckSheetPage() {
 
     // Handle close plan
     const handleClosePlan = (ckByEquipments_id: string) => {
-        console.log("ckByEquipments_id :::: ",ckByEquipments_id)
+        console.log("ckByEquipments_id :::: ", ckByEquipments_id)
         setClosingPlanId(ckByEquipments_id);
         setClosePlanReason('');
         setShowClosePlanModal(true);
@@ -625,7 +626,7 @@ export default function PMPCheckSheetPage() {
 
         const response: any = await callApi(`/v1/maintenance-plan/close-plan-pm`, 'POST', reqBody);
 
-        if(response.status === 201){
+        if (response.status === 201) {
             Swal.fire({
                 title: 'ปิดแผน PM สำเร็จ',
                 icon: 'success',
@@ -1902,15 +1903,27 @@ export default function PMPCheckSheetPage() {
         {
             id: 'actions',
             label: 'ดำเนินการ',
-            renderCell: (value: unknown, row: RowData) => (
-                <div className="bg-white sticky dark:bg-gray-800 flex justify-center">
-                    <TableActions
-                        id={row.id}
-                        onViewClose={(id) => handleClosePlan(row.ckByEquipments_id)}
-                        onEdit={(id) => handleEdit(row.ckByEquipments_id)}
-                    />
-                </div>
-            ),
+            renderCell: (value: unknown, row: RowData) => {
+                console.log("row => ", row)
+                return (
+                    <div className="bg-white sticky dark:bg-gray-800 flex justify-center">
+                        {
+                            row.plan_status_id == 2 ?
+                                <TableActions
+                                    id={row.id}
+                                    onView={(id) => alert('onView')}
+                                    onEdit={(id) => handleEdit(row.ckByEquipments_id)}
+                                />
+                                :
+                                <TableActions
+                                    id={row.id}
+                                    onViewClose={(id) => handleClosePlan(row.ckByEquipments_id)}
+                                    onEdit={(id) => handleEdit(row.ckByEquipments_id)}
+                                />
+                        }
+                    </div>
+                )
+            },
             sortable: false,
             width: '100px',
             nowrap: true
@@ -2627,7 +2640,7 @@ export default function PMPCheckSheetPage() {
                                                 />
                                             </div>
                                         </div>
-                                        
+
                                         {/* กำหนดวันในรอบ - แสดงเมื่อเลือก specify_weekday */}
                                         {individualFormData.frequency === 'specify_weekday' && (
                                             <div>
