@@ -1110,13 +1110,20 @@ export default function PMCheckupToday() {
     };
 
     const handleItemValueChange = (itemId: number, value: string) => {
-        setInspectionItems(items =>
-            items.map(item =>
-                item.id === itemId
-                    ? { ...item, value }
-                    : item
-            )
-        );
+        // อนุญาตเฉพาะตัวเลขและทศนิยม (เช่น 10.5, 123.456, 0.5)
+        // อนุญาตให้มีจุดทศนิยมได้ 1 จุด และตัวเลขก่อนและหลังจุด
+        const numericPattern = /^-?\d*\.?\d*$/;
+        
+        // ถ้า value เป็นค่าว่างหรือตรงกับ pattern ให้อัพเดท
+        if (value === '' || numericPattern.test(value)) {
+            setInspectionItems(items =>
+                items.map(item =>
+                    item.id === itemId
+                        ? { ...item, value }
+                        : item
+                )
+            );
+        }
     };
 
     const handleImageUpload = (itemId: number, event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1691,9 +1698,13 @@ export default function PMCheckupToday() {
                                                             {((apiItem ? apiItem.check_results === 2 : item.optionType === 'textNote')) && (
                                                                 <>
                                                                     <Input
+                                                                        type="text"
+                                                                        inputMode="decimal"
                                                                         value={item.value}
                                                                         onChange={(e) => handleItemValueChange(item.id, e.target.value)}
                                                                         className="!w-18"
+                                                                        placeholder="0.00"
+                                                                        pattern="[0-9]*\.?[0-9]*"
                                                                     />
                                                                 </>
                                                             )}

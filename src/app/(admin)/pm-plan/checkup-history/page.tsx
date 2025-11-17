@@ -105,7 +105,7 @@ export default function PMPCheckupHistory() {
             equipmentType: `${item.equipType_code || ''} - ${item.equipType_name || ''}`.trim(),
             location: item.locName || '-',
             checksheetName: item.checksheet_name || '',
-            passedItems: item.qty_normal || 0,
+            passedItems: (item.qty_normal || 0) + (item.qty_na || 0),
             totalItems: item.qty_all || 0,
             status: String(item.pm_status_id || 1), // 1=รอดำเนินการตามแผน, 2=ดำเนินการเรียบร้อย, 3=ไม่ได้ดำเนินการ
             performedBy: item.recorder_name || item.operator_name || '-'

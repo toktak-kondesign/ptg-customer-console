@@ -140,34 +140,85 @@ export default function ListCheckPage() {
 
     // Calendar date range state
     const [calendarDateRange, setCalendarDateRange] = useState<{ startDate: string; endDate: string } | null>(null);
+    // เก็บช่วงวันที่เริ่มต้นจาก FullCalendar เพื่อใช้ตอน reset
+    const [initialCalendarRange, setInitialCalendarRange] = useState<{ startDate: string; endDate: string } | null>(null);
 
     // Handle search
     const handleSearch = () => {
         console.log('Search params:', searchParams);
+        
+        // แปลงวันที่จาก searchParams เป็น ISO format และอัพเดท calendarDateRange
+        let startDateISO: string | null = null;
+        let endDateISO: string | null = null;
+        
+        if (searchParams.startDate) {
+            startDateISO = convertBuddhistToISO(searchParams.startDate);
+        }
+        if (searchParams.endDate) {
+            endDateISO = convertBuddhistToISO(searchParams.endDate);
+        }
+        
+        // อัพเดท calendarDateRange ถ้ามีวันที่
+        if (startDateISO && endDateISO) {
+            setCalendarDateRange({ startDate: startDateISO, endDate: endDateISO });
+        }
+        
         if (viewMode === 'list') {
             setCurrentPage(1); // Reset to first page when searching
-            fetchListData(1, pageSize);
+            // เรียก fetchListData ด้วย searchParams ที่ผู้ใช้เลือก
+            fetchListData(1, pageSize, searchParams);
         } else {
-            // For calendar view, use the current calendar date range
-            if (calendarDateRange) {
-                fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate);
+            // For calendar view, use the dates from searchParams
+            if (startDateISO && endDateISO) {
+                fetchCalendarData(startDateISO, endDateISO, searchParams);
+            } else if (calendarDateRange) {
+                fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate, searchParams);
             }
         }
     };
 
     // Handle reset
     const handleReset = () => {
-        // Reset to initial date range (current month)
-        const today = dayjs();
-        const startOfMonth = today.startOf('month');
-        const endOfMonth = today.endOf('month');
-        const startDateISO = startOfMonth.format('YYYY-MM-DD');
-        const endDateISO = endOfMonth.format('YYYY-MM-DD');
+        // ใช้ช่วงวันที่เริ่มต้นจาก FullCalendar ถ้ามี (เพื่อให้ตรงกับที่แสดงจริง)
+        // ไม่งั้นคำนวณใหม่
+        let startDateISO: string;
+        let endDateISO: string;
+        let calendarStart: dayjs.Dayjs;
+        let calendarEnd: dayjs.Dayjs;
 
-        const startDateBuddhist = formatToBuddhistDate(startOfMonth);
-        const endDateBuddhist = formatToBuddhistDate(endOfMonth);
+        if (initialCalendarRange) {
+            // ใช้ช่วงวันที่เริ่มต้นจาก FullCalendar
+            startDateISO = initialCalendarRange.startDate;
+            endDateISO = initialCalendarRange.endDate;
+            calendarStart = dayjs(startDateISO);
+            // endDateISO จาก FullCalendar เป็น exclusive แล้ว (ลบ 1 วันแล้ว) ดังนั้นใช้ตรงๆ
+            calendarEnd = dayjs(endDateISO);
+        } else {
+            // คำนวณใหม่ถ้ายังไม่มี initialCalendarRange
+            const today = dayjs();
+            const startOfMonth = today.startOf('month');
+            const endOfMonth = today.endOf('month');
 
-        setSearchParams({
+            const firstDayOfWeek = startOfMonth.day();
+            calendarStart = startOfMonth.subtract(firstDayOfWeek, 'day');
+
+            const lastDayOfWeek = endOfMonth.day();
+            const daysToAdd = lastDayOfWeek === 0 ? 0 : 7 - lastDayOfWeek;
+            calendarEnd = endOfMonth.add(daysToAdd, 'day');
+
+            startDateISO = calendarStart.format('YYYY-MM-DD');
+            // FullCalendar end date is exclusive ดังนั้นต้องลบ 1 วัน
+            endDateISO = calendarEnd.subtract(1, 'day').format('YYYY-MM-DD');
+        }
+
+        const startDateBuddhist = formatToBuddhistDate(calendarStart);
+        const endDateBuddhist = formatToBuddhistDate(calendarEnd);
+
+        // Update calendar date range ก่อน
+        setCalendarDateRange({ startDate: startDateISO, endDate: endDateISO });
+
+        // สร้าง searchParams ใหม่ที่ reset แล้ว
+        const resetSearchParams = {
             searchTerm: '',
             equipmentType: '',
             startDate: startDateBuddhist,
@@ -176,17 +227,21 @@ export default function ListCheckPage() {
             company: '',
             department: '',
             division: ''
-        });
+        };
 
-        // Update calendar date range
-        setCalendarDateRange({ startDate: startDateISO, endDate: endDateISO });
+        // อัพเดท searchParams ทันที (ไม่ต้องรอ calendarDateRange)
+        setSearchParams(resetSearchParams);
 
-        // Refresh data after reset
+        // Refresh data after reset - เรียก API ทันทีด้วย searchParams ที่ reset แล้ว
         if (viewMode === 'list') {
             setCurrentPage(1);
-            fetchListData(1, pageSize);
+            // เรียก fetchListData ทันทีด้วย searchParams ที่ reset แล้ว
+            setTimeout(() => {
+                fetchListData(1, pageSize, resetSearchParams);
+            }, 0);
         } else {
-            fetchCalendarData(startDateISO, endDateISO);
+            // เรียก fetchCalendarData ด้วย searchParams ที่ reset แล้ว (เพื่อลบ pm_status_id)
+            fetchCalendarData(startDateISO, endDateISO, resetSearchParams);
         }
     };
 
@@ -223,8 +278,9 @@ export default function ListCheckPage() {
                     const christianYear = buddhistYear - 543;
                     const month = thaiMonths[monthName];
 
-                    // Create dayjs object with Christian date
-                    const dateObj = dayjs(`${christianYear}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`);
+                    // Create dayjs object with explicit format string to avoid timezone issues
+                    const dateStr = `${christianYear}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+                    const dateObj = dayjs(dateStr, 'YYYY-MM-DD', true).startOf('day');
 
                     if (dateObj.isValid()) {
                         return dateObj.format('YYYY-MM-DD');
@@ -359,8 +415,9 @@ export default function ListCheckPage() {
     };
 
     // Build query string from search params
-    const buildQueryString = (baseParams: Record<string, string> = {}) => {
+    const buildQueryString = (baseParams: Record<string, string> = {}, customSearchParams?: typeof searchParams) => {
         const params = new URLSearchParams();
+        const paramsToUse = customSearchParams || searchParams;
 
         // Add base params
         Object.entries(baseParams).forEach(([key, value]) => {
@@ -368,44 +425,45 @@ export default function ListCheckPage() {
         });
 
         // Add filter params
-        if (searchParams.searchTerm) {
-            params.append('search', searchParams.searchTerm);
+        if (paramsToUse.searchTerm) {
+            params.append('search', paramsToUse.searchTerm);
         }
-        if (searchParams.equipmentType) {
-            params.append('equipType_id', searchParams.equipmentType);
+        if (paramsToUse.equipmentType) {
+            params.append('equipType_id', paramsToUse.equipmentType);
         }
-        if (searchParams.startDate) {
-            const startDateISO = convertBuddhistToISO(searchParams.startDate);
+        // เพิ่ม start_date และ end_date จาก searchParams เฉพาะเมื่อไม่มีใน baseParams
+        if (!baseParams.start_date && paramsToUse.startDate) {
+            const startDateISO = convertBuddhistToISO(paramsToUse.startDate);
             if (startDateISO) params.append('start_date', startDateISO);
         }
-        if (searchParams.endDate) {
-            const endDateISO = convertBuddhistToISO(searchParams.endDate);
+        if (!baseParams.end_date && paramsToUse.endDate) {
+            const endDateISO = convertBuddhistToISO(paramsToUse.endDate);
             if (endDateISO) params.append('end_date', endDateISO);
         }
-        if (searchParams.status) {
-            params.append('pm_status_id', searchParams.status);
+        if (paramsToUse.status) {
+            params.append('pm_status_id', paramsToUse.status);
         }
-        if (searchParams.company) {
-            params.append('company_id', searchParams.company);
+        if (paramsToUse.company) {
+            params.append('company_id', paramsToUse.company);
         }
-        if (searchParams.department) {
-            params.append('department_id', searchParams.department);
+        if (paramsToUse.department) {
+            params.append('part_id', paramsToUse.department); // ฝ่าย = part_id
         }
-        if (searchParams.division) {
-            params.append('part_id', searchParams.division);
+        if (paramsToUse.division) {
+            params.append('department_id', paramsToUse.division); // แผนก = department_id
         }
 
         return params.toString();
     };
 
     // Fetch calendar data from API
-    const fetchCalendarData = async (startDate: string, endDate: string) => {
+    const fetchCalendarData = async (startDate: string, endDate: string, customSearchParams?: typeof searchParams) => {
         setIsLoadingCalendar(true);
         try {
             const queryString = buildQueryString({
                 start_date: startDate,
                 end_date: endDate
-            });
+            }, customSearchParams);
 
             const response = await callApi<CalendarPlanEquipmentApiResponse>(
                 `/v1/maintenance-plan/calendar-plan-equipments?${queryString}`,
@@ -497,13 +555,30 @@ export default function ListCheckPage() {
     };
 
     // Fetch list data from API
-    const fetchListData = async (page: number = 1, perPageSize: number = pageSize) => {
+    const fetchListData = async (page: number = 1, perPageSize: number = pageSize, customSearchParams?: typeof searchParams) => {
         setIsLoadingList(true);
         try {
-            const queryString = buildQueryString({
+            // สร้าง baseParams โดยเพิ่ม start_date และ end_date
+            const baseParams: Record<string, string> = {
                 page: String(page),
                 per_page: String(perPageSize)
-            });
+            };
+
+            const paramsToUse = customSearchParams || searchParams;
+
+            // ใช้ searchParams ที่ผู้ใช้เลือกก่อน (ถ้ามี) ไม่งั้นใช้ calendarDateRange
+            if (paramsToUse.startDate && paramsToUse.endDate) {
+                const startDateISO = convertBuddhistToISO(paramsToUse.startDate);
+                const endDateISO = convertBuddhistToISO(paramsToUse.endDate);
+                if (startDateISO) baseParams.start_date = startDateISO;
+                if (endDateISO) baseParams.end_date = endDateISO;
+            } else if (calendarDateRange && calendarDateRange.startDate && calendarDateRange.endDate) {
+                // Fallback: ใช้ calendarDateRange ถ้าไม่มี searchParams
+                baseParams.start_date = calendarDateRange.startDate;
+                baseParams.end_date = calendarDateRange.endDate;
+            }
+
+            const queryString = buildQueryString(baseParams, paramsToUse);
 
             const response = await callApi<ListPlanEquipmentsApiResponse>(
                 `/v1/maintenance-plan/list-plan-equipments?${queryString}`,
@@ -916,12 +991,22 @@ export default function ListCheckPage() {
     // Fetch calendar data when view mode is 'calendar'
     useEffect(() => {
         if (viewMode === 'calendar') {
-            // เรียก API ด้วยช่วงวันที่ของเดือนปัจจุบัน
+            // ใช้ช่วงวันที่ที่แสดงจริงในปฏิทิน (full calendar week) เหมือนตอนเริ่มต้น
             const today = dayjs();
             const startOfMonth = today.startOf('month');
             const endOfMonth = today.endOf('month');
-            const startDate = startOfMonth.format('YYYY-MM-DD');
-            const endDate = endOfMonth.format('YYYY-MM-DD');
+
+            // คำนวณวันที่แรกที่แสดงในปฏิทิน (วันแรกของสัปดาห์ที่เดือนเริ่ม)
+            const firstDayOfWeek = startOfMonth.day(); // 0 = Sunday, 1 = Monday, etc.
+            const calendarStart = startOfMonth.subtract(firstDayOfWeek, 'day');
+
+            // คำนวณวันสุดท้ายที่แสดงในปฏิทิน (วันสุดท้ายของสัปดาห์ที่เดือนสิ้นสุด)
+            const lastDayOfWeek = endOfMonth.day();
+            const daysToAdd = 6 - lastDayOfWeek; // จำนวนวันที่ต้องเพิ่มเพื่อให้ครบสัปดาห์
+            const calendarEnd = endOfMonth.add(daysToAdd, 'day');
+
+            const startDate = calendarStart.format('YYYY-MM-DD');
+            const endDate = calendarEnd.format('YYYY-MM-DD');
 
             // เก็บช่วงวันที่เริ่มต้น
             setCalendarDateRange({ startDate, endDate });
@@ -943,11 +1028,22 @@ export default function ListCheckPage() {
                 const endDateBuddhist = formatToBuddhistDate(dayjs(endDateISO));
 
                 // ตั้งค่าตามช่วงวันที่ของปฏิทินเสมอเมื่อเปลี่ยนเป็น list view
-                setSearchParams(prev => ({
-                    ...prev,
-                    startDate: startDateBuddhist,
-                    endDate: endDateBuddhist
-                }));
+                // แต่เช็คว่า searchParams ยังไม่ตรงกับ calendarDateRange ก่อนอัพเดท
+                setSearchParams(prev => {
+                    const prevStartISO = convertBuddhistToISO(prev.startDate);
+                    const prevEndISO = convertBuddhistToISO(prev.endDate);
+                    
+                    // ถ้าค่าเดิมตรงกับ calendarDateRange แล้ว ไม่ต้องอัพเดท
+                    if (prevStartISO === startDateISO && prevEndISO === endDateISO) {
+                        return prev;
+                    }
+                    
+                    return {
+                        ...prev,
+                        startDate: startDateBuddhist,
+                        endDate: endDateBuddhist
+                    };
+                });
             }
         }
     }, [viewMode, calendarDateRange]);
@@ -1441,6 +1537,9 @@ export default function ListCheckPage() {
 
                                     // เก็บช่วงวันที่ของปฏิทิน
                                     setCalendarDateRange({ startDate, endDate });
+                                    
+                                    // เก็บช่วงวันที่เริ่มต้นจาก FullCalendar ครั้งแรก (ถ้ายังไม่มี)
+                                    setInitialCalendarRange(prev => prev || { startDate, endDate });
 
                                     // เรียก API เพื่อดึงข้อมูล
                                     fetchCalendarData(startDate, endDate);
