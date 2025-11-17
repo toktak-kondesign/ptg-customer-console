@@ -262,6 +262,7 @@ export default function UserGroupFormPage() {
       duration: string;
       detail: string;
       remark: string;
+      image_name?: any[];
     }>
   >([]);
   const workNotesEndRef = useRef<HTMLDivElement>(null);
@@ -820,6 +821,7 @@ export default function UserGroupFormPage() {
           duration: `${h} ชั่วโมง ${m} นาที`,
           detail: item.descriptions,
           remark: item.remark,
+          image_name: item.image_name,
         };
       });
 
@@ -1403,6 +1405,21 @@ export default function UserGroupFormPage() {
                     <div className="w-30 p-2 border-r text-center">{item.duration}</div>
                     <div className="flex-1 p-2 border-r break-words whitespace-pre-line">
                       {item.detail}
+                      {item?.image_name && item.image_name.length > 0 && (
+                        <div className="flex flex-wrap gap-2" style={{ height: '50px' }}>
+                          <Image.PreviewGroup>
+                            {item.image_name.map((image: any, idx: number) => (
+                              <ShowImage
+                                image={image}
+                                key={idx}
+                                isView={true}
+                                isDelete={false}
+                                style={{ height: '50px', width: '50px' }}
+                              />
+                            ))}
+                          </Image.PreviewGroup>
+                        </div>
+                      )}
                     </div>
                     <div className="w-40 p-2 break-words whitespace-pre-line">{item.remark}</div>
                   </div>
