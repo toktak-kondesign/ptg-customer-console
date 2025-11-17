@@ -56,6 +56,24 @@ export const formatThaiDateWithFullMonth = (dateString: string | null | undefine
         return dateString;
     }
 };
+export const formatDateTimeThai = (dateString: string): string => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear() + 543; // Convert to Buddhist year
+
+    const hasTimeComponent = dateString.length > 10 && /[T\s]/.test(dateString.slice(10));
+
+    if (!hasTimeComponent) {
+        return `${day}/${month}/${year}`;
+    }
+
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+
+    return `${day}/${month}/${year} ${hours}:${minutes} น.`;
+};
 
 // Function to format date to Thai format with abbreviated month
 export const formatThaiDateWithAbbreviation = (dateString: string | null | undefined): string | undefined => {

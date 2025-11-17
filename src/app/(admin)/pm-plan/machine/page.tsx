@@ -14,6 +14,7 @@ import { formatNumThousand, removeComma } from "@/utils/numberUtils";
 import PMPlanCard from '@/components/pmplan/PMPlanCard';
 import Select2 from "@/components/ui/select/Select2Api";
 import callApi, { API_BASE_URL } from "@/services/api";
+import { formatDateTimeThai } from '@/utils/dateTimeFormatUtils';
 import Swal from 'sweetalert2';
 
 // Define data interface for the vehicle maintenance records
@@ -454,7 +455,7 @@ export default function PMPlistPage() {
             id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
             renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
-                return <div>{formatDateThai(maintenanceRow.createdDate ?? '')}</div>;
+                return <div>{formatDateTimeThai(maintenanceRow.createdDate ?? '')}</div>;
             }
         },
         { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
@@ -532,7 +533,7 @@ export default function PMPlistPage() {
             id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
             renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
-                return <div>{formatDateThai(maintenanceRow.createdDate ?? '')}</div>;
+                return <div>{formatDateTimeThai(maintenanceRow.createdDate ?? '')}</div>;
             }
         },
         { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
@@ -544,8 +545,8 @@ export default function PMPlistPage() {
             renderCell: (_value, row: RowData) => (
                 <TableActions
                     id={row.id}
-                    onEdit={() => handleEditRecord(row)}
-                    onDelete={(id) => handleDeleteRecord(id)}
+                    onEdit={() => handleEditRecordGroup(row)}
+                    onDelete={(id) => handleDeleteRecordGroup(id)}
                 />
             )
         }
@@ -656,6 +657,12 @@ export default function PMPlistPage() {
     }, [showItemModal]);
 
     const openGroupModal = () => {
+        // Clear form for new record
+        setIsEditMode(false);
+        setEditingRecordId(null);
+        setGroupSelectedMaintenanceType('');
+        setGroupByDistanceValue(0);
+        setGroupByTimePeriodDaysValue(0);
         setShowGroupModal(true);
     };
 
@@ -830,6 +837,46 @@ export default function PMPlistPage() {
             clearModalForm();
         }
     };
+    const handleEditRecordGroup = async (row: RowData) => {
+        const parsedRow = row as MaintenanceRecord & RowData;
+        const recordId = parsedRow.id;
+
+        if (!recordId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูลสำหรับการแก้ไข',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        setIsEditMode(true);
+        setEditingRecordId(Number(recordId));
+
+        try {
+            const detailUrl = `${API_BASE_URL}/v1/pm-plan-machine-group/view/${recordId}`.replace(/([^:]\/)\/+/g, '$1');
+            const detail = await callApi<PmPlanMachineDetail>(detailUrl, 'GET');
+
+            // Set group-specific states
+            setGroupSelectedMaintenanceType(detail.repair_list_id || '');
+            setGroupByDistanceValue(Number(detail.by_timePeriodHours ?? 0));
+            setGroupByTimePeriodDaysValue(Number(detail.by_timePeriodDays ?? 0));
+
+            // Open group modal
+            setShowGroupModal(true);
+        } catch (error) {
+            console.error('Error fetching PM plan machine group detail:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถโหลดข้อมูลสำหรับการแก้ไขได้',
+                confirmButtonText: 'ตกลง'
+            });
+            setIsEditMode(false);
+            setEditingRecordId(null);
+        }
+    };
 
     const handleDeleteRecord = async (recordId?: string | number) => {
         if (!recordId) {
@@ -874,6 +921,86 @@ export default function PMPlistPage() {
             }
 
             setRefetchTrigger((prev) => prev + 1);
+
+            Swal.fire({
+                icon: 'success',
+                title: 'ลบสำเร็จ',
+                text: response || 'ลบข้อมูลเรียบร้อยแล้ว',
+                confirmButtonText: 'ตกลง'
+            });
+        } catch (error: unknown) {
+            console.error('Error deleting data:', error);
+            let errorMessage = 'เกิดข้อผิดพลาดในการลบข้อมูล';
+
+            if (typeof error === 'object' && error !== null) {
+                const maybeAxiosError = error as {
+                    response?: { data?: { message?: string } };
+                    message?: string;
+                };
+
+                errorMessage = maybeAxiosError.response?.data?.message
+                    ?? maybeAxiosError.message
+                    ?? errorMessage;
+            }
+
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: errorMessage,
+                confirmButtonText: 'ตกลง'
+            });
+        }
+    };
+    const handleDeleteRecordGroup = async (recordId?: string | number) => {
+        if (!recordId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูลสำหรับการลบ',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        const result = await Swal.fire({
+            title: 'ยืนยันการลบข้อมูล?',
+            text: 'การลบข้อมูลจะไม่สามารถกู้คืนได้',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยัน',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6'
+        });
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        const cleanedUrl = `${API_BASE_URL}/v1/pm-plan-machine-group/delete/${recordId}`.replace(/([^:]\/)\/+/g, '$1');
+
+        try {
+            const response = await callApi<string>(
+                cleanedUrl,
+                'POST',
+                {},
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+
+            // Clear group modal form if currently editing this record
+            if (isEditMode && Number(recordId) === editingRecordId) {
+                setGroupSelectedMaintenanceType('');
+                setGroupByDistanceValue(0);
+                setGroupByTimePeriodDaysValue(0);
+                setIsEditMode(false);
+                setEditingRecordId(null);
+                closeModals();
+            }
+
+            // Refresh group table data
+            setRefetchTriggerGroup((prev) => prev + 1);
 
             Swal.fire({
                 icon: 'success',
@@ -1194,6 +1321,15 @@ export default function PMPlistPage() {
         setAnimateGroupModal(false);
         setAnimateItemModal(false);
 
+        // Clear edit mode states
+        setIsEditMode(false);
+        setEditingRecordId(null);
+
+        // Clear group modal states
+        setGroupSelectedMaintenanceType('');
+        setGroupByDistanceValue(0);
+        setGroupByTimePeriodDaysValue(0);
+
         // Close modal after animation completes with slightly longer delay
         // for smoother exit animation
         setTimeout(() => {
@@ -1325,7 +1461,8 @@ export default function PMPlistPage() {
             return;
         }
 
-        if (!selectedCategoryFilterGroup || !selectedEquipmentTypeGroup) {
+        // For edit mode, we don't need to validate equipment type and category
+        if (!isEditMode && (!selectedCategoryFilterGroup || !selectedEquipmentTypeGroup)) {
             Swal.fire({
                 icon: 'error',
                 title: 'เกิดข้อผิดพลาด',
@@ -1334,32 +1471,65 @@ export default function PMPlistPage() {
             });
             return;
         }
+
         setIsSavingGroup(true);
         try {
-            // บันทึกข้อมูล - Backend จะจัดการทั้งตารางหลักและตารางรายการอุปกรณ์
-            const settingPayload = {
-                equipType_id: selectedEquipmentTypeGroup,
-                equipType_code: selectedEquipTypeCodeGroup,
-                repair_list_id: selectedCategoryFilterGroup,
-                by_timePeriodHours: groupByDistanceValue || 0,
-                by_timePeriodDays: groupByTimePeriodDaysValue || 0
-            };
+            if (isEditMode && editingRecordId) {
+                // Update existing record
+                const updatePayload = {
+                    by_timePeriodHours: groupByDistanceValue || 0,
+                    by_timePeriodDays: groupByTimePeriodDaysValue || 0
+                };
 
-            await callApi(
-                `${API_BASE_URL}v1/pm-plan-machine-group/insert`,
-                'POST',
-                settingPayload,
-                {
-                    'Content-Type': 'application/json'
-                }
-            );
+                const updateUrl = `${API_BASE_URL}/v1/pm-plan-machine-group/update/${editingRecordId}`;
+                const response = await callApi<string>(
+                    updateUrl,
+                    'POST',
+                    updatePayload,
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
 
-            Swal.fire({
-                icon: 'success',
-                title: 'บันทึกสำเร็จ',
-                text: `บันทึกข้อมูลเรียบร้อยแล้ว`,
-                confirmButtonText: 'ตกลง'
-            });
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ',
+                    text: response || 'อัปเดตข้อมูลเรียบร้อยแล้ว',
+                    confirmButtonText: 'ตกลง'
+                });
+            } else {
+                // Insert new record
+                const settingPayload = {
+                    equipType_id: selectedEquipmentTypeGroup,
+                    equipType_code: selectedEquipTypeCodeGroup,
+                    repair_list_id: selectedCategoryFilterGroup,
+                    by_timePeriodHours: groupByDistanceValue || 0,
+                    by_timePeriodDays: groupByTimePeriodDaysValue || 0
+                };
+
+                await callApi(
+                    `${API_BASE_URL}v1/pm-plan-machine-group/insert`,
+                    'POST',
+                    settingPayload,
+                    {
+                        'Content-Type': 'application/json'
+                    }
+                );
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ',
+                    text: `บันทึกข้อมูลเรียบร้อยแล้ว`,
+                    confirmButtonText: 'ตกลง'
+                });
+            }
+
+            // Clear edit mode states
+            setIsEditMode(false);
+            setEditingRecordId(null);
+            setGroupSelectedMaintenanceType('');
+            setGroupByDistanceValue(0);
+            setGroupByTimePeriodDaysValue(0);
 
             // Refresh table and close modal
             setRefetchTriggerGroup((prev) => prev + 1);
