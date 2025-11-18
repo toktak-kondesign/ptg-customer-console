@@ -806,7 +806,7 @@ export default function RepairBuildingConstructPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium">สถานะ</label>
+                <label className="mb-1 block text-sm font-medium">สถานะการอนุมัติ</label>
                 <AsyncSelect<ReactSelectOption, false>
                   instanceId="repair-status-select"
                   cacheOptions
