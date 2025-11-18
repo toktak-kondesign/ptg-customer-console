@@ -146,23 +146,23 @@ export default function ListCheckPage() {
     // Handle search
     const handleSearch = () => {
         console.log('Search params:', searchParams);
-        
+
         // แปลงวันที่จาก searchParams เป็น ISO format และอัพเดท calendarDateRange
         let startDateISO: string | null = null;
         let endDateISO: string | null = null;
-        
+
         if (searchParams.startDate) {
             startDateISO = convertBuddhistToISO(searchParams.startDate);
         }
         if (searchParams.endDate) {
             endDateISO = convertBuddhistToISO(searchParams.endDate);
         }
-        
+
         // อัพเดท calendarDateRange ถ้ามีวันที่
         if (startDateISO && endDateISO) {
             setCalendarDateRange({ startDate: startDateISO, endDate: endDateISO });
         }
-        
+
         if (viewMode === 'list') {
             setCurrentPage(1); // Reset to first page when searching
             // เรียก fetchListData ด้วย searchParams ที่ผู้ใช้เลือก
@@ -498,7 +498,7 @@ export default function ListCheckPage() {
 
                             mappedData.push({
                                 id: idCounter++,
-                                workOrderNo: item.pm_no || '',
+                                workOrderNo: item.EquipID || '',
                                 scheduledDate: planDate,
                                 equipmentCode: item.EquipID || '',
                                 equipmentName: item.EquipDescription || '',
@@ -990,12 +990,12 @@ export default function ListCheckPage() {
                 setSearchParams(prev => {
                     const prevStartISO = convertBuddhistToISO(prev.startDate);
                     const prevEndISO = convertBuddhistToISO(prev.endDate);
-                    
+
                     // ถ้าค่าเดิมตรงกับ calendarDateRange แล้ว ไม่ต้องอัพเดท
                     if (prevStartISO === startDateISO && prevEndISO === endDateISO) {
                         return prev;
                     }
-                    
+
                     return {
                         ...prev,
                         startDate: startDateBuddhist,
@@ -1018,7 +1018,7 @@ export default function ListCheckPage() {
     const calendarEvents = useMemo(() => {
         return checkListData.map(item => ({
             id: String(item.id),
-            title: `${item.workOrderNo} - ${item.equipmentName}`,
+            title: item.workOrderNo,
             start: item.scheduledDate,
             backgroundColor:
                 item.status === 'completed' ? '#10b981' :
@@ -1495,7 +1495,7 @@ export default function ListCheckPage() {
 
                                     // เก็บช่วงวันที่ของปฏิทิน
                                     setCalendarDateRange({ startDate, endDate });
-                                    
+
                                     // เก็บช่วงวันที่เริ่มต้นจาก FullCalendar ครั้งแรก (ถ้ายังไม่มี)
                                     setInitialCalendarRange(prev => prev || { startDate, endDate });
 
