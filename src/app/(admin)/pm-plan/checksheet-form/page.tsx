@@ -523,6 +523,7 @@ export default function PMPCheckSheetPage() {
             id: 'actions',
             label: 'ดำเนินการ',
             align: 'center',
+            stickyRight: true,
             renderCell: (value, row) => (
                 <div className="bg-white dark:bg-gray-800 flex justify-center">
                     <TableActions
@@ -2361,18 +2362,15 @@ export default function PMPCheckSheetPage() {
                     </div>
 
                     {/* ตารางรายการเช็คชีท */}
-                    <div className="overflow-x-auto">
-                        <div className="min-w-full inline-block align-middle">
-                            <DataTable
-                                columns={columns}
-                                data={tableData}
-                                hasPagination={true}
-                                initialPageSize={10}
-                                isLoading={isLoadingChecksheets}
-                                emptyMessage="ไม่พบข้อมูลเช็คชีท"
-                            />
-                        </div>
-                    </div>
+                    <DataTable
+                        columns={columns}
+                        data={tableData}
+                        hasPagination={true}
+                        initialPageSize={10}
+                        isLoading={isLoadingChecksheets}
+                        emptyMessage="ไม่พบข้อมูลเช็คชีท"
+                        scrollToRightOnMount={true}
+                    />
                 </div>
             ) : (
                 // แทปสร้างแผน PM

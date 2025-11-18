@@ -12,6 +12,8 @@ export interface Column {
   width?: string;
   minWidth?: string;
   sortable?: boolean;
+  // ทำให้คอลัมน์ sticky ชิดขวา (ใช้กับคอลัมน์ 'ดำเนินการ')
+  stickyRight?: boolean;
   renderCell?: (
     value: string | number,
     row: RowData,
@@ -45,6 +47,9 @@ interface DataTableProps {
   summaryFields?: string | string[]; // e.g. "request_count" หรือ ["request_count","other"]
   summaryLabelPage?: string; // default: "รวมหน้านี้"
   summaryLabelAll?: string; // default: "รวมทั้งหมด"
+
+  // ถ้า true ให้เลื่อน scroll แนวนอนของตารางไปด้านขวาสุดตอน mount
+  scrollToRightOnMount?: boolean;
 }
 
 const DataTable: React.FC<DataTableProps> = ({
@@ -60,6 +65,8 @@ const DataTable: React.FC<DataTableProps> = ({
   pageSizeOptions = [10, 25, 50, 100],
   stateSave = false,
   stateDuration = 0,
+
+  scrollToRightOnMount = false,
 
   // ✅ defaults
   showSummary = false,
@@ -246,8 +253,23 @@ const DataTable: React.FC<DataTableProps> = ({
     [columns, summaryFieldSet]
   );
 
+  // ref สำหรับ container ที่มี scroll แนวนอน
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
+
+  // ถ้า scrollToRightOnMount ให้เลื่อนไปด้านขวาสุดตอน mount / เปลี่ยนข้อมูล
+  React.useEffect(() => {
+    if (!scrollToRightOnMount) return;
+    if (!containerRef.current) return;
+    const el = containerRef.current;
+    // delay เล็กน้อยให้ layout เสร็จก่อน
+    const timer = setTimeout(() => {
+      el.scrollLeft = el.scrollWidth;
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [scrollToRightOnMount, data.length]);
+
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" ref={containerRef}>
       <table
         className={`table-hover dataTable table-striped w-full ${className}`}
         id={id}
@@ -272,9 +294,10 @@ const DataTable: React.FC<DataTableProps> = ({
             {columns.map((column) => (
               <th
                 key={column.id}
-                className={`text-${column.align || "center"} ${column.sortable ? "dt-orderable-asc dt-orderable-desc" : ""
+                className={`text-${column.align || "center"
+                  } ${column.sortable ? "dt-orderable-asc dt-orderable-desc" : ""
                   } ${sortColumn === column.id ? `dt-ordering-${sortDirection}` : ""
-                  }`}
+                  } ${column.stickyRight ? "sticky-column-right" : ""}`}
                 data-dt-column={column.id}
                 {...(column.nowrap ? { nowrap: "" } : {})}
                 {...(column.sortable
@@ -337,8 +360,9 @@ const DataTable: React.FC<DataTableProps> = ({
                       <td
                         key={`${String(row.uniqueId || row.id || rowIndex)}-${column.id
                           }-${colIndex}`}
-                        className={`text-${column.align || "center"} ${column.id === "id" ? "dt-type-numeric sorting_1" : ""
-                          }`}
+                    className={`text-${column.align || "center"
+                      } ${column.id === "id" ? "dt-type-numeric sorting_1" : ""
+                      } ${column.stickyRight ? "sticky-column-right" : ""}`}
                         style={{
                           verticalAlign: column.verticalAlign || "middle",
                         }}
