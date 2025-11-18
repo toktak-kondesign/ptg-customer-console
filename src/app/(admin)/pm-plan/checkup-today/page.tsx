@@ -151,7 +151,7 @@ export default function PMCheckupToday() {
             const queryParams = new URLSearchParams({
                 is_check_sheet_by_equipments: '1',
                 plan_status_id: '1',
-                pm_status_id: '0',
+                pm_status_id: '1',
                 plan_date: currentDate
             });
 
@@ -1113,7 +1113,7 @@ export default function PMCheckupToday() {
         // อนุญาตเฉพาะตัวเลขและทศนิยม (เช่น 10.5, 123.456, 0.5)
         // อนุญาตให้มีจุดทศนิยมได้ 1 จุด และตัวเลขก่อนและหลังจุด
         const numericPattern = /^-?\d*\.?\d*$/;
-        
+
         // ถ้า value เป็นค่าว่างหรือตรงกับ pattern ให้อัพเดท
         if (value === '' || numericPattern.test(value)) {
             setInspectionItems(items =>

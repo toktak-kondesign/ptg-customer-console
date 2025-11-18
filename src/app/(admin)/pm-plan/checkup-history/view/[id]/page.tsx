@@ -206,7 +206,7 @@ export default function PMCheckupReportView() {
             department: '', // Not available in API response
             checksheetName: apiData.checksheet_name || '',
             operatedBy: apiData.recorder_name || '', // บันทึกผลโดย = recorder_name
-            employee: apiData.operator_name || '-', // มอบหมายโดย = operator_name
+            employee: apiData.assign_by ? String(apiData.assign_by) : '-', // มอบหมายโดย = assign_by
             performedBy: apiData.remark || '',
             completionDate: planDate, // วันที่กำหนดการตรวจ = plan_date
             startTime: checkupDateTime, // วันเวลาที่ดำเนินการจริง = checkup_date
@@ -461,7 +461,7 @@ export default function PMCheckupReportView() {
                                         </td>
                                         <td className="border border-gray-300 p-2 align-top">{item.standard}</td>
                                         <td className="border border-gray-300 p-2 align-top">{item.method}</td>
-                                        <td className="border border-gray-300 p-2 align-top">{item.resultName}</td>
+                                        <td className="border border-gray-300 p-2 text-center align-top">{item.resultName}</td>
                                     </tr>
                                 ))}
                             </tbody>
