@@ -74,12 +74,13 @@ interface ApiResponse {
     create_by: number;
     update_date: string | null;
     update_by: number | null;
+    assign_by: number | null;
     checksheetList: CheckpointItem[];
 }
 
 export default function PMCheckupReportView() {
     const params = useParams();
-    const id = params.id as string;
+    const id = params?.id as string;
     const [isLoading, setIsLoading] = React.useState(true);
     const [reportData, setReportData] = React.useState<CheckupReportData>({
         id: 0,
@@ -123,7 +124,7 @@ export default function PMCheckupReportView() {
                         department: '',
                         checksheetName: response.checksheet_name || 'ไม่ระบุ',
                         operatedBy: '-',
-                        employee: response.update_by ? `User ${response.update_by}` : '-',
+                        employee: response.assign_by ? String(response.assign_by) : '-',
                         performedBy: '-',
                         completionDate: '-',
                         startTime: '-',
@@ -321,7 +322,7 @@ export default function PMCheckupReportView() {
                                         </td>
                                         <td className="border border-gray-300 p-2">{item.standard}</td>
                                         <td className="border border-gray-300 p-2">{item.method}</td>
-                                        <td className="border border-gray-300 p-2">{item.resultName}</td>
+                                        <td className="border border-gray-300 p-2 text-center">{item.resultName}</td>
                                     </tr>
                                 ))}
                             </tbody>

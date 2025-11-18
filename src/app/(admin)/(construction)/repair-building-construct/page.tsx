@@ -29,6 +29,60 @@ export interface ResponseRepairRecords {
   page: string;
   data: ServiceRecords[];
 }
+export interface Equipment {
+  id: string;
+  text: string;
+  option: EquipmentOption;
+  /** react-select compatibility fields */
+  value?: string;
+  label?: string;
+}
+
+export interface EquipmentOption {
+  Id: number;
+  ref_company: string;
+  EquipID: string;
+  InActive: number;
+  Description: string;
+  StatusID: string;
+  SerialNum: string;
+  Brand: string;
+  Model: string;
+  equipType_code: string;
+  Comments: any;
+  xBrand_c: string;
+  xFuelType_c: any;
+  xFuelType2_c: any;
+  xGasTank_c: any;
+  xgpS_c: any;
+  xHorsepower_c: any;
+  xrfiD_c: any;
+  xTow_c: any;
+  xTrafficCone_c: any;
+  xVehicleID_c: string;
+  xWheel_c: number;
+  xWorkType_c: any;
+  xHead_c: any;
+  xTrail_c: number;
+  xCarTail_c: any;
+  xTypeAcc_c: any;
+  xGasType_c: any;
+  xIsCrane_c: number;
+  create_by: any;
+  create_date: any;
+  update_by: any;
+  update_date: any;
+  xColor_c: any;
+  company_id: string;
+  Equipments_id: string;
+  empCode: any;
+  repair_type_id: string;
+  xVehicleIDNGV_c: any;
+  XEquipTD_c: any;
+  equipType_name: string;
+  empPhone: string;
+  empName: string;
+}
 
 export interface ServiceRecords {
   id: number;
@@ -109,6 +163,13 @@ interface Search {
   status: string | null;
   start_date: string;
   end_date: string;
+  equip_id: string | null;
+  project_status_id: string | null;
+}
+
+export interface Option {
+  id: string;
+  text: string;
 }
 
 export default function RepairBuildingConstructPage() {
@@ -135,6 +196,16 @@ export default function RepairBuildingConstructPage() {
   const [assessmentId, setAssessmentId] = useState<string | number | null>(
     null
   );
+  const [selectedOptionRepairType, setSelectedOptionRepairType] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [
+    selectedOptionRepairProjectStatus,
+    setSelectedOptionRepairProjectStatus,
+  ] = useState<SingleValue<ReactSelectOption>>(null);
+  const [equipmentDetail, setEquipmentDetail] =
+    useState<SingleValue<Equipment>>(null);
+  const [repairOptions, setRepairOptions] = useState<Option[]>([]);
+
   const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
   const [activeRow, setActiveRow] = useState<RowData | null>(null);
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
@@ -144,6 +215,8 @@ export default function RepairBuildingConstructPage() {
     project_id: "",
     start_date: "",
     end_date: "",
+    equip_id: "",
+    project_status_id: "",
   });
 
   const handleResetForm = () => {
@@ -153,6 +226,8 @@ export default function RepairBuildingConstructPage() {
       project_id: "",
       start_date: "",
       end_date: "",
+      equip_id: "",
+      project_status_id: "",
     });
 
     setSelectedOptionProject(null);
@@ -338,6 +413,8 @@ export default function RepairBuildingConstructPage() {
         serviceStatus_id: search.status ?? "",
         start_date: search.start_date ?? "",
         end_date: search.end_date ?? "",
+        projectStatus_id: search.project_status_id ?? "",
+        EquipID: search.equip_id ?? "",
       });
 
       const response = await callApi<ResponseRepairRecords>(
@@ -409,6 +486,26 @@ export default function RepairBuildingConstructPage() {
     });
   };
 
+  const loadRepairProjectStatusOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/PJprojectStatus`,
+      "POST",
+      {
+        search: inputValue,
+        // status: "1,2,3,4,5,8,10,13,14,15",
+      }
+    ).then((data) => {
+      const options = data.map((item: any) => ({
+        value: item.id,
+        label: item.text,
+      }));
+      callback(options);
+    });
+  };
+
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
     return date.format("YYYY-MM-DD");
   };
@@ -418,6 +515,55 @@ export default function RepairBuildingConstructPage() {
     setComment("");
     setActiveRow(null);
     setCancelId(null);
+  };
+
+  const loadRepairTypeOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<any[]>(`${API_BASE_URL}/v1/select/repair_type`, "POST", {
+      search: inputValue,
+      is_flagtype: 3,
+    })
+      .then((data) => {
+        const options: ReactSelectOption[] = data.map((item: any) => ({
+          value: item.id,
+          label: item.text,
+          is_flagtype: item.is_flagtype ?? null,
+        }));
+        callback(options);
+      })
+      .catch(() => callback([]));
+  };
+
+  const loadRepairItemOptions = async (repairTypeId: string) => {
+    if (!repairTypeId) return setRepairOptions([]);
+    const data = await callApi<any[]>(
+      `${API_BASE_URL}/v1/select/repairListByRepairType/${repairTypeId}`,
+      "POST"
+    );
+    const mapped: Option[] = data.map((d) => ({
+      id: String(d.id ?? d.value ?? ""),
+      text: d.text,
+    }));
+    setRepairOptions(mapped);
+  };
+
+  const loadEquipmentOptions = async (
+    inputValue: string,
+    repairTypeId: string
+  ): Promise<Equipment[]> => {
+    if (!repairTypeId) return [];
+    const data = await callApi<Equipment[]>(
+      `${API_BASE_URL}/v1/select/PJEquipmentsByRepair_list/${repairTypeId}`,
+      "POST",
+      { search: inputValue, length: "-1" }
+    );
+    return data.map((item) => ({
+      ...item,
+      value: item.id,
+      label: `${item.option.xVehicleID_c} | ${item.text}`,
+    }));
   };
 
   return (
@@ -621,7 +767,7 @@ export default function RepairBuildingConstructPage() {
           >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label>ค้นหา</label>
+                <label className="mb-1 block text-sm font-medium">ค้นหา</label>
                 <Input
                   placeholder="ระบุเลขที่แจ้งซ่อม"
                   type="text"
@@ -632,7 +778,9 @@ export default function RepairBuildingConstructPage() {
                 />
               </div>
               <div>
-                <label>โครงการ</label>
+                <label className="mb-1 block text-sm font-medium">
+                  โครงการ
+                </label>
                 <AsyncSelect<ReactSelectOption, false>
                   instanceId="repair-type-select"
                   cacheOptions
@@ -658,7 +806,7 @@ export default function RepairBuildingConstructPage() {
                 />
               </div>
               <div>
-                <label>สถานะ</label>
+                <label className="mb-1 block text-sm font-medium">สถานะการอนุมัติ</label>
                 <AsyncSelect<ReactSelectOption, false>
                   instanceId="repair-status-select"
                   cacheOptions
@@ -681,6 +829,84 @@ export default function RepairBuildingConstructPage() {
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
                   }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label className="mb-1 block text-sm font-medium">
+                  สถานะโครงการ
+                </label>
+                <AsyncSelect<ReactSelectOption, false>
+                  instanceId="repair-pj-status-select"
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadRepairProjectStatusOptions}
+                  onChange={(option) => {
+                    setSearch((prevParams) => ({
+                      ...prevParams,
+                      project_status_id: option?.value ?? null,
+                    }));
+                    setSelectedOptionRepairProjectStatus(option);
+                  }}
+                  value={selectedOptionRepairProjectStatus}
+                  placeholder="ทั้งหมด"
+                  isClearable={true}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
+                  styles={{
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    menu: (base) => ({ ...base, zIndex: 9999 }),
+                  }}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">
+                  ระบุประเภท
+                </label>
+                <AsyncSelect<ReactSelectOption, false>
+                  instanceId="repair-type-select"
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadRepairTypeOptions}
+                  onChange={(option) => {
+                    setSelectedOptionRepairType(option);
+                    setEquipmentDetail(null);
+                    loadRepairItemOptions(option?.value || "");
+                  }}
+                  value={selectedOptionRepairType}
+                  placeholder="กรุณาพิมพ์คำค้น"
+                  isClearable={true}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">
+                  อาคาร & ก่อสร้าง
+                </label>
+                <AsyncSelect<Equipment, false>
+                  instanceId="repair-item-select"
+                  key={selectedOptionRepairType?.value || "no-type"}
+                  cacheOptions
+                  defaultOptions={!!selectedOptionRepairType}
+                  loadOptions={(inputValue) =>
+                    loadEquipmentOptions(
+                      inputValue,
+                      selectedOptionRepairType?.value || ""
+                    )
+                  }
+                  onChange={(option) => {
+                    setEquipmentDetail(option);
+                    setSearch((prevParams) => ({
+                      ...prevParams,
+                      equip_id: option?.value || null,
+                    }));
+                  }}
+                  value={equipmentDetail}
+                  placeholder="กรุณาพิมพ์คำค้น"
+                  isDisabled={!selectedOptionRepairType}
+                  isClearable={true}
                 />
               </div>
             </div>

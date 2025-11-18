@@ -146,23 +146,23 @@ export default function ListCheckPage() {
     // Handle search
     const handleSearch = () => {
         console.log('Search params:', searchParams);
-        
+
         // แปลงวันที่จาก searchParams เป็น ISO format และอัพเดท calendarDateRange
         let startDateISO: string | null = null;
         let endDateISO: string | null = null;
-        
+
         if (searchParams.startDate) {
             startDateISO = convertBuddhistToISO(searchParams.startDate);
         }
         if (searchParams.endDate) {
             endDateISO = convertBuddhistToISO(searchParams.endDate);
         }
-        
+
         // อัพเดท calendarDateRange ถ้ามีวันที่
         if (startDateISO && endDateISO) {
             setCalendarDateRange({ startDate: startDateISO, endDate: endDateISO });
         }
-        
+
         if (viewMode === 'list') {
             setCurrentPage(1); // Reset to first page when searching
             // เรียก fetchListData ด้วย searchParams ที่ผู้ใช้เลือก
@@ -480,54 +480,25 @@ export default function ListCheckPage() {
                     const items = response.data[date];
                     if (Array.isArray(items)) {
                         items.forEach((item) => {
-                            // ตรวจสอบว่าวันที่ยังไม่ถึง, เป็นวันนี้, หรือผ่านมาแล้ว
                             const planDate = item.plan_date || date;
-                            const { isFuture, isToday, date: parsedDate } = parseDateAndCheckFuture(planDate);
 
-                            // Debug log
-                            if (process.env.NODE_ENV === 'development') {
-                                console.log('Calendar Event:', {
-                                    planDate,
-                                    parsedDate: parsedDate.format('YYYY-MM-DD'),
-                                    isFuture,
-                                    isToday,
-                                    pm_status_id: item.pm_status_id,
-                                    today: dayjs().format('YYYY-MM-DD')
-                                });
-                            }
+                            // กำหนดสถานะตาม pm_status_id
+                            // pm_status_id = 1 → รอดำเนินการตามแผน (pending - สีเทา)
+                            // pm_status_id = 2 → ดำเนินการเรียบร้อย (completed - สีเขียว)
+                            // pm_status_id = 3 → ไม่ได้ดำเนินการ (not_performed - สีแดง)
+                            let status: 'completed' | 'pending' | 'not_performed' = 'pending';
 
-                            // กำหนดสถานะตามเงื่อนไข:
-                            // 1. งานที่ยังไม่ถึงวัน = สีเทา (pending)
-                            // 2. งานที่ผ่านมาแล้วและดำเนินการแล้ว = สีเขียว (completed)
-                            // 3. งานที่ผ่านมาแล้วและยังไม่ได้ดำเนินการ = สีแดง (not_performed)
-                            // 4. งานวันนี้: ถ้าดำเนินการแล้ว = สีเขียว, ถ้ายังไม่ได้ = สีเทา
-                            let status: 'completed' | 'pending' | 'not_performed' = 'not_performed';
-
-                            if (isFuture) {
-                                // งานที่ยังไม่ถึงวัน = สีเทา
-                                status = 'pending';
-                            } else if (isToday) {
-                                // งานวันนี้: ถ้าดำเนินการแล้ว = สีเขียว, ถ้ายังไม่ได้ = สีเทา
-                                // pm_status_id = 1 หรือ 2 = ดำเนินการสำเร็จ = สีเขียว
-                                if (item.pm_status_id === 1 || item.pm_status_id === 2) {
-                                    status = 'completed'; // ดำเนินการแล้ว = สีเขียว
-                                } else {
-                                    status = 'pending'; // ยังไม่ได้ดำเนินการ = สีเทา
-                                }
+                            if (item.pm_status_id === 2) {
+                                status = 'completed'; // ดำเนินการเรียบร้อย
+                            } else if (item.pm_status_id === 3) {
+                                status = 'not_performed'; // ไม่ได้ดำเนินการ
                             } else {
-                                // งานที่ผ่านมาแล้ว
-                                // pm_status_id = 1 หรือ 2 = ดำเนินการสำเร็จ = สีเขียว
-                                if (item.pm_status_id === 1 || item.pm_status_id === 2) {
-                                    status = 'completed'; // ดำเนินการแล้ว = สีเขียว
-                                } else {
-                                    // pm_status_id = 3, 0 หรือค่าอื่นๆ = ยังไม่ได้ดำเนินการ = สีแดง
-                                    status = 'not_performed';
-                                }
+                                status = 'pending'; // รอดำเนินการตามแผน (pm_status_id = 1 หรือค่าอื่นๆ)
                             }
 
                             mappedData.push({
                                 id: idCounter++,
-                                workOrderNo: item.pm_no || '',
+                                workOrderNo: item.EquipID || '',
                                 scheduledDate: planDate,
                                 equipmentCode: item.EquipID || '',
                                 equipmentName: item.EquipDescription || '',
@@ -588,33 +559,20 @@ export default function ListCheckPage() {
             if (response && response.data && Array.isArray(response.data)) {
                 // Map API response to CheckListData format
                 const mappedData: CheckListData[] = response.data.map((item, index) => {
-                    // ตรวจสอบว่าวันที่ยังไม่ถึง, เป็นวันนี้, หรือผ่านมาแล้ว
                     const planDate = item.plan_date || '';
-                    const { isFuture, isToday } = parseDateAndCheckFuture(planDate);
 
-                    // กำหนดสถานะตามเงื่อนไขเดียวกันกับ calendar view
-                    let status: 'completed' | 'pending' | 'not_performed' = 'not_performed';
+                    // กำหนดสถานะตาม pm_status_id
+                    // pm_status_id = 1 → รอดำเนินการตามแผน (pending - สีเทา)
+                    // pm_status_id = 2 → ดำเนินการเรียบร้อย (completed - สีเขียว)
+                    // pm_status_id = 3 → ไม่ได้ดำเนินการ (not_performed - สีแดง)
+                    let status: 'completed' | 'pending' | 'not_performed' = 'pending';
 
-                    if (isFuture) {
-                        // งานที่ยังไม่ถึงวัน = pending
-                        status = 'pending';
-                    } else if (isToday) {
-                        // งานวันนี้: ถ้าดำเนินการแล้ว = completed, ถ้ายังไม่ได้ = pending
-                        // pm_status_id = 1 หรือ 2 = ดำเนินการสำเร็จ = สีเขียว
-                        if (item.pm_status_id === 1 || item.pm_status_id === 2) {
-                            status = 'completed';
-                        } else {
-                            status = 'pending';
-                        }
+                    if (item.pm_status_id === 2) {
+                        status = 'completed'; // ดำเนินการเรียบร้อย
+                    } else if (item.pm_status_id === 3) {
+                        status = 'not_performed'; // ไม่ได้ดำเนินการ
                     } else {
-                        // งานที่ผ่านมาแล้ว
-                        // pm_status_id = 1 หรือ 2 = ดำเนินการสำเร็จ = สีเขียว
-                        if (item.pm_status_id === 1 || item.pm_status_id === 2) {
-                            status = 'completed'; // ดำเนินการแล้ว = สีเขียว
-                        } else {
-                            // pm_status_id = 3, 0 หรือค่าอื่นๆ = ยังไม่ได้ดำเนินการ = สีแดง
-                            status = 'not_performed';
-                        }
+                        status = 'pending'; // รอดำเนินการตามแผน (pm_status_id = 1 หรือค่าอื่นๆ)
                     }
 
                     // Format checkup_date if available (keep original format with time if present)
@@ -1032,12 +990,12 @@ export default function ListCheckPage() {
                 setSearchParams(prev => {
                     const prevStartISO = convertBuddhistToISO(prev.startDate);
                     const prevEndISO = convertBuddhistToISO(prev.endDate);
-                    
+
                     // ถ้าค่าเดิมตรงกับ calendarDateRange แล้ว ไม่ต้องอัพเดท
                     if (prevStartISO === startDateISO && prevEndISO === endDateISO) {
                         return prev;
                     }
-                    
+
                     return {
                         ...prev,
                         startDate: startDateBuddhist,
@@ -1060,7 +1018,7 @@ export default function ListCheckPage() {
     const calendarEvents = useMemo(() => {
         return checkListData.map(item => ({
             id: String(item.id),
-            title: `${item.workOrderNo} - ${item.equipmentName}`,
+            title: item.workOrderNo,
             start: item.scheduledDate,
             backgroundColor:
                 item.status === 'completed' ? '#10b981' :
@@ -1537,7 +1495,7 @@ export default function ListCheckPage() {
 
                                     // เก็บช่วงวันที่ของปฏิทิน
                                     setCalendarDateRange({ startDate, endDate });
-                                    
+
                                     // เก็บช่วงวันที่เริ่มต้นจาก FullCalendar ครั้งแรก (ถ้ายังไม่มี)
                                     setInitialCalendarRange(prev => prev || { startDate, endDate });
 
