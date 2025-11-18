@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useState, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
 import Label from '@/components/form/Label';
@@ -42,6 +43,7 @@ interface ServiceHistoryRow extends RowData {
 }
 
 export default function CS_historysPage() {
+    const router = useRouter();
     const [keyword, setKeyword] = useState('');
     const [carType, setCarType] = useState('');
     const [startDate, setStartDate] = useState('');
@@ -372,6 +374,21 @@ export default function CS_historysPage() {
                                 className="primary-root text-white h-11 px-6"
                                 onClick={handleSearch}
                             >
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth={1.5}
+                                    stroke="currentColor"
+                                    className="w-5 h-5"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                                    />
+                                </svg>
+
                                 ค้นหา
                             </Button>
                             <Button
@@ -379,10 +396,43 @@ export default function CS_historysPage() {
                                 className="bg-orange-500 text-white hover:bg-orange-600 h-11 px-6"
                                 onClick={handleReset}
                             >
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    className="w-5 h-5"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M6 18L18 6M6 6l12 12"
+                                    />
+                                </svg>
+
                                 ล้างค่า
                             </Button>
                         </div>
                     </div>
+                </div>
+            </div>
+            <div className="flex justify-end mt-4">
+
+                <div className="w-3/12 gap-6 md:grid-cols-2 flex justify-end -mb-4">
+
+                    <button
+                        onClick={() => router.push('/CustomerService//form')}
+                        className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
+                    >
+                        <div className="block">
+                            <div className="w-full text-[11px] text-gray-400">คลิกเพื่อทำรายการ</div>
+                            <div className="w-full text-base">เพิ่มข้อมูลใบรับรถ</div>
+                        </div>
+                        <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                        </svg>
+                    </button>
                 </div>
             </div>
             <div className="mt-6">
