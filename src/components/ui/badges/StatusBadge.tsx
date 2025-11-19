@@ -21,9 +21,10 @@ const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className = '' }) => 
         return 'bg-green-100 w-32 text-green-800 dark:bg-green-900 dark:text-green-300';
       case 'inactive':
       case 'ปิด':
+      case 'ปิดแผนงาน':
       case '1':
       case 'ปิด':
-        return 'bg-red-100 w-32 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
+        return 'bg-red-100 w-32 text-red-800 dark:bg-red-900 dark:text-red-300';
       case 'pending':
       case 'รอดำเนินการ':
       case 'อยู่ระหว่างซ่อมแซม':

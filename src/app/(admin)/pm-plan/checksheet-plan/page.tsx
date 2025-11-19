@@ -18,7 +18,7 @@ import callApi from '@/services/api';
 import Swal from 'sweetalert2';
 import router from "next/router";
 import type { SweetAlertResult } from "sweetalert2";
-
+import StatusBadge from '@/components/ui/badges/StatusBadge';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -1900,6 +1900,15 @@ export default function PMPCheckSheetPage() {
                 <div className="whitespace-nowrap text-center">{value}</div>
             ),
             sortable: true,
+            nowrap: true
+        },
+        {
+            id: 'plan_status_id',
+            label: 'สถานะ',
+            renderCell: (value: string | number) => (
+                <StatusBadge status={value === 1 ? "ปกติ" : "ปิดแผนงาน"} />
+            ),
+            sortable: false,
             nowrap: true
         },
         {
