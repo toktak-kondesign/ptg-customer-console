@@ -390,6 +390,13 @@ export default function SupplierPage() {
                 nowrap: true,
                 sortable: true,
               },
+               {
+                id: "company",
+                label: "บริษัท",
+                align: "left",
+                nowrap: true,
+                sortable: true,
+              },
               {
                 id: "status",
                 label: "สถานะ",
