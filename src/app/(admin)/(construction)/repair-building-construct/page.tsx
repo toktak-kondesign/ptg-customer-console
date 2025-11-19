@@ -18,7 +18,7 @@ import DatepickerSearch from "@/components/form/DatepickerSearch";
 import dayjs from "dayjs";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import { usePermissions } from "@/context/PermissionContext";
-import PrintModal from "@/components/pdf/PrintModal";
+import ConstructPrintModal from "@/components/pdf/ConstructPrintModal";
 import TextArea from "@/components/form/input/TextArea";
 import Swal, { SweetAlertResult } from "sweetalert2";
 import { showApiErrorAlert } from "@/utils/errorHandler";
@@ -247,12 +247,15 @@ export default function RepairBuildingConstructPage() {
   // Handler for print
   const handlePrint = (id: string | number) => {
     const found = data.find((item) => item.serviceReq_id === id);
+    console.log("found", found);
+
     if (!found) return;
 
     const hasAssign =
       Array.isArray((found as any).serviceReqAssignData) &&
       (found as any).serviceReqAssignData.length > 0;
 
+    console.log("hasAssign", hasAssign);
     if (hasAssign) {
       // เปิด modal ให้เลือกรายการ ticket_no_assign ก่อน
       setPendingRecord(found);
@@ -568,7 +571,7 @@ export default function RepairBuildingConstructPage() {
 
   return (
     <div className="p-4">
-      <PrintModal
+      <ConstructPrintModal
         key={
           (selectedRecord as any)?.ticket_no_assign ||
           (selectedRecord as any)?.ticket_no ||
@@ -589,7 +592,7 @@ export default function RepairBuildingConstructPage() {
               ? selectedRecord.create_date.split(" ")[1] || "-"
               : "-",
 
-            username: selectedRecord?.create_by_name || "-",
+            username: selectedRecord?.action_name || "-",
             user_code: selectedRecord?.empCode || "-",
             position: selectedRecord?.positions || "-",
             part_name: selectedRecord?.part_name || "-",
@@ -806,7 +809,9 @@ export default function RepairBuildingConstructPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium">สถานะการอนุมัติ</label>
+                <label className="mb-1 block text-sm font-medium">
+                  สถานะการอนุมัติ
+                </label>
                 <AsyncSelect<ReactSelectOption, false>
                   instanceId="repair-status-select"
                   cacheOptions
