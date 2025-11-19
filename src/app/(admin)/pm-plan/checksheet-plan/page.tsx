@@ -151,7 +151,7 @@ export default function PMPCheckSheetPage() {
 
     // State for calendar
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
-    const [activeCalendarCell, setActiveCalendarCell] = useState<{ equipmentIndex: number; configId: string } | null>(null);
+    const [activeCalendarCell, setActiveCalendarCell] = useState<{ equipmentIndex: string; configId: string } | null>(null);
     const [editModalCalendarOpen, setEditModalCalendarOpen] = useState<boolean>(false);
     const calendarRef = useRef<HTMLDivElement>(null);
     const editModalCalendarRef = useRef<HTMLDivElement>(null);
@@ -209,6 +209,7 @@ export default function PMPCheckSheetPage() {
     const [showDeleteChecksheetModal, setShowDeleteChecksheetModal] = useState(false);
     const [deletingChecksheetId, setDeletingChecksheetId] = useState<number | null>(null);
     const [deleteReason, setDeleteReason] = useState('');
+    const [keywordSearchPlanPm, setKeywordSearchPlanPm] = useState('');
 
     // State for individual PM plan setup form
     const [individualFormData, setIndividualFormData] = useState({
@@ -607,7 +608,6 @@ export default function PMPCheckSheetPage() {
 
     // Handle close plan
     const handleClosePlan = (ckByEquipments_id: string) => {
-        console.log("ckByEquipments_id :::: ", ckByEquipments_id)
         setClosingPlanId(ckByEquipments_id);
         setClosePlanReason('');
         setShowClosePlanModal(true);
@@ -651,7 +651,6 @@ export default function PMPCheckSheetPage() {
     };
 
     const handleView = (id: string | number) => {
-        console.log('View checksheet:', id);
         window.open(`/pm-plan/checksheet-form/view-checksheet/${id}`, '_blank');
         // TODO: Implement view functionality
     };
@@ -692,7 +691,6 @@ export default function PMPCheckSheetPage() {
 
                 // Remove from local state
                 setCheckSheets(prev => prev.filter(sheet => sheet.id !== deletingChecksheetId));
-                console.log('Delete checksheet ID:', deletingChecksheetId, 'Reason:', deleteReason);
 
                 // Refresh list from API after successful deletion
                 await fetchChecksheetList();
@@ -714,7 +712,6 @@ export default function PMPCheckSheetPage() {
     };
 
     const handleCopCheckSheet = async (id: string | number) => {
-        console.log('CopCheckSheet:', id);
         try {
             // Swal loading
             Swal.fire({
@@ -728,7 +725,7 @@ export default function PMPCheckSheetPage() {
             const response = await callApi('/v1/maintenance-plan/copy-check-sheet', 'POST', {
                 checksheet_id: id
             })
-            console.log('response:', response);
+
             if (response) {
                 // alert('คัดลอกรายการสำเร็จ');
                 Swal.fire({
@@ -1023,7 +1020,6 @@ export default function PMPCheckSheetPage() {
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log('Form Data:', formData);
 
         try {
             if (editingChecksheetId) {
@@ -1114,16 +1110,12 @@ export default function PMPCheckSheetPage() {
                     }))
                 };
 
-                console.log('Request Body:', requestBody);
-
                 // Call API to create checksheet
                 const response = await callApi<{
                     status?: boolean;
                     message?: string;
                     data?: any;
                 }>('/v1/maintenance-plan/create-check-sheet', 'POST', requestBody);
-
-                console.log('Create checksheet response:', response);
 
                 // Refresh list from API after successful creation
                 await fetchChecksheetList();
@@ -1258,7 +1250,6 @@ export default function PMPCheckSheetPage() {
 
         if (response.status === 200) {
             response.data.forEach((item: any) => {
-                console.log("item => ", item)
                 equipmentList.push({
                     id: item.id,
                     equipCode: item.equipment_description,
@@ -1310,7 +1301,8 @@ export default function PMPCheckSheetPage() {
     };
 
     // Open calendar for specific cell
-    const openCalendar = (equipmentIndex: number, configId: string) => {
+    const openCalendar = (equipmentIndex: any, configId: string) => {
+        console.log(" equipmentIndex => ", equipmentIndex);
         setActiveCalendarCell({ equipmentIndex, configId });
         setCalendarOpen(true);
     };
@@ -1321,7 +1313,14 @@ export default function PMPCheckSheetPage() {
 
         const { equipmentIndex, configId } = activeCalendarCell;
         const updated = [...equipmentSchedules];
-        updated[equipmentIndex].checksheetDates[configId] = date.format('DD/MM/YYYY');
+        console.log("updated => ", updated)
+        
+        const realIndex = updated.findIndex(item => item.equipment_id == equipmentIndex);
+
+        if (realIndex !== -1) {
+            updated[realIndex].checksheetDates[configId] = date.format('DD/MM/YYYY');
+        }
+        
         setEquipmentSchedules(updated);
         setCalendarOpen(false);
         setActiveCalendarCell(null);
@@ -1687,7 +1686,6 @@ export default function PMPCheckSheetPage() {
             }));
             setSelecteOptionsEquipType(optionsEquipType);
             setDataEquipType(response);
-            // console.log("dataEquipType : ", response)
         }
     }
 
@@ -1715,7 +1713,6 @@ export default function PMPCheckSheetPage() {
             }));
             setSelecteOptionsFrequency(optionsFrequency);
             setDataFrequency(response);
-            // console.log("dataFrequency : ", response)
         }
     }
 
@@ -1730,7 +1727,6 @@ export default function PMPCheckSheetPage() {
             }));
             setSelecteOptionsAlert(optionsNotification);
             setDataAlert(response);
-            // console.log("dataAlert : ", response)
         }
     }
 
@@ -1916,7 +1912,6 @@ export default function PMPCheckSheetPage() {
             id: 'actions',
             label: 'ดำเนินการ',
             renderCell: (value: unknown, row: RowData) => {
-                console.log("row => ", row)
                 return (
                     <div className="bg-white sticky dark:bg-gray-800 flex justify-center">
                         {
@@ -1960,7 +1955,6 @@ export default function PMPCheckSheetPage() {
             if (result.isConfirmed) {
                 // Delete logic here
                 const response: any = await callApi(`/v1/maintenance-plan/open-plan-pm`, 'POST', reqBody);
-                console.log("response => ", response)
                 if (response.status === 201) {
                     Swal.fire({
                         title: 'เปิดแผนสำเร็จ!',
@@ -2351,6 +2345,7 @@ export default function PMPCheckSheetPage() {
                                                 type="text"
                                                 placeholder="ค้นหา..."
                                                 className="px-3 py-2 border border-gray-300 rounded-lg text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                onChange={(e) => setKeywordSearchPlanPm(e.target.value)}
                                             />
                                         </div>
                                     </div>
@@ -2452,57 +2447,69 @@ export default function PMPCheckSheetPage() {
                                                     ))}
                                                 </tr>
                                             </thead>
-                                            <tbody>
-                                                {equipmentSchedules.map((equipment, index) => (
-                                                    <tr key={equipment.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                                        <td
-                                                            className="px-4 py-3 border border-gray-300 dark:border-gray-600"
-                                                            dangerouslySetInnerHTML={{ __html: equipment.equipCode }}
-                                                        />
-                                                        <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
-                                                            {equipment.equipmentType}
-                                                        </td>
-                                                        <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
-                                                            {equipment.location}
-                                                        </td>
+                                            <tbody className="bg-white dark:bg-gray-800">
+                                            {equipmentSchedules
+                                                .filter((equipment) => {
+                                                    if (keywordSearchPlanPm === '') return true;
+                                                    return (
+                                                        equipment.equipCode?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
+                                                        equipment.equipmentType?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
+                                                        equipment.location?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase())
+                                                    );
+                                                })
+                                                .map((equipment, index) => {
 
-                                                        {checksheetConfigs.map((config) => {
-                                                            const storedDate = equipment.checksheetDates[config.id] || '';
+                                                    return (
+                                                        <tr key={equipment.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                                            <td
+                                                                className="px-4 py-3 border border-gray-300 dark:border-gray-600"
+                                                                dangerouslySetInnerHTML={{ __html: equipment.equipCode }}
+                                                            />
+                                                            <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
+                                                                {equipment.equipmentType}
+                                                            </td>
+                                                            <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
+                                                                {equipment.location}
+                                                            </td>
 
-                                                            return (
-                                                                <td
-                                                                    key={`${equipment.id}-${config.id}`}
-                                                                    className="px-4 py-3 border border-gray-300 dark:border-gray-600"
-                                                                >
-                                                                    <div className="relative">
-                                                                        <input
-                                                                            type="text"
-                                                                            value={storedDate}
-                                                                            readOnly
-                                                                            onClick={() => openCalendar(index, config.id)}
-                                                                            placeholder="วัน/เดือน/ปี"
-                                                                            className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                                                        />
-                                                                        <div
-                                                                            className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                                            onClick={() => openCalendar(index, config.id)}
-                                                                        >
-                                                                            <svg
-                                                                                xmlns="http://www.w3.org/2000/svg"
-                                                                                width="16"
-                                                                                height="16"
-                                                                                fill="currentColor"
-                                                                                viewBox="0 0 16 16"
+                                                            {checksheetConfigs.map((config) => {
+                                                                const storedDate = equipment.checksheetDates[config.id] || '';
+                                                                // console.log("equipment.id => ", equipment)
+                                                                return (
+                                                                    <td
+                                                                        key={`${equipment.id}-${config.id}`}
+                                                                        className="px-4 py-3 border border-gray-300 dark:border-gray-600"
+                                                                    >
+                                                                        <div className="relative">
+                                                                            <input
+                                                                                type="text"
+                                                                                value={storedDate}
+                                                                                readOnly
+                                                                                onClick={() => openCalendar(equipment.equipment_id, config.id)}
+                                                                                placeholder="วัน/เดือน/ปี"
+                                                                                className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                                            />
+                                                                            <div
+                                                                                className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                                                                onClick={() => openCalendar(equipment.equipment_id, config.id)}
                                                                             >
-                                                                                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                                            </svg>
+                                                                                <svg
+                                                                                    xmlns="http://www.w3.org/2000/svg"
+                                                                                    width="16"
+                                                                                    height="16"
+                                                                                    fill="currentColor"
+                                                                                    viewBox="0 0 16 16"
+                                                                                >
+                                                                                    <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                                                </svg>
+                                                                            </div>
                                                                         </div>
-                                                                    </div>
-                                                                </td>
-                                                            );
-                                                        })}
-                                                    </tr>
-                                                ))}
+                                                                    </td>
+                                                                );
+                                                            })}
+                                                        </tr>
+                                                    )
+                                                })}
                                             </tbody>
                                         </table>
                                     </div>
