@@ -1711,7 +1711,7 @@ export default function ConstructPrintModal({
                     >
                       <UnderlineField
                         label="ลงชื่อผู้อนุมัติการซ่อม"
-                        value={assignList?.approve_by ?? ""}
+                        value={assignList?.approve_by_step2_name ?? ""}
                       />
                     </span>
                   </div>
