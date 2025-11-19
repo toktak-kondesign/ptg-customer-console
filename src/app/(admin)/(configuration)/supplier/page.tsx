@@ -391,7 +391,7 @@ export default function SupplierPage() {
                 sortable: true,
               },
                {
-                id: "company",
+                id: "company_name",
                 label: "บริษัท",
                 align: "left",
                 nowrap: true,
