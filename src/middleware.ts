@@ -41,7 +41,9 @@ const publicPaths = [
   '/line-login',
   '/CustomerService',
   '/CustomerService/CS_historys',
-  '/CustomerService/vehicle-receipt',
+  '/CustomerService/vehicle-receipt/',
+  '/CustomerService/vehicle-receipt/form',
+  '/CustomerService/vehicle-receipt/view',
 ];
 
 export function middleware(request: NextRequest) {

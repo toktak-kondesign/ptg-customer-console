@@ -67,7 +67,7 @@ export default function VehicleReceiptPage() {
                             <div className="border border-gray-400 px-4 py-2">
                                 <div className="text-xs text-gray-600">Ref. No.</div>
                                 <div className="text-lg font-bold">
-                                    <span className='!text-xs !text-gray-500 !font-thin !font-italic'>*ออกเลขอัตโนมัติ*</span>
+                                    <span className='!text-xs !text-gray-500 !font-thin !font-italic'>*ระบบออกเลขอัตโนมัติ*</span>
                                 </div>
                             </div>
                         </div>
