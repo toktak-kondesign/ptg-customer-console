@@ -9,6 +9,8 @@ import callApi, { API_BASE_URL } from "@/services/api";
 import Button from "@/components/ui/button/Button";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 import Select, { MultiValue } from "react-select";
+import Select2 from "@/components/ui/select/Select2Api";
+import { useAuth } from "@/context/auth/AuthContext";
 interface Option {
   text: string;
   id: string;
@@ -30,7 +32,14 @@ interface SubDistrict extends Option {
   ZipCode: string;
 }
 
+interface CompanyApiResponseItem {
+  id: string;
+  text: string;
+}
+
+
 interface InsertItem {
+  company_id: string;
   supplier_code: string;
   supplier_name: string;
   tax_id: string;
@@ -57,13 +66,16 @@ export default function UserGroupFormPage() {
   const router = useRouter();
   const { id } = useParams();
   const isEditMode = id !== "new";
-
+ const { user, updateUser } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
+   const [partOptions, setPartOptions] = useState<Option[]>([]);
+     const [groupOptions, setGroupOptions] = useState<Option[] | []>([]);
   const [subDistricts, setSubDistricts] = useState<SubDistrict[]>([]);
   const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
   const [formData, setFormData] = useState<InsertItem>({
+    company_id: "",
     supplier_code: "",
     supplier_name: "",
     group_code: "",
@@ -95,6 +107,87 @@ export default function UserGroupFormPage() {
     );
     if (Array.isArray(response)) setProvinces(response);
   };
+
+   const fetchPartData = async (company_id: string) => {
+    if (!company_id) {
+      setPartOptions([]); // reset if company is not selected
+      return;
+    }
+    try {
+      const responsePart = await callApi<Option>(
+        `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
+        "POST"
+      );
+
+      if (Array.isArray(responsePart)) {
+        setPartOptions(responsePart); // ✅ if already Option[]
+      }
+    } catch (error: any) {
+      console.error(
+        "Error loading subdepartment data :::: ",
+        error.response.data
+      );
+    }
+  };
+
+  const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CompanyApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/${
+          user?.is_admin ? "company" : "companysByLogin"
+        }`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Company data not found (404).");
+      } else {
+        console.error("Failed to fetch companies:", error);
+      }
+
+      return [];
+    }
+  };
+
+  const fetchGroupDataByCompany = async (company_id: string) => {
+    if (!company_id) {
+      setGroupOptions([]); // reset if company is not selected
+      return;
+    }
+    try {
+      const responseGroup = await callApi<Option[]>(
+        `${API_BASE_URL}/v1/select/groupsByCompany`,
+        "POST",
+        {
+          search: "",
+          company_id: company_id,
+        }
+      );
+
+      console.log("responseGroup", responseGroup);
+      setGroupOptions(responseGroup ?? []);
+    } catch (error: any) {
+      console.error("Error fetching group data:", error);
+
+      if (error?.response?.status === 404) {
+        setGroupOptions([]); // reset on 404
+      }
+
+      // Optionally handle or rethrow
+    }
+  };
+
 
   const fetchRepairType = async () => {
     try {
@@ -276,6 +369,31 @@ export default function UserGroupFormPage() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
+             <div className="flex items-center gap-4">
+              <label
+                htmlFor="supplier_code"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
+                บริษัท :<span className="text-red-500"> *</span>
+              </label>
+             <Select2
+              value={formData.company_id}
+              onChange={(value) => {
+                setFormData((prevData) => ({
+                  ...prevData,
+                  company_id: value,
+                  part_id: "",
+                }));
+                fetchPartData(value);
+                fetchGroupDataByCompany(value);
+              }}
+              className="w-8/12 p-0"
+              fetchOptions={fetchCompaniesData}
+              isSearchable={true}
+              placeholder="เลือกบริษัท"
+              required={true}
+            />
+            </div>
             <div className="flex items-center gap-4">
               <label
                 htmlFor="supplier_code"
