@@ -1258,11 +1258,12 @@ export default function PMPCheckSheetPage() {
 
         if (response.status === 200) {
             response.data.forEach((item: any) => {
+                console.log("item => ", item)
                 equipmentList.push({
                     id: item.id,
                     equipCode: item.equipment_description,
                     equipmentType: selecteOptionsEquipType.find((type) => type.value === selectedEquipmentCategory)?.label,
-                    location: item.equip_loc_name,
+                    location: item.equip_loc_name || 'N/A',
                     equip_type_name: item.equip_type_name,
                     equipType_code: item.equipType_code,
                     equipment_description: item.equipment_description,
@@ -2087,14 +2088,15 @@ export default function PMPCheckSheetPage() {
                 text: 'กรุณาเลือกฝ่าย',
             });
             return;
-        } else if (selectedDepartment == null) {
-            Swal.fire({
-                icon: 'error',
-                title: 'เกิดข้อผิดพลาด',
-                text: 'กรุณาเลือกแผนก',
-            });
-            return;
-        }
+        } 
+        // else if (selectedDepartment == null) {
+        //     Swal.fire({
+        //         icon: 'error',
+        //         title: 'เกิดข้อผิดพลาด',
+        //         text: 'กรุณาเลือกแผนก',
+        //     });
+        //     return;
+        // }
 
         let dataReq = equipmentSchedules.map((item: any) => {
             const equipTypeSelected = dataEquipType.find((type) => type.id === item.equip_type_id);
