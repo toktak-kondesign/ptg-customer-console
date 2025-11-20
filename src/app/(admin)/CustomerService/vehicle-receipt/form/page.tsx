@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import { useReactToPrint } from "react-to-print";
 import Image from 'next/image';
 import Swal from 'sweetalert2';
 import Select2 from "@/components/ui/select/Select2ApiPMCar";
@@ -39,120 +40,22 @@ export default function VehicleReceiptPage() {
         setScale(1);
     };
 
-    const handlePrint = () => {
-        if (printRef.current) {
-            const printContent = printRef.current.innerHTML;
-
-            // Create a temporary container for printing
-            const printWindow = window.open('', '', 'width=800,height=600');
-            if (printWindow) {
-                printWindow.document.write(`
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <title>พิมพ์ใบรับรถเข้าซ่อม</title>
-                        <style>
-                            @media print {
-                                @page {
-                                    size: A4;
-                                    margin: 0;
-                                }
-                                body {
-                                    margin: 0;
-                                    padding: 0;
-                                    -webkit-print-color-adjust: exact;
-                                    print-color-adjust: exact;
-                                }
-                            }
-                            body {
-                                font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-                                margin: 0;
-                                padding: 0;
-                            }
-                            .print-container {
-                                width: 210mm;
-                                min-height: 297mm;
-                                padding: 8mm;
-                                margin: 0 auto;
-                                background: white;
-                            }
-                            /* Copy all Tailwind classes used in the form */
-                            .bg-green-600 { background-color: rgb(22 163 74); }
-                            .bg-blue-600 { background-color: rgb(37 99 235); }
-                            .bg-blue-700 { background-color: rgb(29 78 216); }
-                            .bg-yellow-400 { background-color: rgb(250 204 21); }
-                            .text-white { color: white; }
-                            .text-center { text-align: center; }
-                            .font-bold { font-weight: bold; }
-                            .border { border-width: 1px; }
-                            .border-gray-300 { border-color: rgb(209 213 219); }
-                            .border-gray-400 { border-color: rgb(156 163 175); }
-                            .rounded { border-radius: 0.25rem; }
-                            .p-1 { padding: 0.25rem; }
-                            .p-2 { padding: 0.5rem; }
-                            .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
-                            .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
-                            .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
-                            .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-                            .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
-                            .mb-1 { margin-bottom: 0.25rem; }
-                            .mb-2 { margin-bottom: 0.5rem; }
-                            .mb-3 { margin-bottom: 0.75rem; }
-                            .mt-1 { margin-top: 0.25rem; }
-                            .mt-6 { margin-top: 1.5rem; }
-                            .gap-1 { gap: 0.25rem; }
-                            .gap-2 { gap: 0.5rem; }
-                            .gap-4 { gap: 1rem; }
-                            .flex { display: flex; }
-                            .grid { display: grid; }
-                            .items-center { align-items: center; }
-                            .justify-between { justify-content: space-between; }
-                            .space-y-1 > * + * { margin-top: 0.25rem; }
-                            .space-y-2 > * + * { margin-top: 0.5rem; }
-                            .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-                            .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-                            .grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-                            .col-span-2 { grid-column: span 2 / span 2; }
-                            .col-span-3 { grid-column: span 3 / span 3; }
-                            .col-span-4 { grid-column: span 4 / span 4; }
-                            .col-span-5 { grid-column: span 5 / span 5; }
-                            .col-span-6 { grid-column: span 6 / span 6; }
-                            .col-span-7 { grid-column: span 7 / span 7; }
-                            .col-span-8 { grid-column: span 8 / span 8; }
-                            .col-span-9 { grid-column: span 9 / span 9; }
-                            .col-span-12 { grid-column: span 12 / span 12; }
-                            .text-xs { font-size: 0.75rem; line-height: 1rem; }
-                            .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-                            input[type="text"], input[type="checkbox"], input[type="radio"] {
-                                border: 1px solid rgb(209 213 219);
-                            }
-                            .w-full { width: 100%; }
-                            .flex-1 { flex: 1 1 0%; }
-                            .border-t { border-top-width: 1px; }
-                            .border-b { border-bottom-width: 1px; }
-                            .border-r { border-right-width: 1px; }
-                            .border-l-0 { border-left-width: 0; }
-                            .text-right { text-align: right; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="print-container">
-                            ${printContent}
-                        </div>
-                    </body>
-                    </html>
-                `);
-                printWindow.document.close();
-                printWindow.focus();
-
-                // Wait for content to load before printing
-                // setTimeout(() => {
-                //     printWindow.print();
-                //     printWindow.close();
-                // }, 250);
+    const handlePrint = useReactToPrint({
+        contentRef: printRef,
+        documentTitle: "ใบรับรถเข้าซ่อม",
+        pageStyle: `
+            @page {
+                size: A4;
+                margin: 5mm;
             }
-        }
-    };
+            @media print {
+                body {
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+            }
+        `,
+    });
 
     const handleSearchVehicleSelect = (value: string) => {
         setKeysearch(value);
@@ -489,30 +392,67 @@ export default function VehicleReceiptPage() {
                             {/* Left Column - Vehicle Diagram */}
                             <div className="col-span-7 space-y-2">
                                 <div className="col-span-4 border border-gray-400 p-2">
-                                    <div className="bg-green-600 text-white text-center text-xs font-bold py-1 mb-2">
+                                    <div className="bg-green-600 text-white text-center text-xs font-bold py-1 mb-1">
                                         ตรวจสอบสภาพรถ
                                     </div>
-                                    <div className="text-xs mb-2">
-                                        <div className="font-semibold mb-1">สภาพรถ</div>
-                                        <div className="flex gap-2 mb-1">
-                                            <label className="flex items-center gap-1">
-                                                <input type="checkbox" /> ไม่มีรอย
-                                            </label>
-                                            <label className="flex items-center gap-1">
-                                                <input type="checkbox" /> มีรอย
-                                            </label>
+                                    <div className="text-xs mb-2 grid grid-cols-3 gap-1">
+                                        <div>
+                                            <div className="font-semibold mb-1">ลมยาง</div>
+                                            <div className="flex gap-2 mb-1 items-center">
+                                                <Image
+                                                    src="/images/carCheckTyre.svg"
+                                                    alt="Vehicle Receipt"
+                                                    width={64}
+                                                    height={64}
+                                                />
+                                            </div>
+                                        </div>
+                                        {/* block2 */}
+                                        <div>
+                                            <div className="font-semibold mb-1 mt-1">สภาพรถ</div>
+                                            <div className="flex gap-2">
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ปกติ
+                                                </label>
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ไม่ปกติ
+                                                </label>
+                                            </div>
+                                            <div className="font-semibold mb-1 mt-1">ฝาครอบล้อ</div>
+                                            <div className="flex gap-2">
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ปกติ
+                                                </label>
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ไม่ปกติ
+                                                </label>
+                                            </div>
+                                            <div className="font-semibold mb-1 mt-1">ยางอะไหล่</div>
+                                            <div className="flex gap-2">
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ปกติ
+                                                </label>
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ไม่ปกติ
+                                                </label>
+                                            </div>
+
+                                        </div>
+                                        {/* block3 */}
+                                        <div>
+                                            <div className="font-semibold mb-1 mt-1">เลขไมล์ปัจจุบัน</div>
+                                            <div className="flex gap-1">
+                                                <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
+                                                <span className="text-[10px] whitespace-nowrap">กม.</span>
+                                            </div>
+                                            <div className="font-700 mb-1 mt-1 font-[7]">เลขไมล์ถ่ายน้ำมันเครื่องครั้งถัดไป</div>
+                                            <div className="flex gap-1">
+                                                <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
+                                                <span className="text-[10px] whitespace-nowrap">กม.</span>
+                                            </div>
                                         </div>
                                     </div>
-                                    {/* Car Diagram */}
-                                    <div className="relative h-32 border border-gray-300 mb-2 bg-gray-50">
-                                        <svg viewBox="0 0 200 150" className="w-full h-full">
-                                            {/* Simple car outline */}
-                                            <rect x="60" y="40" width="80" height="70" fill="none" stroke="black" strokeWidth="2" />
-                                            <circle cx="75" cy="115" r="8" fill="none" stroke="black" strokeWidth="2" />
-                                            <circle cx="125" cy="115" r="8" fill="none" stroke="black" strokeWidth="2" />
-                                            <rect x="70" y="45" width="60" height="25" fill="none" stroke="black" strokeWidth="1" />
-                                        </svg>
-                                    </div>
+
                                     <div className="text-xs">
                                         <div className="font-semibold mb-1">ระบบเชื้อเพลิง/ระดับน้ำมัน</div>
                                         <div className="flex gap-2">
