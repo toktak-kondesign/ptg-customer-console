@@ -253,16 +253,16 @@ export default function VehicleReceiptPage() {
                                         />
                                     </div>
                                 </div>
-                                <div className="grid grid-cols-3 gap-1 text-[12px] col-span-4">
-                                    <div>
+                                <div className="flex gap-1 text-[12px] col-span-4">
+                                    <div className="w-[40%]">
                                         ยี่ห้อรถ
                                         <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5" />
                                     </div>
-                                    <div>
+                                    <div className="w-[40%]">
                                         รุ่น
                                         <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5" />
                                     </div>
-                                    <div>
+                                    <div className="w-[20%]">
                                         สี
                                         <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5" />
                                     </div>
@@ -317,15 +317,12 @@ export default function VehicleReceiptPage() {
                         </div>
 
                         {/* Customer Info */}
-                        <div className="border border-gray-400 mb-3">
+                        <div className="border border-gray-400 mb-1">
                             <div className="bg-green-600 text-white px-3 py-1 text-[12px] font-bold">
                                 ข้อมูลลูกค้า
                             </div>
                             <div className="grid grid-cols-12 gap-1 p-2 text-[12px]">
                                 <div className="col-span-12 grid grid-cols-12 gap-2 mb-1">
-                                    <div className="col-span-3">
-                                        <label className="font-semibold">ทะเบียนรถ/จังหวัด:</label>
-                                    </div>
                                     <div className="col-span-9 flex gap-2">
                                         <label className="flex items-center gap-1">
                                             <input type="checkbox" /> ชาย
@@ -337,244 +334,276 @@ export default function VehicleReceiptPage() {
                                             <input type="checkbox" /> ไม่ระบุ
                                         </label>
                                         <span>ชื่อ - นามสกุล:</span>
-                                        <input type="text" className="flex-1 border-b border-gray-400" />
+                                        <input type="text" className="flex-1 border-b border-gray-200" />
                                     </div>
                                 </div>
-                                <div className="col-span-6">
+                                <div className="col-span-4">
                                     <label className="font-semibold">หมู่/บ้านเลขที่:</label>
-                                    <input type="text" className="w-full border-b border-gray-400" />
+                                    <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
-                                <div className="col-span-6">
+                                <div className="col-span-2">
                                     <label className="font-semibold">ตรอก/ซอย:</label>
-                                    <input type="text" className="w-full border-b border-gray-400" />
+                                    <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
-                                <div className="col-span-4">
+                                <div className="col-span-2">
                                     <label className="font-semibold">ถนน/ตำบล:</label>
-                                    <input type="text" className="w-full border-b border-gray-400" />
+                                    <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
-                                <div className="col-span-4">
+                                <div className="col-span-2">
                                     <label className="font-semibold">จังหวัด:</label>
-                                    <input type="text" className="w-full border-b border-gray-400" />
+                                    <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
-                                <div className="col-span-4">
+                                <div className="col-span-2">
                                     <label className="font-semibold">รหัสไปรษณีย์:</label>
-                                    <input type="text" className="w-full border-b border-gray-400" />
+                                    <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
                             </div>
                         </div>
 
                         {/* Vehicle Details */}
-                        <div className="grid grid-cols-12 gap-2 mb-3">
+                        <div className="grid grid-cols-12 gap-2 mb-1">
                             {/* Left Column - Vehicle Diagram */}
-                            <div className="col-span-4 border border-gray-400 p-2">
-                                <div className="bg-green-600 text-white text-center text-xs font-bold py-1 mb-2">
-                                    ตรวจสอบสภาพรถ
-                                </div>
-                                <div className="text-xs mb-2">
-                                    <div className="font-semibold mb-1">สภาพรถ</div>
-                                    <div className="flex gap-2 mb-1">
-                                        <label className="flex items-center gap-1">
-                                            <input type="checkbox" /> ไม่มีรอย
-                                        </label>
-                                        <label className="flex items-center gap-1">
-                                            <input type="checkbox" /> มีรอย
-                                        </label>
+                            <div className="col-span-7 space-y-2">
+                                <div className="col-span-4 border border-gray-400 p-2">
+                                    <div className="bg-green-600 text-white text-center text-xs font-bold py-1 mb-2">
+                                        ตรวจสอบสภาพรถ
+                                    </div>
+                                    <div className="text-xs mb-2">
+                                        <div className="font-semibold mb-1">สภาพรถ</div>
+                                        <div className="flex gap-2 mb-1">
+                                            <label className="flex items-center gap-1">
+                                                <input type="checkbox" /> ไม่มีรอย
+                                            </label>
+                                            <label className="flex items-center gap-1">
+                                                <input type="checkbox" /> มีรอย
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {/* Car Diagram */}
+                                    <div className="relative h-32 border border-gray-300 mb-2 bg-gray-50">
+                                        <svg viewBox="0 0 200 150" className="w-full h-full">
+                                            {/* Simple car outline */}
+                                            <rect x="60" y="40" width="80" height="70" fill="none" stroke="black" strokeWidth="2" />
+                                            <circle cx="75" cy="115" r="8" fill="none" stroke="black" strokeWidth="2" />
+                                            <circle cx="125" cy="115" r="8" fill="none" stroke="black" strokeWidth="2" />
+                                            <rect x="70" y="45" width="60" height="25" fill="none" stroke="black" strokeWidth="1" />
+                                        </svg>
+                                    </div>
+                                    <div className="text-xs">
+                                        <div className="font-semibold mb-1">ระบบเชื้อเพลิง/ระดับน้ำมัน</div>
+                                        <div className="flex gap-2">
+                                            <label className="flex items-center gap-1">
+                                                <input type="checkbox" /> เบนซิน
+                                            </label>
+                                            <label className="flex items-center gap-1">
+                                                <input type="checkbox" /> ดีเซล
+                                            </label>
+                                        </div>
+                                        <div className="mt-1">
+                                            <label>หมาย:</label>
+                                            <input type="text" className="w-full border border-gray-300 px-1" />
+                                        </div>
                                     </div>
                                 </div>
-                                {/* Car Diagram */}
-                                <div className="relative h-32 border border-gray-300 mb-2 bg-gray-50">
-                                    <svg viewBox="0 0 200 150" className="w-full h-full">
-                                        {/* Simple car outline */}
-                                        <rect x="60" y="40" width="80" height="70" fill="none" stroke="black" strokeWidth="2" />
-                                        <circle cx="75" cy="115" r="8" fill="none" stroke="black" strokeWidth="2" />
-                                        <circle cx="125" cy="115" r="8" fill="none" stroke="black" strokeWidth="2" />
-                                        <rect x="70" y="45" width="60" height="25" fill="none" stroke="black" strokeWidth="1" />
-                                    </svg>
-                                </div>
-                                <div className="text-xs">
-                                    <div className="font-semibold mb-1">ระบบเชื้อเพลิง/ระดับน้ำมัน</div>
-                                    <div className="flex gap-2">
-                                        <label className="flex items-center gap-1">
-                                            <input type="checkbox" /> เบนซิน
-                                        </label>
-                                        <label className="flex items-center gap-1">
-                                            <input type="checkbox" /> ดีเซล
-                                        </label>
+
+                                {/* Middle Column - Service List */}
+                                <div className="col-span-4 border border-gray-400 p-2">
+                                    <div className="bg-yellow-400 text-center text-xs font-bold py-1 mb-2">
+                                        รายละเอียด / ความผิดปกติ
                                     </div>
-                                    <div className="mt-1">
-                                        <label>หมาย:</label>
-                                        <input type="text" className="w-full border border-gray-300 px-1" />
+                                    <div className="space-y-1 text-xs">
+                                        {[
+                                            '1. ระบบไฟฟ้า',
+                                            '2. หลอดไฟทั้งหมด',
+                                            '3. สภาพยางรถยนต์ (ด้านใน)',
+                                            '4. สภาพยางรถยนต์ (ด้านนอก)',
+                                            '5. ด้านบน (ด้านใน)',
+                                            '6. ด้านบน (ด้านนอก)',
+                                            '7. ด้านบน (ด้านใน)',
+                                            '8. ท้ายรถยนต์ (ด้านนอก)',
+                                            '9. กระจกเงา',
+                                            '10. เบาะนั่ง',
+                                            '11. น้ำมันเครื่อง / คลัตช์ (ก๊าซ)',
+                                            '12. กระจกหน้าต่าง',
+                                            '13. น้ำยาเติม',
+                                            '14. ฝาครอบ',
+                                            '15. น้ำมันเบรค-เพาเวอร์',
+                                            '16. น้ำมันเกียร์อัตโนมัติ (ก๊าซ)',
+                                            '17. สภาพยางรถยนต์/ยางอะไหล่',
+                                            '18. ยางอะไหล่',
+                                            '19. ไมล์รถ',
+                                            '20. น้ำมันเครื่อง',
+                                            '21. อุปกรณ์ประจำรถ',
+                                            '22. เครื่องมือ / ไขควง (ก๊าซ)',
+                                            '23. กระบอกดับเพลิง / ถุงมือ',
+                                            '24. อุปกรณ์อื่นๆ',
+                                        ].map((item, index) => (
+                                            <div key={index} className="flex items-center gap-1">
+                                                <input type="checkbox" className="w-3 h-3" />
+                                                <span className="text-[10px]">{item}</span>
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
                             </div>
-
-                            {/* Middle Column - Service List */}
-                            <div className="col-span-4 border border-gray-400 p-2">
-                                <div className="bg-yellow-400 text-center text-xs font-bold py-1 mb-2">
-                                    รายละเอียด / ความต้องการ
-                                </div>
-                                <div className="space-y-1 text-xs">
-                                    {[
-                                        '1. ระบบไฟฟ้า',
-                                        '2. หลอดไฟทั้งหมด',
-                                        '3. สภาพยางรถยนต์ (ด้านใน)',
-                                        '4. สภาพยางรถยนต์ (ด้านนอก)',
-                                        '5. ด้านบน (ด้านใน)',
-                                        '6. ด้านบน (ด้านนอก)',
-                                        '7. ด้านบน (ด้านใน)',
-                                        '8. ท้ายรถยนต์ (ด้านนอก)',
-                                        '9. กระจกเงา',
-                                        '10. เบาะนั่ง',
-                                        '11. น้ำมันเครื่อง / คลัตช์ (ก๊าซ)',
-                                        '12. กระจกหน้าต่าง',
-                                        '13. น้ำยาเติม',
-                                        '14. ฝาครอบ',
-                                        '15. น้ำมันเบรค-เพาเวอร์',
-                                        '16. น้ำมันเกียร์อัตโนมัติ (ก๊าซ)',
-                                        '17. สภาพยางรถยนต์/ยางอะไหล่',
-                                        '18. ยางอะไหล่',
-                                        '19. ไมล์รถ',
-                                        '20. น้ำมันเครื่อง',
-                                        '21. อุปกรณ์ประจำรถ',
-                                        '22. เครื่องมือ / ไขควง (ก๊าซ)',
-                                        '23. กระบอกดับเพลิง / ถุงมือ',
-                                        '24. อุปกรณ์อื่นๆ',
-                                    ].map((item, index) => (
-                                        <div key={index} className="flex items-center gap-1">
-                                            <input type="checkbox" className="w-3 h-3" />
-                                            <span className="text-[10px]">{item}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Right Column - Service Sections */}
-                            <div className="col-span-4 space-y-2">
-                                {/* TYRE Section */}
-                                <div className="border border-gray-400 p-2">
-                                    <div className="bg-blue-700 text-white text-center text-xs font-bold py-1 mb-2">
-                                        ข้อมูลการสั่งซื้อ / สั่งซ่อม
-                                    </div>
-                                    <div className="bg-blue-600 text-white text-xs font-bold px-2 py-1 mb-1">
-                                        ⚪ TYRE / ยาง
-                                    </div>
-                                    <div className="space-y-1 text-[10px]">
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>ยาง:</span>
-                                            <input type="text" className="flex-1 border border-gray-300 px-1" />
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>หมุด:</span>
-                                            <input type="text" className="flex-1 border border-gray-300 px-1" />
-                                        </div>
-                                        <div className="grid grid-cols-3 gap-1">
-                                            <label className="flex items-center gap-1">
-                                                <input type="checkbox" />
-                                                <span className="text-[9px]">เคลื่อนหน้า/หลัง</span>
-                                            </label>
-                                            <label className="flex items-center gap-1">
-                                                <input type="checkbox" />
-                                                <span className="text-[9px]">ปะ</span>
-                                            </label>
-                                            <label className="flex items-center gap-1">
-                                                <input type="checkbox" />
-                                                <span className="text-[9px]">ทำความสะอาด</span>
-                                            </label>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>ดุมล้อ:</span>
-                                            <div className="flex gap-1 flex-1">
-                                                <label className="flex items-center gap-1">
-                                                    <input type="radio" name="rim" />
-                                                    <span className="text-[9px]">2 ชิ้น</span>
-                                                </label>
-                                                <label className="flex items-center gap-1">
-                                                    <input type="radio" name="rim" />
-                                                    <span className="text-[9px]">4 ชิ้น</span>
-                                                </label>
+                            {/* Right Column - Service Sections with Price Columns */}
+                            <div className="col-span-5 space-y-2">
+                                <div className="grid grid-cols-12 gap-0">
+                                    {/* Service Items Column */}
+                                    <div className="col-span-8 space-y-2">
+                                        {/* TYRE Section */}
+                                        <div className="border border-gray-400 p-1">
+                                            <div className="bg-green-600 text-white text-center text-xs py-1 mb-2">
+                                                ข้อมูลการสั่งซื้อ / สั่งซ่อม
+                                            </div>
+                                            <div className="bg-blue-600 text-white text-[10px] font-bold px-2 py-1 mb-1">
+                                                ⚪ TYRE / ยาง
+                                            </div>
+                                            <div className="space-y-1 text-[10px]">
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>ยาง:</span>
+                                                    <input type="text" className="flex-1 border border-gray-300 px-1" />
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>หมุด:</span>
+                                                    <input type="text" className="flex-1 border border-gray-300 px-1" />
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-1">
+                                                    <label className="flex items-center gap-1">
+                                                        <input type="checkbox" />
+                                                        <span className="text-[9px]">เคลื่อนหน้า/หลัง</span>
+                                                    </label>
+                                                    <label className="flex items-center gap-1">
+                                                        <input type="checkbox" />
+                                                        <span className="text-[9px]">ปะ</span>
+                                                    </label>
+                                                    <label className="flex items-center gap-1">
+                                                        <input type="checkbox" />
+                                                        <span className="text-[9px]">ทำความสะอาด</span>
+                                                    </label>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>ดุมล้อ:</span>
+                                                    <div className="flex gap-1 flex-1">
+                                                        <label className="flex items-center gap-1">
+                                                            <input type="radio" name="rim" />
+                                                            <span className="text-[9px]">2 ชิ้น</span>
+                                                        </label>
+                                                        <label className="flex items-center gap-1">
+                                                            <input type="radio" name="rim" />
+                                                            <span className="text-[9px]">4 ชิ้น</span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>ถ่วงล้อ:</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>ตั้งศูนย์:</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>เปลี่ยน:</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>ซ่อม:</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>ล้างยาง:</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>อื่นๆ:</span>
+                                                </div>
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>ถ่วงล้อ:</span>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>ตั้งศูนย์:</span>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>เปลี่ยน:</span>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>ซ่อม:</span>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>ล้างยาง:</span>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>อื่นๆ:</span>
-                                        </div>
-                                    </div>
-                                </div>
 
-                                {/* BRAKES Section */}
-                                <div className="border border-gray-400 p-2">
-                                    <div className="bg-blue-600 text-white text-xs font-bold px-2 py-1 mb-1">
-                                        ⚪ BRAKES / ระบบเบรก
-                                    </div>
-                                    <div className="space-y-1 text-[10px]">
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>ผ้าเบรก:</span>
+                                        {/* BRAKES Section */}
+                                        <div className="border border-gray-400 p-1">
+                                            <div className="bg-blue-600 text-white text-[10px] font-bold px-2 py-1 mb-1">
+                                                ⚪ BRAKES / ระบบเบรก
+                                            </div>
+                                            <div className="space-y-1 text-[10px]">
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>ผ้าเบรก:</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>ดิสเบรก:</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>ดิสเบรก:</span>
-                                        </div>
-                                    </div>
-                                </div>
 
-                                {/* ELECTRICITY Section */}
-                                <div className="border border-gray-400 p-2">
-                                    <div className="bg-blue-600 text-white text-xs font-bold px-2 py-1 mb-1">
-                                        ⚪ ELECTRICITY / ไฟฟ้า
-                                    </div>
-                                    <div className="space-y-1 text-[10px]">
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>แบตเตอรี่:</span>
+                                        {/* ELECTRICITY Section */}
+                                        <div className="border border-gray-400 p-1">
+                                            <div className="bg-blue-600 text-white text-[10px] font-bold px-2 py-1 mb-1">
+                                                ⚪ ELECTRICITY / ไฟฟ้า
+                                            </div>
+                                            <div className="space-y-1 text-[10px]">
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>แบตเตอรี่:</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>น้ำกลั่น:</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>หลอดไฟ:</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>น้ำกลั่น:</span>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>หลอดไฟ:</span>
-                                        </div>
-                                    </div>
-                                </div>
 
-                                {/* SUSPENSION Section */}
-                                <div className="border border-gray-400 p-2">
-                                    <div className="bg-blue-600 text-white text-xs font-bold px-2 py-1 mb-1">
-                                        ⚪ SUSPENSION / ช่วงล่าง
-                                    </div>
-                                    <div className="space-y-1 text-[10px]">
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>โช้คอัพ:</span>
+                                        {/* SUSPENSION Section */}
+                                        <div className="border border-gray-400 p-1">
+                                            <div className="bg-blue-600 text-white text-[10px] font-bold px-2 py-1 mb-1">
+                                                ⚪ SUSPENSION / ช่วงล่าง
+                                            </div>
+                                            <div className="space-y-1 text-[10px]">
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>โช้คอัพ:</span>
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <input type="checkbox" />
+                                                    <span>โช้คหลัง:</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="flex items-center gap-1">
-                                            <input type="checkbox" />
-                                            <span>โช้คหลัง:</span>
+                                    </div>
+
+                                    {/* Price Columns */}
+                                    <div className="col-span-4 border border-l-0 border-gray-400">
+                                        {/* Header */}
+                                        <div className="grid grid-cols-3 bg-blue-700 text-white text-center text-[8px] font-bold">
+                                            <div className="border-r border-white py-1">จำนวน</div>
+                                            <div className="border-r border-white py-1">ราคา/หน่วย</div>
+                                            <div className="py-1">ราคารวม</div>
+                                        </div>
+                                        {/* Input Rows */}
+                                        <div className="space-y-0">
+                                            {Array.from({ length: 30 }).map((_, index) => (
+                                                <div key={index} className="grid grid-cols-3 border-t border-gray-300">
+                                                    <div className="border-r border-gray-300">
+                                                        <input type="text" className="w-full border-0 px-1 py-0.5 text-[10px] text-center" />
+                                                    </div>
+                                                    <div className="border-r border-gray-300">
+                                                        <input type="text" className="w-full border-0 px-1 py-0.5 text-[10px] text-right" />
+                                                    </div>
+                                                    <div>
+                                                        <input type="text" className="w-full border-0 px-1 py-0.5 text-[10px] text-right" />
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
                                 </div>
