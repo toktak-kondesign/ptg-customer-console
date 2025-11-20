@@ -398,7 +398,7 @@ export default function VehicleReceiptPage() {
                                     <div className="text-xs mb-2 grid grid-cols-3 gap-1">
                                         <div>
                                             <div className="font-semibold mb-1">ลมยาง</div>
-                                            <div className="flex gap-2 mb-1 items-center">
+                                            <div className="flex gap-2 mb-1 items-center justify-center">
                                                 <Image
                                                     src="/images/carCheckTyre.svg"
                                                     alt="Vehicle Receipt"
@@ -440,16 +440,17 @@ export default function VehicleReceiptPage() {
                                         </div>
                                         {/* block3 */}
                                         <div>
-                                            <div className="font-semibold mb-1 mt-1">เลขไมล์ปัจจุบัน</div>
+                                            <div className="font-medium mb-1 mt-1">เลขไมล์ปัจจุบัน</div>
                                             <div className="flex gap-1">
                                                 <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
                                                 <span className="text-[10px] whitespace-nowrap">กม.</span>
                                             </div>
-                                            <div className="font-700 mb-1 mt-1 font-[7]">เลขไมล์ถ่ายน้ำมันเครื่องครั้งถัดไป</div>
+                                            <div className="font-medium mb-1 mt-1">เลขไมล์ครั้งถัดไป</div>
                                             <div className="flex gap-1">
                                                 <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
                                                 <span className="text-[10px] whitespace-nowrap">กม.</span>
                                             </div>
+                                            <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง</div>
                                         </div>
                                     </div>
 
