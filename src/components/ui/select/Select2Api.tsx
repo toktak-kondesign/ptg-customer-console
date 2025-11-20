@@ -11,6 +11,8 @@ interface Select2Props {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  classNameSelect?: string;
+  boxDecorationClass?: string;
   disabled?: boolean;
   isSearchable?: boolean;
   required?: boolean;
@@ -24,6 +26,8 @@ const Select2: React.FC<Select2Props> = ({
   onChange,
   placeholder = "เลือกตัวเลือก",
   className = "",
+  classNameSelect = "",
+  boxDecorationClass = "",
   disabled = false,
   isSearchable = true,
   required = false,
@@ -129,7 +133,7 @@ const Select2: React.FC<Select2Props> = ({
   return (
     <div className={`relative ${className}`} ref={selectRef}>
       <div
-        className={`flex items-center w-full rounded-md border px-3 py-2 text-sm cursor-pointer transition-all
+        className={`flex items-center w-full ${boxDecorationClass} rounded-md border px-3 py-2 text-sm cursor-pointer transition-all
           ${disabled
             ? "bg-gray-100 cursor-not-allowed text-gray-400 border-gray-300"
             : showRequiredError
@@ -178,7 +182,7 @@ const Select2: React.FC<Select2Props> = ({
       </div>
 
       {isOpen && (
-        <div className="absolute z-10 mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg" style={{ zIndex: "100" }}>
+        <div className={`absolute mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg`} style={{ zIndex: "100" }}>
           {isSearchable && (
             <div className="p-2 border-b">
               <input
@@ -186,7 +190,7 @@ const Select2: React.FC<Select2Props> = ({
                 type="text"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
-                className="w-full border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className={`${classNameSelect}w-full border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500`}
                 placeholder="ค้นหา..."
                 onClick={(e) => e.stopPropagation()}
               />
@@ -197,7 +201,7 @@ const Select2: React.FC<Select2Props> = ({
               filteredOptions.map((option) => (
                 <li
                   key={option.value}
-                  className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 ${option.value === value ? "bg-blue-50 text-blue-700" : ""
+                  className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 ${classNameSelect} ${option.value === value ? "bg-blue-50 text-blue-700" : ""
                     }`}
                   onClick={() => handleOptionClick(option.value)}
                 >
@@ -209,7 +213,8 @@ const Select2: React.FC<Select2Props> = ({
             )}
           </ul>
         </div>
-      )}
+      )
+      }
 
       <div className="mt-1.5 text-xs">
         {showRequiredError ? (
@@ -218,7 +223,7 @@ const Select2: React.FC<Select2Props> = ({
           <p className="text-gray-500">{hint}</p>
         ) : null}
       </div>
-    </div>
+    </div >
   );
 };
 

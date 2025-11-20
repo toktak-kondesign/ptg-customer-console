@@ -2,10 +2,30 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import Swal from 'sweetalert2';
+import Select2 from "@/components/ui/select/Select2Api";
+import callApi, { API_BASE_URL } from "@/services/api";
+import DateThaiPicker from '@/components/form/input/DateThaiPicker';
+import TimeOnlyPicker from '@/components/form/input/TimeOnlyPicker';
+
+interface VehicleDetail {
+    equipType_code: string;
+    id: number;
+    equipments_id: string;
+    EquipID: string;
+    repair_list_id: string;
+    by_distance: number;
+    by_timePeriodDays: number;
+    latest_mileage?: number;
+    latest_serviceDate?: string;
+
+}
 
 export default function VehicleReceiptPage() {
     const [scale, setScale] = useState(1);
-
+    const [keysearch, setKeysearch] = useState<string>('');
+    const [receiptDate, setReceiptDate] = useState<string>('');
+    const [receiptTime, setReceiptTime] = useState<string>('');
     const handleZoomIn = () => {
         setScale(prev => Math.min(prev + 0.1, 2));
     };
@@ -17,6 +37,144 @@ export default function VehicleReceiptPage() {
     const handleReset = () => {
         setScale(1);
     };
+
+    const handleSearchVehicleSelect = (value: string) => {
+        setKeysearch(value);
+    };
+    const fetchEquipmentOptions = React.useCallback(async (query: string) => {
+        try {
+            const url = `${API_BASE_URL}/v1/select/equipTypePM`;
+            const response = await callApi<Array<{
+                id: string;
+                code: string;
+                text: string;
+                repair_type: string;
+                repair_list: Array<{
+                    running_no: number;
+                    repair_list_id: string;
+                    repair_list_name: string;
+                }>;
+            }>>(
+                url,
+                'POST',
+                {
+                    pmType: 1, //1 คือ ยานพาหนะ
+                    search: query || '',
+                    length: ''
+                },
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+
+            setEquipmentListData(response);
+
+            return response.map(item => ({
+                value: item.id,
+                label: `${item.code} - ${item.text}`
+            }));
+        } catch (error) {
+            console.error('Error fetching equipment types:', error);
+            setEquipmentListData([]);
+            return [];
+        }
+    }, []);
+
+    const fetchSearchCarOptions = React.useCallback(async (query: string) => {
+        try {
+            const url = `${API_BASE_URL}/v1/select/equipmentsPMCar`;
+            const response = await callApi<Array<{
+                id: string;
+                EquipID: string;
+                equipType_code: string;
+                Description: string;
+                text: string;
+            }>>(
+                url,
+                'POST',
+                {
+                    search: query || '',
+                    length: ''
+                },
+                {
+                    'Content-Type': 'application/json'
+                }
+            );
+
+            const uniqueByEquipId = Array.from(
+                new Map(response.map(item => [item.EquipID, item])).values()
+            );
+
+            setSearchCarListData(uniqueByEquipId);
+
+            return uniqueByEquipId.map(item => ({
+                value: item.EquipID,
+                label: `${item.text} | ${item.Description}`
+            }));
+        } catch (error) {
+            console.error('Error fetching search equipment options:', error);
+            setSearchCarListData([]);
+            return [];
+        }
+    }, []);
+    // Helper function to allow only numbers and decimal point
+    const handleNumericInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+        const key = e.key;
+
+        // Allow special keys
+        if (allowedKeys.includes(key)) return;
+
+        // Allow Ctrl/Cmd + A, C, V, X
+        if ((e.ctrlKey || e.metaKey) && ['a', 'c', 'v', 'x'].includes(key.toLowerCase())) return;
+
+        // Allow numbers
+        if (/^[0-9]$/.test(key)) return;
+
+        // Allow decimal point only once
+        if (key === '.' && !(e.currentTarget as HTMLInputElement).value.includes('.')) return;
+
+        // Prevent all other keys
+        e.preventDefault();
+    };
+
+    const [carListData, setCarListData] = useState<Array<{
+        id: string;
+        EquipID: string;
+        equipType_code: string;
+        Description: string;
+        text: string;
+        repair_list: Array<{
+            running_no: number;
+            repair_list_id: string;
+            repair_list_name: string;
+        }>;
+    }>>([]);
+    const [searchCarListData, setSearchCarListData] = useState<Array<{
+        id: string;
+        EquipID: string;
+        equipType_code: string;
+        Description: string;
+        text: string;
+    }>>([]);
+
+    const carListOptions = React.useMemo(
+        () =>
+            carListData.map((item) => ({
+                value: item.EquipID,
+                label: `${item.text} | ${item.Description}`,
+            })),
+        [carListData]
+    );
+
+    const searchCarListOptions = React.useMemo(
+        () =>
+            searchCarListData.map((item) => ({
+                value: item.EquipID,
+                label: `${item.text} | ${item.Description}`,
+            })),
+        [searchCarListData]
+    );
 
     return (
         <div className="min-h-screen bg-gray-100 py-8">
@@ -64,7 +222,7 @@ export default function VehicleReceiptPage() {
                             <div className="text-center flex-1">
                                 <h1 className="text-2xl font-bold">ใบรับรถ/ใบส่งซ่อมชั่วคราว</h1>
                             </div>
-                            <div className="border border-gray-400 px-4 py-2">
+                            <div className="border border-gray-400 px-4 py-1">
                                 <div className="text-xs text-gray-600">Ref. No.</div>
                                 <div className="text-lg font-bold">
                                     <span className='!text-xs !text-gray-500 !font-thin !font-italic'>*ระบบออกเลขอัตโนมัติ*</span>
@@ -73,36 +231,89 @@ export default function VehicleReceiptPage() {
                         </div>
 
                         {/* Service Type */}
-                        <div className="grid grid-cols-12 gap-2 mb-3">
-                            <div className="col-span-6 flex items-center gap-2">
-                                <div className="bg-green-600 text-white px-3 py-1 rounded text-[12px] font-bold">
-                                    ข้อมูลรถ
+
+                        <div className="grid grid-cols-12 gap-2 mb-2">
+                            <div className="col-span-9 flex items-center gap-2">
+                                <div className="col-span-8">
+                                    <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold">
+                                        ทะเบียนรถ
+                                    </label>
+                                    <div className="flex items-center gap-1 text-[12px]">
+                                        <Select2
+                                            value={keysearch}
+                                            onChange={handleSearchVehicleSelect}
+                                            options={searchCarListOptions}
+                                            fetchOptions={fetchSearchCarOptions}
+                                            isSearchable={true}
+                                            placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
+                                            required={false}
+                                            className="!h-8 !py-0 !text-[11px] !border-b"
+                                            classNameSelect="!h-8 !py-1 !text-[12px] !border-b"
+                                            boxDecorationClass="!h-8 !py-1 !text-[12px] !border-0 !pb-0"
+                                        />
+                                    </div>
                                 </div>
-                                <label className="flex items-center gap-1 text-[12px]">
-                                    <input type="checkbox" /> ประเภทรถ
-                                    <input type="checkbox" /> รถเก๋ง
-                                    <input type="checkbox" /> รถกระบะ/SUV
-                                    <input type="checkbox" /> รถบรรทุก
-                                </label>
+                                <div className="grid grid-cols-3 gap-1 text-[12px] col-span-4">
+                                    <div>
+                                        ยี่ห้อรถ
+                                        <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5" />
+                                    </div>
+                                    <div>
+                                        รุ่น
+                                        <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5" />
+                                    </div>
+                                    <div>
+                                        สี
+                                        <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5" />
+                                    </div>
+                                </div>
                             </div>
-                            <div className="col-span-3 flex items-center gap-2">
-                                <label className="flex items-center gap-1 text-[12px]">
-                                    <input type="checkbox" /> เข้า
-                                    <input type="checkbox" /> ไม่เข้า
-                                </label>
-                            </div>
+
                             <div className="col-span-3">
-                                <div className="grid grid-cols-2 gap-1 text-[12px]">
+                                <div className="grid grid-cols-2 gap-1 text-[12px] mt-1">
                                     <div>
                                         <label>วัน/ที่</label>
-                                        <input type="text" className="w-full border border-gray-300 px-1 py-0.5" />
+                                        <DateThaiPicker
+                                            selectedDate={receiptDate}
+                                            onDateChange={setReceiptDate}
+                                            placeholderText="เลือกวันที่"
+                                            defaultToCurrentDate={true}
+                                        />
                                     </div>
                                     <div>
                                         <label>เวลา</label>
-                                        <input type="text" className="w-full border border-gray-300 px-1 py-0.5" />
+                                        <TimeOnlyPicker
+                                            selectedTime={receiptTime}
+                                            onTimeChange={setReceiptTime}
+                                            placeholderText="เลือกเวลา"
+                                            defaultToCurrentTime={true}
+                                        />
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                        <div className="grid grid-cols-12 gap-2 mb-2">
+                            <div className="col-span-6 flex items-center gap-2">
+
+                                <label className="flex items-center gap-1 text-[12px]">
+                                    ระบบรถ
+                                    <input type="checkbox" /> เบนซิน
+                                    <input type="checkbox" /> ดีเซล
+                                    <input type="checkbox" /> ไฮบริด
+                                    <input type="checkbox" /> ไฟฟ้า (EV)
+                                </label>
+                            </div>
+                            <div className="col-span-6 flex items-center gap-2">
+
+                                <label className="flex items-center gap-1 text-[12px]">
+                                    ประเภทรถ
+                                    <input type="checkbox" /> รถเก๋ง
+                                    <input type="checkbox" /> รถกระบะ/รถตู้
+                                    <input type="checkbox" /> รถเอสยูวี
+                                </label>
+                            </div>
+
+
                         </div>
 
                         {/* Customer Info */}
