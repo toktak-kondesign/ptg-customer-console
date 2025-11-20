@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import Image from 'next/image';
 import Swal from 'sweetalert2';
-import Select2 from "@/components/ui/select/Select2Api";
+import Select2 from "@/components/ui/select/Select2ApiPMCar";
 import callApi, { API_BASE_URL } from "@/services/api";
 import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import TimeOnlyPicker from '@/components/form/input/TimeOnlyPicker';
@@ -26,6 +26,7 @@ export default function VehicleReceiptPage() {
     const [keysearch, setKeysearch] = useState<string>('');
     const [receiptDate, setReceiptDate] = useState<string>('');
     const [receiptTime, setReceiptTime] = useState<string>('');
+    const printRef = useRef<HTMLDivElement>(null);
     const handleZoomIn = () => {
         setScale(prev => Math.min(prev + 0.1, 2));
     };
@@ -36,6 +37,121 @@ export default function VehicleReceiptPage() {
 
     const handleReset = () => {
         setScale(1);
+    };
+
+    const handlePrint = () => {
+        if (printRef.current) {
+            const printContent = printRef.current.innerHTML;
+
+            // Create a temporary container for printing
+            const printWindow = window.open('', '', 'width=800,height=600');
+            if (printWindow) {
+                printWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>พิมพ์ใบรับรถเข้าซ่อม</title>
+                        <style>
+                            @media print {
+                                @page {
+                                    size: A4;
+                                    margin: 0;
+                                }
+                                body {
+                                    margin: 0;
+                                    padding: 0;
+                                    -webkit-print-color-adjust: exact;
+                                    print-color-adjust: exact;
+                                }
+                            }
+                            body {
+                                font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                                margin: 0;
+                                padding: 0;
+                            }
+                            .print-container {
+                                width: 210mm;
+                                min-height: 297mm;
+                                padding: 8mm;
+                                margin: 0 auto;
+                                background: white;
+                            }
+                            /* Copy all Tailwind classes used in the form */
+                            .bg-green-600 { background-color: rgb(22 163 74); }
+                            .bg-blue-600 { background-color: rgb(37 99 235); }
+                            .bg-blue-700 { background-color: rgb(29 78 216); }
+                            .bg-yellow-400 { background-color: rgb(250 204 21); }
+                            .text-white { color: white; }
+                            .text-center { text-align: center; }
+                            .font-bold { font-weight: bold; }
+                            .border { border-width: 1px; }
+                            .border-gray-300 { border-color: rgb(209 213 219); }
+                            .border-gray-400 { border-color: rgb(156 163 175); }
+                            .rounded { border-radius: 0.25rem; }
+                            .p-1 { padding: 0.25rem; }
+                            .p-2 { padding: 0.5rem; }
+                            .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+                            .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+                            .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+                            .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+                            .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+                            .mb-1 { margin-bottom: 0.25rem; }
+                            .mb-2 { margin-bottom: 0.5rem; }
+                            .mb-3 { margin-bottom: 0.75rem; }
+                            .mt-1 { margin-top: 0.25rem; }
+                            .mt-6 { margin-top: 1.5rem; }
+                            .gap-1 { gap: 0.25rem; }
+                            .gap-2 { gap: 0.5rem; }
+                            .gap-4 { gap: 1rem; }
+                            .flex { display: flex; }
+                            .grid { display: grid; }
+                            .items-center { align-items: center; }
+                            .justify-between { justify-content: space-between; }
+                            .space-y-1 > * + * { margin-top: 0.25rem; }
+                            .space-y-2 > * + * { margin-top: 0.5rem; }
+                            .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                            .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                            .grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+                            .col-span-2 { grid-column: span 2 / span 2; }
+                            .col-span-3 { grid-column: span 3 / span 3; }
+                            .col-span-4 { grid-column: span 4 / span 4; }
+                            .col-span-5 { grid-column: span 5 / span 5; }
+                            .col-span-6 { grid-column: span 6 / span 6; }
+                            .col-span-7 { grid-column: span 7 / span 7; }
+                            .col-span-8 { grid-column: span 8 / span 8; }
+                            .col-span-9 { grid-column: span 9 / span 9; }
+                            .col-span-12 { grid-column: span 12 / span 12; }
+                            .text-xs { font-size: 0.75rem; line-height: 1rem; }
+                            .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+                            input[type="text"], input[type="checkbox"], input[type="radio"] {
+                                border: 1px solid rgb(209 213 219);
+                            }
+                            .w-full { width: 100%; }
+                            .flex-1 { flex: 1 1 0%; }
+                            .border-t { border-top-width: 1px; }
+                            .border-b { border-bottom-width: 1px; }
+                            .border-r { border-right-width: 1px; }
+                            .border-l-0 { border-left-width: 0; }
+                            .text-right { text-align: right; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="print-container">
+                            ${printContent}
+                        </div>
+                    </body>
+                    </html>
+                `);
+                printWindow.document.close();
+                printWindow.focus();
+
+                // Wait for content to load before printing
+                // setTimeout(() => {
+                //     printWindow.print();
+                //     printWindow.close();
+                // }, 250);
+            }
+        }
     };
 
     const handleSearchVehicleSelect = (value: string) => {
@@ -198,6 +314,14 @@ export default function VehicleReceiptPage() {
                 >
                     ซูมเข้า +
                 </button>
+
+                <button
+                    onClick={handlePrint}
+                    className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-medium flex items-center gap-2"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" className='w-5 h-5' style={{ filter: 'invert(1)' }} viewBox="0 0 640 640"><path d="M128 128C128 92.7 156.7 64 192 64L405.5 64C422.5 64 438.8 70.7 450.8 82.7L493.3 125.2C505.3 137.2 512 153.5 512 170.5L512 208L128 208L128 128zM64 320C64 284.7 92.7 256 128 256L512 256C547.3 256 576 284.7 576 320L576 416C576 433.7 561.7 448 544 448L512 448L512 512C512 547.3 483.3 576 448 576L192 576C156.7 576 128 547.3 128 512L128 448L96 448C78.3 448 64 433.7 64 416L64 320zM192 480L192 512L448 512L448 416L192 416L192 480zM520 336C520 322.7 509.3 312 496 312C482.7 312 472 322.7 472 336C472 349.3 482.7 360 496 360C509.3 360 520 349.3 520 336z" /></svg>
+                    พิมพ์
+                </button>
             </div>
 
             {/* A4 Form Container */}
@@ -211,7 +335,7 @@ export default function VehicleReceiptPage() {
                     className="bg-white shadow-2xl"
                 >
                     {/* A4 Paper Size: 210mm x 297mm = 794px x 1123px at 96 DPI */}
-                    <div className="w-[794px] h-[1123px] p-8 relative">
+                    <div ref={printRef} className="w-[794px] h-[1123px] p-8 relative">
                         {/* Header */}
                         <div className="flex items-start justify-between mb-4">
                             <div className="flex items-center gap-2">
@@ -234,11 +358,11 @@ export default function VehicleReceiptPage() {
 
                         <div className="grid grid-cols-12 gap-2 mb-2">
                             <div className="col-span-9 flex items-center gap-2">
-                                <div className="col-span-8">
+                                <div className="col-span-8 min-w-[200px]">
                                     <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold">
                                         ทะเบียนรถ
                                     </label>
-                                    <div className="flex items-center gap-1 text-[12px]">
+                                    <div className="flex items-center gap-1 text-[12px] w-full">
                                         <Select2
                                             value={keysearch}
                                             onChange={handleSearchVehicleSelect}
@@ -247,7 +371,7 @@ export default function VehicleReceiptPage() {
                                             isSearchable={true}
                                             placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
                                             required={false}
-                                            className="!h-8 !py-0 !text-[11px] !border-b"
+                                            className="!h-8 !py-0 !text-[11px] !border-b w-full"
                                             classNameSelect="!h-8 !py-1 !text-[12px] !border-b"
                                             boxDecorationClass="!h-8 !py-1 !text-[12px] !border-0 !pb-0"
                                         />

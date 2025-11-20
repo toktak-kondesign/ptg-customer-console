@@ -1,0 +1,234 @@
+import { Button } from "antd";
+import React, { useState, useEffect, useRef } from "react";
+
+interface Option {
+    value: string;
+    label: string;
+}
+
+interface Select2Props {
+    options?: Option[];
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+    className?: string;
+    classNameSelect?: string;
+    boxDecorationClass?: string;
+    disabled?: boolean;
+    isSearchable?: boolean;
+    required?: boolean;
+    hint?: string;
+    fetchOptions?: (query: string) => Promise<Option[]>;
+}
+
+const Select2: React.FC<Select2Props> = ({
+    options = [],
+    value,
+    onChange,
+    placeholder = "เลือกตัวเลือก",
+    className = "",
+    classNameSelect = "",
+    boxDecorationClass = "",
+    disabled = false,
+    isSearchable = true,
+    required = false,
+    hint,
+    fetchOptions,
+}) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [searchValue, setSearchValue] = useState("");
+    const [touched, setTouched] = useState(false);
+    const [dynamicOptions, setDynamicOptions] = useState<Option[]>([]);
+
+    const selectRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    const selectedOption =
+        options.find((opt) => opt.value === value) ||
+        dynamicOptions.find((opt) => opt.value === value);
+
+    const displayValue = selectedOption ? selectedOption.label : "";
+
+    const showRequiredError = required && touched && !value;
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                selectRef.current &&
+                !selectRef.current.contains(event.target as Node)
+            ) {
+                setIsOpen(false);
+                setTouched(true);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    useEffect(() => {
+        if (isOpen && isSearchable && inputRef.current) {
+            inputRef.current.focus();
+        }
+    }, [isOpen, isSearchable]);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            if (fetchOptions && isSearchable) {
+                const results = await fetchOptions(searchValue);
+                setDynamicOptions(results);
+            }
+        };
+        if (fetchOptions) {
+            fetchData();
+        }
+    }, [searchValue, fetchOptions, isSearchable]);
+
+    useEffect(() => {
+        const fetchSelectedOption = async () => {
+            if (fetchOptions && value) {
+                const results = await fetchOptions("");
+                const found = results.find((opt) => opt.value === value);
+                if (found) {
+                    setDynamicOptions((prev) => {
+                        if (!prev.find((opt) => opt.value === found.value)) {
+                            return [...prev, found];
+                        }
+                        return prev;
+                    });
+                }
+            }
+        };
+        fetchSelectedOption();
+    }, [fetchOptions, value]);
+
+    const handleOptionClick = (optionValue: string) => {
+        onChange(optionValue);
+        setIsOpen(false);
+        setTouched(true);
+        setSearchValue("");
+    };
+
+    const toggleDropdown = () => {
+        if (!disabled) {
+            setIsOpen(!isOpen);
+            if (!isOpen) setTouched(true);
+            setSearchValue("");
+        }
+    };
+
+    const clearSelection = (e: React.MouseEvent) => {
+        e.stopPropagation(); // Prevent dropdown toggle
+        onChange("");
+        setSearchValue("");
+        setTouched(true);
+    };
+
+    const filteredOptions = fetchOptions
+        ? dynamicOptions
+        : isSearchable
+            ? options.filter((opt) =>
+                opt.label.toLowerCase().includes(searchValue.toLowerCase())
+            )
+            : options;
+
+    return (
+        <div className={`relative ${className}`} ref={selectRef}>
+            <div
+                className={`flex items-center w-full ${boxDecorationClass} rounded-md border px-3 py-2 text-xs cursor-pointer transition-all
+          ${disabled
+                        ? "bg-gray-100 cursor-not-allowed text-gray-400 border-gray-300"
+                        : showRequiredError
+                            ? "border-error-500 text-error-700 bg-white"
+                            : "border-gray-300 text-gray-800 bg-white hover:border-brand-500"
+                    }`}
+                onClick={toggleDropdown}
+            >
+                <div className="flex-grow truncate">
+                    {value ? (
+                        displayValue
+                    ) : (
+                        <span className="text-gray-400">{placeholder}</span>
+                    )}
+                </div>
+
+                {/* Clear button */}
+                {!disabled && value && (
+                    <button
+                        type="button"
+                        onClick={clearSelection}
+                        className="text-gray-400 hover:text-gray-700 focus:outline-none mr-2"
+                        aria-label="Clear selection"
+                    >
+                        &#x2715;
+                    </button>
+                )}
+
+                <div>
+                    <svg
+                        className={`h-4 w-4 transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+                            }`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 9l-7 7-7-7"
+                        />
+                    </svg>
+                </div>
+            </div>
+
+            {isOpen && (
+                <div className={`absolute mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg`} style={{ zIndex: "100" }}>
+                    {isSearchable && (
+                        <div className="p-2 border-b">
+                            <input
+                                ref={inputRef}
+                                type="text"
+                                value={searchValue}
+                                onChange={(e) => setSearchValue(e.target.value)}
+                                className={`${classNameSelect}w-full border border-gray-300 rounded-md px-2 py-1 text-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                                placeholder="ค้นหา..."
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </div>
+                    )}
+                    <ul className="max-h-60 overflow-y-auto py-1">
+                        {filteredOptions.length > 0 ? (
+                            filteredOptions.map((option) => (
+                                <li
+                                    key={option.value}
+                                    className={`px-3 py-2 text-[10px] cursor-pointer hover:bg-gray-100 ${classNameSelect} ${option.value === value ? "bg-blue-50 text-blue-700" : ""
+                                        }`}
+                                    onClick={() => handleOptionClick(option.value)}
+                                >
+                                    {option.label}
+                                </li>
+                            ))
+                        ) : (
+                            <li className="px-3 py-2 text-[10px] text-gray-500">
+                                <span className="text-[10px] text-gray-500">ไม่พบข้อมูล</span>
+                                <div><Button type="primary">เพิ่มข้อมูล</Button></div>
+                            </li>
+                        )}
+                    </ul>
+                </div>
+            )
+            }
+
+            <div className="mt-1.5 text-[10px]">
+                {showRequiredError ? (
+                    <p className="text-error-500">โปรดระบุข้อมูล</p>
+                ) : hint ? (
+                    <p className="text-gray-500">{hint}</p>
+                ) : null}
+            </div>
+        </div >
+    );
+};
+
+export default Select2;
