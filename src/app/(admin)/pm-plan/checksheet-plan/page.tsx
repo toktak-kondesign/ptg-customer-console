@@ -19,6 +19,7 @@ import Swal from 'sweetalert2';
 import router from "next/router";
 import type { SweetAlertResult } from "sweetalert2";
 import StatusBadge from '@/components/ui/badges/StatusBadge';
+import Calendar from "@/components/calendar/Calendar";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -198,6 +199,7 @@ export default function PMPCheckSheetPage() {
         weekdays: [] as string[],
         newStartDate: '',
         ckByEquipments_id: '',
+        pm_score: '',
     });
 
     // State for close plan modal
@@ -227,6 +229,23 @@ export default function PMPCheckSheetPage() {
     });
     const [individualCalendarOpen, setIndividualCalendarOpen] = useState(false);
     const individualCalendarRef = useRef<HTMLDivElement>(null);
+
+    // State for unbound PM plan setup form
+    const [unboundFormData, setUnboundFormData] = useState({
+        selectedChecksheet: [] as any[],
+        enableSchedule: false,
+        startDate: '',
+        frequency: '',
+        notification: '',
+        selectedCompany: '',
+        selectedPart: '',
+        selectedDepartment: '',
+        selectedScore: '0',
+        weekdays: [] as string[]
+    });
+    const [unboundCalendarOpen, setUnboundCalendarOpen] = useState(false);
+    const unboundCalendarRef = useRef<HTMLDivElement>(null);
+    const [disabledBtnSaveUnbound, setDisabledBtnSaveUnbound] = useState<boolean>(false);
 
     // State for image previews
     const [inspectionImagePreview, setInspectionImagePreview] = useState<string | null>(null);
@@ -313,6 +332,30 @@ export default function PMPCheckSheetPage() {
             setSelecteOptionsAlertFormIndividual(optionsAlerts);
         }
     }, [individualFormData.frequency]);
+
+    useEffect(() => {
+        if (unboundFormData.frequency != '') {
+            const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == unboundFormData.frequency)?.num_days;
+
+            const filterAlert = dataAlert.filter((item) => {
+                if (item.alert_num_days < frequencyNumDays) {
+                    return {
+                        value: item.alert_id,
+                        label: item.alert_name
+                    }
+                }
+            });
+
+            const optionsAlerts = filterAlert.map((item) => {
+                return {
+                    value: item.alert_id,
+                    label: item.alert_name
+                }
+            });
+
+            setSelecteOptionsAlertFormIndividual(optionsAlerts);
+        }
+    }, [unboundFormData.frequency]);
 
     const setOptionsScore = () => {
         const options = [];
@@ -413,6 +456,7 @@ export default function PMPCheckSheetPage() {
                         frequency_id: item.frequency_id,
                         alert_id: item.alert_id,
                         plan_status_id: item.plan_status_id,
+                        pm_score: item.pm_score,
                     }));
                     setPmPlanList(transformedData);
                     setTotalCheckSheetPlanList(response.total);
@@ -558,7 +602,7 @@ export default function PMPCheckSheetPage() {
     const handleEdit = (ckByEquipments_id: string) => {
         // Find the plan to edit
         const planToEdit = pmPlanList.find((plan: any) => plan.ckByEquipments_id === ckByEquipments_id);
-
+        console.log("planToEdit => ", planToEdit)
         if (planToEdit) {
             setEditingPlan(planToEdit);
             setEditFormData({
@@ -566,7 +610,8 @@ export default function PMPCheckSheetPage() {
                 notification: planToEdit.alert_id,
                 weekdays: planToEdit.dayOfRound ? planToEdit.dayOfRound.split(',').map(d => d.trim()) : [],
                 newStartDate: planToEdit.startDate,
-                ckByEquipments_id: ckByEquipments_id
+                ckByEquipments_id: ckByEquipments_id,
+                pm_score: planToEdit.pm_score,
             });
             setShowEditModal(true);
         }
@@ -579,7 +624,8 @@ export default function PMPCheckSheetPage() {
             ckByEquipments_id: editFormData.ckByEquipments_id,
             frequency_id: parseInt(editFormData.frequency),
             alert_id: parseInt(editFormData.notification),
-            start_plan_date: dayjs(editFormData.newStartDate, 'DD/MM/YYYY', 'th').format('YYYY-MM-DD')
+            start_plan_date: dayjs(editFormData.newStartDate, 'DD/MM/YYYY', 'th').format('YYYY-MM-DD'),
+            pm_score: parseInt(editFormData.pm_score),
         }
 
         const response: any = await callApi(`/v1/maintenance-plan/update-plan-pm`, 'POST', reqBody);
@@ -1002,6 +1048,19 @@ export default function PMPCheckSheetPage() {
         return true;
     };
 
+    // Validation function for individual form
+    const isUnboundFormValid = () => {
+        // Check required fields
+        if (!unboundFormData.selectedChecksheet) {
+            return false;
+        }
+        // Schedule fields are always required (always shown)
+        if (!unboundFormData.startDate || !unboundFormData.frequency || !unboundFormData.notification) {
+            return false;
+        }
+        return true;
+    };
+
     // Helper function to convert photoRequired string to number
     const convertPhotoRequiredToNumber = (photoRequired: string): number => {
         if (photoRequired === 'ไม่บังคับ') return 1;
@@ -1337,7 +1396,7 @@ export default function PMPCheckSheetPage() {
 
     // Handle Escape key to close calendar
     useEffect(() => {
-        if (!calendarOpen && !editModalCalendarOpen && !individualCalendarOpen) return;
+        if (!calendarOpen && !editModalCalendarOpen && !individualCalendarOpen && !unboundCalendarOpen) return;
 
         const handleEscapeKey = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
@@ -1345,6 +1404,7 @@ export default function PMPCheckSheetPage() {
                 setActiveCalendarCell(null);
                 setEditModalCalendarOpen(false);
                 setIndividualCalendarOpen(false);
+                setUnboundCalendarOpen(false);
             }
         };
 
@@ -1353,7 +1413,7 @@ export default function PMPCheckSheetPage() {
         return () => {
             document.removeEventListener('keydown', handleEscapeKey);
         };
-    }, [calendarOpen, editModalCalendarOpen, individualCalendarOpen]);
+    }, [calendarOpen, editModalCalendarOpen, individualCalendarOpen, unboundCalendarOpen]);
 
     // Position the calendar popup at center of viewport
     useEffect(() => {
@@ -1435,6 +1495,33 @@ export default function PMPCheckSheetPage() {
             window.removeEventListener('resize', positionCalendar);
         };
     }, [individualCalendarOpen]);
+
+    useEffect(() => {
+        if (!unboundCalendarOpen) return;
+        console.log('unboundCalendarOpen: ', unboundCalendarOpen);
+
+        const positionCalendar = () => {
+            if (!unboundCalendarRef.current) return;
+
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const calendarWidth = unboundCalendarRef.current.offsetWidth;
+            const calendarHeight = unboundCalendarRef.current.offsetHeight;
+
+            const left = (viewportWidth - calendarWidth) / 2;
+            const top = (viewportHeight - calendarHeight) / 2;
+
+            unboundCalendarRef.current.style.left = `${Math.max(10, left)}px`;
+            unboundCalendarRef.current.style.top = `${Math.max(10, top)}px`;
+        };
+
+        positionCalendar();
+        window.addEventListener('resize', positionCalendar);
+
+        return () => {
+            window.removeEventListener('resize', positionCalendar);
+        };
+    }, [unboundCalendarOpen]);
 
     // Handle toggle weekday in edit form
     const handleToggleEditWeekday = (day: string) => {
@@ -1611,6 +1698,95 @@ export default function PMPCheckSheetPage() {
             selectedScore: '0',
             weekdays: []
         });
+    };
+
+    // Handle unbound form date select from calendar
+    const handleUnboundDateSelect = (date: dayjs.Dayjs) => {
+        setUnboundFormData(prev => ({
+            ...prev,
+            startDate: date.format('DD/MM/YYYY')
+        }));
+        setUnboundCalendarOpen(false);
+    };
+
+    // Handle submit unbound form
+    const handleSubmitUnboundForm = async () => {
+        if (unboundFormData.selectedChecksheet.length === 0) {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกชื่อเช็คชีท' });
+            return;
+        }
+        if (!unboundFormData.selectedCompany) {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกบริษัท' });
+            return;
+        }
+        if (!unboundFormData.selectedPart) {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกฝ่าย' });
+            return;
+        }
+
+        if (unboundFormData.enableSchedule) {
+            if (!unboundFormData.startDate) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาระบุวันที่เริ่มต้น' });
+                return;
+            }
+            if (!unboundFormData.frequency) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกความถี่' });
+                return;
+            }
+            if (!unboundFormData.notification) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกการแจ้งเตือน' });
+                return;
+            }
+        }
+
+        const startPlanDate = unboundFormData.startDate ? dayjs(unboundFormData.startDate, 'DD/MM/YYYY', 'th').format('YYYY-MM-DD') : null;
+        const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == unboundFormData.frequency);
+        const alertSelected = dataAlert.find((alert) => alert.alert_id == unboundFormData.notification);
+
+        const dataCheckSheetConfig = unboundFormData.selectedChecksheet.map((config: any) => ({
+            checksheet_id: config?.value,
+            frequency_id: frequencySelected?.frequency_id || null,
+            frequency_num_days: frequencySelected?.num_days || null,
+            alert_id: alertSelected?.alert_id || null,
+            alert_num_days: alertSelected?.alert_num_days || null,
+            start_plan_date: startPlanDate,
+            pm_score: unboundFormData.selectedScore,
+        }));
+
+        const dataReq = {
+            EquipDescription: null,
+            EquipID: null,
+            xVehicleID_c: null,
+            plan_status_id: 1, // Active
+            checksheet_data: dataCheckSheetConfig,
+            is_unbound: 1, // Flag for unbound plan
+        };
+
+        setDisabledBtnSaveUnbound(true);
+        try {
+            const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
+                company_id: unboundFormData.selectedCompany,
+                part_id: unboundFormData.selectedPart,
+                department_id: unboundFormData.selectedDepartment || null,
+                data: [dataReq],
+            });
+
+            if (response.status == 200) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ!',
+                    text: 'สร้างแผน PM สำเร็จ',
+                }).then(() => {
+                    window.location.reload();
+                });
+            } else {
+                Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: response.message || 'An unknown error occurred' });
+            }
+        } catch (error: any) {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: error.message || 'An exception occurred' });
+        } finally {
+            setDisabledBtnSaveUnbound(false);
+        }
     };
 
     // Frequency options
@@ -2371,7 +2547,7 @@ export default function PMPCheckSheetPage() {
 
                                     <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
                                         <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">บริษัท</Label>
+                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label> 
                                             <Select2
                                                 options={selecteOptionsCompany}
                                                 value={selectedCompany}
@@ -2384,7 +2560,7 @@ export default function PMPCheckSheetPage() {
                                         </div>
 
                                         <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">ฝ่าย</Label>
+                                            <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
                                             <Select2
                                                 options={selecteOptionsPart}
                                                 value={selectedPart}
@@ -2697,7 +2873,10 @@ export default function PMPCheckSheetPage() {
                                                     แจ้งเตือน <span className="text-red-500">*</span>
                                                 </Label>
                                                 <Select2
-                                                    options={selecteOptionsAlertFormIndividual}
+                                                    options={[
+                                                        { value: '', label: 'ไม่ระบุ' },
+                                                        ...selecteOptionsAlertFormIndividual
+                                                    ]}
                                                     value={individualFormData.notification}
                                                     onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
                                                     placeholder="เลือกการแจ้งเตือน"
@@ -2756,7 +2935,7 @@ export default function PMPCheckSheetPage() {
 
                                     <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
                                         <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">บริษัท</Label>
+                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
                                             <Select2
                                                 options={selecteOptionsCompany}
                                                 value={individualFormData.selectedCompany}
@@ -2770,7 +2949,7 @@ export default function PMPCheckSheetPage() {
                                         </div>
 
                                         <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">ฝ่าย</Label>
+                                            <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
                                             <Select2
                                                 options={selecteOptionsPart}
                                                 value={individualFormData.selectedPart}
@@ -2975,7 +3154,7 @@ export default function PMPCheckSheetPage() {
                                     <Select
                                         isMulti
                                         options={selecteOptionsCheckSheet}
-                                        value={individualFormData.selectedChecksheet}
+                                        value={unboundFormData.selectedChecksheet}
                                         onChange={(selected: any) => {
                                             if (selected.length > 3) {
                                                 Swal.fire({
@@ -2985,7 +3164,7 @@ export default function PMPCheckSheetPage() {
                                                 })
                                                 return
                                             }
-                                            setIndividualFormData(prev => ({ ...prev, selectedChecksheet: selected }))
+                                            setUnboundFormData(prev => ({ ...prev, selectedChecksheet: selected }))
                                         }}
                                         classNamePrefix="select"
                                         placeholder="เลือกเช็คชีท..."
@@ -3004,15 +3183,15 @@ export default function PMPCheckSheetPage() {
                                             <div className="relative">
                                                 <input
                                                     type="text"
-                                                    value={individualFormData.startDate}
+                                                    value={unboundFormData.startDate}
                                                     readOnly
-                                                    onClick={() => setIndividualCalendarOpen(true)}
+                                                    onClick={() => setUnboundCalendarOpen(true)}
                                                     placeholder="เลือกวันที่"
                                                     className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                                 />
                                                 <div
                                                     className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                                                    onClick={() => setIndividualCalendarOpen(true)}
+                                                    onClick={() => setUnboundCalendarOpen(true)}
                                                 >
                                                     <svg
                                                         xmlns="http://www.w3.org/2000/svg"
@@ -3034,8 +3213,8 @@ export default function PMPCheckSheetPage() {
                                             </Label>
                                             <Select2
                                                 options={selecteOptionsFrequency}
-                                                value={individualFormData.frequency}
-                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, frequency: value }))}
+                                                value={unboundFormData.frequency}
+                                                onChange={(value) => setUnboundFormData(prev => ({ ...prev, frequency: value }))}
                                                 placeholder="เลือกความถี่"
                                                 isSearchable={false}
                                             />
@@ -3047,9 +3226,12 @@ export default function PMPCheckSheetPage() {
                                                 แจ้งเตือน <span className="text-red-500">*</span>
                                             </Label>
                                             <Select2
-                                                options={selecteOptionsAlertFormIndividual}
-                                                value={individualFormData.notification}
-                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
+                                                options={[
+                                                    { value: '', label: 'ไม่ระบุ' },
+                                                    ...selecteOptionsAlertFormIndividual
+                                                ]}
+                                                value={unboundFormData.notification}
+                                                onChange={(value) => setUnboundFormData(prev => ({ ...prev, notification: value }))}
                                                 placeholder="เลือกการแจ้งเตือน"
                                                 isSearchable={false}
                                             />
@@ -3062,56 +3244,23 @@ export default function PMPCheckSheetPage() {
                                             </Label>
                                             <Select2
                                                 options={selecteOptionsPMScore}
-                                                value={individualFormData.selectedScore}
-                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedScore: value }))}
+                                                value={unboundFormData.selectedScore}
+                                                onChange={(value) => setUnboundFormData(prev => ({ ...prev, selectedScore: value }))}
                                                 placeholder="เลือกเช็คชีท"
                                                 isSearchable={true}
                                             />
                                         </div>
                                     </div>
 
-                                    {/* กำหนดวันในรอบ - แสดงเมื่อเลือก specify_weekday */}
-                                    {individualFormData.frequency === 'specify_weekday' && (
-                                        <div>
-                                            <Label className="block text-sm font-medium mb-2">
-                                                กำหนดวันในรอบ <span className="text-red-500">*</span>
-                                            </Label>
-                                            <div className="flex flex-wrap gap-2">
-                                                {[
-                                                    { value: 'Monday', label: 'จ' },
-                                                    { value: 'Tuesday', label: 'อ' },
-                                                    { value: 'Wednesday', label: 'พ' },
-                                                    { value: 'Thursday', label: 'พฤ' },
-                                                    { value: 'Friday', label: 'ศ' },
-                                                    { value: 'Saturday', label: 'ส' },
-                                                    { value: 'Sunday', label: 'อา' }
-                                                ].map((day) => (
-                                                    <button
-                                                        key={day.value}
-                                                        type="button"
-                                                        onClick={() => handleToggleIndividualWeekday(day.value)}
-                                                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${individualFormData.weekdays.includes(day.value)
-                                                            ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500'
-                                                            }`}
-                                                    >
-                                                        {day.label}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                                {/* )} */}
 
                                 <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
                                     <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">บริษัท</Label>
+                                        <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
                                         <Select2
                                             options={selecteOptionsCompany}
-                                            value={individualFormData.selectedCompany}
+                                            value={unboundFormData.selectedCompany}
                                             onChange={(value) => {
-                                                setIndividualFormData(prev => ({ ...prev, selectedCompany: value }))
+                                                setUnboundFormData(prev => ({ ...prev, selectedCompany: value }))
                                                 setSelectedCompany(value)
                                             }}
                                             placeholder="เลือกบริษัท"
@@ -3120,12 +3269,12 @@ export default function PMPCheckSheetPage() {
                                     </div>
 
                                     <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">ฝ่าย</Label>
+                                        <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
                                         <Select2
                                             options={selecteOptionsPart}
-                                            value={individualFormData.selectedPart}
+                                            value={unboundFormData.selectedPart}
                                             onChange={(value) => {
-                                                setIndividualFormData(prev => ({ ...prev, selectedPart: value }))
+                                                setUnboundFormData(prev => ({ ...prev, selectedPart: value }))
                                                 setSelectedPart(value)
                                             }}
                                             placeholder="เลือกฝ่าย"
@@ -3137,8 +3286,8 @@ export default function PMPCheckSheetPage() {
                                         <Label className="block text-sm font-medium mb-2">แผนก</Label>
                                         <Select2
                                             options={selecteOptionsDepartment}
-                                            value={individualFormData.selectedDepartment}
-                                            onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedDepartment: value }))}
+                                            value={unboundFormData.selectedDepartment}
+                                            onChange={(value) => setUnboundFormData(prev => ({ ...prev, selectedDepartment: value }))}
                                             placeholder="เลือกแผนก"
                                             isSearchable={true}
                                         />
@@ -3151,8 +3300,7 @@ export default function PMPCheckSheetPage() {
                                         type="button"
                                         variant="outline"
                                         onClick={() => {
-                                            setIndividualFormData({
-                                                selectedEquipment: '',
+                                            setUnboundFormData({
                                                 selectedChecksheet: [],
                                                 enableSchedule: false,
                                                 startDate: '',
@@ -3172,8 +3320,8 @@ export default function PMPCheckSheetPage() {
                                     <Button
                                         type="button"
                                         variant="primary"
-                                        onClick={handleSubmitIndividualForm}
-                                        disabled={!isIndividualFormValid() || disabledBtnSaveIndividual}
+                                        onClick={handleSubmitUnboundForm}
+                                        disabled={!isUnboundFormValid() || disabledBtnSaveUnbound}
                                         className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         บันทึก
@@ -3195,6 +3343,7 @@ export default function PMPCheckSheetPage() {
                     </div>
 
                 </div>
+            </div>
             )}
 
             {/* Full Screen Modal for Adding Checksheet */}
@@ -4200,17 +4349,27 @@ export default function PMPCheckSheetPage() {
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                         ความถี่ (วัน)
                                     </label>
-                                    {/* <Select 
-                                        value={editFormData.frequency}
-                                        onChange={(e) => setEditFormData(prev => ({ ...prev, frequency: e.target.value }))}
-                                        options={selecteOptionsFrequency}
-                                    /> */}
                                     <select
                                         value={editFormData.frequency}
                                         onChange={(e) => setEditFormData(prev => ({ ...prev, frequency: e.target.value }))}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                     >
                                         {selecteOptionsFrequency.map(opt => (
+                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        คะแนน
+                                    </label>
+                                    <select
+                                        value={editFormData.pm_score}
+                                        onChange={(e) => setEditFormData(prev => ({ ...prev, pm_score: e.target.value }))}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                    >
+                                        {selecteOptionsPMScore.map(opt => (
                                             <option key={opt.value} value={opt.value}>{opt.label}</option>
                                         ))}
                                     </select>
@@ -4393,6 +4552,28 @@ export default function PMPCheckSheetPage() {
                     >
                         <DatePickerCalendar
                             onSelect={handleIndividualDateSelect}
+                        />
+                    </div>
+                </>,
+                document.body
+            )}
+
+            {/* Unbound Form Calendar Popup - Using Portal to render at body level */}
+            {unboundCalendarOpen && typeof document !== 'undefined' && createPortal(
+                <>
+                    {/* Backdrop */}
+                    <div
+                        className="fixed inset-0 bg-black/20 z-[9998]"
+                        onClick={() => setUnboundCalendarOpen(false)}
+                    />
+                    {/* Calendar */}
+                    <div
+                        ref={unboundCalendarRef}
+                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                        style={{ position: 'fixed', minWidth: '280px' }}
+                    >
+                        <DatePickerCalendar
+                            onSelect={handleUnboundDateSelect}
                         />
                     </div>
                 </>,
