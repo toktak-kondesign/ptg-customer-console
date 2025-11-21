@@ -249,7 +249,7 @@ export default function VehicleReceiptPage() {
                             <div className="text-center flex-1">
                                 <h1 className="text-2xl font-bold">ใบรับรถ/ใบส่งซ่อมชั่วคราว</h1>
                             </div>
-                            <div className="border border-gray-400 px-4 py-1">
+                            <div className="border border-gray-400 px-4 py-1 -mt-2">
                                 <div className="text-xs text-gray-600">Ref. No.</div>
                                 <div className="text-lg font-bold">
                                     <span className='!text-xs !text-gray-500 !font-thin !font-italic'>*ระบบออกเลขอัตโนมัติ*</span>
@@ -364,11 +364,11 @@ export default function VehicleReceiptPage() {
                                         <input type="text" className="flex-1 border-b border-gray-200" />
                                     </div>
                                 </div>
-                                <div className="col-span-4">
+                                <div className="col-span-3">
                                     <label className="font-semibold">หมู่/บ้านเลขที่:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
-                                <div className="col-span-2">
+                                <div className="col-span-3">
                                     <label className="font-semibold">ตรอก/ซอย:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
@@ -398,7 +398,7 @@ export default function VehicleReceiptPage() {
                                     <div className="text-xs mb-2 grid grid-cols-3 gap-1">
                                         <div>
                                             <div className="font-semibold mb-1">ลมยาง</div>
-                                            <div className="flex gap-2 mb-1 items-center justify-center">
+                                            <div className="flex gap-2 mb-1 items-center justify-center h-[100px]">
                                                 <Image
                                                     src="/images/carCheckTyre.svg"
                                                     alt="Vehicle Receipt"
@@ -451,32 +451,67 @@ export default function VehicleReceiptPage() {
                                                 <span className="text-[10px] whitespace-nowrap">กม.</span>
                                             </div>
                                             <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง</div>
+
+                                            <div className="flex gap-1 items-end">
+                                                <div className="w-32 h-2 bg-gray-300 hover:bg-gray-500 scale-y-30 origin-bottom" />
+                                                <div className="w-32 h-2 bg-gray-300 hover:bg-gray-500 scale-y-75 origin-bottom" />
+                                                <div className="w-32 h-2 bg-blue-500 hover:bg-blue-500 scale-y-100 origin-bottom" />
+                                            </div>
+
+
+
+
                                         </div>
                                     </div>
 
-                                    <div className="text-xs">
-                                        <div className="font-semibold mb-1">ระบบเชื้อเพลิง/ระดับน้ำมัน</div>
-                                        <div className="flex gap-2">
+                                    <div className="text-xs grid grid-cols-3">
+                                        <div className="font-semibold mb-1 me-2">ขนาดยางเก่าติดรถ</div>
+                                        <div className="flex gap-2 me-2">
                                             <label className="flex items-center gap-1">
-                                                <input type="checkbox" /> เบนซิน
-                                            </label>
-                                            <label className="flex items-center gap-1">
-                                                <input type="checkbox" /> ดีเซล
+                                                หน้า  <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
                                             </label>
                                         </div>
-                                        <div className="mt-1">
-                                            <label>หมาย:</label>
-                                            <input type="text" className="w-full border border-gray-300 px-1" />
+                                        <div className="flex gap-2">
+                                            <label className="flex items-center gap-1">
+                                                หลัง  <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
+                                            </label>
                                         </div>
                                     </div>
                                 </div>
-
+                                <div className="flex items-center gap-1 text-[12px]">
+                                    <input type="checkbox" /> ยินยอมให้ตรวจเช็กห้องโดยสารและห้องเครื่องยนต์ (ข้อ 1-24)
+                                </div>
+                                <div className="flex items-center gap-1 text-[12px]">
+                                    <input type="checkbox" /> ไม่ทำ Safety Check (เฉพาะข้อ 1-8)
+                                </div>
                                 {/* Middle Column - Service List */}
                                 <div className="col-span-4 border border-gray-400 p-2">
-                                    <div className="bg-yellow-400 text-center text-xs font-bold py-1 mb-2">
-                                        รายละเอียด / ความผิดปกติ
+                                    <div className="grid grid-cols-2 gap-0 -m-2">
+                                        <div className='flex w-full'>
+                                            <div className="bg-green-600 text-center text-xs font-bold  py-1 mb-2 text-white w-[85%]">
+                                                รายการตรวจเช็กเบื้องต้น
+                                            </div>
+                                            <div className="bg-green-600 text-center text-xs font-bold py-1 mb-2 text-white w-[15%]">ปกติ</div>
+                                        </div>
+                                        <div className="bg-yellow-400 text-center text-xs font-bold py-1 mb-2">
+                                            รายละเอียด / ความผิดปกติ
+                                        </div>
                                     </div>
-                                    <div className="space-y-1 text-xs">
+                                    <div className="flex w-full">
+                                        <div className='w-full bg-green-600 h-8 text-center text-white font-medium mb-2 text-[12px] px-4 -rotate-90 md:-translate-x-41 md:translate-y-38 py-0.5'>
+                                            <span className="">
+                                                ตรวจทุกคันเมื่อเข้าซ่อม
+                                            </span>
+                                        </div>
+                                        <div id="" className="text-[10px]">
+                                            <div>1.</div>
+                                            <div>ระบบไฟฟ้ารอบคัน</div>
+                                            <div></div>
+                                            <div></div>
+                                            <div></div>
+                                        </div>
+                                    </div>
+                                    {/* <div className="space-y-1 text-xs">
                                         {[
                                             '1. ระบบไฟฟ้า',
                                             '2. หลอดไฟทั้งหมด',
@@ -508,7 +543,7 @@ export default function VehicleReceiptPage() {
                                                 <span className="text-[10px]">{item}</span>
                                             </div>
                                         ))}
-                                    </div>
+                                    </div> */}
                                 </div>
                             </div>
                             {/* Right Column - Service Sections with Price Columns */}
