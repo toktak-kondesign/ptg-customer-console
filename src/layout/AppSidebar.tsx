@@ -1,15 +1,16 @@
 // Refactored AppSidebar.tsx
-"use client";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { useSidebar } from "@/context/SidebarContext";
-import { transformMenuItems } from "@/utils/menuTransformer";
-import { SidebarMenuItems } from "./components/SidebarMenuItems";
-import LoadingScreen from "@/components/common/LoadingScreen";
-import { HorizontaLDots } from "../icons";
-import { useAppData } from "@/context/AppDataContext";
+'use client';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { usePathname } from 'next/navigation';
+import { useSidebar } from '@/context/SidebarContext';
+import { transformMenuItems } from '@/utils/menuTransformer';
+import { SidebarMenuItems } from './components/SidebarMenuItems';
+import LoadingScreen from '@/components/common/LoadingScreen';
+import { HorizontaLDots } from '../icons';
+import { useAppData } from '@/context/AppDataContext';
+import { useAuth } from '@/context/auth/AuthContext';
 
 // Define types for menu items from JSON
 type MenuItem = {
@@ -57,6 +58,8 @@ type NavItem = {
 };
 
 const AppSidebar: React.FC = () => {
+  const { user } = useAuth();
+  const [logoUrl, setLogoUrl] = useState<string>('');
   const { sidebar, loading: sidebarLoading } = useAppData(); // Already contains menuPermission data
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const pathname = usePathname();
@@ -66,9 +69,7 @@ const AppSidebar: React.FC = () => {
     type: string;
     index: number;
   } | null>(null);
-  const [subMenuHeight, setSubMenuHeight] = useState<Record<string, number>>(
-    {}
-  );
+  const [subMenuHeight, setSubMenuHeight] = useState<Record<string, number>>({});
   const subMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   // Set categories from context once loaded
@@ -77,6 +78,9 @@ const AppSidebar: React.FC = () => {
       setMenuCategories(sidebar.categories);
     }
   }, [sidebar, sidebarLoading]);
+  useEffect(() => {
+    setLogoUrl(user?.logo || '/images/logo/logo.png');
+  }, [user]);
 
   // Check if path is active (exact match or child routes)
   const isActive = useCallback(
@@ -91,23 +95,23 @@ const AppSidebar: React.FC = () => {
 
       return false;
     },
-    [pathname]
+    [pathname],
   );
   useEffect(() => {
     // Check if the current path matches any submenu item
     let submenuMatched = false;
-    const menuTypes = ["main", "configurations", "permissions"];
+    const menuTypes = ['main', 'configurations', 'permissions'];
 
     menuTypes.forEach((menuType) => {
       let items: NavItem[];
       switch (menuType) {
-        case "main":
+        case 'main':
           items = navItems;
           break;
-        case "configurations":
+        case 'configurations':
           items = configurationItems;
           break;
-        case "permissions":
+        case 'permissions':
           items = permissionItems;
           break;
         default:
@@ -167,27 +171,23 @@ const AppSidebar: React.FC = () => {
 
   const handleSubmenuToggle = (index: number, menuType: string) => {
     setOpenSubmenu((prev) =>
-      prev?.type === menuType && prev.index === index
-        ? null
-        : { type: menuType, index }
+      prev?.type === menuType && prev.index === index ? null : { type: menuType, index },
     );
   };
 
   // Split menu categories
-  const navItems = transformMenuItems(
-    menuCategories.find((c) => c.id === "main")?.items || []
-  );
+  const navItems = transformMenuItems(menuCategories.find((c) => c.id === 'main')?.items || []);
   const configurationItems = transformMenuItems(
-    menuCategories.find((c) => c.id === "configurations")?.items || []
+    menuCategories.find((c) => c.id === 'configurations')?.items || [],
   );
   const permissionItems = transformMenuItems(
-    menuCategories.find((c) => c.id === "permissions")?.items || []
+    menuCategories.find((c) => c.id === 'permissions')?.items || [],
   );
   const reportsItems = transformMenuItems(
-    menuCategories.find((c) => c.id === "reports")?.items || []
+    menuCategories.find((c) => c.id === 'reports')?.items || [],
   );
   const reportsConstructionItems = transformMenuItems(
-    menuCategories.find((c) => c.id === "reportsConstruct")?.items || []
+    menuCategories.find((c) => c.id === 'reportsConstruct')?.items || [],
   );
 
   if (sidebarLoading) {
@@ -197,51 +197,48 @@ const AppSidebar: React.FC = () => {
   return (
     <aside
       className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-gray-200
-        ${isExpanded || isMobileOpen
-          ? "w-[290px]"
-          : isHovered
-            ? "w-[290px]"
-            : "w-[90px]"
-        }
-        ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
+        ${isExpanded || isMobileOpen ? 'w-[290px]' : isHovered ? 'w-[290px]' : 'w-[90px]'}
+        ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}
         lg:translate-x-0`}
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       <div
-        className={`py-8 flex ${!isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
-          }`}
+        className={`py-8 flex ${!isExpanded && !isHovered ? 'lg:justify-center' : 'justify-start'}`}
       >
         <Link href="/">
           {isExpanded || isHovered || isMobileOpen ? (
             <>
               <Image
                 className="dark:hidden"
-                src="/images/logo/logo.svg"
+                src={logoUrl}
+                // src="/images/logo/logo.svg"
                 alt="Logo"
                 width={150}
                 height={40}
                 priority
-                style={{ height: "auto" }}
+                style={{ height: 'auto' }}
               />
               <Image
                 className="hidden dark:block"
-                src="/images/logo/logo-dark.svg"
+                src={logoUrl}
+                // src="/images/logo/logo-dark.svg"
                 alt="Logo"
                 width={150}
                 height={40}
                 priority
-                style={{ height: "auto" }}
+                style={{ height: 'auto' }}
               />
             </>
           ) : (
             <Image
-              src="/images/logo/logo-icon.svg"
+              src={logoUrl}
+              // src="/images/logo/logo-icon.svg"
               alt="Logo"
               width={32}
               height={32}
               priority
-              style={{ height: "auto" }}
+              style={{ height: 'auto' }}
             />
           )}
         </Link>
@@ -254,8 +251,7 @@ const AppSidebar: React.FC = () => {
               <div>
                 <h2 className="mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white">
                   {isExpanded || isHovered || isMobileOpen ? (
-                    menuCategories.find((cat) => cat.id === "main")?.title ||
-                    "เมนูหลัก"
+                    menuCategories.find((cat) => cat.id === 'main')?.title || 'เมนูหลัก'
                   ) : (
                     <HorizontaLDots />
                   )}
@@ -263,7 +259,7 @@ const AppSidebar: React.FC = () => {
                 <SidebarMenuItems
                   {...{
                     navItems,
-                    menuType: "main",
+                    menuType: 'main',
                     isExpanded,
                     isMobileOpen,
                     isHovered,
@@ -282,8 +278,8 @@ const AppSidebar: React.FC = () => {
               <div>
                 <h2 className="mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white">
                   {isExpanded || isHovered || isMobileOpen ? (
-                    menuCategories.find((cat) => cat.id === "configurations")
-                      ?.title || "ตั้งค่าข้อมูลพื้นฐาน"
+                    menuCategories.find((cat) => cat.id === 'configurations')?.title ||
+                    'ตั้งค่าข้อมูลพื้นฐาน'
                   ) : (
                     <HorizontaLDots />
                   )}
@@ -291,7 +287,7 @@ const AppSidebar: React.FC = () => {
                 <SidebarMenuItems
                   {...{
                     navItems: configurationItems,
-                    menuType: "configurations",
+                    menuType: 'configurations',
                     isExpanded,
                     isMobileOpen,
                     isHovered,
@@ -310,8 +306,7 @@ const AppSidebar: React.FC = () => {
               <div>
                 <h2 className="mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white">
                   {isExpanded || isHovered || isMobileOpen ? (
-                    menuCategories.find((cat) => cat.id === "reports")?.title ||
-                    "รายงาน"
+                    menuCategories.find((cat) => cat.id === 'reports')?.title || 'รายงาน'
                   ) : (
                     <HorizontaLDots />
                   )}
@@ -319,7 +314,7 @@ const AppSidebar: React.FC = () => {
                 <SidebarMenuItems
                   {...{
                     navItems: reportsItems,
-                    menuType: "reports",
+                    menuType: 'reports',
                     isExpanded,
                     isMobileOpen,
                     isHovered,
@@ -336,8 +331,8 @@ const AppSidebar: React.FC = () => {
               <div>
                 <h2 className="mb-4 mt-2 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white">
                   {isExpanded || isHovered || isMobileOpen ? (
-                    menuCategories.find((cat) => cat.id === "reportsConstructionItems")?.title ||
-                    "รายงานงานอาคารและก่อสร้าง"
+                    menuCategories.find((cat) => cat.id === 'reportsConstructionItems')?.title ||
+                    'รายงานงานอาคารและก่อสร้าง'
                   ) : (
                     <HorizontaLDots />
                   )}
@@ -345,7 +340,7 @@ const AppSidebar: React.FC = () => {
                 <SidebarMenuItems
                   {...{
                     navItems: reportsConstructionItems,
-                    menuType: "reports",
+                    menuType: 'reports',
                     isExpanded,
                     isMobileOpen,
                     isHovered,
@@ -364,8 +359,8 @@ const AppSidebar: React.FC = () => {
               <div>
                 <h2 className="mb-4 mt-4 text-sm uppercase flex leading-[20px] bg-gray-500 rounded-lg px-4 py-2 text-white">
                   {isExpanded || isHovered || isMobileOpen ? (
-                    menuCategories.find((cat) => cat.id === "permissions")
-                      ?.title || "จัดการผู้ใช้งาน"
+                    menuCategories.find((cat) => cat.id === 'permissions')?.title ||
+                    'จัดการผู้ใช้งาน'
                   ) : (
                     <HorizontaLDots />
                   )}
@@ -373,7 +368,7 @@ const AppSidebar: React.FC = () => {
                 <SidebarMenuItems
                   {...{
                     navItems: permissionItems,
-                    menuType: "permissions",
+                    menuType: 'permissions',
                     isExpanded,
                     isMobileOpen,
                     isHovered,
