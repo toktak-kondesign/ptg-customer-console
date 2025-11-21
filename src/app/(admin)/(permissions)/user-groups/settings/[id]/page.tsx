@@ -100,20 +100,13 @@ export default function UserGroupSettingsPage() {
   };
   // Load data if in edit mode
   useEffect(() => {
-    console.log('user', user);
-
     fetchData();
-  }, [user]);
+  }, [id, user]);
   const headersDisabled = (checkPtgCompany: string) => {
-    if (checkPtgCompany === 'NotAdd') {
+    if (checkPtgCompany === 'NotAdd' && user?.is_CompanyByPTG !== 'PTG') {
       return true;
     } else {
       return false;
-      // if (user?.is_CompanyByPTG !== checkPtgCompany) {
-      //   return true;
-      // } else {
-      //   return false;
-      // }
     }
   };
 
@@ -267,6 +260,7 @@ export default function UserGroupSettingsPage() {
                               return (
                                 <td key={permissionKey} className="text-center p-2 border">
                                   <input
+                                    disabled={headersDisabled(module.checkPtgCompany)}
                                     type="checkbox"
                                     className="w-4 h-4"
                                     checked={isChecked} // Bind the checkbox's state to the data
