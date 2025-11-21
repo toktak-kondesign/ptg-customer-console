@@ -634,7 +634,8 @@ export default function VehicleReceiptPage() {
                                         <div className='absolute top-0 bottom-0 w-[226px] left-[15px] text-center right-0 bottom-10 h-6 bg-blue-600 text-white text-[12px] font-medium  px-1 rotate-90 origin-[0_0]'>
                                             <span className="-rotate-180 block pb-1 font-bold text-xs">กรองแอร์</span>
                                         </div>
-                                        <div id="checklist01" className="flex text-[10px] ml-4">
+
+                                        <div id="checklist10" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 p-1 w-[4ch]'>10.</div>
                                             <div className='border-b border-r border-gray-100 p-1 w-[28ch] overflow-ellipsis'>ระบบไฟฟ้ารอบคัน</div>
                                             <div className='border-b border-r border-gray-100 p-1 w-[4ch]'></div>
@@ -652,6 +653,41 @@ export default function VehicleReceiptPage() {
                                                 )
                                             </div>
                                         </div>
+                                        <div id="checklist11" className="flex text-[10px] ml-4">
+                                            <div className='bg-green-50 p-1 w-[4ch]'>11.</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[28ch] overflow-ellipsis'>แบตเตอรี่</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[4ch]'></div>
+                                            <div className='border-b p-1 w-[58ch] overflow-ellipsis flex gap-1 text-[9px]'>
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> เติมน้ำกลั่น
+                                                </label>
+
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> บวม
+                                                </label>
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> CCA ต่ำ
+                                                </label>
+
+                                            </div>
+                                        </div>
+                                        <div id="checklist12" className="flex text-[10px] ml-4">
+                                            <div className='bg-green-50 p-1 w-[4ch]'>12.</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[28ch] overflow-ellipsis'>น้ำมันเบรก/คลัตซ์ (ถ้ามี)</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[4ch]'></div>
+                                            <div className='border-b p-1 w-[58ch] overflow-ellipsis flex gap-1 text-[9px]'>
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> พร่องควรเช็กระบบ
+                                                </label>
+
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ดำ ควรเปลี่ยน
+                                                </label>
+
+
+                                            </div>
+                                        </div>
+
                                     </div>
 
                                     {/* <div className="space-y-1 text-xs">
