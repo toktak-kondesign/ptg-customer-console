@@ -262,7 +262,11 @@ export default function UserGroupSettingsPage() {
                                   <input
                                     disabled={headersDisabled(module.checkPtgCompany)}
                                     type="checkbox"
-                                    className="w-4 h-4"
+                                    className={`w-4 h-4 ${
+                                      headersDisabled(module.checkPtgCompany)
+                                        ? 'peer appearance-none rounded border border-gray-400 checked:bg-blue-600 checked:border-blue-600 disabled:bg-gray-300 disabled:border-gray-400 disabled:cursor-not-allowed'
+                                        : ''
+                                    }`}
                                     checked={isChecked} // Bind the checkbox's state to the data
                                     // Attach the asynchronous onChange handler
                                     onChange={async (e) => {
@@ -309,7 +313,11 @@ export default function UserGroupSettingsPage() {
                                         <input
                                           disabled={headersDisabled(child.checkPtgCompany)}
                                           type="checkbox"
-                                          className="w-4 h-4"
+                                          className={`w-4 h-4 ${
+                                            headersDisabled(child.checkPtgCompany)
+                                              ? 'peer appearance-none rounded border border-gray-400 checked:bg-blue-600 checked:border-blue-600 disabled:bg-gray-300 disabled:border-gray-400 disabled:cursor-not-allowed'
+                                              : ''
+                                          }`}
                                           checked={isChecked} // Bind the checkbox's state to the data
                                           // Attach the asynchronous onChange handler
                                           onChange={async (e) => {
