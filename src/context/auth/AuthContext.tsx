@@ -1,10 +1,22 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { setAccessToken, setRefreshToken, clearAllTokens, getAccessToken, getRefreshToken } from '@/services/authStorage';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+  useCallback,
+} from 'react';
+import {
+  setAccessToken,
+  setRefreshToken,
+  clearAllTokens,
+  getAccessToken,
+  getRefreshToken,
+} from '@/services/authStorage';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Cookies from 'js-cookie';
-
 
 type User = {
   running_no?: number;
@@ -22,6 +34,7 @@ type User = {
   company_name: string;
   is_admin: number;
   profile_image?: string;
+  is_CompanyByPTG?: string;
 };
 
 type AuthContextType = {
@@ -79,20 +92,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const base64Url = token.split('.')[1];
       if (!base64Url) return true;
-      
+
       const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
       const jsonPayload = decodeURIComponent(
         atob(base64)
           .split('')
-          .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-          .join('')
+          .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+          .join(''),
       );
-      
+
       const payload = JSON.parse(jsonPayload);
       const exp = payload.exp;
-      
+
       if (!exp) return true;
-      
+
       // Check if token is expired (no buffer to prevent infinite refresh)
       const currentTime = Math.floor(Date.now() / 1000);
       return currentTime >= exp;
@@ -111,9 +124,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     isRefreshingRef.current = true;
     console.warn('Token expired, attempting to refresh...');
-    
+
     const refreshToken = getRefreshToken();
-    
+
     if (!refreshToken) {
       // No refresh token, logout immediately
       console.warn('No refresh token available, logging out...');
@@ -124,7 +137,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       Cookies.remove('user');
       Cookies.remove('accessToken');
       Cookies.remove('refreshToken');
-      
+
       if (typeof window !== 'undefined') {
         window.location.href = '/login?session_expired=true';
       }
@@ -170,11 +183,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const domain = window.location.hostname;
         Cookies.set('accessToken', newAccessToken, {
           expires: 7,
-          domain: domain === 'localhost' ? undefined : domain
+          domain: domain === 'localhost' ? undefined : domain,
         });
         Cookies.set('refreshToken', newRefreshToken, {
           expires: 7,
-          domain: domain === 'localhost' ? undefined : domain
+          domain: domain === 'localhost' ? undefined : domain,
         });
       }
 
@@ -190,7 +203,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       Cookies.remove('user');
       Cookies.remove('accessToken');
       Cookies.remove('refreshToken');
-      
+
       if (typeof window !== 'undefined') {
         window.location.href = '/login?session_expired=true';
       }
@@ -200,27 +213,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Check token expiration periodically and on visibility change
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    
+
     // Skip token check on public pages
-    const publicPaths = ['/login', '/auth-bridge', '/line-login', '/lineApprove', '/lineExternalApprove'];
+    const publicPaths = [
+      '/login',
+      '/auth-bridge',
+      '/line-login',
+      '/lineApprove',
+      '/lineExternalApprove',
+    ];
     const currentPath = window.location.pathname;
-    const isPublicPath = publicPaths.some(path => currentPath.startsWith(path));
-    
+    const isPublicPath = publicPaths.some((path) => currentPath.startsWith(path));
+
     if (isPublicPath) {
       console.log('[AuthContext] Public path, skipping token check');
       return;
     }
-    
+
     const checkTokenExpiration = async () => {
       const accessToken = getAccessToken();
       const refreshToken = getRefreshToken();
-      
-      console.log('[AuthContext] Checking token expiration...', { 
+
+      console.log('[AuthContext] Checking token expiration...', {
         hasAccessToken: !!accessToken,
         hasRefreshToken: !!refreshToken,
-        path: currentPath
+        path: currentPath,
       });
-      
+
       // If no token at all, redirect to login
       if (!accessToken && !refreshToken) {
         console.warn('[AuthContext] No tokens found, redirecting to login...');
@@ -231,7 +250,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         window.location.href = '/login';
         return;
       }
-      
+
       if (accessToken && isTokenExpired(accessToken)) {
         console.log('[AuthContext] Token expired, handling...');
         await handleTokenExpired();
@@ -330,16 +349,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       localStorage.setItem('user', JSON.stringify(userData));
       Cookies.set('user', JSON.stringify(userData), {
         expires: 7,
-        domain: domain === 'localhost' ? undefined : domain
+        domain: domain === 'localhost' ? undefined : domain,
       });
       // Set access token in cookie for middleware validation
       Cookies.set('accessToken', data.access_token, {
         expires: 7,
-        domain: domain === 'localhost' ? undefined : domain
+        domain: domain === 'localhost' ? undefined : domain,
       });
       Cookies.set('refreshToken', data.refresh_token, {
         expires: 7,
-        domain: domain === 'localhost' ? undefined : domain
+        domain: domain === 'localhost' ? undefined : domain,
       });
       setUser(userData);
       return true;
@@ -403,16 +422,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       localStorage.setItem('user', JSON.stringify(userData));
       Cookies.set('user', JSON.stringify(userData), {
         expires: 7,
-        domain: domain === 'localhost' ? undefined : domain
+        domain: domain === 'localhost' ? undefined : domain,
       });
       // Set access token in cookie for middleware validation
       Cookies.set('accessToken', data.access_token, {
         expires: 7,
-        domain: domain === 'localhost' ? undefined : domain
+        domain: domain === 'localhost' ? undefined : domain,
       });
       Cookies.set('refreshToken', data.refresh_token, {
         expires: 7,
-        domain: domain === 'localhost' ? undefined : domain
+        domain: domain === 'localhost' ? undefined : domain,
       });
       setUser(userData);
       return true;
