@@ -199,6 +199,11 @@ export default function PMPCheckSheetPage() {
     // State for loading checksheet data
     const [isLoadingChecksheets, setIsLoadingChecksheets] = useState<boolean>(false);
 
+    // State for search term (input value)
+    const [searchTerm, setSearchTerm] = useState<string>('');
+    // State for active search term (used for filtering after clicking search button)
+    const [activeSearchTerm, setActiveSearchTerm] = useState<string>('');
+
     // State for form data
     const [formData, setFormData] = useState<CheckSheetFormData>({
         name: '',
@@ -312,7 +317,7 @@ export default function PMPCheckSheetPage() {
     };
 
     // Fetch checksheet list from API
-    const fetchChecksheetList = async () => {
+    const fetchChecksheetList = async (searchQuery?: string) => {
         setIsLoadingChecksheets(true);
         try {
             // Add query parameters for sorting
@@ -320,6 +325,11 @@ export default function PMPCheckSheetPage() {
                 order: 'create_date',
                 sort: 'desc'
             });
+
+            // Add search parameter if provided
+            if (searchQuery && searchQuery.trim()) {
+                queryParams.append('search', searchQuery.trim());
+            }
 
             const response = await callApi<{
                 total: number;
@@ -368,6 +378,23 @@ export default function PMPCheckSheetPage() {
         } finally {
             setIsLoadingChecksheets(false);
         }
+    };
+
+    // Handle search button click
+    const handleSearch = async () => {
+        // Update active search term
+        setActiveSearchTerm(searchTerm);
+        // Fetch data from API with search query
+        await fetchChecksheetList(searchTerm);
+    };
+
+    // Handle reset search
+    const handleResetSearch = async () => {
+        // Clear search terms
+        setSearchTerm('');
+        setActiveSearchTerm('');
+        // Fetch all data without search query
+        await fetchChecksheetList();
     };
 
     // Fetch checksheet list on component mount
@@ -435,6 +462,21 @@ export default function PMPCheckSheetPage() {
         ]);
     }, []);
 
+    // Filter checksheets based on search term
+    const filteredCheckSheets = React.useMemo(() => {
+        if (!activeSearchTerm.trim()) {
+            return checkSheets;
+        }
+        const searchLower = activeSearchTerm.toLowerCase().trim();
+        return checkSheets.filter(sheet =>
+            sheet.name.toLowerCase().includes(searchLower) ||
+            sheet.checksheetId.toLowerCase().includes(searchLower) ||
+            sheet.docNo?.toLowerCase().includes(searchLower) ||
+            sheet.revisionNo?.toLowerCase().includes(searchLower) ||
+            sheet.createdBy.toLowerCase().includes(searchLower)
+        );
+    }, [checkSheets, activeSearchTerm]);
+
     // Define columns for DataTable
     const columns: Column[] = [
         {
@@ -443,7 +485,7 @@ export default function PMPCheckSheetPage() {
             align: 'center',
             width: '80px',
             renderCell: (value, row) => {
-                const index = checkSheets.findIndex(item => item.id === row.id);
+                const index = filteredCheckSheets.findIndex(item => item.id === row.id);
                 return <div className="whitespace-nowrap">{index + 1}</div>;
             }
         },
@@ -464,7 +506,7 @@ export default function PMPCheckSheetPage() {
             width: '150px',
             sortable: true,
             renderCell: (value, row) => {
-                const checksheet = checkSheets.find(item => item.id === row.id);
+                const checksheet = filteredCheckSheets.find(item => item.id === row.id);
                 return (
                     <button
                         onClick={() => checksheet && handleViewDetails(checksheet)}
@@ -539,7 +581,7 @@ export default function PMPCheckSheetPage() {
     ];
 
     // Convert data for DataTable
-    const tableData: RowData[] = checkSheets.map(sheet => ({
+    const tableData: RowData[] = filteredCheckSheets.map(sheet => ({
         id: sheet.id,
         checksheetId: sheet.checksheetId,
         name: sheet.name,
@@ -2342,10 +2384,43 @@ export default function PMPCheckSheetPage() {
             {/* Tab Content */}
             {activeTab === 'checksheet' ? (
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-sm">
-                    <div className="flex justify-between items-center mb-4">
-                        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                            รายการเช็คชีท
-                        </h2>
+                    <div className="flex justify-between items-center mb-4 gap-4">
+                        <div className="w-1/2 flex items-center gap-3">
+                            <Label className="block text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                                คำค้น
+                            </Label>
+                            <input
+                                type="text"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                placeholder="ระบุชื่อเช็คชีท"
+                                className="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        handleSearch();
+                                    }
+                                }}
+                            />
+                            <Button
+                                type="button"
+                                variant="primary"
+                                onClick={handleSearch}
+                                className="primary-root text-white px-6 py-2.5"
+                            >
+                                <svg className="w-5 h-5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                                ค้นหา
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={handleResetSearch}
+                                className="px-6 py-2.5 !bg-orange-500 !text-white"
+                            >
+                                ล้างค่า
+                            </Button>
+                        </div>
                         <Button
                             variant="outline"
                             size="sm"
