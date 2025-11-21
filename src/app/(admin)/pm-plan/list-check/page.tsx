@@ -17,6 +17,8 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi from "@/services/api";
+import Swal from "sweetalert2";
+import { Select } from "antd";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -117,6 +119,15 @@ export default function ListCheckPage() {
     const [modalOpen, setModalOpen] = useState(false);
     const [selectedEvent, setSelectedEvent] = useState<CheckListData | null>(null);
     const [showSearchForm, setShowSearchForm] = useState(false);
+
+    // Assign work modal state
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+    const [selectedTaskForAssign, setSelectedTaskForAssign] = useState<CheckListData | null>(null);
+    const [selectedAssignee, setSelectedAssignee] = useState<string | number>('');
+
+    // Assignees data from API
+    const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number }>>([]);
+    const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
     const [checkListData, setCheckListData] = useState<CheckListData[]>([]);
     const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
     const calendarApiCalledRef = useRef(false);
@@ -701,6 +712,166 @@ export default function ListCheckPage() {
                 console.error('Failed to fetch departments:', error);
             }
             setDepartmentOptions([]);
+        }
+    };
+
+    // Helper function to check if "มอบหมายงาน" button should be shown
+    const shouldShowAssignButton = (): boolean => {
+        if (typeof window === 'undefined') return false;
+        try {
+            const userStr = localStorage.getItem('user');
+            if (!userStr) return false;
+
+            const user = JSON.parse(userStr);
+            const groupLevel = user?.group_level;
+
+            // Check if group_level is 2 (ผู้จัดการฝ่าย) or 5 (ผู้จัดการแผนก) เท่านั้น
+            return groupLevel === 2 || groupLevel === 5;
+        } catch (error) {
+            console.error('Error checking assign button condition:', error);
+            return false;
+        }
+    };
+
+    // Fetch assignees from API
+    const fetchAssignees = async () => {
+        try {
+            // Get part_id from localStorage
+            if (typeof window === 'undefined') return;
+
+            const userStr = localStorage.getItem('user');
+            if (!userStr) {
+                console.error('User data not found in localStorage');
+                return;
+            }
+
+            const user = JSON.parse(userStr);
+            const partId = user?.part_id;
+
+            if (!partId) {
+                console.error('part_id not found in user data');
+                return;
+            }
+
+            setIsLoadingAssignees(true);
+            const response = await callApi<Array<{
+                id?: string;
+                text?: string;
+                running_no?: number;
+                user_id?: string;
+                user_name?: string;
+                name?: string;
+                [key: string]: any;
+            }> | {
+                data?: Array<{
+                    id?: string;
+                    text?: string;
+                    running_no?: number;
+                    user_id?: string;
+                    user_name?: string;
+                    name?: string;
+                    [key: string]: any;
+                }>;
+            }>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
+
+            // Handle both array response and object with data property
+            let dataArray: Array<any> = [];
+            if (Array.isArray(response)) {
+                dataArray = response;
+            } else if (response && response.data && Array.isArray(response.data)) {
+                dataArray = response.data;
+            }
+
+            if (dataArray.length > 0) {
+                const transformedAssignees = dataArray.map((item) => ({
+                    id: item.id || item.user_id || '',
+                    name: item.text || item.user_name || item.name || '',
+                    running_no: item.running_no || 0
+                })).filter(item => item.id && item.name.trim() !== '' && item.running_no > 0); // Filter out items without id, empty name, or invalid running_no
+
+                setAssignees(transformedAssignees);
+            } else {
+                console.error('API response error: Invalid data structure or empty response');
+                setAssignees([]);
+            }
+        } catch (error: any) {
+            console.error('Error fetching assignees:', error);
+            setAssignees([]);
+        } finally {
+            setIsLoadingAssignees(false);
+        }
+    };
+
+    const handleAssignWork = (task: CheckListData) => {
+        setSelectedTaskForAssign(task);
+        setSelectedAssignee('');
+        setIsAssignModalOpen(true);
+        // Fetch assignees if not already loaded
+        if (assignees.length === 0) {
+            fetchAssignees();
+        }
+    };
+
+    const handleCloseAssignModal = () => {
+        setIsAssignModalOpen(false);
+        setSelectedTaskForAssign(null);
+        setSelectedAssignee('');
+    };
+
+    const handleConfirmAssign = async () => {
+        if (!selectedAssignee) {
+            Swal.fire({
+                title: 'กรุณาเลือกผู้รับผิดชอบ',
+                text: 'โปรดเลือกผู้รับผิดชอบก่อนบันทึก',
+                icon: 'warning',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        if (!selectedTaskForAssign?.planId) {
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูล plan_id',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        try {
+            // Call API to assign work
+            await callApi('/v1/maintenance-plan/assign-task-today', 'POST', {
+                plan_id: selectedTaskForAssign.planId,
+                assignee: selectedAssignee // running_no
+            });
+
+            // Close modal first to prevent overlapping
+            handleCloseAssignModal();
+
+            // Refresh the data
+            if (viewMode === 'calendar') {
+                if (calendarDateRange) {
+                    fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate, searchParams);
+                }
+            } else {
+                fetchListData(currentPage, pageSize, searchParams);
+            }
+
+            // Show success message after modal is closed
+            Swal.fire(
+                'มอบหมายงานสำเร็จ!',
+                'งานถูกมอบหมายเรียบร้อยแล้ว',
+                'success'
+            );
+        } catch (error: any) {
+            console.error('Error assigning task:', error);
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถมอบหมายงานได้',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
         }
     };
 
@@ -1700,17 +1871,29 @@ export default function ListCheckPage() {
                         {/* Modal Body */}
                         <div className="p-6 space-y-4">
                             {/* เลขที่ใบงาน PM */}
-                            <div className="grid grid-cols-3 gap-4">
+                            <div className="grid grid-cols-3 gap-4 items-center">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">เลขที่ใบงาน PM:</div>
-                                <div className="col-span-2 text-gray-900 dark:text-white font-semibold">
-                                    <a
-                                        href={`/pm-plan/checkup-history/view/${selectedEvent.id}${selectedEvent.planId ? `?part_id=${selectedEvent.planId}` : ''}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-blue-600 dark:text-blue-400 hover:underline"
-                                    >
-                                        {selectedEvent.workOrderNo}
-                                    </a>
+                                <div className="col-span-2 flex items-center justify-between">
+                                    <span className="text-gray-900 dark:text-white font-semibold">
+                                        <a
+                                            href={`/pm-plan/checkup-history/view/${selectedEvent.id}${selectedEvent.planId ? `?part_id=${selectedEvent.planId}` : ''}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-blue-600 dark:text-blue-400 hover:underline"
+                                        >
+                                            {selectedEvent.workOrderNo}
+                                        </a>
+                                    </span>
+                                    {selectedEvent.status === 'pending' && shouldShowAssignButton() && (
+                                        <Button
+                                            type="button"
+                                            variant="primary"
+                                            onClick={() => handleAssignWork(selectedEvent)}
+                                            className="primary-root text-white px-4 py-2"
+                                        >
+                                            มอบหมายงาน
+                                        </Button>
+                                    )}
                                 </div>
                             </div>
 
@@ -1724,6 +1907,16 @@ export default function ListCheckPage() {
                                     }
                                 </div>
                             </div>
+
+                            {/* ผู้รับผิดชอบ - แสดงเฉพาะเมื่อมีปุ่มมอบหมายงาน */}
+                            {selectedEvent.status === 'pending' && shouldShowAssignButton() && (
+                                <div className="grid grid-cols-3 gap-4">
+                                    <div className="font-medium text-gray-700 dark:text-gray-300">ผู้รับผิดชอบ:</div>
+                                    <div className="col-span-2 text-gray-900 dark:text-white">
+                                        รอมอบหมายงาน
+                                    </div>
+                                </div>
+                            )}
 
                             {/* รหัสอุปกรณ์ */}
                             <div className="grid grid-cols-3 gap-4">
@@ -1844,6 +2037,97 @@ export default function ListCheckPage() {
                     <DatePickerCalendar onSelect={handleEndDateSelect} />
                 </div>,
                 document.body
+            )}
+
+            {/* Assign Work Modal */}
+            {isAssignModalOpen && selectedTaskForAssign && (
+                <div
+                    className="fixed inset-0 z-[1060] flex items-center justify-center overflow-y-auto p-4"
+                    style={{ backgroundColor: 'color-mix(in oklab, var(--color-gray-800) 50%, transparent)' }}
+                >
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md">
+                        {/* Modal Header */}
+                        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                            <div className="flex justify-between items-center">
+                                <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">
+                                    มอบหมายงาน
+                                </h2>
+                                <button
+                                    onClick={handleCloseAssignModal}
+                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Modal Body */}
+                        <div className="p-6">
+                            {/* Task Information */}
+                            <div className="mb-6">
+                                <h3 className="text-lg font-bold text-blue-600 dark:text-blue-400 mb-2">
+                                    {selectedTaskForAssign.checksheetName}
+                                </h3>
+                                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                                    <span className="font-medium">เลขที่ใบงาน PM:</span> {selectedTaskForAssign.workOrderNo}
+                                </p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                    <span className="font-medium">อุปกรณ์:</span> {selectedTaskForAssign.equipmentName}
+                                </p>
+                            </div>
+
+                            {/* Assignee Dropdown */}
+                            <div className="mb-6">
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    เลือกผู้รับผิดชอบ <span className="text-red-500">*</span>
+                                </label>
+                                <Select
+                                    value={selectedAssignee || undefined}
+                                    onChange={(value) => setSelectedAssignee(value)}
+                                    placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
+                                    className="w-full"
+                                    size="large"
+                                    showSearch
+                                    loading={isLoadingAssignees}
+                                    disabled={isLoadingAssignees}
+                                    getPopupContainer={(trigger) => {
+                                        // Find the modal container
+                                        const modal = trigger.closest('[class*="fixed"]');
+                                        return modal || document.body;
+                                    }}
+                                    dropdownStyle={{ zIndex: 1070 }}
+                                    filterOption={(input, option) =>
+                                        (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                    }
+                                    options={assignees.map(assignee => ({
+                                        value: assignee.running_no,
+                                        label: assignee.name
+                                    }))}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+                            <Button
+                                variant="outline"
+                                onClick={handleCloseAssignModal}
+                            >
+                                ยกเลิก
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleConfirmAssign}
+                                className="primary-root text-white"
+                                disabled={!selectedAssignee}
+                            >
+                                บันทึก
+                            </Button>
+                        </div>
+                    </div>
+                </div>
             )}
 
         </>
