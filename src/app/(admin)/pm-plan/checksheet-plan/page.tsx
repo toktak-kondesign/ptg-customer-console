@@ -1314,13 +1314,13 @@ export default function PMPCheckSheetPage() {
         const { equipmentIndex, configId } = activeCalendarCell;
         const updated = [...equipmentSchedules];
         console.log("updated => ", updated)
-        
+
         const realIndex = updated.findIndex(item => item.equipment_id == equipmentIndex);
 
         if (realIndex !== -1) {
             updated[realIndex].checksheetDates[configId] = date.format('DD/MM/YYYY');
         }
-        
+
         setEquipmentSchedules(updated);
         setCalendarOpen(false);
         setActiveCalendarCell(null);
@@ -1511,10 +1511,29 @@ export default function PMPCheckSheetPage() {
             alert('กรุณาเลือกเครื่องจักร / อุปกรณ์');
             return;
         }
+        
         if (!individualFormData.selectedChecksheet) {
             alert('กรุณาเลือกชื่อเช็คชีท');
             return;
         }
+
+        if (!individualFormData.selectedCompany) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด!',
+                text: 'กรุณาเลือกบริษัท',
+            });
+            return;
+        }
+        if (!individualFormData.selectedPart) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด!',
+                text: 'กรุณาเลือกฝ่าย',
+            });
+            return;
+        }
+
         if (individualFormData.enableSchedule) {
             if (!individualFormData.startDate) {
                 alert('กรุณาระบุวันที่เริ่มต้น');
@@ -1559,9 +1578,9 @@ export default function PMPCheckSheetPage() {
 
         setDisabledBtnSaveIndividual(true);
         const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
-            company_id: individualFormData.selectedCompany,
-            part_id: individualFormData.selectedPart,
-            department_id: individualFormData.selectedDepartment,
+            company_id: individualFormData?.selectedCompany,
+            part_id: individualFormData?.selectedPart,
+            department_id: individualFormData?.selectedDepartment || null,
             data: [dataReq],
         });
 
@@ -1913,13 +1932,13 @@ export default function PMPCheckSheetPage() {
             label: 'ดำเนินการ',
             renderCell: (value: unknown, row: RowData) => {
                 return (
-                    <div className="bg-white sticky dark:bg-gray-800 flex justify-center">
+                    <div className="bg-white sticky dark:bg-gray-800 flex justify-end">
                         {
                             row.plan_status_id == 2 ?
                                 <TableActions
                                     id={row.id}
                                     onView={(id) => handleOpenPmPlan(row.ckByEquipments_id)}
-                                    onEdit={(id) => handleEdit(row.ckByEquipments_id)}
+                                // onEdit={(id) => handleEdit(row.ckByEquipments_id)}
                                 />
                                 :
                                 <TableActions
@@ -2082,7 +2101,7 @@ export default function PMPCheckSheetPage() {
                 text: 'กรุณาเลือกฝ่าย',
             });
             return;
-        } 
+        }
         // else if (selectedDepartment == null) {
         //     Swal.fire({
         //         icon: 'error',
@@ -2448,68 +2467,68 @@ export default function PMPCheckSheetPage() {
                                                 </tr>
                                             </thead>
                                             <tbody className="bg-white dark:bg-gray-800">
-                                            {equipmentSchedules
-                                                .filter((equipment) => {
-                                                    if (keywordSearchPlanPm === '') return true;
-                                                    return (
-                                                        equipment.equipCode?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
-                                                        equipment.equipmentType?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
-                                                        equipment.location?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase())
-                                                    );
-                                                })
-                                                .map((equipment, index) => {
+                                                {equipmentSchedules
+                                                    .filter((equipment) => {
+                                                        if (keywordSearchPlanPm === '') return true;
+                                                        return (
+                                                            equipment.equipCode?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
+                                                            equipment.equipmentType?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
+                                                            equipment.location?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase())
+                                                        );
+                                                    })
+                                                    .map((equipment, index) => {
 
-                                                    return (
-                                                        <tr key={equipment.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                                            <td
-                                                                className="px-4 py-3 border border-gray-300 dark:border-gray-600"
-                                                                dangerouslySetInnerHTML={{ __html: equipment.equipCode }}
-                                                            />
-                                                            <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
-                                                                {equipment.equipmentType}
-                                                            </td>
-                                                            <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
-                                                                {equipment.location}
-                                                            </td>
+                                                        return (
+                                                            <tr key={equipment.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                                                <td
+                                                                    className="px-4 py-3 border border-gray-300 dark:border-gray-600"
+                                                                    dangerouslySetInnerHTML={{ __html: equipment.equipCode }}
+                                                                />
+                                                                <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
+                                                                    {equipment.equipmentType}
+                                                                </td>
+                                                                <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
+                                                                    {equipment.location}
+                                                                </td>
 
-                                                            {checksheetConfigs.map((config) => {
-                                                                const storedDate = equipment.checksheetDates[config.id] || '';
-                                                                // console.log("equipment.id => ", equipment)
-                                                                return (
-                                                                    <td
-                                                                        key={`${equipment.id}-${config.id}`}
-                                                                        className="px-4 py-3 border border-gray-300 dark:border-gray-600"
-                                                                    >
-                                                                        <div className="relative">
-                                                                            <input
-                                                                                type="text"
-                                                                                value={storedDate}
-                                                                                readOnly
-                                                                                onClick={() => openCalendar(equipment.equipment_id, config.id)}
-                                                                                placeholder="วัน/เดือน/ปี"
-                                                                                className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                                                            />
-                                                                            <div
-                                                                                className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                                                onClick={() => openCalendar(equipment.equipment_id, config.id)}
-                                                                            >
-                                                                                <svg
-                                                                                    xmlns="http://www.w3.org/2000/svg"
-                                                                                    width="16"
-                                                                                    height="16"
-                                                                                    fill="currentColor"
-                                                                                    viewBox="0 0 16 16"
+                                                                {checksheetConfigs.map((config) => {
+                                                                    const storedDate = equipment.checksheetDates[config.id] || '';
+                                                                    // console.log("equipment.id => ", equipment)
+                                                                    return (
+                                                                        <td
+                                                                            key={`${equipment.id}-${config.id}`}
+                                                                            className="px-4 py-3 border border-gray-300 dark:border-gray-600"
+                                                                        >
+                                                                            <div className="relative">
+                                                                                <input
+                                                                                    type="text"
+                                                                                    value={storedDate}
+                                                                                    readOnly
+                                                                                    onClick={() => openCalendar(equipment.equipment_id, config.id)}
+                                                                                    placeholder="วัน/เดือน/ปี"
+                                                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                                                />
+                                                                                <div
+                                                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                                                                    onClick={() => openCalendar(equipment.equipment_id, config.id)}
                                                                                 >
-                                                                                    <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                                                </svg>
+                                                                                    <svg
+                                                                                        xmlns="http://www.w3.org/2000/svg"
+                                                                                        width="16"
+                                                                                        height="16"
+                                                                                        fill="currentColor"
+                                                                                        viewBox="0 0 16 16"
+                                                                                    >
+                                                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                                                    </svg>
+                                                                                </div>
                                                                             </div>
-                                                                        </div>
-                                                                    </td>
-                                                                );
-                                                            })}
-                                                        </tr>
-                                                    )
-                                                })}
+                                                                        </td>
+                                                                    );
+                                                                })}
+                                                            </tr>
+                                                        )
+                                                    })}
                                             </tbody>
                                         </table>
                                     </div>
@@ -2828,6 +2847,102 @@ export default function PMPCheckSheetPage() {
                     {/* ตั้งค่าเฉพาะรายการ */}
 
                     <div className="mt-6">
+                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+                            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                                ค้นหาข้อมูล
+                            </h2>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+                                {/* ประเภทอุปกรณ์ */}
+                                <div>
+                                    <Label className="block text-sm font-medium mb-2">
+                                        ประเภทอุปกรณ์
+                                    </Label>
+                                    <Select2
+                                        options={selecteOptionsEquipType}
+                                        value={""}
+                                        onChange={(value) => { }}
+                                        placeholder="เลือกประเภทอุปกรณ์"
+                                        isSearchable={true}
+                                    />
+                                </div>
+
+                                {/* อุปกรณ์ */}
+                                <div>
+                                    <Label className="block text-sm font-medium mb-2">
+                                        อุปกรณ์
+                                    </Label>
+                                    <Select2
+                                        options={selecteOptionsEquipType}
+                                        value={""}
+                                        onChange={(value) => { }}
+                                        placeholder="เลือกอุปกรณ์"
+                                        isSearchable={true}
+                                    />
+                                </div>
+
+                                {/* CheckSheet */}
+                                <div>
+                                    <Label className="block text-sm font-medium mb-2">
+                                        CheckSheet
+                                    </Label>
+                                    <Select2
+                                        options={selecteOptionsEquipType}
+                                        value={""}
+                                        onChange={(value) => { }}
+                                        placeholder="เลือก CheckSheet"
+                                        isSearchable={true}
+                                    />
+                                </div>
+
+                                {/* สถานะ */}
+                                <div>
+                                    <Label className="block text-sm font-medium mb-2">
+                                        สถานะ
+                                    </Label>
+                                    <Select2
+                                        options={[
+                                            { value: '', label: 'ทั้งหมด' },
+                                            { value: '1', label: 'รอดำเนินการตามแผน' },
+                                            { value: '2', label: 'ดำเนินการเรียบร้อย' },
+                                            { value: '3', label: 'ไม่ได้ดำเนินการ' }
+                                        ]}
+                                        value={''}
+                                        onChange={(value) => { }}
+                                        placeholder="เลือกสถานะ"
+                                        isSearchable={false}
+                                    />
+                                </div>
+
+                                {/* Action Buttons */}
+                                <div className="flex justify-end gap-3 mt-6">
+
+                                    <Button
+                                        type="button"
+                                        variant="primary"
+                                        // onClick={handleSearch}
+                                        className="primary-root text-white px-6 py-2.5"
+                                    >
+                                        <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                        </svg>
+                                        ค้นหา
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        // onClick={handleReset}
+                                        className="px-6 py-2.5 !bg-orange-500 !text-white"
+                                    >
+                                        ล้างข้อมูล
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mt-6">
                         <div className="w-full inline-block align-middle overflow-x-auto">
                             <DataTable
                                 columns={pmPlanColumns}
@@ -2844,7 +2959,242 @@ export default function PMPCheckSheetPage() {
                     </div>
                 </div>
             ) : (
-                <></>
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-sm">
+                    <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+                        สร้างแผน PM แบบไม่ผูกอุปกรณ์
+                    </h2>
+
+                    <div className="mt-4 w-full">
+                        <div className="bg-blue-50 border border-blue-200 p-6 rounded-lg">
+                            <div className="space-y-6">
+                                {/* ชื่อเช็คชีท */}
+                                <div>
+                                    <Label className="block text-sm font-medium mb-2">
+                                        ชื่อเช็คชีท <span className="text-red-500">*</span>
+                                    </Label>
+                                    <Select
+                                        isMulti
+                                        options={selecteOptionsCheckSheet}
+                                        value={individualFormData.selectedChecksheet}
+                                        onChange={(selected: any) => {
+                                            if (selected.length > 3) {
+                                                Swal.fire({
+                                                    icon: 'error',
+                                                    title: 'เกิดข้อผิดพลาด!',
+                                                    text: 'คุณสามารถเลือกเช็คชีทได้ไม่เกิน 3 รายการ',
+                                                })
+                                                return
+                                            }
+                                            setIndividualFormData(prev => ({ ...prev, selectedChecksheet: selected }))
+                                        }}
+                                        classNamePrefix="select"
+                                        placeholder="เลือกเช็คชีท..."
+                                        noOptionsMessage={() => 'ไม่พบข้อมูลเช็คชีท'}
+                                        className="basic-multi-select w-full"
+                                    />
+                                </div>
+
+                                <div className="bg-white dark:bg-gray-700 p-6 rounded-lg border border-gray-300 dark:border-gray-600 space-y-6">
+                                    <div className="space-y-2 grid grid-cols-4 gap-4">
+                                        {/* เริ่มต้นตั้งแต่วันที่ */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
+                                            </Label>
+                                            <div className="relative">
+                                                <input
+                                                    type="text"
+                                                    value={individualFormData.startDate}
+                                                    readOnly
+                                                    onClick={() => setIndividualCalendarOpen(true)}
+                                                    placeholder="เลือกวันที่"
+                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                />
+                                                <div
+                                                    className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                                                    onClick={() => setIndividualCalendarOpen(true)}
+                                                >
+                                                    <svg
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                        width="20"
+                                                        height="20"
+                                                        fill="currentColor"
+                                                        viewBox="0 0 16 16"
+                                                    >
+                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* ความถี่ (วัน) */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                ความถี่ (วัน) <span className="text-red-500">*</span>
+                                            </Label>
+                                            <Select2
+                                                options={selecteOptionsFrequency}
+                                                value={individualFormData.frequency}
+                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, frequency: value }))}
+                                                placeholder="เลือกความถี่"
+                                                isSearchable={false}
+                                            />
+                                        </div>
+
+                                        {/* แจ้งเตือน */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                แจ้งเตือน <span className="text-red-500">*</span>
+                                            </Label>
+                                            <Select2
+                                                options={selecteOptionsAlertFormIndividual}
+                                                value={individualFormData.notification}
+                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
+                                                placeholder="เลือกการแจ้งเตือน"
+                                                isSearchable={false}
+                                            />
+                                        </div>
+
+                                        {/* คะแนน */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                คะแนน <span className="text-red-500">*</span>
+                                            </Label>
+                                            <Select2
+                                                options={selecteOptionsPMScore}
+                                                value={individualFormData.selectedScore}
+                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedScore: value }))}
+                                                placeholder="เลือกเช็คชีท"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* กำหนดวันในรอบ - แสดงเมื่อเลือก specify_weekday */}
+                                    {individualFormData.frequency === 'specify_weekday' && (
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                กำหนดวันในรอบ <span className="text-red-500">*</span>
+                                            </Label>
+                                            <div className="flex flex-wrap gap-2">
+                                                {[
+                                                    { value: 'Monday', label: 'จ' },
+                                                    { value: 'Tuesday', label: 'อ' },
+                                                    { value: 'Wednesday', label: 'พ' },
+                                                    { value: 'Thursday', label: 'พฤ' },
+                                                    { value: 'Friday', label: 'ศ' },
+                                                    { value: 'Saturday', label: 'ส' },
+                                                    { value: 'Sunday', label: 'อา' }
+                                                ].map((day) => (
+                                                    <button
+                                                        key={day.value}
+                                                        type="button"
+                                                        onClick={() => handleToggleIndividualWeekday(day.value)}
+                                                        className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${individualFormData.weekdays.includes(day.value)
+                                                            ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500'
+                                                            }`}
+                                                    >
+                                                        {day.label}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                {/* )} */}
+
+                                <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+                                    <div className="md:col-span-4">
+                                        <Label className="block text-sm font-medium mb-2">บริษัท</Label>
+                                        <Select2
+                                            options={selecteOptionsCompany}
+                                            value={individualFormData.selectedCompany}
+                                            onChange={(value) => {
+                                                setIndividualFormData(prev => ({ ...prev, selectedCompany: value }))
+                                                setSelectedCompany(value)
+                                            }}
+                                            placeholder="เลือกบริษัท"
+                                            isSearchable={true}
+                                        />
+                                    </div>
+
+                                    <div className="md:col-span-4">
+                                        <Label className="block text-sm font-medium mb-2">ฝ่าย</Label>
+                                        <Select2
+                                            options={selecteOptionsPart}
+                                            value={individualFormData.selectedPart}
+                                            onChange={(value) => {
+                                                setIndividualFormData(prev => ({ ...prev, selectedPart: value }))
+                                                setSelectedPart(value)
+                                            }}
+                                            placeholder="เลือกฝ่าย"
+                                            isSearchable={true}
+                                        />
+                                    </div>
+
+                                    <div className="md:col-span-4">
+                                        <Label className="block text-sm font-medium mb-2">แผนก</Label>
+                                        <Select2
+                                            options={selecteOptionsDepartment}
+                                            value={individualFormData.selectedDepartment}
+                                            onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedDepartment: value }))}
+                                            placeholder="เลือกแผนก"
+                                            isSearchable={true}
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Submit Button */}
+                                <div className="flex justify-end gap-3 pt-4">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => {
+                                            setIndividualFormData({
+                                                selectedEquipment: '',
+                                                selectedChecksheet: [],
+                                                enableSchedule: false,
+                                                startDate: '',
+                                                frequency: '',
+                                                notification: '',
+                                                selectedCompany: '',
+                                                selectedPart: '',
+                                                selectedDepartment: '',
+                                                selectedScore: '0',
+                                                weekdays: []
+                                            });
+                                        }}
+                                        className="px-6 py-2.5"
+                                    >
+                                        ล้างข้อมูล
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="primary"
+                                        onClick={handleSubmitIndividualForm}
+                                        disabled={!isIndividualFormValid() || disabledBtnSaveIndividual}
+                                        className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        บันทึก
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* ตารางประวัติรายการ */}
+                        {/* <div className="mt-6">
+                                <div className="w-full inline-block align-middle overflow-x-auto">
+                                    <DataTable
+                                        columns={pmPlanColumns}
+                                        data={pmPlanList}
+                                        initialPageSize={10}
+                                    />
+                                </div>
+                            </div> */}
+                    </div>
+
+                </div>
             )}
 
             {/* Full Screen Modal for Adding Checksheet */}
