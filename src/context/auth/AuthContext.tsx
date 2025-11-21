@@ -35,6 +35,7 @@ type User = {
   is_admin: number;
   profile_image?: string;
   is_CompanyByPTG?: string;
+  logo?: string;
 };
 
 type AuthContextType = {
