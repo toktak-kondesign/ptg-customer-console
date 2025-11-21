@@ -497,13 +497,11 @@ export default function VehicleReceiptPage() {
                                             รายละเอียด / ความผิดปกติ
                                         </div>
                                     </div>
-                                    <div className="flex w-full">
-                                        <div className='w-full bg-green-600 h-8 text-center text-white font-medium mb-2 text-[12px] px-4 -rotate-90 md:-translate-x-41 md:translate-y-38 py-0.5'>
-                                            <span className="">
-                                                ตรวจทุกคันเมื่อเข้าซ่อม
-                                            </span>
+                                    <div className="w-full relative">
+                                        <div className='absolute left-0 top-0 bottom-0 bg-green-600 text-white text-[12px] font-medium flex items-center justify-center px-1 -rotate-90 -translate-y-37 -translate-x-181'>
+                                            ตรวจทุกคันเมื่อเข้าซ่อม
                                         </div>
-                                        <div id="" className="text-[10px]">
+                                        <div id="" className="text-[10px] ml-12">
                                             <div>1.</div>
                                             <div>ระบบไฟฟ้ารอบคัน</div>
                                             <div></div>
