@@ -108,11 +108,12 @@ export default function UserGroupSettingsPage() {
     if (checkPtgCompany === 'NotAdd') {
       return true;
     } else {
-      if (user?.is_CompanyByPTG !== checkPtgCompany) {
-        return true;
-      } else {
-        return false;
-      }
+      return false;
+      // if (user?.is_CompanyByPTG !== checkPtgCompany) {
+      //   return true;
+      // } else {
+      //   return false;
+      // }
     }
   };
 
