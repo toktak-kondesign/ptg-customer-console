@@ -498,16 +498,40 @@ export default function VehicleReceiptPage() {
                                         </div>
                                     </div>
                                     <div className="w-full relative">
-                                        <div className='absolute left-0 top-0 bottom-0 bg-green-600 text-white text-[12px] font-medium flex items-center justify-center px-1 -rotate-90 -translate-y-37 -translate-x-181'>
-                                            ตรวจทุกคันเมื่อเข้าซ่อม
+                                        <div className='absolute top-0 bottom-0 left-[15px] text-center right-0 bottom-10 h-6 bg-green-600 text-white text-[12px] font-medium  px-1 rotate-90 origin-[0_0]'>
+                                            <span className="-rotate-180 block pb-1 font-bold text-xs">ตรวจทุกคันเมื่อเข้าซ่อม</span>
                                         </div>
-                                        <div id="" className="text-[10px] ml-12">
-                                            <div>1.</div>
-                                            <div>ระบบไฟฟ้ารอบคัน</div>
-                                            <div></div>
-                                            <div></div>
-                                            <div></div>
+                                        <div id="checklist01" className="flex text-[10px] ml-4">
+                                            <div className='bg-green-50 p-1 w-[4ch]'>1.</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[34ch] overflow-ellipsis'>ระบบไฟฟ้ารอบคัน</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[6ch]'></div>
+                                            <div className='border-b p-1 w-[50ch] overflow-ellipsis'>
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ไฟ  <input type="text" className="w-[100px] border-b border-gray-200 " /> ไม่ติด
+                                                </label>
+                                            </div>
                                         </div>
+                                        <div id="checklist02" className="flex text-[10px] ml-4">
+                                            <div className='bg-green-50 p-1 w-[4ch]'>2.</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[34ch] overflow-ellipsis'>ระบบไฟฟ้าหน้าปัด</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[6ch]'></div>
+                                            <div className='border-b p-1 w-[50ch] overflow-ellipsis'>
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ไฟ  <input type="text" className="w-[100px] border-b border-gray-200 " />ติดค้าง
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div id="checklist03" className="flex text-[10px] ml-4">
+                                            <div className='bg-green-50 p-1 w-[4ch]'>3.</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[34ch] overflow-ellipsis'>ทดสอบปัดน้ำฝน</div>
+                                            <div className='border-b border-r border-gray-100 p-1 w-[6ch]'></div>
+                                            <div className='border-b p-1 w-[50ch] overflow-ellipsis'>
+                                                <label className="flex items-center gap-1">
+                                                    <input type="checkbox" /> ปัดไม่สะอาด
+                                                </label>
+                                            </div>
+                                        </div>
+
                                     </div>
                                     {/* <div className="space-y-1 text-xs">
                                         {[
