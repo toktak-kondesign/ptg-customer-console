@@ -59,7 +59,7 @@ type NavItem = {
 
 const AppSidebar: React.FC = () => {
   const { user } = useAuth();
-  const [logoUrl, setLogoUrl] = useState<string>('');
+  const [logoUrl, setLogoUrl] = useState<string>('/images/logo/logo.png');
   const { sidebar, loading: sidebarLoading } = useAppData(); // Already contains menuPermission data
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const pathname = usePathname();
