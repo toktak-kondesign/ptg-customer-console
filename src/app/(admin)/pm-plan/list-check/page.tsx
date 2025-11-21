@@ -120,6 +120,7 @@ export default function ListCheckPage() {
     const [checkListData, setCheckListData] = useState<CheckListData[]>([]);
     const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
     const calendarApiCalledRef = useRef(false);
+    const lastCalendarViewTypeRef = useRef<string | null>(null);
 
     // List view states
     const [listData, setListData] = useState<CheckListData[]>([]);
@@ -1463,7 +1464,10 @@ export default function ListCheckPage() {
                             </div>
                         )}
                         <FullCalendar
-                            key={`calendar-${checkListData.length}-${checkListData.map(e => `${e.id}-${e.status}`).join(',')}`}
+                            // NOTE:
+                            // อย่าใช้ key แบบ dynamic จาก checkListData
+                            // เพราะจะทำให้ FullCalendar ถูก unmount/mount ใหม่ทุกครั้งที่โหลดข้อมูล
+                            // ส่งผลให้ไม่สามารถเปลี่ยนเดือนหรือสลับแท็บ "สัปดาห์" ได้ (มันจะเด้งกลับมาที่เดือนปัจจุบันตลอด)
                             plugins={[dayGridPlugin, interactionPlugin]}
                             initialView="dayGridMonth"
                             locale={thLocale}
@@ -1482,14 +1486,29 @@ export default function ListCheckPage() {
                             editable={true}
                             dayMaxEvents={false}
                             datesSet={(dateInfo) => {
-                                // Log และเรียก API เมื่อ view เปลี่ยน
+                                // ถ้าสลับ view ระหว่าง เดือน / สัปดาห์ ให้เด้งกลับมาที่ "วันนี้" เสมอ
+                                const currentViewType = dateInfo.view.type;
+                                const prevViewType = lastCalendarViewTypeRef.current;
+
+                                if (prevViewType && prevViewType !== currentViewType) {
+                                    // เปลี่ยนจาก month <-> week → รีเซ็ตเป็นวันนี้
+                                    const calendarApi = dateInfo.view.calendar;
+                                    calendarApi.today();
+                                    lastCalendarViewTypeRef.current = currentViewType;
+                                    // datesSet จะถูกเรียกซ้ำอีกครั้งหลังจาก today() แล้วค่อยเซ็ต range + เรียก API
+                                    return;
+                                }
+
+                                lastCalendarViewTypeRef.current = currentViewType;
+
+                                // Log และเรียก API เมื่อช่วงวันที่ของ view ปัจจุบันเปลี่ยน
                                 if (dateInfo.start && dateInfo.end) {
-                                    const viewType = dateInfo.view.type === 'dayGridMonth' ? 'เดือน' : 'สัปดาห์';
+                                    const viewTypeLabel = currentViewType === 'dayGridMonth' ? 'เดือน' : 'สัปดาห์';
                                     const title = dateInfo.view.title; // เช่น "พฤศจิกายน 2568"
                                     const startDate = dayjs(dateInfo.start).format('YYYY-MM-DD');
                                     const endDate = dayjs(dateInfo.end).subtract(1, 'day').format('YYYY-MM-DD'); // FullCalendar end date is exclusive
 
-                                    console.log(`${viewType} ${title}`);
+                                    console.log(`${viewTypeLabel} ${title}`);
                                     console.log(`start_date : ${startDate}`);
                                     console.log(`end_date : ${endDate}`);
 

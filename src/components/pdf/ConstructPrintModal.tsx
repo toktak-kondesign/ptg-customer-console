@@ -1331,7 +1331,7 @@ export default function ConstructPrintModal({
                   >
                     <UnderlineField
                       label="ฝ่าย :"
-                      value={assignList?.part_name}
+                      value={assignList?.user_part_name}
                     />
                   </div>
                   <div

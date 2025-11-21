@@ -258,7 +258,7 @@ const DataTable: React.FC<DataTableProps> = ({
   }, [onFetchData, currentPage, pageSize, sortColumn, sortDirection, isStateRestored]);
 
   return (
-    <div className="overflow-x-auto">
+    <div style={{paddingBottom: "20px"}} className="overflow-x-auto">
       {(disableLastColumnSticky || disableStickyForChildren) && (
         <style jsx global>{`
           /* ป้องกันการ sticky ทั้งหมด */

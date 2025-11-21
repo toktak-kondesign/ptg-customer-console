@@ -57,7 +57,20 @@ export default function UserAccessLogDetailPage() {
   const router = useRouter();
   const { id } = params;
   const [logData, setLogData] = useState<Log>();
-  //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
+  // เพิ่ม state สำหรับเก็บสถานะการย่อ/ขยาย
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+
+  // ฟังก์ชันสำหรับ toggle การย่อ/ขยาย
+  const toggleExpand = (key: string) => {
+    const newExpandedItems = new Set(expandedItems);
+    if (newExpandedItems.has(key)) {
+      newExpandedItems.delete(key);
+    } else {
+      newExpandedItems.add(key);
+    }
+    setExpandedItems(newExpandedItems);
+  };
 
   // Load data if in edit mode
   useEffect(() => {
@@ -89,6 +102,174 @@ export default function UserAccessLogDetailPage() {
       default:
         return '-'; // Or some default rendering
     }
+  };
+
+  // เพิ่มฟังก์ชันสำหรับ render ค่าที่ซับซ้อน
+  const renderComplexValue = (key: string, value: any, parentKey: string = ''): JSX.Element => {
+    const uniqueKey = parentKey ? `${parentKey}.${key}` : key;
+    const isExpanded = expandedItems.has(uniqueKey);
+
+    // ถ้าเป็น null หรือ undefined
+    if (value === null || value === undefined) {
+      return <span className="text-gray-400">null</span>;
+    }
+
+    // ถ้าเป็น string, number, boolean ธรรมดา
+    if (typeof value !== 'object') {
+      return <span>{String(value)}</span>;
+    }
+
+    // ถ้าเป็น array
+    if (Array.isArray(value)) {
+      if (value.length === 0) {
+        return <span className="text-gray-400">[]</span>;
+      }
+
+      return (
+        <div className="space-y-2">
+          <button
+            onClick={() => toggleExpand(uniqueKey)}
+            className="flex items-center space-x-2 font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+          >
+            <svg
+              className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+            <span>
+              {key} ({value.length} รายการ)
+            </span>
+          </button>
+
+          {isExpanded && (
+            <div className="ml-6 space-y-3 border-l-2 border-gray-200 dark:border-gray-600 pl-4">
+              {value.map((item, index) => (
+                <div key={index} className="space-y-2">
+                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                    รายการที่ {index + 1}:
+                  </div>
+                  {typeof item === 'object' && item !== null ? (
+                    <div className="ml-2 space-y-1">
+                      {Object.entries(item).map(([subKey, subValue]) => {
+                        const isComplexSubValue =
+                          (typeof subValue === 'object' && subValue !== null) ||
+                          (Array.isArray(subValue) &&
+                            subValue.length > 0 &&
+                            typeof subValue[0] === 'object');
+
+                        if (isComplexSubValue) {
+                          return (
+                            <div
+                              key={subKey}
+                              className="border border-gray-200 dark:border-gray-600 rounded-md p-2 bg-gray-50 dark:bg-gray-800"
+                            >
+                              {renderComplexValue(subKey, subValue, `${uniqueKey}.${index}`)}
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div key={subKey} className="text-sm flex">
+                            <span className="font-medium text-gray-600 dark:text-gray-400 w-1/3">
+                              {subKey}:
+                            </span>
+                            <span className="flex-1">{renderSimpleValue(subValue)}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="text-sm ml-2 text-gray-700 dark:text-gray-300">
+                      {String(item)}
+                    </div>
+                  )}
+                  {index < value.length - 1 && (
+                    <hr className="border-gray-200 dark:border-gray-600" />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ถ้าเป็น object
+    if (typeof value === 'object') {
+      const entries = Object.entries(value);
+      if (entries.length === 0) {
+        return <span className="text-gray-400">{}</span>;
+      }
+
+      return (
+        <div className="space-y-2">
+          <button
+            onClick={() => toggleExpand(uniqueKey)}
+            className="flex items-center space-x-2 font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+          >
+            <svg
+              className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+            <span>
+              {key} ({entries.length} ฟิลด์)
+            </span>
+          </button>
+
+          {isExpanded && (
+            <div className="ml-6 space-y-1 border-l-2 border-gray-200 dark:border-gray-600 pl-4">
+              {entries.map(([subKey, subValue]) => {
+                const isComplexSubValue =
+                  (typeof subValue === 'object' && subValue !== null) ||
+                  (Array.isArray(subValue) &&
+                    subValue.length > 0 &&
+                    typeof subValue[0] === 'object');
+
+                if (isComplexSubValue) {
+                  return (
+                    <div
+                      key={subKey}
+                      className="border border-gray-200 dark:border-gray-600 rounded-md p-2 bg-gray-50 dark:bg-gray-800"
+                    >
+                      {renderComplexValue(subKey, subValue, uniqueKey)}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={subKey} className="text-sm flex">
+                    <span className="font-medium text-gray-600 dark:text-gray-400 w-1/3">
+                      {subKey}:
+                    </span>
+                    <span className="flex-1">{renderSimpleValue(subValue)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return <span>{String(value)}</span>;
+  };
+
+  // ฟังก์ชันช่วยสำหรับค่าธรรมดา
+  const renderSimpleValue = (value: any): string => {
+    if (value === null || value === undefined) {
+      return 'null';
+    }
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+    return String(value);
   };
 
   return (
@@ -174,47 +355,85 @@ export default function UserAccessLogDetailPage() {
               <h3 className="font-medium text-gray-700 mb-4 dark:text-white/90 px-2 p-1 rounded-md bg-gray-200 dark:bg-gray-700">
                 รายละเอียดข้อมูลที่ดำเนินการ
               </h3>
-              <table className="w-full">
-                <tbody>
-                  {logData?.message ? (
-                    Array.isArray(logData.message) ? (
-                      logData.message.map((messageObject, messageIndex) => (
-                        <React.Fragment key={messageIndex}>
-                          {Object.entries(messageObject).map(([key, value]) => (
-                            <tr key={`${messageIndex}-${key}`}>
-                              <td className="py-2 font-medium text-gray-600 dark:text-gray-300 w-1/3">
-                                {key}
-                              </td>
-                              <td className="py-2">{String(value)}</td>
-                            </tr>
-                          ))}
-                          {messageIndex < logData.message.length - 1 && (
-                            <tr>
-                              <td
-                                colSpan={2}
-                                className="py-1 border-b border-gray-200 dark:border-gray-700"
-                              ></td>
-                            </tr>
-                          )}
-                        </React.Fragment>
-                      ))
-                    ) : (
-                      Object.entries(logData.message).map(([key, value]) => (
-                        <tr key={key}>
-                          <td className="py-2 font-medium text-gray-600 dark:text-gray-300 w-1/3">
-                            {key}
-                          </td>
-                          <td className="py-2">{String(value)}</td>
-                        </tr>
-                      ))
-                    )
+              <div className="space-y-4">
+                {logData?.message ? (
+                  Array.isArray(logData.message) ? (
+                    logData.message.map((messageObject, messageIndex) => (
+                      <div key={messageIndex} className="space-y-3">
+                        <div className="font-medium text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-600 pb-2">
+                          ข้อมูลชุดที่ {messageIndex + 1}:
+                        </div>
+                        <div className="space-y-3">
+                          {Object.entries(messageObject).map(([key, value]) => {
+                            // ตรวจสอบว่าเป็น object หรือ array ที่ซับซ้อน
+                            const isComplex =
+                              (typeof value === 'object' && value !== null) ||
+                              (Array.isArray(value) &&
+                                value.length > 0 &&
+                                typeof value[0] === 'object');
+
+                            if (isComplex) {
+                              return (
+                                <div
+                                  key={`${messageIndex}-${key}`}
+                                  className="border border-gray-200 dark:border-gray-600 rounded-md p-3"
+                                >
+                                  {renderComplexValue(key, value)}
+                                </div>
+                              );
+                            }
+
+                            return (
+                              <div key={`${messageIndex}-${key}`} className="flex">
+                                <div className="font-medium text-gray-600 dark:text-gray-300 w-1/3 pr-4">
+                                  {key}:
+                                </div>
+                                <div className="flex-1">{String(value)}</div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {messageIndex < logData.message.length - 1 && (
+                          <hr className="border-gray-200 dark:border-gray-700" />
+                        )}
+                      </div>
+                    ))
                   ) : (
-                    <tr>
-                      <td colSpan={2}>No message details available.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    <div className="space-y-3">
+                      {Object.entries(logData.message).map(([key, value]) => {
+                        // ตรวจสอบว่าเป็น object หรือ array ที่ซับซ้อน
+                        const isComplex =
+                          (typeof value === 'object' && value !== null) ||
+                          (Array.isArray(value) &&
+                            value.length > 0 &&
+                            typeof value[0] === 'object');
+
+                        if (isComplex) {
+                          return (
+                            <div
+                              key={key}
+                              className="border border-gray-200 dark:border-gray-600 rounded-md p-3"
+                            >
+                              {renderComplexValue(key, value)}
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div key={key} className="flex">
+                            <div className="font-medium text-gray-600 dark:text-gray-300 w-1/3 pr-4">
+                              {key}:
+                            </div>
+                            <div className="flex-1">{String(value)}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                ) : (
+                  <div className="text-gray-400">No message details available.</div>
+                )}
+              </div>
             </div>
           </div>
         </div>
