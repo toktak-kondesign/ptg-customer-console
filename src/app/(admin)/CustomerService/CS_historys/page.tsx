@@ -24,7 +24,7 @@ interface SelectOption {
     label: string;
 }
 
-type ServiceStatus = 'receive' | 'in_repair' | 'closed' | 'cancelled';
+type ServiceStatus = 'draft' | 'receive' | 'in_repair' | 'closed' | 'cancelled';
 
 interface ServiceHistoryRow extends RowData {
     receiptNo: string;
@@ -129,8 +129,9 @@ export default function CS_historysPage() {
 
     const statusDisplayMap = useMemo<Record<ServiceStatus, { label: string; className: string }>>(
         () => ({
+            draft: { label: 'บันทึกร่าง', className: 'bg-gray-100 text-gray-700' },
             receive: { label: 'รับรถ', className: 'bg-blue-100 text-blue-700' },
-            in_repair: { label: 'ส่งซ่อม', className: 'bg-amber-100 text-amber-700' },
+            in_repair: { label: 'อนุมัติส่งซ่อม', className: 'bg-amber-100 text-amber-700' },
             closed: { label: 'ปิดงาน', className: 'bg-green-100 text-green-700' },
             cancelled: { label: 'ยกเลิก', className: 'bg-red-100 text-red-600' }
         }),
@@ -185,6 +186,22 @@ export default function CS_historysPage() {
                 totalAmount: 7200,
                 status: 'closed',
                 issuer: 'มนัสนันท์ สายชล',
+                actions: ''
+            },
+            {
+                id: 4,
+                receiptNo: 'CS-2024-0004',
+                serviceDate: '2024-11-20',
+                customerName: 'วิชัย สมบูรณ์',
+                customerPhone: '092-111-2233',
+                licensePlate: 'กท 7890',
+                carTypeName: 'รถเก๋ง',
+                brand: 'Honda',
+                model: 'Civic',
+                repairDetails: 'บันทึกร่าง - รอตรวจสอบเพิ่มเติม',
+                totalAmount: 0,
+                status: 'draft',
+                issuer: 'สมศักดิ์ ดีมาก',
                 actions: ''
             }
         ],
@@ -299,13 +316,19 @@ export default function CS_historysPage() {
                 label: 'ดำเนินการ',
                 align: 'center',
                 width: '130px',
-                renderCell: (_value, row) => (
-                    <TableActions
-                        id={row.id}
-                        onEdit={handleEditHistory}
-                        onCancel={handleCancelHistory}
-                    />
-                )
+                renderCell: (_value, row) => {
+                    const record = row as ServiceHistoryRow;
+                    const status = record.status;
+
+                    return (
+                        <TableActions
+                            id={row.id}
+                            onEdit={status === 'draft' ? handleEditHistory : undefined}
+                            onPrint={() => alert(`เดี๋ยวใส่ฟังก์ชั่นให้ \nPrint clicked for ID: ${row.id}`)}
+                            onCancel={status === 'receive' || status === 'draft' ? handleCancelHistory : undefined}
+                        />
+                    );
+                }
             }
         ],
         [formatCurrency, formatDateDisplay, handleCancelHistory, handleEditHistory, statusDisplayMap]

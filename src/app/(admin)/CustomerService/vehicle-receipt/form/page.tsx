@@ -238,23 +238,49 @@ export default function VehicleReceiptPage() {
                     className="bg-white shadow-2xl"
                 >
                     {/* A4 Paper Size: 210mm x 297mm = 794px x 1123px at 96 DPI */}
-                    <div ref={printRef} className="w-[794px] h-[1123px] p-8 relative">
+                    <div ref={printRef} className="w-[794px] h-[1123px] p-2 relative">
                         {/* Header */}
+                        <div className="pdfPMHeader"></div>
                         <div className="flex items-start justify-between mb-4">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 col-span-3 w-[150px]">
                                 {/* <div className="w-24 h-12 bg-green-600 flex items-center justify-center rounded">
                                     <span className="text-white font-bold text-xl">PTG</span>
                                 </div> */}
                             </div>
-                            <div className="text-center flex-1">
-                                <h1 className="text-2xl font-bold">ใบรับรถ/ใบส่งซ่อมชั่วคราว</h1>
+                            <div className="text-center col-span-6">
+                                <h1 className="text-2xl font-bold mt-2 text-white">ใบรับรถ/ใบส่งซ่อมชั่วคราว</h1>
                             </div>
-                            <div className="border border-gray-400 px-4 py-1 -mt-2">
-                                <div className="text-xs text-gray-600">Ref. No.</div>
-                                <div className="text-lg font-bold">
-                                    <span className='!text-xs !text-gray-500 !font-thin !font-italic'>*ระบบออกเลขอัตโนมัติ*</span>
+                            <div className="flex flex-col justify-end justify-items-center -mt-1 items-center col-span-3">
+                                <div className="flex items-center">
+                                    <div className="text-xs text-gray-600">Ref. No.</div>
+                                    <div className="text-4xl font-medium flex items-center">281112
+                                        {/* <span className='!text-[8px] !text-gray-500 !font-thin !font-italic ml-4 !-mt-4'>*ระบบออกเลขอัตโนมัติ*</span> */}
+                                    </div>
+                                </div>
+                                <div className=" grid grid-cols-2 gap-1 mt-1 text-[10px]">
+                                    <div className="flex items-center whitespace-nowrap justify-center">
+                                        <label>วันที่</label>
+                                        <DateThaiPicker
+                                            selectedDate={receiptDate}
+                                            onDateChange={setReceiptDate}
+                                            placeholderText="เลือกวันที่"
+                                            defaultToCurrentDate={true}
+                                            customClass={"!border-0 !border-b !p-1 rounded-none !w-[70px]"} />
+                                    </div>
+                                    <div className="flex items-center justify-center">
+                                        <label>เวลา</label>
+                                        <TimeOnlyPicker
+                                            selectedTime={receiptTime}
+                                            onTimeChange={setReceiptTime}
+                                            placeholderText="เลือกเวลา"
+                                            defaultToCurrentTime={true}
+                                            customClass={"!border-0 !border-b !p-1 rounded-none !w-[70px]"}
+                                        />
+                                    </div>
                                 </div>
                             </div>
+
+                            <div className="pdfPMHeader"></div>
                         </div>
 
                         {/* Service Type */}
@@ -305,7 +331,7 @@ export default function VehicleReceiptPage() {
                                             onDateChange={setReceiptDate}
                                             placeholderText="เลือกวันที่"
                                             defaultToCurrentDate={true}
-                                        />
+                                            customClass={"!border-0 !border-b !py-1 rounded-none"} />
                                     </div>
                                     <div>
                                         <label>เวลา</label>
@@ -314,6 +340,7 @@ export default function VehicleReceiptPage() {
                                             onTimeChange={setReceiptTime}
                                             placeholderText="เลือกเวลา"
                                             defaultToCurrentTime={true}
+                                            customClass={"!border-0 !border-b !py-1 rounded-none"}
                                         />
                                     </div>
                                 </div>
