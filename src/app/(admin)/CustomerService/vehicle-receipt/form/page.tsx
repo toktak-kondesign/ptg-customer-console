@@ -831,7 +831,7 @@ export default function VehicleReceiptPage() {
 
                                     {/* ช่วงล่าง */}
                                     <div className="w-full relative border-t border-gray-400">
-                                        <div className='absolute top-0 bottom-0 w-[220px] left-[15px] text-center right-0 bottom-10 h-6 bg-gray-400 text-white text-[12px] font-medium  px-1 rotate-90 origin-[0_0]'>
+                                        <div className='absolute top-0 bottom-0 w-[205px] left-[15px] text-center right-0 bottom-10 h-6 bg-gray-400 text-white text-[12px] font-medium  px-1 rotate-90 origin-[0_0]'>
                                             <span className="-rotate-180 block pb-1 font-bold text-xs">ช่วงล่าง</span>
                                         </div>
 
