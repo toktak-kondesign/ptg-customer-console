@@ -299,6 +299,20 @@ export default function AssignTaskPage() {
                 verticalAlign: 'top',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value, row: RowData) => (
+                  row.serviceReq_id ? (
+                    <a
+                      href={`/assign-task/view/step4/${row.serviceReq_id}?mode=view&type=undefined&no=`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#0d6efd', textDecoration: 'underline' }}
+                    >
+                      {value}
+                    </a>
+                  ) : (
+                    value ?? '-'
+                  )
+                ),
               },
               {
                 id: 'create_date',
@@ -340,8 +354,8 @@ export default function AssignTaskPage() {
                 sortable: true,
                 verticalAlign: 'top',
                 renderCell: (value, row) => {
-                  // Case 1: No engineer assigned - show accept button
-                  if (!value || value === '') {
+                  // Case 1: No engineer assigned - show accept button (but not if status is 'ยกเลิก')
+                  if ((!value || value === '') && row.status !== 'ยกเลิก') {
                     return (
                       <button
                         onClick={() => handleAcceptTask(row.id)}
