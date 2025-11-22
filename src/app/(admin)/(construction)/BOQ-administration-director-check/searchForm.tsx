@@ -117,8 +117,13 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       searchParams.project_id = selectedOptionProject.value;
     }
 
-    if (selectedOptionStatus?.value && selectedOptionStatus.value !== 'all') {
-      searchParams.status = selectedOptionStatus.value;
+    if (selectedOptionStatus?.value) {
+      if (selectedOptionStatus.value === 'all') {
+        // Explicitly set to undefined to remove status filter
+        searchParams.status = undefined;
+      } else {
+        searchParams.status = selectedOptionStatus.value;
+      }
     }
 
     if (supervisorFilter && supervisorFilter !== 'all') {
