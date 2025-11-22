@@ -54,6 +54,11 @@ interface InsertItem {
   is_mainCompany: number;
   image_name: string;
   image_url: string | null;
+  is_sms: number;
+  is_posSystem: number;
+  is_serviceCenter: number;
+  pos_code: string | null;
+  pos_token: string | null;
 }
 
 export default function CompanyFormPage() {
@@ -83,6 +88,11 @@ export default function CompanyFormPage() {
     is_mainCompany: 0,
     image_name: '',
     image_url: '',
+    is_sms: 0,
+    is_posSystem: 0,
+    is_serviceCenter: 0,
+    pos_code: '',
+    pos_token: '',
   });
 
   const [provinces, setProvinces] = useState<Province[]>([]);
@@ -150,6 +160,13 @@ export default function CompanyFormPage() {
   //     }));
   //   }
   // };
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setInsertData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
@@ -159,24 +176,22 @@ export default function CompanyFormPage() {
         ...prevData,
         [name]: files[0],
       }));
-    } else {
-      // ✅ Validate tax_id: only digits, max 13 characters
+    }
+    // ✅ Validate tax_id: only digits, max 13 characters
 
-      if (name === 'tax_id') {
-        const digitsOnly = value.replace(/\D/g, '').slice(0, 13);
-        setInsertData((prevData) => ({
-          ...prevData,
-          [name]: digitsOnly,
-        }));
-        return;
-      }
-
+    if (name === 'tax_id') {
+      const digitsOnly = value.replace(/\D/g, '').slice(0, 13);
       setInsertData((prevData) => ({
         ...prevData,
-        [name]:
-          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+        [name]: digitsOnly,
       }));
+      return;
     }
+
+    setInsertData((prevData) => ({
+      ...prevData,
+      [name]: type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+    }));
   };
 
   const fetchParentCompaniesData = async () => {
@@ -388,7 +403,7 @@ export default function CompanyFormPage() {
               <input
                 type="file"
                 ref={fileInputRef}
-                accept="image/png, image/jpeg, image/jpg"
+                accept="image/png, image/jpeg, image/jpg, image/svg+xml"
                 className="hidden"
                 onChange={handleImageChange}
               />
@@ -626,7 +641,92 @@ export default function CompanyFormPage() {
               />
             </div>
           </div>
+          {/* ตั้งค่า */}
+          <div className="grid grid-cols-12 gap-4">
+            <div className="col-span-1">
+              <label className="text-sm font-medium">ตั้งค่า</label>
+            </div>
+            <div className="col-span-11">
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  name="is_sms"
+                  id="is_sms"
+                  checked={insertData.is_sms === 1 ? true : false}
+                  onChange={handleInputChange}
+                />
+                <label htmlFor="is_sms" className="ml-2 text-sm text-gray-700">
+                  รับการแจ้งเตือนผ่าน SMS
+                </label>
+              </div>
 
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  name="is_posSystem"
+                  id="is_posSystem"
+                  checked={insertData.is_posSystem == 1 ? true : false}
+                  onChange={handleInputChange}
+                />
+                <label htmlFor="is_posSystem" className="ml-2 text-sm text-gray-700">
+                  ใช้ระบบ POST
+                </label>
+              </div>
+              {insertData.is_posSystem === 1 && (
+                <div className="grid grid-cols-12  gap-4 p-3">
+                  <div className="col-span-3">
+                    <label
+                      htmlFor="pos_code"
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
+                      รหัสสาขา <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      id="pos_code"
+                      name="pos_code"
+                      value={insertData.pos_code || ''}
+                      onChange={handleInputChange}
+                      placeholder="กรุณากรอกรหัสสาขา"
+                      required={insertData.is_posSystem}
+                    />
+                  </div>
+                  <div className="col-span-12">
+                    <label
+                      htmlFor="branch_code"
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
+                      Token <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      placeholder="Token"
+                      rows={4}
+                      name="pos_token"
+                      id="pos_token"
+                      value={insertData.pos_token || ''}
+                      onChange={handleTextareaChange}
+                      required={insertData.is_posSystem == 1 ? true : false}
+                      className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                    ></textarea>
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  name="is_serviceCenter"
+                  id="is_serviceCenter"
+                  checked={insertData.is_serviceCenter == 1 ? true : false}
+                  onChange={handleInputChange}
+                />
+                <label htmlFor="is_serviceCenter" className="ml-2 text-sm text-gray-700">
+                  ศูนย์บริการ
+                </label>
+              </div>
+            </div>
+          </div>
           {/* Status */}
           <div className="flex items-center gap-4">
             <label className="w-1/12 md:w-1/12 text-sm font-medium">
