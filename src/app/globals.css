@@ -224,11 +224,11 @@ background-color: var(--color-gray-200) !important;
 
 .pdfPMHeader {
 	background-color: #0e4575;
-	clip-path: polygon(75% 0%, 80% 100%, 0% 100%, 0% 0%);
+	clip-path: polygon(73% 0%, 77% 100%, 0% 100%, 0% 0%);
 	color: #fff;
 	display: flex;
-  height: 65px;
-  margin-bottom: -65px;
+  height: 63px;
+  margin-bottom: -63px;
   position: relative;
   overflow: hidden;
   top: 0;
@@ -239,12 +239,12 @@ background-color: var(--color-gray-200) !important;
 	content: "";
 	position: absolute;
 	top: 0;
-	right: 190px;
+	right: 205px;
 	width: 15px;
 	height: 100%;
 	background-color: red;
 	clip-path: polygon( 0% 0%, 100% 0%, 100% 100%, 0% 100% );
-	transform: skewX(31deg);
+	transform: skewX(25deg);
 	transform-origin: right top;
 }
 /*

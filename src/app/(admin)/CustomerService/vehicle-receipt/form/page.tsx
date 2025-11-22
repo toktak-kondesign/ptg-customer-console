@@ -241,23 +241,24 @@ export default function VehicleReceiptPage() {
                     <div ref={printRef} className="w-[794px] h-[1123px] p-2 relative">
                         {/* Header */}
                         <div className="pdfPMHeader"></div>
-                        <div className="flex items-start justify-between mb-4">
-                            <div className="flex items-center gap-2 col-span-3 w-[150px]">
+                        <div className="flex items-start justify-between grid-cols-4 mb-4">
+                            <div className="flex items-center gap-2 w-[150px] col-span-1">
                                 {/* <div className="w-24 h-12 bg-green-600 flex items-center justify-center rounded">
                                     <span className="text-white font-bold text-xl">PTG</span>
                                 </div> */}
                             </div>
-                            <div className="text-center col-span-6">
+                            <div className="text-center col-span-2 flex-grow">
                                 <h1 className="text-2xl font-bold mt-2 text-white">ใบรับรถ/ใบส่งซ่อมชั่วคราว</h1>
                             </div>
-                            <div className="flex flex-col justify-end justify-items-center -mt-1 items-center col-span-3">
+                            <div className="flex flex-col justify-end justify-items-center mt-1 items-center col-span-1">
                                 <div className="flex items-center">
                                     <div className="text-xs text-gray-600">Ref. No.</div>
-                                    <div className="text-4xl font-medium flex items-center">281112
-                                        {/* <span className='!text-[8px] !text-gray-500 !font-thin !font-italic ml-4 !-mt-4'>*ระบบออกเลขอัตโนมัติ*</span> */}
+                                    <div className="text-4xl font-medium flex items-center">
+                                        {/* 281112 */}
+                                        <span className='!text-[10px] !text-orange-500 !font-thin !font-italic ml-4 !-mt-1'>*ระบบออกเลขอัตโนมัติ*</span>
                                     </div>
                                 </div>
-                                <div className=" grid grid-cols-2 gap-1 mt-1 text-[10px]">
+                                <div className="flex gap-1 mt-1 text-[10px] justify-items-end ml-auto">
                                     <div className="flex items-center whitespace-nowrap justify-center">
                                         <label>วันที่</label>
                                         <DateThaiPicker
@@ -274,7 +275,7 @@ export default function VehicleReceiptPage() {
                                             onTimeChange={setReceiptTime}
                                             placeholderText="เลือกเวลา"
                                             defaultToCurrentTime={true}
-                                            customClass={"!border-0 !border-b !p-1 rounded-none !w-[70px]"}
+                                            customClass={"!border-0 !border-b !p-1 rounded-none !w-[45px]"}
                                         />
                                     </div>
                                 </div>
@@ -285,10 +286,10 @@ export default function VehicleReceiptPage() {
 
                         {/* Service Type */}
 
-                        <div className="grid grid-cols-12 gap-2 mb-2">
-                            <div className="col-span-9 flex items-center gap-2">
-                                <div className="col-span-8 min-w-[200px]">
-                                    <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold">
+                        <div className="grid grid-cols-12 gap-2 mb-2 pt-2">
+                            <div className="col-span-12 flex items-center gap-2">
+                                <div className="flex col-span-8 w-[25ch]">
+                                    <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold whitespace-nowrap">
                                         ทะเบียนรถ
                                     </label>
                                     <div className="flex items-center gap-1 text-[12px] w-full">
@@ -307,44 +308,22 @@ export default function VehicleReceiptPage() {
                                     </div>
                                 </div>
                                 <div className="flex gap-1 text-[12px] col-span-4">
-                                    <div className="w-[40%]">
+                                    <div className="flex w-[50%] whitespace-nowrap">
                                         ยี่ห้อรถ
-                                        <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5" />
+                                        <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5 text-[10px]" />
                                     </div>
-                                    <div className="w-[40%]">
+                                    <div className="flex w-[35%]">
                                         รุ่น
-                                        <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5" />
+                                        <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5 text-[10px]" />
                                     </div>
-                                    <div className="w-[20%]">
+                                    <div className="flex w-[20%]">
                                         สี
-                                        <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5" />
+                                        <input type="text" className="w-full border-b border-gray-300 px-1 py-0.5 text-[10px]" />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="col-span-3">
-                                <div className="grid grid-cols-2 gap-1 text-[12px] mt-1">
-                                    <div>
-                                        <label>วัน/ที่</label>
-                                        <DateThaiPicker
-                                            selectedDate={receiptDate}
-                                            onDateChange={setReceiptDate}
-                                            placeholderText="เลือกวันที่"
-                                            defaultToCurrentDate={true}
-                                            customClass={"!border-0 !border-b !py-1 rounded-none"} />
-                                    </div>
-                                    <div>
-                                        <label>เวลา</label>
-                                        <TimeOnlyPicker
-                                            selectedTime={receiptTime}
-                                            onTimeChange={setReceiptTime}
-                                            placeholderText="เลือกเวลา"
-                                            defaultToCurrentTime={true}
-                                            customClass={"!border-0 !border-b !py-1 rounded-none"}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
+
                         </div>
                         <div className="grid grid-cols-12 gap-2 mb-2">
                             <div className="col-span-6 flex items-center gap-2">
@@ -372,12 +351,14 @@ export default function VehicleReceiptPage() {
 
                         {/* Customer Info */}
                         <div className="border border-gray-400 mb-1">
-                            <div className="bg-green-600 text-white px-3 py-1 text-[12px] font-bold">
-                                ข้อมูลลูกค้า
-                            </div>
+
                             <div className="grid grid-cols-12 gap-1 p-2 text-[12px]">
-                                <div className="col-span-12 grid grid-cols-12 gap-2 mb-1">
-                                    <div className="col-span-9 flex gap-2">
+
+                                <div className="col-span-12 grid grid-cols-12 gap-2 -m-2 mb-2">
+                                    <label className="bg-green-600 text-white px-2 py-1 text-[12px] w-[75px] col-span-1 font-bold whitespace-nowrap ">
+                                        ข้อมูลลูกค้า
+                                    </label>
+                                    <div className="col-span-11 flex gap-2">
                                         <label className="flex items-center gap-1">
                                             <input type="checkbox" /> ชาย
                                         </label>
