@@ -177,6 +177,12 @@ export default function AssignTaskPage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
+      
+      // If status is explicitly set to undefined, remove it from params
+      if (newParams.status === undefined) {
+        const { status, ...paramsWithoutStatus } = updatedParams;
+        updatedParams = paramsWithoutStatus;
+      }
     }
 
     setSearchParams(updatedParams);
@@ -384,7 +390,7 @@ export default function AssignTaskPage() {
                       viewHref="/assign-task/view/step4"
                       onPrint={(id) => handlePrint(id)}
                       // acceptHref="/assign-task/form/step4"
-                      acceptHref={(!row.engineer || row.engineer === '') ? undefined : '/assign-task/form/step4'}
+                      acceptHref={(!row.engineer || row.engineer === '' || row.status === 'อนุมัติ') ? undefined : '/assign-task/form/step4'}
                     />
                   ),
               },
