@@ -345,6 +345,10 @@ export default function ConstructPrintModal({
       selIdx0,
       earnedPoint,
     } = scoreData;
+  
+
+
+    console.log('PrintModal - EstimateWorkTimeCard:', { assignList });
 
     return (
       <div
@@ -1303,7 +1307,7 @@ export default function ConstructPrintModal({
                   >
                     <UnderlineField
                       label="รหัสพนักงาน :"
-                      value={assignList?.empCode}
+                      value={assignList?.user_part_code}
                     />
                   </div>
                   <div
@@ -1311,7 +1315,7 @@ export default function ConstructPrintModal({
                   >
                     <UnderlineField
                       label="ตำแหน่ง :"
-                      value={assignList?.positions}
+                      value={assignList?.user_positions}
                     />
                   </div>
                 </div>
@@ -1376,9 +1380,9 @@ export default function ConstructPrintModal({
                     ระบุรายละเอียดการแจ้งซ่อมและบำรุงรักษา/ติดตั้งอุปกรณ์
                   </b>
                 </div>
-                {Array.isArray(assignList?.serviceReq_assignList) &&
-                assignList.serviceReq_assignList.length > 0 ? (
-                  assignList.serviceReq_assignList.map(
+                {Array.isArray(assignList?.serviceReqList) &&
+                assignList.serviceReqList.length > 0 ? (
+                  assignList.serviceReqList.map(
                     (item: any, idx: number) => (
                       <React.Fragment key={idx}>
                         <div
@@ -1391,7 +1395,7 @@ export default function ConstructPrintModal({
                         >
                           ประเภท: &nbsp;
                           <span style={{ border: "none", boxShadow: "none" }}>
-                            {item.repair_type_name}
+                            {item.type_name}
                           </span>
                         </div>
                         <div
