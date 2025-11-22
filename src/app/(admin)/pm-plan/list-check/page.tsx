@@ -472,7 +472,7 @@ export default function ListCheckPage() {
     };
 
     // Fetch calendar data from API
-    const fetchCalendarData = async (startDate: string, endDate: string, customSearchParams?: typeof searchParams) => {
+    const fetchCalendarData = async (startDate: string, endDate: string, customSearchParams?: typeof searchParams): Promise<CheckListData[]> => {
         setIsLoadingCalendar(true);
         try {
             const queryString = buildQueryString({
@@ -530,19 +530,22 @@ export default function ListCheckPage() {
                 });
 
                 setCheckListData(mappedData);
+                return mappedData;
             } else {
                 setCheckListData([]);
+                return [];
             }
         } catch (error) {
             console.error('Error fetching calendar data:', error);
             setCheckListData([]);
+            return [];
         } finally {
             setIsLoadingCalendar(false);
         }
     };
 
     // Fetch list data from API
-    const fetchListData = async (page: number = 1, perPageSize: number = pageSize, customSearchParams?: typeof searchParams) => {
+    const fetchListData = async (page: number = 1, perPageSize: number = pageSize, customSearchParams?: typeof searchParams): Promise<CheckListData[]> => {
         setIsLoadingList(true);
         try {
             // สร้าง baseParams โดยเพิ่ม start_date และ end_date
@@ -620,16 +623,19 @@ export default function ListCheckPage() {
                 setCurrentPage(response.page || page);
                 setTotalPages(response.lastPage || 1);
                 setTotalItems(response.total || 0);
+                return mappedData;
             } else {
                 setListData([]);
                 setTotalPages(1);
                 setTotalItems(0);
+                return [];
             }
         } catch (error) {
             console.error('Error fetching list data:', error);
             setListData([]);
             setTotalPages(1);
             setTotalItems(0);
+            return [];
         } finally {
             setIsLoadingList(false);
         }
@@ -851,16 +857,25 @@ export default function ListCheckPage() {
                 assignee: selectedAssignee // running_no
             });
 
-            // Close modal first to prevent overlapping
+            // Close assign modal first to prevent overlapping
             handleCloseAssignModal();
 
-            // Refresh the data
+            // Refresh the data and wait for it to complete
+            let updatedData: CheckListData[] = [];
             if (viewMode === 'calendar') {
                 if (calendarDateRange) {
-                    fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate, searchParams);
+                    updatedData = await fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate, searchParams);
                 }
             } else {
-                fetchListData(currentPage, pageSize, searchParams);
+                updatedData = await fetchListData(currentPage, pageSize, searchParams);
+            }
+
+            // Update selectedEvent with fresh data if modal is still open
+            if (modalOpen && selectedEvent && selectedTaskForAssign.planId) {
+                const updatedEvent = updatedData.find(item => item.planId === selectedTaskForAssign.planId);
+                if (updatedEvent) {
+                    setSelectedEvent(updatedEvent);
+                }
             }
 
             // Show success message after modal is closed

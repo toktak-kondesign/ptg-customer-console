@@ -177,6 +177,20 @@ export default function BOQMDApprovePage() {
                 nowrap: true,
                 sortable: true,
                 verticalAlign: 'top',
+                renderCell: (value, row: RowData) => (
+                  row.serviceReq_id ? (
+                    <a
+                      href={`/BOQ-MD-approve/view/step4/${row.serviceReq_id}?mode=view&type=undefined&no=`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#0d6efd', textDecoration: 'underline' }}
+                    >
+                      {value}
+                    </a>
+                  ) : (
+                    value ?? '-'
+                  )
+                ),
               },
               {
                 id: 'create_date',

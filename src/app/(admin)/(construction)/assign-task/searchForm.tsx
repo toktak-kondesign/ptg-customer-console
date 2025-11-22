@@ -112,7 +112,12 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     }
 
     if (selectedOptionRepairStatus?.value) {
-      searchParams.status = parseInt(selectedOptionRepairStatus.value);
+      if (selectedOptionRepairStatus.value === 'all') {
+        // Explicitly set to undefined to remove status filter
+        searchParams.status = undefined;
+      } else {
+        searchParams.status = parseInt(selectedOptionRepairStatus.value);
+      }
     }
 
     let isoStartDate: string | null = null;
@@ -270,6 +275,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     callback: (options: ReactSelectOption[]) => void
   ) => {
     const baseOptions: ReactSelectOption[] = [
+      { value: 'all', label: 'ทั้งหมด' },
       ...getServiceStatusesByRunningNos([5, 6, 7, 8, 9, 10]).map((status) => ({
         value: status.running_no.toString(),
         label: status.serviceStatus_name,

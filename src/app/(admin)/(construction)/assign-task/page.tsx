@@ -177,6 +177,12 @@ export default function AssignTaskPage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
+      
+      // If status is explicitly set to undefined, remove it from params
+      if (newParams.status === undefined) {
+        const { status, ...paramsWithoutStatus } = updatedParams;
+        updatedParams = paramsWithoutStatus;
+      }
     }
 
     setSearchParams(updatedParams);
@@ -293,6 +299,20 @@ export default function AssignTaskPage() {
                 verticalAlign: 'top',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value, row: RowData) => (
+                  row.serviceReq_id ? (
+                    <a
+                      href={`/assign-task/view/step4/${row.serviceReq_id}?mode=view&type=undefined&no=`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#0d6efd', textDecoration: 'underline' }}
+                    >
+                      {value}
+                    </a>
+                  ) : (
+                    value ?? '-'
+                  )
+                ),
               },
               {
                 id: 'create_date',
@@ -334,8 +354,8 @@ export default function AssignTaskPage() {
                 sortable: true,
                 verticalAlign: 'top',
                 renderCell: (value, row) => {
-                  // Case 1: No engineer assigned - show accept button
-                  if (!value || value === '') {
+                  // Case 1: No engineer assigned - show accept button (but not if status is 'ยกเลิก')
+                  if ((!value || value === '') && row.status !== 'ยกเลิก') {
                     return (
                       <button
                         onClick={() => handleAcceptTask(row.id)}
@@ -384,7 +404,7 @@ export default function AssignTaskPage() {
                       viewHref="/assign-task/view/step4"
                       onPrint={(id) => handlePrint(id)}
                       // acceptHref="/assign-task/form/step4"
-                      acceptHref={(!row.engineer || row.engineer === '') ? undefined : '/assign-task/form/step4'}
+                      acceptHref={(!row.engineer || row.engineer === '' || row.status === 'อนุมัติ') ? undefined : '/assign-task/form/step4'}
                     />
                   ),
               },
