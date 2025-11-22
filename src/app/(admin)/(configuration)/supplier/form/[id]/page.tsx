@@ -1,16 +1,16 @@
-"use client";
-import * as React from "react";
-import { useState, useEffect, ChangeEvent } from "react";
-import { useRouter, useParams } from "next/navigation";
-import Swal from "sweetalert2";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Input from "@/components/form/input/InputField";
-import callApi, { API_BASE_URL } from "@/services/api";
-import Button from "@/components/ui/button/Button";
-import { showApiErrorAlert } from "@/utils/errorHandler";
-import Select, { MultiValue } from "react-select";
-import Select2 from "@/components/ui/select/Select2Api";
-import { useAuth } from "@/context/auth/AuthContext";
+'use client';
+import * as React from 'react';
+import { useState, useEffect, ChangeEvent } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import Swal from 'sweetalert2';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Input from '@/components/form/input/InputField';
+import callApi, { API_BASE_URL } from '@/services/api';
+import Button from '@/components/ui/button/Button';
+import { showApiErrorAlert } from '@/utils/errorHandler';
+import Select, { MultiValue } from 'react-select';
+import Select2 from '@/components/ui/select/Select2Api';
+import { useAuth } from '@/context/auth/AuthContext';
 interface Option {
   text: string;
   id: string;
@@ -37,7 +37,6 @@ interface CompanyApiResponseItem {
   text: string;
 }
 
-
 interface InsertItem {
   company_id: string;
   supplier_code: string;
@@ -58,37 +57,37 @@ interface InsertItem {
 }
 
 const SUPPLIER_TYPES = [
-  { value: "S01", label: "บุคคลธรรมดา" },
-  { value: "S02", label: "นิติบุคคล" },
-  { value: "S03", label: "ราชการ" },
+  { value: 'S01', label: 'บุคคลธรรมดา' },
+  { value: 'S02', label: 'นิติบุคคล' },
+  { value: 'S03', label: 'ราชการ' },
 ];
 export default function UserGroupFormPage() {
   const router = useRouter();
   const { id } = useParams();
-  const isEditMode = id !== "new";
- const { user, updateUser } = useAuth();
+  const isEditMode = id !== 'new';
+  const { user, updateUser } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
-   const [partOptions, setPartOptions] = useState<Option[]>([]);
-     const [groupOptions, setGroupOptions] = useState<Option[] | []>([]);
+  const [partOptions, setPartOptions] = useState<Option[]>([]);
+  const [groupOptions, setGroupOptions] = useState<Option[] | []>([]);
   const [subDistricts, setSubDistricts] = useState<SubDistrict[]>([]);
   const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
   const [formData, setFormData] = useState<InsertItem>({
-    company_id: "",
-    supplier_code: "",
-    supplier_name: "",
-    group_code: "",
-    tax_id: "",
-    contact_name: "",
-    email: "",
-    phone: "",
-    fax: "",
-    address: "",
-    province_id: "",
-    district_id: "",
-    subdistrict_id: "",
-    zipcode: "",
+    company_id: '',
+    supplier_code: '',
+    supplier_name: '',
+    group_code: '',
+    tax_id: '',
+    contact_name: '',
+    email: '',
+    phone: '',
+    fax: '',
+    address: '',
+    province_id: '',
+    district_id: '',
+    subdistrict_id: '',
+    zipcode: '',
     status: 0,
     repair_type_id: [],
   });
@@ -100,15 +99,13 @@ export default function UserGroupFormPage() {
   }, [id]);
 
   const fetchProvinces = async () => {
-    const response = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/province`,
-      "POST",
-      { length: "-1" }
-    );
+    const response = await callApi<Option>(`${API_BASE_URL}/v1/select/province`, 'POST', {
+      length: '-1',
+    });
     if (Array.isArray(response)) setProvinces(response);
   };
 
-   const fetchPartData = async (company_id: string) => {
+  const fetchPartData = async (company_id: string) => {
     if (!company_id) {
       setPartOptions([]); // reset if company is not selected
       return;
@@ -116,32 +113,27 @@ export default function UserGroupFormPage() {
     try {
       const responsePart = await callApi<Option>(
         `${API_BASE_URL}/v1/select/partsBycompany/${company_id}`,
-        "POST"
+        'POST',
       );
 
       if (Array.isArray(responsePart)) {
         setPartOptions(responsePart); // ✅ if already Option[]
       }
     } catch (error: any) {
-      console.error(
-        "Error loading subdepartment data :::: ",
-        error.response.data
-      );
+      console.error('Error loading subdepartment data :::: ', error.response.data);
     }
   };
 
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${
-          user?.is_admin ? "company" : "companysByLogin"
-        }`,
-        "POST",
-        { length: "-1", search: query }
+        `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
+        'POST',
+        { length: '-1', search: query },
       );
 
       if (!Array.isArray(res)) {
-        console.warn("Unexpected API response format.");
+        console.warn('Unexpected API response format.');
         return [];
       }
 
@@ -151,9 +143,9 @@ export default function UserGroupFormPage() {
       }));
     } catch (error: any) {
       if (error?.response?.status === 404) {
-        console.error("Company data not found (404).");
+        console.error('Company data not found (404).');
       } else {
-        console.error("Failed to fetch companies:", error);
+        console.error('Failed to fetch companies:', error);
       }
 
       return [];
@@ -168,17 +160,17 @@ export default function UserGroupFormPage() {
     try {
       const responseGroup = await callApi<Option[]>(
         `${API_BASE_URL}/v1/select/groupsByCompany`,
-        "POST",
+        'POST',
         {
-          search: "",
+          search: '',
           company_id: company_id,
-        }
+        },
       );
 
-      console.log("responseGroup", responseGroup);
+      console.log('responseGroup', responseGroup);
       setGroupOptions(responseGroup ?? []);
     } catch (error: any) {
-      console.error("Error fetching group data:", error);
+      console.error('Error fetching group data:', error);
 
       if (error?.response?.status === 404) {
         setGroupOptions([]); // reset on 404
@@ -188,68 +180,58 @@ export default function UserGroupFormPage() {
     }
   };
 
-
   const fetchRepairType = async () => {
     try {
-      const response = await callApi<Option>(
-        `${API_BASE_URL}/v1/select/repair_type`,
-        "POST",
-        { length: "-1" }
-      );
+      const response = await callApi<Option>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
+        length: '-1',
+      });
 
       if (Array.isArray(response)) {
-        const formattedOptions = response.map(
-          (item: { id: string; text: string }) => ({
-            value: item.id,
-            label: item.text,
-          })
-        );
+        const formattedOptions = response.map((item: { id: string; text: string }) => ({
+          value: item.id,
+          label: item.text,
+        }));
         setRepairType(formattedOptions);
       } else {
-        console.warn("Unexpected response format", response);
+        console.warn('Unexpected response format', response);
       }
     } catch (error) {
-      console.error("Failed to fetch repair types", error);
+      console.error('Failed to fetch repair types', error);
     }
   };
 
   const fetchDistricts = async (provinceCode: string) => {
-    const response = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/district`,
-      "POST",
-      { ProvinceCode: provinceCode, length: "-1" }
-    );
+    const response = await callApi<Option>(`${API_BASE_URL}/v1/select/district`, 'POST', {
+      ProvinceCode: provinceCode,
+      length: '-1',
+    });
     if (Array.isArray(response)) setDistricts(response);
   };
 
   const fetchSubDistricts = async (districtCode: string) => {
-    const response = await callApi<Option>(
-      `${API_BASE_URL}/v1/select/subDistrict`,
-      "POST",
-      { DistrictCode: districtCode, length: "-1" }
-    );
+    const response = await callApi<Option>(`${API_BASE_URL}/v1/select/subDistrict`, 'POST', {
+      DistrictCode: districtCode,
+      length: '-1',
+    });
     if (Array.isArray(response)) setSubDistricts(response);
   };
 
   const fetchSupplierData = async () => {
     try {
-      const data = await callApi<InsertItem>(
-        `${API_BASE_URL}/v1/supplier/view/${id}`,
-        "GET"
-      );
+      const data = await callApi<InsertItem>(`${API_BASE_URL}/v1/supplier/view/${id}`, 'GET');
       console.log(data);
       setFormData(data);
       if (data.province_id) fetchDistricts(data.province_id);
       if (data.district_id) fetchSubDistricts(data.district_id);
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const method = isEditMode ? "PUT" : "POST";
+    const method = isEditMode ? 'PUT' : 'POST';
     const endpoint = isEditMode
       ? `${API_BASE_URL}/v1/supplier/update/${id}`
       : `${API_BASE_URL}/v1/supplier/insert`;
@@ -258,13 +240,13 @@ export default function UserGroupFormPage() {
       const response = await callApi(endpoint, method, formData);
       if (response) {
         Swal.fire({
-          title: "สำเร็จ!",
-          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"} Supplier เรียบร้อยแล้ว`,
-          icon: "success",
+          title: 'สำเร็จ!',
+          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'} Supplier เรียบร้อยแล้ว`,
+          icon: 'success',
           showConfirmButton: false,
           timer: 1500,
           timerProgressBar: true,
-        }).then(() => router.push("/supplier"));
+        }).then(() => router.push('/supplier'));
       }
     } catch (error: any) {
       showApiErrorAlert(error);
@@ -275,7 +257,7 @@ export default function UserGroupFormPage() {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
-    if (type === "file" && files && files.length > 0) {
+    if (type === 'file' && files && files.length > 0) {
       setFormData((prevData) => ({
         ...prevData,
         [name]: files[0],
@@ -284,13 +266,7 @@ export default function UserGroupFormPage() {
       setFormData((prevData) => ({
         ...prevData,
         [name]:
-          type === "radio"
-            ? parseInt(value)
-            : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
       }));
     }
   };
@@ -298,29 +274,29 @@ export default function UserGroupFormPage() {
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
 
-    if (name === "province_id") {
+    if (name === 'province_id') {
       fetchDistricts(value);
       setSubDistricts([]);
       setFormData((prevParams) => ({
         ...prevParams,
-        zipcode: "",
-        district_id: "",
-        subdistrict_id: "",
+        zipcode: '',
+        district_id: '',
+        subdistrict_id: '',
       }));
     }
 
-    if (name === "district_id") {
+    if (name === 'district_id') {
       fetchSubDistricts(value);
       setFormData((prevParams) => ({
         ...prevParams,
-        zipcode: "",
-        subdistrict_id: "",
+        zipcode: '',
+        subdistrict_id: '',
       }));
     }
 
-    if (name === "subdistrict_id") {
+    if (name === 'subdistrict_id') {
       const selectedOption = e.target.options[e.target.selectedIndex];
-      const zipCode = selectedOption.getAttribute("data-zipcode");
+      const zipCode = selectedOption.getAttribute('data-zipcode');
       setFormData((prevParams) => ({
         ...prevParams,
         zipcode: zipCode,
@@ -338,9 +314,7 @@ export default function UserGroupFormPage() {
       <Select
         isMulti
         options={repairType}
-        value={repairType.filter((opt) =>
-          formData.repair_type_id.includes(opt.value)
-        )}
+        value={repairType.filter((opt) => formData.repair_type_id.includes(opt.value))}
         onChange={(value: MultiValue<ReactSelectOption>) => {
           setFormData((prev) => ({
             ...prev,
@@ -349,7 +323,7 @@ export default function UserGroupFormPage() {
         }}
         classNamePrefix="select"
         placeholder="เลือกประเภทงานซ่อม..."
-        noOptionsMessage={() => "ไม่พบข้อมูลประเภทงานซ่อม"}
+        noOptionsMessage={() => 'ไม่พบข้อมูลประเภทงานซ่อม'}
         className="basic-multi-select"
       />
     );
@@ -360,45 +334,39 @@ export default function UserGroupFormPage() {
       <PageBreadCrumb
         pageTitle="Supplier"
         pageName={[
-          "ตั้งค่าข้อมูลพื้นฐาน",
-          "Supplier",
-          isEditMode ? "แก้ไข Supplier" : "เพิ่ม Supplier",
+          'ตั้งค่าข้อมูลพื้นฐาน',
+          'Supplier',
+          isEditMode ? 'แก้ไข Supplier' : 'เพิ่ม Supplier',
         ]}
-        paths={["", "/service-type"]}
+        paths={['', '/supplier']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
-             <div className="flex items-center gap-4">
-              <label
-                htmlFor="supplier_code"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+            <div className="flex items-center gap-4">
+              <label htmlFor="supplier_code" className="w-2/12 md:w-2/12 text-sm font-medium">
                 บริษัท :<span className="text-red-500"> *</span>
               </label>
-             <Select2
-              value={formData.company_id}
-              onChange={(value) => {
-                setFormData((prevData) => ({
-                  ...prevData,
-                  company_id: value,
-                  part_id: "",
-                }));
-                fetchPartData(value);
-                fetchGroupDataByCompany(value);
-              }}
-              className="w-8/12 p-0"
-              fetchOptions={fetchCompaniesData}
-              isSearchable={true}
-              placeholder="เลือกบริษัท"
-              required={true}
-            />
+              <Select2
+                value={formData.company_id}
+                onChange={(value) => {
+                  setFormData((prevData) => ({
+                    ...prevData,
+                    company_id: value,
+                    part_id: '',
+                  }));
+                  fetchPartData(value);
+                  fetchGroupDataByCompany(value);
+                }}
+                className="w-8/12 p-0"
+                fetchOptions={fetchCompaniesData}
+                isSearchable={true}
+                placeholder="เลือกบริษัท"
+                required={true}
+              />
             </div>
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="supplier_code"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="supplier_code" className="w-2/12 md:w-2/12 text-sm font-medium">
                 รหัส Supplier :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -413,10 +381,7 @@ export default function UserGroupFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-8">
-              <label
-                htmlFor="supplier_name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="supplier_name" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ชื่อ Supplier :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -429,10 +394,7 @@ export default function UserGroupFormPage() {
                   required
                 />
               </div>
-              <label
-                htmlFor="name"
-                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
-              >
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
                 ประเภท :<span className="text-red-500"> *</span>
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -456,10 +418,7 @@ export default function UserGroupFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
                 เลขประจำตัวผู้เสียภาษี :<span className="text-red-500"> *</span>
               </label>
               <div className="w-6/12 md:w-6/12">
@@ -474,10 +433,7 @@ export default function UserGroupFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="address"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ที่อยู่ :
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -492,10 +448,7 @@ export default function UserGroupFormPage() {
             </div>
 
             <div className="flex items-center gap-7">
-              <label
-                htmlFor="province"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="province" className="w-2/12 md:w-2/12 text-sm font-medium">
                 จังหวัด :
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -515,10 +468,7 @@ export default function UserGroupFormPage() {
                 </select>
               </div>
 
-              <label
-                htmlFor="district"
-                className="w-2/12 md:w-2/12 text-sm font-medium text-right"
-              >
+              <label htmlFor="district" className="w-2/12 md:w-2/12 text-sm font-medium text-right">
                 อำเภอ :
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -541,10 +491,7 @@ export default function UserGroupFormPage() {
             </div>
 
             <div className="flex items-center gap-7">
-              <label
-                htmlFor="subdistrict"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="subdistrict" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ตำบล :
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -579,17 +526,14 @@ export default function UserGroupFormPage() {
                   type="text"
                   id="zipcode"
                   name="zipcode"
-                  defaultValue={formData.zipcode ?? ""}
+                  defaultValue={formData.zipcode ?? ''}
                   onChange={handleInputChange}
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-7">
-              <label
-                htmlFor="subdistrict"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="subdistrict" className="w-2/12 md:w-2/12 text-sm font-medium">
                 โทรศัพท์ :
               </label>
               <div className="w-4/12 md:w-4/12">
@@ -620,10 +564,7 @@ export default function UserGroupFormPage() {
             </div>
 
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="address"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
                 อีเมล :
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -639,10 +580,7 @@ export default function UserGroupFormPage() {
             </div>
 
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="address"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ผู้ประสานงาน :
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -658,10 +596,7 @@ export default function UserGroupFormPage() {
             </div>
 
             <div className="flex items-center gap-4">
-              <label
-                htmlFor="name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
-              >
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ประเภทงานซ่อม :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -710,16 +645,12 @@ export default function UserGroupFormPage() {
                 disabled={isLoading}
                 type="submit"
               >
-                {isLoading
-                  ? "กำลังบันทึก..."
-                  : isEditMode
-                  ? "บันทึกการแก้ไข"
-                  : "บันทึกข้อมูล"}
+                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
               </Button>
               <Button
                 type="button"
                 className="bg-red-800 hover:bg-red-600 transition-colors text-white"
-                onClick={() => router.push("/supplier")}
+                onClick={() => router.push('/supplier')}
                 disabled={isLoading}
               >
                 ยกเลิก

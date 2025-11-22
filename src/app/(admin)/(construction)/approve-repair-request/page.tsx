@@ -400,10 +400,19 @@ export default function RepairRequestApprovePage() {
                 nowrap: true,
                 sortable: true,
                 verticalAlign: 'top',
-                renderCell: (_, row) => (
-                  <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
-                    {row.ticket_no ?? '-'}
-                  </div>
+                renderCell: (value, row: RowData) => (
+                  row.serviceReq_id ? (
+                    <a
+                      href={`/approve-repair-request/view/${row.serviceReq_id}?mode=view&type=undefined&no=`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#0d6efd', textDecoration: 'underline' }}
+                    >
+                      {value}
+                    </a>
+                  ) : (
+                    value ?? '-'
+                  )
                 )
               },
               {

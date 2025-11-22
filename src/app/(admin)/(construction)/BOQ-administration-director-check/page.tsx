@@ -144,6 +144,12 @@ export default function BOQAdministrationDirectorCheckPage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
+      
+      // If status is explicitly set to undefined, remove it from params
+      if (newParams.status === undefined) {
+        const { status, ...paramsWithoutStatus } = updatedParams;
+        updatedParams = paramsWithoutStatus;
+      }
     }
 
     setSearchParams(updatedParams);
@@ -195,6 +201,20 @@ export default function BOQAdministrationDirectorCheckPage() {
                 nowrap: true,
                 sortable: true,
                 verticalAlign: 'top',
+                renderCell: (value, row: RowData) => (
+                  row.serviceReq_id ? (
+                    <a
+                      href={`/BOQ-administration-director-check/view/step4/${row.serviceReq_id}?mode=view&type=undefined&no=`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#0d6efd', textDecoration: 'underline' }}
+                    >
+                      {value}
+                    </a>
+                  ) : (
+                    value ?? '-'
+                  )
+                ),
               },
               {
                 id: 'create_date',
@@ -307,7 +327,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                   <TableActions
                     id={String(row.serviceReq_id)} // Encrypt the ID for security in URLs
                     viewHref="/BOQ-administration-director-check/view/step4/"
-                    onCheck={(id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`)}
+                    onCheck={row.status === 'รอตรวจสอบ BOQ' ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),

@@ -38,6 +38,7 @@ interface CheckListData extends RowData {
     performedBy?: string;
     performedDate?: string;
     planId?: string;
+    assignee_name?: string | null;
 }
 
 // API Response Interface
@@ -56,6 +57,7 @@ interface CalendarPlanEquipmentItem {
     frequency_id: number;
     frequency_name: string;
     pm_status_id: number;
+    assignee_name?: string | null;
 }
 
 interface CalendarPlanEquipmentData {
@@ -87,6 +89,7 @@ interface ListPlanEquipmentItem {
     recorder: string | null;
     checkup_date: string | null;
     status_label: string;
+    assignee_name?: string | null;
 }
 
 interface ListPlanEquipmentsApiResponse {
@@ -469,7 +472,7 @@ export default function ListCheckPage() {
     };
 
     // Fetch calendar data from API
-    const fetchCalendarData = async (startDate: string, endDate: string, customSearchParams?: typeof searchParams) => {
+    const fetchCalendarData = async (startDate: string, endDate: string, customSearchParams?: typeof searchParams): Promise<CheckListData[]> => {
         setIsLoadingCalendar(true);
         try {
             const queryString = buildQueryString({
@@ -519,26 +522,30 @@ export default function ListCheckPage() {
                                 checksheetName: item.checksheet_name || '',
                                 frequency: item.frequency_name || '',
                                 status: status,
-                                planId: item.plan_id || ''
+                                planId: item.plan_id || '',
+                                assignee_name: item.assignee_name || null
                             });
                         });
                     }
                 });
 
                 setCheckListData(mappedData);
+                return mappedData;
             } else {
                 setCheckListData([]);
+                return [];
             }
         } catch (error) {
             console.error('Error fetching calendar data:', error);
             setCheckListData([]);
+            return [];
         } finally {
             setIsLoadingCalendar(false);
         }
     };
 
     // Fetch list data from API
-    const fetchListData = async (page: number = 1, perPageSize: number = pageSize, customSearchParams?: typeof searchParams) => {
+    const fetchListData = async (page: number = 1, perPageSize: number = pageSize, customSearchParams?: typeof searchParams): Promise<CheckListData[]> => {
         setIsLoadingList(true);
         try {
             // สร้าง baseParams โดยเพิ่ม start_date และ end_date
@@ -607,7 +614,8 @@ export default function ListCheckPage() {
                         status: status,
                         performedBy: item.recorder || undefined,
                         performedDate: formattedCheckupDate || undefined,
-                        planId: item.plan_id || ''
+                        planId: item.plan_id || '',
+                        assignee_name: item.assignee_name || null
                     };
                 });
 
@@ -615,16 +623,19 @@ export default function ListCheckPage() {
                 setCurrentPage(response.page || page);
                 setTotalPages(response.lastPage || 1);
                 setTotalItems(response.total || 0);
+                return mappedData;
             } else {
                 setListData([]);
                 setTotalPages(1);
                 setTotalItems(0);
+                return [];
             }
         } catch (error) {
             console.error('Error fetching list data:', error);
             setListData([]);
             setTotalPages(1);
             setTotalItems(0);
+            return [];
         } finally {
             setIsLoadingList(false);
         }
@@ -846,16 +857,25 @@ export default function ListCheckPage() {
                 assignee: selectedAssignee // running_no
             });
 
-            // Close modal first to prevent overlapping
+            // Close assign modal first to prevent overlapping
             handleCloseAssignModal();
 
-            // Refresh the data
+            // Refresh the data and wait for it to complete
+            let updatedData: CheckListData[] = [];
             if (viewMode === 'calendar') {
                 if (calendarDateRange) {
-                    fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate, searchParams);
+                    updatedData = await fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate, searchParams);
                 }
             } else {
-                fetchListData(currentPage, pageSize, searchParams);
+                updatedData = await fetchListData(currentPage, pageSize, searchParams);
+            }
+
+            // Update selectedEvent with fresh data if modal is still open
+            if (modalOpen && selectedEvent && selectedTaskForAssign.planId) {
+                const updatedEvent = updatedData.find(item => item.planId === selectedTaskForAssign.planId);
+                if (updatedEvent) {
+                    setSelectedEvent(updatedEvent);
+                }
             }
 
             // Show success message after modal is closed
@@ -1884,7 +1904,7 @@ export default function ListCheckPage() {
                                             {selectedEvent.workOrderNo}
                                         </a>
                                     </span>
-                                    {selectedEvent.status === 'pending' && shouldShowAssignButton() && (
+                                    {selectedEvent.status === 'pending' && shouldShowAssignButton() && !selectedEvent.assignee_name && (
                                         <Button
                                             type="button"
                                             variant="primary"
@@ -1912,7 +1932,9 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">ผู้รับผิดชอบ:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.status === 'pending' ? (
+                                    {selectedEvent.assignee_name ? (
+                                        selectedEvent.assignee_name
+                                    ) : selectedEvent.status === 'pending' ? (
                                         'รอมอบหมายงาน'
                                     ) : selectedEvent.status === 'completed' ? (
                                         selectedEvent.performedBy || '-'
