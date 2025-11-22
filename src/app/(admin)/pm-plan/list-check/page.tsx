@@ -38,6 +38,7 @@ interface CheckListData extends RowData {
     performedBy?: string;
     performedDate?: string;
     planId?: string;
+    assignee_name?: string | null;
 }
 
 // API Response Interface
@@ -56,6 +57,7 @@ interface CalendarPlanEquipmentItem {
     frequency_id: number;
     frequency_name: string;
     pm_status_id: number;
+    assignee_name?: string | null;
 }
 
 interface CalendarPlanEquipmentData {
@@ -87,6 +89,7 @@ interface ListPlanEquipmentItem {
     recorder: string | null;
     checkup_date: string | null;
     status_label: string;
+    assignee_name?: string | null;
 }
 
 interface ListPlanEquipmentsApiResponse {
@@ -519,7 +522,8 @@ export default function ListCheckPage() {
                                 checksheetName: item.checksheet_name || '',
                                 frequency: item.frequency_name || '',
                                 status: status,
-                                planId: item.plan_id || ''
+                                planId: item.plan_id || '',
+                                assignee_name: item.assignee_name || null
                             });
                         });
                     }
@@ -607,7 +611,8 @@ export default function ListCheckPage() {
                         status: status,
                         performedBy: item.recorder || undefined,
                         performedDate: formattedCheckupDate || undefined,
-                        planId: item.plan_id || ''
+                        planId: item.plan_id || '',
+                        assignee_name: item.assignee_name || null
                     };
                 });
 
@@ -1884,7 +1889,7 @@ export default function ListCheckPage() {
                                             {selectedEvent.workOrderNo}
                                         </a>
                                     </span>
-                                    {selectedEvent.status === 'pending' && shouldShowAssignButton() && (
+                                    {selectedEvent.status === 'pending' && shouldShowAssignButton() && !selectedEvent.assignee_name && (
                                         <Button
                                             type="button"
                                             variant="primary"
@@ -1912,7 +1917,9 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">ผู้รับผิดชอบ:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.status === 'pending' ? (
+                                    {selectedEvent.assignee_name ? (
+                                        selectedEvent.assignee_name
+                                    ) : selectedEvent.status === 'pending' ? (
                                         'รอมอบหมายงาน'
                                     ) : selectedEvent.status === 'completed' ? (
                                         selectedEvent.performedBy || '-'
