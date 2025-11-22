@@ -725,8 +725,8 @@ export default function ListCheckPage() {
             const user = JSON.parse(userStr);
             const groupLevel = user?.group_level;
 
-            // Check if group_level is 2 (ผู้จัดการฝ่าย) or 5 (ผู้จัดการแผนก) เท่านั้น
-            return groupLevel === 2 || groupLevel === 5;
+            // Check if group_level is 2, 5, or 7 (เหมือนกับหน้า checkup-today)
+            return groupLevel === 2 || groupLevel === 5 || groupLevel === 7;
         } catch (error) {
             console.error('Error checking assign button condition:', error);
             return false;
@@ -1908,15 +1908,19 @@ export default function ListCheckPage() {
                                 </div>
                             </div>
 
-                            {/* ผู้รับผิดชอบ - แสดงเฉพาะเมื่อมีปุ่มมอบหมายงาน */}
-                            {selectedEvent.status === 'pending' && shouldShowAssignButton() && (
-                                <div className="grid grid-cols-3 gap-4">
-                                    <div className="font-medium text-gray-700 dark:text-gray-300">ผู้รับผิดชอบ:</div>
-                                    <div className="col-span-2 text-gray-900 dark:text-white">
-                                        รอมอบหมายงาน
-                                    </div>
+                            {/* ผู้รับผิดชอบ - แสดงตามสถานะ */}
+                            <div className="grid grid-cols-3 gap-4">
+                                <div className="font-medium text-gray-700 dark:text-gray-300">ผู้รับผิดชอบ:</div>
+                                <div className="col-span-2 text-gray-900 dark:text-white">
+                                    {selectedEvent.status === 'pending' ? (
+                                        'รอมอบหมายงาน'
+                                    ) : selectedEvent.status === 'completed' ? (
+                                        selectedEvent.performedBy || '-'
+                                    ) : (
+                                        '-'
+                                    )}
                                 </div>
-                            )}
+                            </div>
 
                             {/* รหัสอุปกรณ์ */}
                             <div className="grid grid-cols-3 gap-4">
@@ -2074,7 +2078,7 @@ export default function ListCheckPage() {
                                     <span className="font-medium">เลขที่ใบงาน PM:</span> {selectedTaskForAssign.workOrderNo}
                                 </p>
                                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                                    <span className="font-medium">อุปกรณ์:</span> {selectedTaskForAssign.equipmentName}
+                                    <span className="font-medium">อุปกรณ์:</span> {selectedTaskForAssign.equipmentCode} - {selectedTaskForAssign.equipmentName.replace('อุปกรณ์ : ', '')}
                                 </p>
                             </div>
 

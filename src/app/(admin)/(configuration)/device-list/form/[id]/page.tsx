@@ -1040,14 +1040,14 @@ export default function UserGroupFormPage() {
                 <select
                   id="xFuelType_c"
                   name="xFuelType_c"
-                  defaultValue={formData.xFuelType_c}
+                  value={formData.xFuelType_c || ""}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
                   <option value="">เลือกประเภทน้ำมัน 1</option>
-                  {oilTypeData.map((oilTypeData) => (
-                    <option key={oilTypeData.id} value={oilTypeData.id}>
-                      {oilTypeData.text}
+                  {oilTypeData.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.text}
                     </option>
                   ))}
                 </select>
@@ -1062,7 +1062,7 @@ export default function UserGroupFormPage() {
                 <select
                   id="xFuelType2_c"
                   name="xFuelType2_c"
-                  defaultValue={formData.xFuelType2_c}
+                  value={formData.xFuelType2_c || ""}
                   onChange={handleSelectInputChange}
                   className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
