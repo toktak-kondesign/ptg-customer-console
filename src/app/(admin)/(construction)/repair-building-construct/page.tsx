@@ -1063,7 +1063,7 @@ export default function RepairBuildingConstructPage() {
                 sortable: true,
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
-                                        ตำแหน่ง ${row.positions || "-"}<br />
+                                        ตำแหน่ง ${row.user_positions || "-"}<br />
                                         <span style="color:#858585">แผนก ${
                                           row.department_name || "-"
                                         }</span><br />
