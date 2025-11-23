@@ -1,5 +1,5 @@
 'use client';
-import * as React from "react";
+import React, { useRef } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useReactToPrint } from "react-to-print";
 import Image from "next/image";
