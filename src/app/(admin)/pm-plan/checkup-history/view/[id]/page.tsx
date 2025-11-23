@@ -1,6 +1,7 @@
 'use client';
-import * as React from "react";
+import React, { useRef } from "react";
 import { useParams, useSearchParams } from "next/navigation";
+import { useReactToPrint } from "react-to-print";
 import Image from "next/image";
 import Button from "@/components/ui/button/Button";
 import dayjs from 'dayjs';
@@ -125,6 +126,7 @@ export default function PMCheckupReportView() {
     const searchParams = useSearchParams();
     const id = (params && params.id) as string | undefined;
     const partId = searchParams ? searchParams.get('part_id') : null;
+    const printRef = useRef<HTMLDivElement>(null);
 
     const [reportData, setReportData] = React.useState<CheckupReportData>({
         id: 1,
@@ -288,9 +290,22 @@ export default function PMCheckupReportView() {
         return `${cleanBaseUrl}uploads/${cleanImagePath}`;
     };
 
-    const handlePrint = () => {
-        window.print();
-    };
+    const handlePrint = useReactToPrint({
+        contentRef: printRef,
+        documentTitle: "ใบรับรถเข้าซ่อม",
+        pageStyle: `
+               @page {
+                   size: A4;
+                   margin: 3mm;
+               }
+               @media print {
+                   body {
+                       -webkit-print-color-adjust: exact;
+                       print-color-adjust: exact;
+                   }
+               }
+           `,
+    });
 
     const handleClose = () => {
         window.close();
@@ -336,7 +351,7 @@ export default function PMCheckupReportView() {
             </div>
 
             {/* Report Content */}
-            <div className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
+            <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
                 <div className="p-3 text-xs text-end">
                     <span className="font-medium">เลขที่ใบ PM : </span>
                     <span>{reportData.workOrderNo}</span>

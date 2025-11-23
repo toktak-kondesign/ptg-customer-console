@@ -1,14 +1,16 @@
-"use client";
-import * as React from "react";
-import { useState, useEffect, ReactNode } from "react";
-import { useRouter, useParams } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import { Accordion, AccordionItem as Item } from "@szhsin/react-accordion";
-import Swal from "sweetalert2";
-import Button from "@/components/ui/button/Button";
-import { Tooltip } from "@/components/ui/tooltip/Tooltip";
-import { FaPlus } from "react-icons/fa";
+'use client';
+import * as React from 'react';
+import { useState, useEffect, ReactNode } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import { Accordion, AccordionItem as Item } from '@szhsin/react-accordion';
+import Swal from 'sweetalert2';
+import Button from '@/components/ui/button/Button';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import { FaPlus } from 'react-icons/fa';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { useAuth } from '@/context/auth/AuthContext';
+import { headers } from 'next/headers';
 
 export interface PermissionList {
   group: Group;
@@ -50,6 +52,7 @@ export interface Module {
   delete_p: any;
   parent?: Parent[];
   children?: Module[]; // <-- Fix: add this
+  checkPtgCompany?: string;
 }
 
 export interface Parent {
@@ -63,6 +66,7 @@ export interface Parent {
   update_p: any;
   delete_p: any;
   parent?: any[];
+  checkPtgCompany?: string;
 }
 interface AccordionItemProps {
   header: ReactNode;
@@ -74,9 +78,10 @@ interface AccordionItemProps {
 export default function UserGroupSettingsPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
   const id = params?.id as string;
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
-
+  // is_CompanyByPTG
   // State for user group details
   const [permissionsData, setPermissionsData] = useState<PermissionList>();
 
@@ -84,27 +89,34 @@ export default function UserGroupSettingsPage() {
     try {
       const responseEditData = await callApi<PermissionList>(
         `${API_BASE_URL}/v1/user_group/permission_list/${id}`,
-        "GET"
+        'GET',
       );
-      console.log("EDIT :: ", responseEditData);
+      console.log('EDIT :: ', responseEditData);
       setPermissionsData(responseEditData);
     } catch (error) {
-      console.error("Error loading user data:", error);
+      console.error('Error loading user data:', error);
       // router.push('/users');
     }
   };
   // Load data if in edit mode
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [id, user]);
+  const headersDisabled = (checkPtgCompany: string) => {
+    if (checkPtgCompany === 'NotAdd' && user?.is_CompanyByPTG !== 'PTG') {
+      return true;
+    } else {
+      return false;
+    }
+  };
 
   const handlePermissionChange = async (
     user_p_id: number | string,
     groupId: number, // This will be the group ID from the parent state (id)
     systemId: number | string,
     moduleId: number | string,
-    permissionType: "read_p" | "add_p" | "update_p" | "delete_p",
-    value: boolean // The new state of the checkbox (true/false)
+    permissionType: 'read_p' | 'add_p' | 'update_p' | 'delete_p',
+    value: boolean, // The new state of the checkbox (true/false)
   ) => {
     // Prepare the payload exactly as specified
     const payload = {
@@ -116,7 +128,7 @@ export default function UserGroupSettingsPage() {
       value: value ? 1 : 0, // Convert boolean true to 1, false to 0
     };
 
-    console.log("Sending API Payload:", payload);
+    console.log('Sending API Payload:', payload);
 
     // --- Optimistic UI Update ---
     // Update the local state immediately for better responsiveness.
@@ -170,8 +182,8 @@ export default function UserGroupSettingsPage() {
       // Make sure the URL and HTTP method match your API endpoint for updating a single permission.
       const response = await callApi<any>( // Adjust the expected response type if needed
         `${API_BASE_URL}/v1/user_group/update_permission`, // Example endpoint URL
-        "PUT", // Use PUT or PATCH depending on your API
-        payload // Send the constructed payload
+        'PUT', // Use PUT or PATCH depending on your API
+        payload, // Send the constructed payload
       );
 
       if (response) {
@@ -179,10 +191,10 @@ export default function UserGroupSettingsPage() {
       }
     } catch (error) {
       Swal.fire({
-        title: "Error!",
+        title: 'Error!',
         text: `Failed to update permission for module ${moduleId}. Please try again.`,
-        icon: "error",
-        confirmButtonText: "OK",
+        icon: 'error',
+        confirmButtonText: 'OK',
       });
     }
   };
@@ -191,21 +203,15 @@ export default function UserGroupSettingsPage() {
     <div className="p-6">
       <PageBreadCrumb
         pageTitle="กำหนดสิทธิ์การใช้งาน"
-        pageName={[
-          "จัดการผู้ใช้งาน",
-          "กลุ่มผู้เข้าใช้งาน",
-          "กำหนดสิทธิ์การใช้งาน",
-        ]}
-        paths={["", "/user-groups"]}
+        pageName={['จัดการผู้ใช้งาน', 'กลุ่มผู้เข้าใช้งาน', 'กำหนดสิทธิ์การใช้งาน']}
+        paths={['', '/user-groups']}
       />
 
       <form>
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <p className="text-base font-medium">
-                กลุ่ม : {permissionsData?.group.group_name}
-              </p>
+              <p className="text-base font-medium">กลุ่ม : {permissionsData?.group.group_name}</p>
               <span className="text-gray-500 text-sm italic">
                 {permissionsData?.group.groups_desc}
               </span>
@@ -219,11 +225,7 @@ export default function UserGroupSettingsPage() {
           <Accordion transition transitionTimeout={200}>
             {/* Dashboard Permission Section */}
             {permissionsData?.system.map((system, index) => (
-              <AccordionItem
-                key={index}
-                header={system.system_name}
-                initialEntered
-              >
+              <AccordionItem key={index} header={system.system_name} initialEntered>
                 <div>
                   <table className="w-full border-collapse text-sm border border-gray-200">
                     <thead className="bg-gray-200">
@@ -240,112 +242,100 @@ export default function UserGroupSettingsPage() {
                       {system.module.map((module, index) => (
                         <React.Fragment key={module.module_id}>
                           <tr key={module.module_id} className="border">
-                            <td className="text-center p-2 border">
-                              {index + 1}
-                            </td>
-                            <td className="text-left p-2 border">
-                              {module.module_name}
-                            </td>
+                            <td className="text-center p-2 border">{index + 1}</td>
+                            <td className="text-left p-2 border">{module.module_name}</td>
 
                             {/* Render permission checkboxes */}
-                            {["read_p", "add_p", "update_p", "delete_p"].map(
-                              (permissionKey) => {
-                                // Cast the string key to the specific permission type for type safety
-                                const typedPermissionKey = permissionKey as
-                                  | "read_p"
-                                  | "add_p"
-                                  | "update_p"
-                                  | "delete_p";
+                            {['read_p', 'add_p', 'update_p', 'delete_p'].map((permissionKey) => {
+                              // Cast the string key to the specific permission type for type safety
+                              const typedPermissionKey = permissionKey as
+                                | 'read_p'
+                                | 'add_p'
+                                | 'update_p'
+                                | 'delete_p';
 
-                                // Access the current permission value (0 or 1) from the module/child object
-                                const isChecked =
-                                  module[typedPermissionKey] === 1;
+                              // Access the current permission value (0 or 1) from the module/child object
+                              const isChecked = module[typedPermissionKey] === 1;
 
-                                return (
-                                  <td
-                                    key={permissionKey}
-                                    className="text-center p-2 border"
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      className="w-4 h-4"
-                                      checked={isChecked} // Bind the checkbox's state to the data
-                                      // Attach the asynchronous onChange handler
-                                      onChange={async (e) => {
-                                        // Call the onPermissionChange prop with all necessary data for the API payload
-                                        await handlePermissionChange(
-                                          module.user_p_id, // user_p_id from the current module/child
-                                          permissionsData?.group.running_no, // group_id passed as a prop from the parent
-                                          system.system_id, // system_id from the system prop
-                                          module.module_id, // module_id from the current module/child
-                                          typedPermissionKey, // action (e.g., "read_p", "add_p")
-                                          e.target.checked // value (boolean: true if checked, false if unchecked)
-                                        );
-                                      }}
-                                    />
-                                  </td>
-                                );
-                              }
-                            )}
+                              return (
+                                <td key={permissionKey} className="text-center p-2 border">
+                                  <input
+                                    disabled={headersDisabled(module.checkPtgCompany)}
+                                    type="checkbox"
+                                    className={`w-4 h-4 ${
+                                      headersDisabled(module.checkPtgCompany)
+                                        ? 'peer appearance-none rounded border border-gray-400 checked:bg-blue-600 checked:border-blue-600 disabled:bg-gray-300 disabled:border-gray-400 disabled:cursor-not-allowed'
+                                        : ''
+                                    }`}
+                                    checked={isChecked} // Bind the checkbox's state to the data
+                                    // Attach the asynchronous onChange handler
+                                    onChange={async (e) => {
+                                      // Call the onPermissionChange prop with all necessary data for the API payload
+                                      await handlePermissionChange(
+                                        module.user_p_id, // user_p_id from the current module/child
+                                        permissionsData?.group.running_no, // group_id passed as a prop from the parent
+                                        system.system_id, // system_id from the system prop
+                                        module.module_id, // module_id from the current module/child
+                                        typedPermissionKey, // action (e.g., "read_p", "add_p")
+                                        e.target.checked, // value (boolean: true if checked, false if unchecked)
+                                      );
+                                    }}
+                                  />
+                                </td>
+                              );
+                            })}
                           </tr>
                           {module.parent &&
                             module.parent.map((child) => (
-                              <tr
-                                key={child.module_id}
-                                className="border bg-gray-50"
-                              >
+                              <tr key={child.module_id} className="border bg-gray-50">
                                 <td className="text-center p-2 border"></td>
                                 <td className="text-left p-2 border pl-6">
                                   <div className="flex items-center">
-                                    <span className="text-gray-500 mr-2">
-                                      └
-                                    </span>
+                                    <span className="text-gray-500 mr-2">└</span>
                                     {child.module_name}
                                   </div>
                                 </td>
                                 {/* Render permission checkboxes */}
-                                {[
-                                  "read_p",
-                                  "add_p",
-                                  "update_p",
-                                  "delete_p",
-                                ].map((permissionKey) => {
-                                  // Cast the string key to the specific permission type for type safety
-                                  const typedPermissionKey = permissionKey as
-                                    | "read_p"
-                                    | "add_p"
-                                    | "update_p"
-                                    | "delete_p";
+                                {['read_p', 'add_p', 'update_p', 'delete_p'].map(
+                                  (permissionKey) => {
+                                    // Cast the string key to the specific permission type for type safety
+                                    const typedPermissionKey = permissionKey as
+                                      | 'read_p'
+                                      | 'add_p'
+                                      | 'update_p'
+                                      | 'delete_p';
 
-                                  // Access the current permission value (0 or 1) from the module/child object
-                                  const isChecked =
-                                    child[typedPermissionKey] === 1;
+                                    // Access the current permission value (0 or 1) from the module/child object
+                                    const isChecked = child[typedPermissionKey] === 1;
 
-                                  return (
-                                    <td
-                                      key={permissionKey}
-                                      className="text-center p-2 border"
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        className="w-4 h-4"
-                                        checked={isChecked} // Bind the checkbox's state to the data
-                                        // Attach the asynchronous onChange handler
-                                        onChange={async (e) => {
-                                          // Call the onPermissionChange prop with all necessary data for the API payload
-                                          await handlePermissionChange(
-                                            child.user_p_id, // user_p_id from the current module/child
-                                            permissionsData?.group.running_no, // group_id passed as a prop from the parent
-                                            system.system_id, // system_id from the system prop
-                                            child.module_id, // module_id from the current module/child
-                                            typedPermissionKey, // action (e.g., "read_p", "add_p")
-                                            e.target.checked // value (boolean: true if checked, false if unchecked)
-                                          );
-                                        }}
-                                      />
-                                    </td>
-                                  );
-                                })}
+                                    return (
+                                      <td key={permissionKey} className="text-center p-2 border">
+                                        <input
+                                          disabled={headersDisabled(child.checkPtgCompany)}
+                                          type="checkbox"
+                                          className={`w-4 h-4 ${
+                                            headersDisabled(child.checkPtgCompany)
+                                              ? 'peer appearance-none rounded border border-gray-400 checked:bg-blue-600 checked:border-blue-600 disabled:bg-gray-300 disabled:border-gray-400 disabled:cursor-not-allowed'
+                                              : ''
+                                          }`}
+                                          checked={isChecked} // Bind the checkbox's state to the data
+                                          // Attach the asynchronous onChange handler
+                                          onChange={async (e) => {
+                                            // Call the onPermissionChange prop with all necessary data for the API payload
+                                            await handlePermissionChange(
+                                              child.user_p_id, // user_p_id from the current module/child
+                                              permissionsData?.group.running_no, // group_id passed as a prop from the parent
+                                              system.system_id, // system_id from the system prop
+                                              child.module_id, // module_id from the current module/child
+                                              typedPermissionKey, // action (e.g., "read_p", "add_p")
+                                              e.target.checked, // value (boolean: true if checked, false if unchecked)
+                                            );
+                                          }}
+                                        />
+                                      </td>
+                                    );
+                                  },
+                                )}
                               </tr>
                             ))}
                         </React.Fragment>
@@ -363,11 +353,7 @@ export default function UserGroupSettingsPage() {
 }
 
 // Custom AccordionItem component with proper styling
-const AccordionItem: React.FC<AccordionItemProps> = ({
-  header,
-  children,
-  ...rest
-}) => (
+const AccordionItem: React.FC<AccordionItemProps> = ({ header, children, ...rest }) => (
   <Item
     {...rest}
     header={({ state: { isEnter } }) => (
@@ -404,11 +390,7 @@ const AccordionItem: React.FC<AccordionItemProps> = ({
             stroke="currentColor"
             className="size-6"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="m19.5 8.25-7.5 7.5-7.5-7.5"
-            />
+            <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
           </svg>
         ) : (
           <svg
@@ -419,11 +401,7 @@ const AccordionItem: React.FC<AccordionItemProps> = ({
             stroke="currentColor"
             className="size-6"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="m8.25 4.5 7.5 7.5-7.5 7.5"
-            />
+            <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
           </svg>
         )}
       </>
@@ -431,13 +409,12 @@ const AccordionItem: React.FC<AccordionItemProps> = ({
     className="border-b"
     buttonProps={{
       className: ({ isEnter }) =>
-        `flex w-full p-4 text-left hover:bg-slate-100 ${isEnter && "bg-slate-200"
-        }`,
+        `flex w-full p-4 text-left hover:bg-slate-100 ${isEnter && 'bg-slate-200'}`,
     }}
     contentProps={{
-      className: "transition-height duration-200 ease-out",
+      className: 'transition-height duration-200 ease-out',
     }}
-    panelProps={{ className: "p-4" }}
+    panelProps={{ className: 'p-4' }}
   >
     {children}
   </Item>

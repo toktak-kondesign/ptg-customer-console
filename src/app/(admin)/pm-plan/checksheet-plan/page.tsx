@@ -442,7 +442,7 @@ export default function PMPCheckSheetPage() {
             pageSize,
             sortColumn,
             sortDirection,
-            dataSearch=null
+            dataSearch = null
         }: {
             page: number;
             pageSize: number;
@@ -452,7 +452,7 @@ export default function PMPCheckSheetPage() {
         }) => {
             try {
                 const response = await callApi<any>(
-                    `/v1/maintenance-plan/get-plan-pm?page=${page}&perPage=${pageSize}&order=running_no&sort=desc&checksheet_id=${dataSearch?.checksheet_id || ''}&equipType_id=${dataSearch?.equip_type_id || ''}&plan_status_id=${dataSearch?.status || ''}&EquipID=${dataSearch?.equipment_id || ''}`, 
+                    `/v1/maintenance-plan/get-plan-pm?page=${page}&perPage=${pageSize}&order=running_no&sort=desc&checksheet_id=${dataSearch?.checksheet_id || ''}&equipType_id=${dataSearch?.equip_type_id || ''}&plan_status_id=${dataSearch?.status || ''}&EquipID=${dataSearch?.equipment_id || ''}`,
                     'GET'
                 );
 

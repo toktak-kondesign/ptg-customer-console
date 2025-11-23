@@ -13,6 +13,7 @@ interface DateThaiPickerProps {
   placeholderText?: string;
   defaultToCurrentDate?: boolean;
   clearable?: boolean;
+  customClass?: string;
   minDate?: string | Date; // เพิ่ม minDate เพื่อกำหนดวันต่ำสุด
   maxDate?: string | Date; // เพิ่ม maxDate เพื่อกำหนดวันสูงสุด
 }
@@ -28,6 +29,7 @@ const DateThaiPicker = ({
   clearable = true,
   placeholderText = 'เลือกวันที่',
   defaultToCurrentDate = false,
+  customClass = '',
   minDate, // รับ minDate จาก props
   maxDate,
 }: DateThaiPickerProps) => {
@@ -87,7 +89,7 @@ const DateThaiPicker = ({
           placeholderText,
           className: clsx(
             'w-full p-2 border rounded-md',
-            isInvalid ? 'border-red-500' : 'border-gray-300',
+            isInvalid ? 'border-red-500' : 'border-gray-300', customClass,
             'focus:outline-none focus:ring-2 focus:ring-blue-500',
           ),
           required: isRequired,

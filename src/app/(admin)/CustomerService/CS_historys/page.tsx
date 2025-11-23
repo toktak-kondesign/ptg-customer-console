@@ -10,6 +10,7 @@ import Select2 from '@/components/ui/select/Select2Api';
 import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { FiCheckCircle, FiEdit3 } from 'react-icons/fi';
 
 interface CarTypeOption {
     id: string;
@@ -24,7 +25,7 @@ interface SelectOption {
     label: string;
 }
 
-type ServiceStatus = 'receive' | 'in_repair' | 'closed' | 'cancelled';
+type ServiceStatus = 'draft' | 'receive' | 'in_repair' | 'closed' | 'cancelled';
 
 interface ServiceHistoryRow extends RowData {
     receiptNo: string;
@@ -129,8 +130,9 @@ export default function CS_historysPage() {
 
     const statusDisplayMap = useMemo<Record<ServiceStatus, { label: string; className: string }>>(
         () => ({
+            draft: { label: 'บันทึกร่าง', className: 'bg-gray-100 text-gray-700' },
             receive: { label: 'รับรถ', className: 'bg-blue-100 text-blue-700' },
-            in_repair: { label: 'ส่งซ่อม', className: 'bg-amber-100 text-amber-700' },
+            in_repair: { label: 'อนุมัติส่งซ่อม', className: 'bg-amber-100 text-amber-700' },
             closed: { label: 'ปิดงาน', className: 'bg-green-100 text-green-700' },
             cancelled: { label: 'ยกเลิก', className: 'bg-red-100 text-red-600' }
         }),
@@ -186,6 +188,22 @@ export default function CS_historysPage() {
                 status: 'closed',
                 issuer: 'มนัสนันท์ สายชล',
                 actions: ''
+            },
+            {
+                id: 4,
+                receiptNo: 'CS-2024-0004',
+                serviceDate: '2024-11-20',
+                customerName: '',
+                customerPhone: '',
+                licensePlate: 'กท 7890',
+                carTypeName: 'รถเก๋ง',
+                brand: 'Honda',
+                model: 'Civic',
+                repairDetails: 'บันทึกร่าง - รอตรวจสอบเพิ่มเติม',
+                totalAmount: 0,
+                status: 'draft',
+                issuer: 'สมศักดิ์ ดีมาก',
+                actions: ''
             }
         ],
         []
@@ -228,11 +246,12 @@ export default function CS_historysPage() {
                 id: 'customerName',
                 label: 'ข้อมูลลูกค้า',
                 align: 'left',
+                nowrap: true,
                 renderCell: (_value, row) => {
                     const record = row as ServiceHistoryRow;
                     return (
                         <div className="space-y-1">
-                            <div className="font-medium text-gray-900">{record.customerName || '-'}</div>
+                            <div className="font-medium text-gray-900">{record.customerName || <FiEdit3 title="แก้ไขข้อมูลลูกค้า" className="w-5 h-5 inline cursor-pointer text-blue-600 hover:text-blue-800" onClick={() => alert('แก้ไขข้อมูลลูกค้า', record.id)} />}</div>
                             <div className="text-xs text-gray-500">{record.customerPhone || '-'}</div>
                         </div>
                     );
@@ -242,6 +261,7 @@ export default function CS_historysPage() {
                 id: 'licensePlate',
                 label: 'ข้อมูลรถ',
                 align: 'left',
+                nowrap: true,
                 renderCell: (_value, row) => {
                     const record = row as ServiceHistoryRow;
                     return (
@@ -258,6 +278,7 @@ export default function CS_historysPage() {
                 id: 'repairDetails',
                 label: 'ข้อมูลการสั่งซ่อม',
                 align: 'left',
+                nowrap: true,
                 renderCell: (value) => <div className="text-sm text-gray-700 whitespace-pre-line">{value || '-'}</div>
             },
             {
@@ -281,9 +302,18 @@ export default function CS_historysPage() {
                         className: 'bg-gray-100 text-gray-600'
                     };
                     return (
-                        <span className={`px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${config.className}`}>
-                            {config.label}
-                        </span>
+                        <>
+                            <span className={`px-2 py-1 rounded-full block  text-xs font-semibold whitespace-nowrap ${config.className}`}>
+                                {config.label}
+                            </span>
+                            <div className="text-cyan-500">
+                                {value === 'receive' && (
+                                    <>
+                                        <input type="checkbox" className="mr-1 mt-0.5" /><span className="text-xs">อนุมัติส่งซ่อม</span>
+                                    </>
+                                )}
+                            </div>
+                        </>
                     );
                 }
             },
@@ -299,13 +329,19 @@ export default function CS_historysPage() {
                 label: 'ดำเนินการ',
                 align: 'center',
                 width: '130px',
-                renderCell: (_value, row) => (
-                    <TableActions
-                        id={row.id}
-                        onEdit={handleEditHistory}
-                        onCancel={handleCancelHistory}
-                    />
-                )
+                renderCell: (_value, row) => {
+                    const record = row as ServiceHistoryRow;
+                    const status = record.status;
+
+                    return (
+                        <TableActions
+                            id={row.id}
+                            onEdit={status === 'draft' ? handleEditHistory : undefined}
+                            onPrint={() => alert(`เดี๋ยวใส่ฟังก์ชั่นให้ \nPrint clicked for ID: ${row.id}`)}
+                            onCancel={status === 'receive' || status === 'draft' ? handleCancelHistory : undefined}
+                        />
+                    );
+                }
             }
         ],
         [formatCurrency, formatDateDisplay, handleCancelHistory, handleEditHistory, statusDisplayMap]

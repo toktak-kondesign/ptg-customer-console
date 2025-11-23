@@ -13,7 +13,8 @@ import SearchForm from './searchForm';
 import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
-import callApi from '@/services/api';
+import callApi, { API_BASE_URL } from '@/services/api';
+import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 
 // Interface for API response
 interface AssignTaskResponse {
@@ -66,6 +67,11 @@ export default function AssignTaskPage() {
 
   // API states
   const [assignTaskData, setAssignTaskData] = useState<RowData[]>([]);
+  const [rawData, setRawData] = useState<any[]>([]); // เก็บ raw data จาก API สำหรับ print
+  const [selectedPrintRecord, setSelectedPrintRecord] = useState<any>(null); // สำหรับ print modal
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
+  const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useState<SearchParams>({
@@ -92,6 +98,8 @@ export default function AssignTaskPage() {
 
       const url = `/v1/brc/management-list?${queryParams.toString()}`;
       const response = await callApi<AssignTaskResponse>(url, 'GET');
+      // เก็บ raw data สำหรับ print
+      setRawData(response.data || []);
 
       // Transform API data to match table format
       const transformedData = response.data.map((item: any, index: number) => ({
@@ -141,6 +149,8 @@ export default function AssignTaskPage() {
         department_name: item.department_name || '',
         user_phone: item.user_phone || '',
         serviceReqList: item.serviceReqList || [],
+        // เก็บ raw data สำหรับ print
+        ...item, // spread raw data เพื่อให้มีข้อมูลครบ
       }));
 
       setAssignTaskData(transformedData);
@@ -177,6 +187,12 @@ export default function AssignTaskPage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
+      
+      // If status is explicitly set to undefined, remove it from params
+      if (newParams.status === undefined) {
+        const { status, ...paramsWithoutStatus } = updatedParams;
+        updatedParams = paramsWithoutStatus;
+      }
     }
 
     setSearchParams(updatedParams);
@@ -192,10 +208,34 @@ export default function AssignTaskPage() {
 
   // Handler for print
   const handlePrint = (id: string | number) => {
-    if (typeof window !== 'undefined') {
-      window.print();
+    // หา record จาก raw data ก่อน (ข้อมูลจาก API โดยตรง)
+    let found = rawData.find((item: any) => item.serviceReq_id === id);
+    
+    // ถ้าไม่เจอใน raw data ลองหาใน transformed data (ซึ่งมี raw data spread ไว้แล้ว)
+    if (!found) {
+      const foundTransformed = assignTaskData.find((item) => item.serviceReq_id === id);
+      if (!foundTransformed) {
+        console.warn('Record not found for print:', id);
+        return;
+      }
+      found = foundTransformed as any;
+    }
+
+    console.log('found', found);
+
+    const hasAssign =
+      Array.isArray((found as any).serviceReqAssignData) &&
+      (found as any).serviceReqAssignData.length > 0;
+
+    console.log('hasAssign', hasAssign);
+    if (hasAssign) {
+      // เปิด modal ให้เลือกรายการ ticket_no_assign ก่อน
+      setPendingRecord(found);
+      setIsPickAssignOpen(true);
     } else {
-      console.error('window is undefined, cannot print.');
+      // ทำงานเดิม ใช้ ticket_no
+      setSelectedPrintRecord(found || null);
+      setIsPrintModalOpen(true);
     }
   };
 
@@ -270,6 +310,91 @@ export default function AssignTaskPage() {
 
   return (
     <div className="p-4">
+      <ConstructPrintModal
+        key={
+          (selectedPrintRecord as any)?.ticket_no_assign ||
+          (selectedPrintRecord as any)?.ticket_no ||
+          "no-ticket"
+        }
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        data={{
+          section1: {
+            source: 'repair_construction', // ระบุว่ามาจาก repair_construction เพื่อ map ข้อมูลให้ถูกต้อง
+            type: (selectedPrintRecord as any)?.ticket_no_assign ? 2 : 1,
+            id: selectedPrintRecord?.serviceReq_id,
+            create_date: selectedPrintRecord?.create_date
+              ? selectedPrintRecord.create_date.split(" ")[0]
+              : "-",
+            create_time: selectedPrintRecord?.create_date
+              ? selectedPrintRecord.create_date.split(" ")[1] || "-"
+              : "-",
+            username: selectedPrintRecord?.create_by_name || selectedPrintRecord?.action_name || "-",
+            user_code: selectedPrintRecord?.empCode || "-",
+            position: selectedPrintRecord?.positions || "-",
+            part_name: selectedPrintRecord?.part_name || "-",
+            department: selectedPrintRecord?.department_name || "-",
+            phone: selectedPrintRecord?.user_phone || "-",
+            ticket_no: (selectedPrintRecord as any)?.ticket_no_assign
+              ? (selectedPrintRecord as any).ticket_no_assign
+              : (selectedPrintRecord as any)?.ticket_no || "-",
+            ticket_no_assign: (selectedPrintRecord as any)?.ticket_no_assign || "-",
+            ticket_no_assign_origin:
+              (selectedPrintRecord as any)?.ticket_no_assign || null,
+            ticket_no_assign_alt:
+              (selectedPrintRecord as any)?.ticket_no_assign || undefined,
+            assigned_date:
+              (selectedPrintRecord as any)?.assigned_date ||
+              selectedPrintRecord?.assigned_date ||
+              "-",
+            estimate_date:
+              (selectedPrintRecord as any)?.estimate_date ||
+              selectedPrintRecord?.estimate_date ||
+              "-",
+            status: selectedPrintRecord?.status || "-",
+            serviceReq_assignList: Array.isArray(
+              (selectedPrintRecord as any)?.serviceReq_assignList
+            )
+              ? (selectedPrintRecord as any).serviceReq_assignList.map((item: any) => ({
+                  ...item,
+                  xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
+                }))
+              : Array.isArray(selectedPrintRecord?.serviceReqList)
+              ? selectedPrintRecord.serviceReqList.map((item: any) => ({
+                  ...item,
+                  xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
+                }))
+              : [],
+            diagnosis:
+              (selectedPrintRecord as any)?.diagnosis ??
+              selectedPrintRecord?.diagnosis ??
+              "-",
+            carry_out_repairs:
+              (selectedPrintRecord as any)?.carry_out_repairs ??
+              selectedPrintRecord?.carry_out_repairs ??
+              "-",
+            serviceReq_date: selectedPrintRecord?.serviceReq_date || selectedPrintRecord?.create_date || "-",
+            staff_list: Array.isArray((selectedPrintRecord as any)?.staff_list)
+              ? (selectedPrintRecord as any).staff_list.map(
+                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+                )
+              : [],
+          },
+          section2: rawData.map((item: any) => ({
+            ...item,
+            // Map empCode ไปที่ user_part_code สำหรับรหัสพนักงาน
+            user_part_code: item.empCode || item.user_part_code || "",
+            // Map serviceReqList ให้ EquipID ไปที่ xVehicleID_c
+            serviceReqList: Array.isArray(item.serviceReqList)
+              ? item.serviceReqList.map((reqItem: any) => ({
+                  ...reqItem,
+                  xVehicleID_c: reqItem.EquipID || reqItem.xVehicleID_c || "",
+                }))
+              : item.serviceReqList,
+          })),
+        }}
+      />
+
       <PageBreadCrumb
         pageTitle="วิศวกรรับงาน/มอบหมายงาน/บันทึก BOQ"
         pageName={['งานซ่อมอาคารและก่อสร้าง', 'วิศวกรรับงาน/มอบหมายงาน/บันทึก BOQ']}
@@ -293,6 +418,20 @@ export default function AssignTaskPage() {
                 verticalAlign: 'top',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value, row: RowData) => (
+                  row.serviceReq_id ? (
+                    <a
+                      href={`/assign-task/view/step4/${row.serviceReq_id}?mode=view&type=undefined&no=`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#0d6efd', textDecoration: 'underline' }}
+                    >
+                      {value}
+                    </a>
+                  ) : (
+                    value ?? '-'
+                  )
+                ),
               },
               {
                 id: 'create_date',
@@ -334,8 +473,8 @@ export default function AssignTaskPage() {
                 sortable: true,
                 verticalAlign: 'top',
                 renderCell: (value, row) => {
-                  // Case 1: No engineer assigned - show accept button
-                  if (!value || value === '') {
+                  // Case 1: No engineer assigned - show accept button (but not if status is 'ยกเลิก')
+                  if ((!value || value === '') && row.status !== 'ยกเลิก') {
                     return (
                       <button
                         onClick={() => handleAcceptTask(row.id)}
@@ -384,7 +523,7 @@ export default function AssignTaskPage() {
                       viewHref="/assign-task/view/step4"
                       onPrint={(id) => handlePrint(id)}
                       // acceptHref="/assign-task/form/step4"
-                      acceptHref={(!row.engineer || row.engineer === '') ? undefined : '/assign-task/form/step4'}
+                      acceptHref={(!row.engineer || row.engineer === '' || row.status === 'อนุมัติ') ? undefined : '/assign-task/form/step4'}
                     />
                   ),
               },

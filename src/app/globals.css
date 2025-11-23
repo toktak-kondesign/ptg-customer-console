@@ -221,6 +221,32 @@ table tr td:last-child{
 .notFixedColumn table tr th:last-child{
 background-color: var(--color-gray-200) !important;
 }
+
+.pdfPMHeader {
+	background-color: #0e4575;
+	clip-path: polygon(73% 0%, 77% 100%, 0% 100%, 0% 0%);
+	color: #fff;
+	display: flex;
+  height: 63px;
+  margin-bottom: -63px;
+  position: relative;
+  overflow: hidden;
+  top: 0;
+  z-index: -1;
+}
+/* แถบขวาสีแดงเอียงตามรูปร่างเดิม */
+.pdfPMHeader::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 205px;
+	width: 15px;
+	height: 100%;
+	background-color: red;
+	clip-path: polygon( 0% 0%, 100% 0%, 100% 100%, 0% 100% );
+	transform: skewX(25deg);
+	transform-origin: right top;
+}
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still

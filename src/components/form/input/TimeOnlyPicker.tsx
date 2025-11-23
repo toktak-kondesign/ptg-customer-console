@@ -13,6 +13,7 @@ interface TimeOnlyPickerProps {
   isInvalid?: boolean;
   placeholderText?: string;
   defaultToCurrentTime?: boolean;
+  customClass?: string;
 }
 
 const TimeOnlyPicker = ({
@@ -25,6 +26,7 @@ const TimeOnlyPicker = ({
   isInvalid = false,
   placeholderText = 'เลือกเวลา',
   defaultToCurrentTime = false,
+  customClass = '',
 }: TimeOnlyPickerProps) => {
   const [time, setTime] = useState<Date | null>(null);
 
@@ -63,6 +65,7 @@ const TimeOnlyPicker = ({
         className={clsx(
           'w-full p-2 border rounded-md',
           isInvalid ? 'border-red-500' : 'border-gray-300',
+          customClass,
           'focus:outline-none focus:ring-2 focus:ring-blue-500',
         )}
         disabled={isDisabled}

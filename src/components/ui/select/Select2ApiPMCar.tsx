@@ -185,41 +185,44 @@ const Select2: React.FC<Select2Props> = ({
 
             {isOpen && (
                 <div className={`absolute mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg`} style={{ zIndex: "100" }}>
-                    {isSearchable && (
-                        <div className="p-2 border-b">
-                            <input
-                                ref={inputRef}
-                                type="text"
-                                value={searchValue}
-                                onChange={(e) => setSearchValue(e.target.value)}
-                                className={`${classNameSelect}w-full border border-gray-300 rounded-md px-2 py-1 text-[10px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
-                                placeholder="ค้นหา..."
-                                onClick={(e) => e.stopPropagation()}
-                            />
-                        </div>
-                    )}
-                    <ul className="max-h-60 overflow-y-auto py-1">
-                        {filteredOptions.length > 0 ? (
-                            filteredOptions.map((option) => (
-                                <li
-                                    key={option.value}
-                                    className={`px-3 py-2 text-[10px] cursor-pointer hover:bg-gray-100 ${classNameSelect} ${option.value === value ? "bg-blue-50 text-blue-700" : ""
-                                        }`}
-                                    onClick={() => handleOptionClick(option.value)}
-                                >
-                                    {option.label}
-                                </li>
-                            ))
-                        ) : (
-                            <li className="px-3 py-2 text-[12px] text-gray-500">
-                                <span className="text-[12px] text-gray-500">ไม่พบข้อมูลที่ค้น</span>
-                                <div className="flex items-center gap-2 cursor-pointer mt-4">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 640 640"><path d="M320 576C461.4 576 576 461.4 576 320C576 178.6 461.4 64 320 64C178.6 64 64 178.6 64 320C64 461.4 178.6 576 320 576zM296 408L296 344L232 344C218.7 344 208 333.3 208 320C208 306.7 218.7 296 232 296L296 296L296 232C296 218.7 306.7 208 320 208C333.3 208 344 218.7 344 232L344 296L408 296C421.3 296 432 306.7 432 320C432 333.3 421.3 344 408 344L344 344L344 408C344 421.3 333.3 432 320 432C306.7 432 296 421.3 296 408z" /></svg>
-                                    เพิ่มข้อมูล
-                                </div>
-                            </li>
+                    <div className="relative">
+                        {isSearchable && (
+                            <div className="p-2 border-b">
+                                <input
+                                    ref={inputRef}
+                                    type="text"
+                                    value={searchValue}
+                                    onChange={(e) => setSearchValue(e.target.value)}
+                                    className={`${classNameSelect}w-full border border-gray-300 rounded-md px-2 py-1 text-[9px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                                    placeholder="ค้นหา..."
+                                    onClick={(e) => e.stopPropagation()}
+                                />
+                            </div>
                         )}
-                    </ul>
+                        <ul className="max-h-60 overflow-y-auto py-1 relative">
+                            {filteredOptions.length > 0 ? (
+                                filteredOptions.map((option) => (
+                                    <li
+                                        key={option.value}
+                                        className={`px-3 py-2 text-[9px] cursor-pointer hover:bg-gray-100 ${classNameSelect} ${option.value === value ? "bg-blue-50 text-blue-700" : ""
+                                            }`}
+                                        onClick={() => handleOptionClick(option.value)}
+                                    >
+                                        {option.label}
+                                    </li>
+                                ))
+
+                            ) : (
+                                <li className="px-3 py-2 text-[12px] text-gray-500">
+                                    <span className="text-[12px] text-gray-500">ไม่พบข้อมูลที่ค้น</span>
+                                </li>
+                            )}
+                        </ul>
+                        <div className="flex items-center gap-2 cursor-pointer mt-2 w-full px-3 py-2 bg-white border-t-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 640 640"><path d="M320 576C461.4 576 576 461.4 576 320C576 178.6 461.4 64 320 64C178.6 64 64 178.6 64 320C64 461.4 178.6 576 320 576zM296 408L296 344L232 344C218.7 344 208 333.3 208 320C208 306.7 218.7 296 232 296L296 296L296 232C296 218.7 306.7 208 320 208C333.3 208 344 218.7 344 232L344 296L408 296C421.3 296 432 306.7 432 320C432 333.3 421.3 344 408 344L344 344L344 408C344 421.3 333.3 432 320 432C306.7 432 296 421.3 296 408z" /></svg>
+                            เพิ่มข้อมูล
+                        </div>
+                    </div>
                 </div>
             )
             }

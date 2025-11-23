@@ -11,6 +11,7 @@ import { SERVICE_STATUS_PJ } from '@/components/pj/constant';
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { useAuth } from '@/context/auth/AuthContext';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -21,6 +22,7 @@ interface SearchFormProps {
 }
 
 export default function SearchForm({ onSearch }: SearchFormProps) {
+  const { user } = useAuth();
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
@@ -41,6 +43,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     value: '6',
     label: findStatusLabelByRunningNo(6),
   });
+  const [selectedOptionSupervisor, setSelectedOptionSupervisor] = useState<SingleValue<ReactSelectOption>>(null);
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -117,12 +120,17 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       searchParams.project_id = selectedOptionProject.value;
     }
 
-    if (selectedOptionStatus?.value && selectedOptionStatus.value !== 'all') {
-      searchParams.status = selectedOptionStatus.value;
+    if (selectedOptionStatus?.value) {
+      if (selectedOptionStatus.value === 'all') {
+        // Explicitly set to undefined to remove status filter
+        searchParams.status = undefined;
+      } else {
+        searchParams.status = selectedOptionStatus.value;
+      }
     }
 
-    if (supervisorFilter && supervisorFilter !== 'all') {
-      searchParams.supervisor_id = supervisorFilter;
+    if (selectedOptionSupervisor?.value && selectedOptionSupervisor.value !== 'all') {
+      searchParams.supervisor_id = selectedOptionSupervisor.value;
     }
 
     if (priceStart) {
@@ -239,6 +247,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     setStatusFilter('6');
     setSelectedOptionProject(null);
     setSelectedOptionStatus({ value: '6', label: findStatusLabelByRunningNo(6) });
+    setSelectedOptionSupervisor(null);
     setSupervisorFilter(null);
     setPriceStart('');
     setPriceEnd('');
@@ -307,6 +316,40 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
 
     callback(filtered);
   };
+
+  const loadSupervisorOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    if (!user?.company_id) {
+      callback([]);
+      return;
+    }
+
+    callApi<any[]>(
+      `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user.company_id}&group_position=1`,
+      'GET'
+    ).then((data) => {
+      const baseOptions: ReactSelectOption[] = [
+        { value: 'all', label: 'ทั้งหมด' },
+        ...data.map((user: any) => ({
+          value: user.user_id,
+          label: `${user.firstName_th} ${user.lastName_th}`,
+        })),
+      ];
+
+      const filtered = inputValue
+        ? baseOptions.filter((opt) =>
+          opt.label.toLowerCase().includes(inputValue.toLowerCase())
+        )
+        : baseOptions;
+
+      callback(filtered);
+    }).catch((error) => {
+      console.error('Error loading supervisor options:', error);
+      callback([{ value: 'all', label: 'ทั้งหมด' }]);
+    });
+  };
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form key={formKey}>
@@ -364,16 +407,23 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
           </div>
           <div>
             <Label>ผู้ควบคุมงาน</Label>
-            <Select2
-              options={[
-                { value: 'all', label: 'ทั้งหมด' },
-                { value: 'user1', label: 'นายสมชาย ใจดี' },
-                { value: 'user2', label: 'นางสาวสมหญิง รักงาน' },
-                { value: 'user3', label: 'นายวิชัย มั่นคง' },
-              ]}
-              placeholder="เลือกผู้ควบคุมงาน"
-              value={supervisorFilter || ''}
-              onChange={(value) => setSupervisorFilter(value)}
+            <AsyncSelect<ReactSelectOption, false>
+              instanceId="supervisor-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={loadSupervisorOptions}
+              onChange={(option) => {
+                setSelectedOptionSupervisor(option);
+                setSupervisorFilter(option?.value ?? null);
+              }}
+              value={selectedOptionSupervisor}
+              placeholder="ทั้งหมด"
+              isClearable={true}
+              menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
         </div>
