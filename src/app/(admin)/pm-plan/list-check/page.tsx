@@ -39,6 +39,7 @@ interface CheckListData extends RowData {
     performedDate?: string;
     planId?: string;
     assignee_name?: string | null;
+    pmNo?: string;
 }
 
 // API Response Interface
@@ -535,7 +536,8 @@ export default function ListCheckPage() {
                                 frequency: item.frequency_name || '',
                                 status: status,
                                 planId: item.plan_id || '',
-                                assignee_name: item.assignee_name || null
+                                assignee_name: item.assignee_name || null,
+                                pmNo: item.pm_no || ''
                             });
                         });
                     }
@@ -639,7 +641,8 @@ export default function ListCheckPage() {
                         performedBy: item.recorder || undefined,
                         performedDate: formattedCheckupDate || undefined,
                         planId: item.plan_id || '',
-                        assignee_name: item.assignee_name || null
+                        assignee_name: item.assignee_name || null,
+                        pmNo: item.pm_no || ''
                     };
                 });
 
@@ -1925,7 +1928,7 @@ export default function ListCheckPage() {
                                             rel="noopener noreferrer"
                                             className="text-blue-600 dark:text-blue-400 hover:underline"
                                         >
-                                            {selectedEvent.equipmentCode || '-'}
+                                            {selectedEvent.pmNo || '-'}
                                         </a>
                                     </span>
                                     {selectedEvent.status === 'pending' && shouldShowAssignButton() && !selectedEvent.assignee_name && (

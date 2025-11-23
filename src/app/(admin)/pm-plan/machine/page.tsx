@@ -1559,9 +1559,8 @@ export default function PMPlistPage() {
                     ]}
                     paths={[
                         '',
-                        '/pm-plan',
                         '/pm-plan/checksheet-plan/',
-                        ''
+                        '',
 
                     ]}
                 />

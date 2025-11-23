@@ -927,7 +927,31 @@ export default function PMCheckupToday() {
             }
         };
 
-        // ยิง API ทันทีเมื่อกดบันทึก
+        // ตรวจสอบว่ามีรายการผิดปกติหรือไม่
+        const hasAbnormalItems = summary.fail > 0;
+
+        // ถ้ามีรายการผิดปกติ ให้แสดงแจ้งเตือนเพื่อยืนยันก่อนบันทึก
+        if (hasAbnormalItems) {
+            const confirmResult = await Swal.fire({
+                title: 'พบรายการผิดปกติ',
+                text: `มีรายการผิดปกติ ${summary.fail} รายการ ต้องการดำเนินการส่งซ่อมหรือไม่?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'ใช่, ส่งซ่อม',
+                cancelButtonText: 'ไม่ส่ง',
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                reverseButtons: true
+            });
+
+            // ถ้าผู้ใช้กดยกเลิก (ไม่ส่งซ่อม) ให้หยุดการบันทึก
+            if (!confirmResult.isConfirmed) {
+                console.log('[บันทึก] ผู้ใช้ยกเลิกการบันทึก');
+                return;
+            }
+        }
+
+        // บันทึกข้อมูล (ทั้งกรณีปกติครบและกรณีที่ยืนยันแล้ว)
         try {
             // Show loading
             Swal.fire({
