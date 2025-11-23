@@ -20,6 +20,7 @@ import router from "next/router";
 import type { SweetAlertResult } from "sweetalert2";
 import StatusBadge from '@/components/ui/badges/StatusBadge';
 import Calendar from "@/components/calendar/Calendar";
+import { Select as SelectAntd } from "antd";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -82,6 +83,7 @@ interface CheckSheetConfig {
     weekdays: string[];
     pmScore: number;
     optionsAlert: any[];
+    assignee: string;
 }
 
 interface PMPlanData extends RowData {
@@ -168,18 +170,19 @@ export default function PMPCheckSheetPage() {
     const [selectedCompany, setSelectedCompany] = useState<any>(null);
     const [selectedPart, setSelectedPart] = useState<any>(null);
     const [selectedDepartment, setSelectedDepartment] = useState<any>(null);
-    const [selecteOptionsEquipType, setSelecteOptionsEquipType] = useState<any[]>([]);
-    const [selecteOptionsCheckSheet, setSelecteOptionsCheckSheet] = useState<any[]>([]);
-    const [selecteOptionsFrequency, setSelecteOptionsFrequency] = useState<any[]>([]);
-    const [selecteOptionsAlert, setSelecteOptionsAlert] = useState<any[]>([]);
-    const [selecteOptionsAlertFormEdit, setSelecteOptionsAlertFormEdit] = useState<any[]>([]);
-    const [selecteOptionsAlertFormIndividual, setSelecteOptionsAlertFormIndividual] = useState<any[]>([]);
+    const [selectOptionsEquipType, setSelectOptionsEquipType] = useState<any[]>([]);
+    const [selectOptionsCheckSheet, setSelectOptionsCheckSheet] = useState<any[]>([]);
+    const [selectOptionsFrequency, setSelectOptionsFrequency] = useState<any[]>([]);
+    const [selectOptionsAlert, setSelectOptionsAlert] = useState<any[]>([]);
+    const [selectOptionsAlertFormEdit, setSelectOptionsAlertFormEdit] = useState<any[]>([]);
+    const [selectOptionsAlertFormIndividual, setSelectOptionsAlertFormIndividual] = useState<any[]>([]);
+    const [selectOptionsEquipmentsSearch, setSelectOptionsEquipmentsSearch] = useState<any[]>([]);
 
-    const [selecteOptionsCompany, setSelecteOptionsCompany] = useState<any[]>([]);
-    const [selecteOptionsPart, setSelecteOptionsPart] = useState<any[]>([]);
-    const [selecteOptionsDepartment, setSelecteOptionsDepartment] = useState<any[]>([]);
-    const [selecteOptionsEquiptments, setSelecteOptionsEquiptments] = useState<any[]>([]);
-    const [selecteOptionsPMScore, setSelecteOptionsPMScore] = useState<any[]>([]);
+    const [selectOptionsCompany, setSelectOptionsCompany] = useState<any[]>([]);
+    const [selectOptionsPart, setSelectOptionsPart] = useState<any[]>([]);
+    const [selectOptionsDepartment, setSelectOptionsDepartment] = useState<any[]>([]);
+    const [selectOptionsEquiptments, setSelectOptionsEquiptments] = useState<any[]>([]);
+    const [selectOptionsPMScore, setSelectOptionsPMScore] = useState<any[]>([]);
 
     const [disabledBtnSaveGroup, setDisabledBtnSaveGroup] = useState<boolean>(false);
     const [disabledBtnSaveIndividual, setDisabledBtnSaveIndividual] = useState<boolean>(false);
@@ -189,6 +192,7 @@ export default function PMPCheckSheetPage() {
     const [dataAlert, setDataAlert] = useState<any[]>([]);
     const [dataEquipments, setDataEquipments] = useState<any[]>([]);
     const [totalCheckSheetPlanList, setTotalCheckSheetPlanList] = useState<number>(0);
+    const [showSearchForm, setShowSearchForm] = useState(false);
 
     // State for edit PM plan modal
     const [showEditModal, setShowEditModal] = useState(false);
@@ -200,6 +204,7 @@ export default function PMPCheckSheetPage() {
         newStartDate: '',
         ckByEquipments_id: '',
         pm_score: '',
+        assignee: '',
     });
 
     // State for close plan modal
@@ -225,6 +230,7 @@ export default function PMPCheckSheetPage() {
         selectedPart: '',
         selectedDepartment: '',
         selectedScore: '0',
+        assignee: '',
         weekdays: [] as string[]
     });
     const [individualCalendarOpen, setIndividualCalendarOpen] = useState(false);
@@ -241,6 +247,7 @@ export default function PMPCheckSheetPage() {
         selectedPart: '',
         selectedDepartment: '',
         selectedScore: '0',
+        assignee: '',
         weekdays: [] as string[]
     });
     const [unboundCalendarOpen, setUnboundCalendarOpen] = useState(false);
@@ -284,6 +291,16 @@ export default function PMPCheckSheetPage() {
 
     // Sample data for checksheet list
     const [checkSheets, setCheckSheets] = useState<CheckSheetData[]>([]);
+    const [selectedAssignee, setSelectedAssignee] = useState<string | number>('');
+    const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
+    const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number }>>([]);
+    const [searchFormData, setSearchFormData] = useState({
+        equip_type_id: '',
+        equipment_id: '',
+        checksheet_id: '',
+        status: '',
+    });
+
 
     useEffect(() => {
         if (editFormData.frequency != '') {
@@ -305,7 +322,7 @@ export default function PMPCheckSheetPage() {
                 }
             });
 
-            setSelecteOptionsAlertFormEdit(optionsAlerts);
+            setSelectOptionsAlertFormEdit(optionsAlerts);
         }
     }, [editFormData.frequency]);
 
@@ -329,7 +346,7 @@ export default function PMPCheckSheetPage() {
                 }
             });
 
-            setSelecteOptionsAlertFormIndividual(optionsAlerts);
+            setSelectOptionsAlertFormIndividual(optionsAlerts);
         }
     }, [individualFormData.frequency]);
 
@@ -353,7 +370,7 @@ export default function PMPCheckSheetPage() {
                 }
             });
 
-            setSelecteOptionsAlertFormIndividual(optionsAlerts);
+            setSelectOptionsAlertFormIndividual(optionsAlerts);
         }
     }, [unboundFormData.frequency]);
 
@@ -362,7 +379,7 @@ export default function PMPCheckSheetPage() {
         for (let i = 0; i <= 100; i++) {
             options.push({ value: i, label: `${i}` });
         }
-        setSelecteOptionsPMScore(options);
+        setSelectOptionsPMScore(options);
     }
     // Fetch checksheet list from API
     const fetchChecksheetList = async () => {
@@ -425,14 +442,19 @@ export default function PMPCheckSheetPage() {
             pageSize,
             sortColumn,
             sortDirection,
+            dataSearch=null
         }: {
             page: number;
             pageSize: number;
             sortColumn: string | null;
             sortDirection: "asc" | "desc";
+            dataSearch?: any;
         }) => {
             try {
-                const response = await callApi<any>(`/v1/maintenance-plan/get-plan-pm?page=${page}&perPage=${pageSize}&order=running_no&sort=desc`, 'GET');
+                const response = await callApi<any>(
+                    `/v1/maintenance-plan/get-plan-pm?page=${page}&perPage=${pageSize}&order=running_no&sort=desc&checksheet_id=${dataSearch?.checksheet_id || ''}&equipType_id=${dataSearch?.equip_type_id || ''}&plan_status_id=${dataSearch?.status || ''}&EquipID=${dataSearch?.equipment_id || ''}`, 
+                    'GET'
+                );
 
                 if (response && response.data && Array.isArray(response.data)) {
                     const transformedData: PMPlanData[] = response.data.map((item: any, index: number) => ({
@@ -440,8 +462,8 @@ export default function PMPCheckSheetPage() {
                         index: (page - 1) * pageSize + index + 1,
                         reasonClosePlan: item.reason_close_plan || '-',
                         autoAssign: item.is_auto_assign === 1 ? 'มอบหมายอัตโนมัติ' : 'ไม่มอบหมาย',
-                        machineType: `${item.equipType_code} - ${item.equipType_name}`,
-                        machineName: `${item.EquipID} | ${item.EquipDescription}`,
+                        machineType: !item.equipType_code && !item.equipType_name ? '-' : `${item.equipType_code} - ${item.equipType_name}`,
+                        machineName: !item.EquipID && !item.EquipDescription ? '-' : `${item.EquipID} | ${item.EquipDescription}`,
                         machineLocation: item.location_name || 'N/A',
                         startDate: item.start_plan_date ? dayjs(item.start_plan_date).format('DD/MM/BBBB') : '-',
                         checksheetName: item.checksheet_name,
@@ -481,6 +503,7 @@ export default function PMPCheckSheetPage() {
         fetchSelectCompany();
         fetchSelectEquiptments();
         setOptionsScore();
+        fetchAssignees();
     }, []);
 
     // Define columns for DataTable
@@ -598,6 +621,75 @@ export default function PMPCheckSheetPage() {
         actions: ''
     }));
 
+    // Fetch assignees from API
+    const fetchAssignees = async () => {
+        try {
+            // Get part_id from localStorage
+            if (typeof window === 'undefined') return;
+
+            const userStr = localStorage.getItem('user');
+            if (!userStr) {
+                console.error('User data not found in localStorage');
+                return;
+            }
+
+            const user = JSON.parse(userStr);
+            const partId = user?.part_id;
+
+            if (!partId) {
+                console.error('part_id not found in user data');
+                return;
+            }
+
+            setIsLoadingAssignees(true);
+            const response = await callApi<Array<{
+                id?: string;
+                text?: string;
+                running_no?: number;
+                user_id?: string;
+                user_name?: string;
+                name?: string;
+                [key: string]: any;
+            }> | {
+                data?: Array<{
+                    id?: string;
+                    text?: string;
+                    running_no?: number;
+                    user_id?: string;
+                    user_name?: string;
+                    name?: string;
+                    [key: string]: any;
+                }>;
+            }>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
+
+            // Handle both array response and object with data property
+            let dataArray: Array<any> = [];
+            if (Array.isArray(response)) {
+                dataArray = response;
+            } else if (response && response.data && Array.isArray(response.data)) {
+                dataArray = response.data;
+            }
+
+            if (dataArray.length > 0) {
+                const transformedAssignees = dataArray.map((item) => ({
+                    id: item.id || item.user_id || '',
+                    name: item.text || item.user_name || item.name || '',
+                    running_no: item.running_no || 0
+                })).filter(item => item.id && item.name.trim() !== '' && item.running_no > 0); // Filter out items without id, empty name, or invalid running_no
+
+                setAssignees(transformedAssignees);
+            } else {
+                console.error('API response error: Invalid data structure or empty response');
+                setAssignees([]);
+            }
+        } catch (error: any) {
+            console.error('Error fetching assignees:', error);
+            setAssignees([]);
+        } finally {
+            setIsLoadingAssignees(false);
+        }
+    };
+
     // Handle edit
     const handleEdit = (ckByEquipments_id: string) => {
         // Find the plan to edit
@@ -612,6 +704,7 @@ export default function PMPCheckSheetPage() {
                 newStartDate: planToEdit.startDate,
                 ckByEquipments_id: ckByEquipments_id,
                 pm_score: planToEdit.pm_score,
+                assignee: planToEdit.assignee,
             });
             setShowEditModal(true);
         }
@@ -1274,7 +1367,8 @@ export default function PMPCheckSheetPage() {
                 notification: '',
                 weekdays: [],
                 pmScore: 0,
-                optionsAlert: selecteOptionsAlert,
+                optionsAlert: selectOptionsAlert,
+                assignee: '',
             }));
 
             setChecksheetConfigs(mockConfigs);
@@ -1312,7 +1406,7 @@ export default function PMPCheckSheetPage() {
                 equipmentList.push({
                     id: item.id,
                     equipCode: item.equipment_description,
-                    equipmentType: selecteOptionsEquipType.find((type) => type.value === selectedEquipmentCategory)?.label,
+                    equipmentType: selectOptionsEquipType.find((type) => type.value === selectedEquipmentCategory)?.label,
                     location: item.equip_loc_name || 'N/A',
                     equip_type_name: item.equip_type_name,
                     equipType_code: item.equipType_code,
@@ -1598,7 +1692,7 @@ export default function PMPCheckSheetPage() {
             alert('กรุณาเลือกเครื่องจักร / อุปกรณ์');
             return;
         }
-        
+
         if (!individualFormData.selectedChecksheet) {
             alert('กรุณาเลือกชื่อเช็คชีท');
             return;
@@ -1652,6 +1746,7 @@ export default function PMPCheckSheetPage() {
                 alert_num_days: alertSelected?.alert_num_days,
                 start_plan_date: startPlanDate,
                 pm_score: individualFormData.selectedScore,
+                assignee: individualFormData.assignee,
             }
         });
 
@@ -1696,7 +1791,8 @@ export default function PMPCheckSheetPage() {
             selectedPart: '',
             selectedDepartment: '',
             selectedScore: '0',
-            weekdays: []
+            weekdays: [],
+            assignee: '',
         });
     };
 
@@ -1751,6 +1847,7 @@ export default function PMPCheckSheetPage() {
             alert_num_days: alertSelected?.alert_num_days || null,
             start_plan_date: startPlanDate,
             pm_score: unboundFormData.selectedScore,
+            assignee: unboundFormData.assignee || null,
         }));
 
         const dataReq = {
@@ -1759,7 +1856,6 @@ export default function PMPCheckSheetPage() {
             xVehicleID_c: null,
             plan_status_id: 1, // Active
             checksheet_data: dataCheckSheetConfig,
-            is_unbound: 1, // Flag for unbound plan
         };
 
         setDisabledBtnSaveUnbound(true);
@@ -1879,7 +1975,7 @@ export default function PMPCheckSheetPage() {
                 value: item.id,
                 label: `${item.code}-${item.text}`
             }));
-            setSelecteOptionsEquipType(optionsEquipType);
+            setSelectOptionsEquipType(optionsEquipType);
             setDataEquipType(response);
         }
     }
@@ -1892,7 +1988,7 @@ export default function PMPCheckSheetPage() {
                 value: item.checksheet_id,
                 label: `${item.checksheet_name}`
             }));
-            setSelecteOptionsCheckSheet(optionsCheckSheet);
+            setSelectOptionsCheckSheet(optionsCheckSheet);
             setDataCheckSheet(response);
         }
     }
@@ -1906,7 +2002,7 @@ export default function PMPCheckSheetPage() {
                 label: `${item.frequency_name}`,
                 number_days: item.num_days
             }));
-            setSelecteOptionsFrequency(optionsFrequency);
+            setSelectOptionsFrequency(optionsFrequency);
             setDataFrequency(response);
         }
     }
@@ -1920,7 +2016,7 @@ export default function PMPCheckSheetPage() {
                 label: `${item.alert_name}`,
                 number_days: item.alert_num_days
             }));
-            setSelecteOptionsAlert(optionsNotification);
+            setSelectOptionsAlert(optionsNotification);
             setDataAlert(response);
         }
     }
@@ -1933,7 +2029,7 @@ export default function PMPCheckSheetPage() {
                 value: item.id,
                 label: `${item.EquipID} | ${item.Description}`
             }));
-            setSelecteOptionsEquiptments(optionsEquiptments);
+            setSelectOptionsEquiptments(optionsEquiptments);
             setDataEquipments(response);
         }
     }
@@ -1962,7 +2058,6 @@ export default function PMPCheckSheetPage() {
             align: 'center',
             width: '80px',
             renderCell: (value, row) => {
-                const index = checkSheets.findIndex(item => item.id === row.id);
                 return <div className="whitespace-nowrap">{value}</div>;
             }
         },
@@ -2184,7 +2279,7 @@ export default function PMPCheckSheetPage() {
                 value: item.id,
                 label: item.text,
             }));
-            setSelecteOptionsCompany(options);
+            setSelectOptionsCompany(options);
         } catch (error: any) {
             if (error?.response?.status === 404) {
                 console.error("Company data not found (404).");
@@ -2192,7 +2287,7 @@ export default function PMPCheckSheetPage() {
                 console.error("Failed to fetch companies:", error);
             }
 
-            setSelecteOptionsCompany([]);
+            setSelectOptionsCompany([]);
         }
     };
 
@@ -2217,7 +2312,7 @@ export default function PMPCheckSheetPage() {
                 label: item.text,
             }));
 
-            setSelecteOptionsPart(options);
+            setSelectOptionsPart(options);
         } catch (error: any) {
             if (error?.response?.status === 404) {
                 console.error("Part data not found (404). ");
@@ -2225,7 +2320,7 @@ export default function PMPCheckSheetPage() {
                 console.error("Failed to fetch parts:", error);
             }
 
-            setSelecteOptionsPart([]);
+            setSelectOptionsPart([]);
         }
     };
 
@@ -2250,7 +2345,7 @@ export default function PMPCheckSheetPage() {
                 label: item.text,
             }));
 
-            setSelecteOptionsDepartment(options);
+            setSelectOptionsDepartment(options);
         } catch (error: any) {
             if (error?.response?.status === 404) {
                 console.error("Department data not found (404). ");
@@ -2258,7 +2353,7 @@ export default function PMPCheckSheetPage() {
                 console.error("Failed to fetch departments:", error);
             }
 
-            setSelecteOptionsDepartment([]);
+            setSelectOptionsDepartment([]);
         }
     };
 
@@ -2303,6 +2398,7 @@ export default function PMPCheckSheetPage() {
                     alert_num_days: alertSelected?.alert_num_days,
                     start_plan_date: dayjs(startPlanDate, 'DD/MM/BBBB', 'th').format('YYYY-MM-DD'),
                     pm_score: config.pmScore * 1,
+                    assignee: config.assignee,
                 }
             });
 
@@ -2339,6 +2435,46 @@ export default function PMPCheckSheetPage() {
             setDisabledBtnSaveGroup(false);
         }
     };
+
+    const handleSearchEquipType = async (value: string) => {
+        setSearchFormData({ ...searchFormData, equip_type_id: value });
+        const response = await callApi<any>(`/v1/equip/get-equipments-by-type?equipTypeId=${value}`, 'GET');
+
+        if (response.status == 200 && response.data.length > 0) {
+            const optionsSelect = response.data.map((item: any) => {
+                return {
+                    value: item.equipment_id,
+                    label: item.equipment_description
+                }
+            })
+            setSelectOptionsEquipmentsSearch(optionsSelect)
+        } else {
+            setSelectOptionsEquipmentsSearch([])
+        }
+    };
+
+    useEffect(() => {
+        console.log("searchFormData", searchFormData)
+    }, [searchFormData])
+
+    const handleSubmitSearch = async () => {
+        fetchCheckSheetPlan({
+            page: 1,
+            pageSize: 10,
+            sortColumn: null,
+            sortDirection: 'desc',
+            dataSearch: searchFormData
+        })
+    }
+
+    const handleResetFormSearch = () => {
+        setSearchFormData({
+            equip_type_id: '',
+            equipment_id: '',
+            checksheet_id: '',
+            status: '',
+        })
+    }
 
     return (
         <div>
@@ -2400,6 +2536,7 @@ export default function PMPCheckSheetPage() {
                                         selectedPart: '',
                                         selectedDepartment: '',
                                         selectedScore: '0',
+                                        assignee: '',
                                         weekdays: []
                                     });
                                     setIndividualCalendarOpen(false);
@@ -2467,7 +2604,7 @@ export default function PMPCheckSheetPage() {
                                                 <Select2
                                                     options={[
                                                         { value: '', label: 'ทั้งหมด' },
-                                                        ...selecteOptionsEquipType
+                                                        ...selectOptionsEquipType
                                                     ]}
                                                     value={selectedEquipmentCategory}
                                                     onChange={(value) => {
@@ -2485,7 +2622,7 @@ export default function PMPCheckSheetPage() {
                                                 <Label className="block text-sm font-medium mb-2 overflow-auto">เลือกเช็คชีทอย่างน้อย 1 อย่าง</Label>
                                                 <Select
                                                     isMulti
-                                                    options={selecteOptionsCheckSheet}
+                                                    options={selectOptionsCheckSheet}
                                                     value={selectedChecksheets}
                                                     onChange={(selected) => {
                                                         if (selected.length > 3) {
@@ -2547,9 +2684,9 @@ export default function PMPCheckSheetPage() {
 
                                     <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
                                         <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label> 
+                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
                                             <Select2
-                                                options={selecteOptionsCompany}
+                                                options={selectOptionsCompany}
                                                 value={selectedCompany}
                                                 onChange={(value) => {
                                                     setSelectedCompany(value);
@@ -2562,7 +2699,7 @@ export default function PMPCheckSheetPage() {
                                         <div className="md:col-span-4">
                                             <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
                                             <Select2
-                                                options={selecteOptionsPart}
+                                                options={selectOptionsPart}
                                                 value={selectedPart}
                                                 onChange={(value) => {
                                                     setSelectedPart(value);
@@ -2575,7 +2712,7 @@ export default function PMPCheckSheetPage() {
                                         <div className="md:col-span-4">
                                             <Label className="block text-sm font-medium mb-2">แผนก</Label>
                                             <Select2
-                                                options={selecteOptionsDepartment}
+                                                options={selectOptionsDepartment}
                                                 value={selectedDepartment}
                                                 onChange={(value) => {
                                                     setSelectedDepartment(value);
@@ -2767,7 +2904,7 @@ export default function PMPCheckSheetPage() {
                                             เครื่องจักร / อุปกรณ์ <span className="text-red-500">*</span>
                                         </Label>
                                         <Select2
-                                            options={selecteOptionsEquiptments}
+                                            options={selectOptionsEquiptments}
                                             value={individualFormData.selectedEquipment}
                                             onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedEquipment: value }))}
                                             placeholder="เลือกเครื่องจักร / อุปกรณ์"
@@ -2782,7 +2919,7 @@ export default function PMPCheckSheetPage() {
                                         </Label>
                                         <Select
                                             isMulti
-                                            options={selecteOptionsCheckSheet}
+                                            options={selectOptionsCheckSheet}
                                             value={individualFormData.selectedChecksheet}
                                             onChange={(selected: any) => {
                                                 if (selected.length > 3) {
@@ -2859,7 +2996,7 @@ export default function PMPCheckSheetPage() {
                                                     ความถี่ (วัน) <span className="text-red-500">*</span>
                                                 </Label>
                                                 <Select2
-                                                    options={selecteOptionsFrequency}
+                                                    options={selectOptionsFrequency}
                                                     value={individualFormData.frequency}
                                                     onChange={(value) => setIndividualFormData(prev => ({ ...prev, frequency: value }))}
                                                     placeholder="เลือกความถี่"
@@ -2875,7 +3012,7 @@ export default function PMPCheckSheetPage() {
                                                 <Select2
                                                     options={[
                                                         { value: '', label: 'ไม่ระบุ' },
-                                                        ...selecteOptionsAlertFormIndividual
+                                                        ...selectOptionsAlertFormIndividual
                                                     ]}
                                                     value={individualFormData.notification}
                                                     onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
@@ -2890,7 +3027,7 @@ export default function PMPCheckSheetPage() {
                                                     คะแนน <span className="text-red-500">*</span>
                                                 </Label>
                                                 <Select2
-                                                    options={selecteOptionsPMScore}
+                                                    options={selectOptionsPMScore}
                                                     value={individualFormData.selectedScore}
                                                     onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedScore: value }))}
                                                     placeholder="เลือกเช็คชีท"
@@ -2934,10 +3071,10 @@ export default function PMPCheckSheetPage() {
                                     {/* )} */}
 
                                     <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-                                        <div className="md:col-span-4">
+                                        <div className="md:col-span-3">
                                             <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
                                             <Select2
-                                                options={selecteOptionsCompany}
+                                                options={selectOptionsCompany}
                                                 value={individualFormData.selectedCompany}
                                                 onChange={(value) => {
                                                     setIndividualFormData(prev => ({ ...prev, selectedCompany: value }))
@@ -2948,10 +3085,10 @@ export default function PMPCheckSheetPage() {
                                             />
                                         </div>
 
-                                        <div className="md:col-span-4">
+                                        <div className="md:col-span-3">
                                             <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
                                             <Select2
-                                                options={selecteOptionsPart}
+                                                options={selectOptionsPart}
                                                 value={individualFormData.selectedPart}
                                                 onChange={(value) => {
                                                     setIndividualFormData(prev => ({ ...prev, selectedPart: value }))
@@ -2962,20 +3099,50 @@ export default function PMPCheckSheetPage() {
                                             />
                                         </div>
 
-                                        <div className="md:col-span-4">
+                                        <div className="md:col-span-3">
                                             <Label className="block text-sm font-medium mb-2">แผนก</Label>
                                             <Select2
-                                                options={selecteOptionsDepartment}
+                                                options={selectOptionsDepartment}
                                                 value={individualFormData.selectedDepartment}
                                                 onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedDepartment: value }))}
                                                 placeholder="เลือกแผนก"
                                                 isSearchable={true}
                                             />
                                         </div>
+
+                                        {/* Assignee Dropdown */}
+                                        <div className="md:col-span-3">
+                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                                ผู้รับผิดชอบ <span className="text-red-500">*</span>
+                                            </label>
+                                            <SelectAntd
+                                                value={individualFormData.assignee || undefined}
+                                                onChange={(value: string) => setIndividualFormData(prev => ({ ...prev, assignee: value }))}
+                                                placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
+                                                className="w-full"
+                                                size="large"
+                                                showSearch
+                                                loading={isLoadingAssignees}
+                                                disabled={isLoadingAssignees}
+                                                getPopupContainer={(trigger) => {
+                                                    const modal = trigger.closest('[class*="fixed"]');
+                                                    return modal || document.body;
+                                                }}
+                                                filterOption={(input, option) =>
+                                                    (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                                }
+                                                options={assignees.map(assignee => ({
+                                                    value: assignee.running_no,
+                                                    label: assignee.name
+                                                }))}
+                                            />
+                                        </div>
                                     </div>
 
                                     {/* Submit Button */}
                                     <div className="flex justify-end gap-3 pt-4">
+
+
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -2991,6 +3158,7 @@ export default function PMPCheckSheetPage() {
                                                     selectedPart: '',
                                                     selectedDepartment: '',
                                                     selectedScore: '0',
+                                                    assignee: '',
                                                     weekdays: []
                                                 });
                                             }}
@@ -3026,100 +3194,120 @@ export default function PMPCheckSheetPage() {
                     {/* ตั้งค่าเฉพาะรายการ */}
 
                     <div className="mt-6">
-                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-                            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                                ค้นหาข้อมูล
-                            </h2>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-
-                                {/* ประเภทอุปกรณ์ */}
-                                <div>
-                                    <Label className="block text-sm font-medium mb-2">
-                                        ประเภทอุปกรณ์
-                                    </Label>
-                                    <Select2
-                                        options={selecteOptionsEquipType}
-                                        value={""}
-                                        onChange={(value) => { }}
-                                        placeholder="เลือกประเภทอุปกรณ์"
-                                        isSearchable={true}
-                                    />
-                                </div>
-
-                                {/* อุปกรณ์ */}
-                                <div>
-                                    <Label className="block text-sm font-medium mb-2">
-                                        อุปกรณ์
-                                    </Label>
-                                    <Select2
-                                        options={selecteOptionsEquipType}
-                                        value={""}
-                                        onChange={(value) => { }}
-                                        placeholder="เลือกอุปกรณ์"
-                                        isSearchable={true}
-                                    />
-                                </div>
-
-                                {/* CheckSheet */}
-                                <div>
-                                    <Label className="block text-sm font-medium mb-2">
-                                        CheckSheet
-                                    </Label>
-                                    <Select2
-                                        options={selecteOptionsEquipType}
-                                        value={""}
-                                        onChange={(value) => { }}
-                                        placeholder="เลือก CheckSheet"
-                                        isSearchable={true}
-                                    />
-                                </div>
-
-                                {/* สถานะ */}
-                                <div>
-                                    <Label className="block text-sm font-medium mb-2">
-                                        สถานะ
-                                    </Label>
-                                    <Select2
-                                        options={[
-                                            { value: '', label: 'ทั้งหมด' },
-                                            { value: '1', label: 'รอดำเนินการตามแผน' },
-                                            { value: '2', label: 'ดำเนินการเรียบร้อย' },
-                                            { value: '3', label: 'ไม่ได้ดำเนินการ' }
-                                        ]}
-                                        value={''}
-                                        onChange={(value) => { }}
-                                        placeholder="เลือกสถานะ"
-                                        isSearchable={false}
-                                    />
-                                </div>
-
-                                {/* Action Buttons */}
-                                <div className="flex justify-end gap-3 mt-6">
-
-                                    <Button
-                                        type="button"
-                                        variant="primary"
-                                        // onClick={handleSearch}
-                                        className="primary-root text-white px-6 py-2.5"
-                                    >
-                                        <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                        </svg>
-                                        ค้นหา
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        // onClick={handleReset}
-                                        className="px-6 py-2.5 !bg-orange-500 !text-white"
-                                    >
-                                        ล้างข้อมูล
-                                    </Button>
-                                </div>
-                            </div>
+                        <div className="flex justify-start mb-4 items-end">
+                            <Button
+                                variant="outline"
+                                onClick={() => setShowSearchForm(!showSearchForm)}
+                                className="flex items-center gap-2"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                                </svg>
+                                {showSearchForm ? 'ซ่อนตัวกรอง' : 'กรองข้อมูลค้นหา'}
+                            </Button>
                         </div>
                     </div>
+
+                    {
+                        showSearchForm && (
+                            <div className="mt-6">
+                                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+                                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                                        ค้นหาข้อมูล
+                                    </h2>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+                                        {/* ประเภทอุปกรณ์ */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                ประเภทอุปกรณ์
+                                            </Label>
+                                            <Select2
+                                                options={[{ value: '', label: 'ทั้งหมด' }, ...selectOptionsEquipType]}
+                                                value={searchFormData.equip_type_id}
+                                                onChange={handleSearchEquipType}
+                                                placeholder="เลือกประเภทอุปกรณ์"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        {/* อุปกรณ์ */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                อุปกรณ์
+                                            </Label>
+                                            <Select2
+                                                options={[{ value: '', label: 'ทั้งหมด' }, ...selectOptionsEquipmentsSearch]}
+                                                value={searchFormData.equipment_id}
+                                                onChange={(value) => setSearchFormData({ ...searchFormData, equipment_id: value })}
+                                                placeholder="เลือกอุปกรณ์"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        {/* CheckSheet */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                CheckSheet
+                                            </Label>
+                                            <Select2
+                                                options={[{ value: '', label: 'ทั้งหมด' }, ...selectOptionsCheckSheet]}
+                                                value={searchFormData.checksheet_id}
+                                                onChange={(value) => setSearchFormData({ ...searchFormData, checksheet_id: value })}
+                                                placeholder="เลือก CheckSheet"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        {/* สถานะ */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                สถานะ
+                                            </Label>
+                                            <Select2
+                                                options={[
+                                                    { value: '', label: 'ทั้งหมด' },
+                                                    { value: '1', label: 'ปกติ' },
+                                                    { value: '2', label: 'ปิดแผนงาน' }
+                                                ]}
+                                                value={searchFormData.status}
+                                                onChange={(value) => setSearchFormData({ ...searchFormData, status: value })}
+                                                placeholder="เลือกสถานะ"
+                                                isSearchable={false}
+                                            />
+                                        </div>
+
+                                        <div></div>
+
+                                        {/* Action Buttons */}
+                                        <div className="flex justify-end gap-3 mt-6">
+
+                                            <Button
+                                                type="button"
+                                                variant="primary"
+                                                onClick={handleSubmitSearch}
+                                                className="primary-root text-white px-6 py-2.5"
+                                            >
+                                                <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                                </svg>
+                                                ค้นหา
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={handleResetFormSearch}
+                                                className="px-6 py-2.5 !bg-orange-500 !text-white"
+                                            >
+                                                ล้างข้อมูล
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )
+                    }
 
                     <div className="mt-6">
                         <div className="w-full inline-block align-middle overflow-x-auto">
@@ -3153,7 +3341,7 @@ export default function PMPCheckSheetPage() {
                                     </Label>
                                     <Select
                                         isMulti
-                                        options={selecteOptionsCheckSheet}
+                                        options={selectOptionsCheckSheet}
                                         value={unboundFormData.selectedChecksheet}
                                         onChange={(selected: any) => {
                                             if (selected.length > 3) {
@@ -3212,7 +3400,7 @@ export default function PMPCheckSheetPage() {
                                                 ความถี่ (วัน) <span className="text-red-500">*</span>
                                             </Label>
                                             <Select2
-                                                options={selecteOptionsFrequency}
+                                                options={selectOptionsFrequency}
                                                 value={unboundFormData.frequency}
                                                 onChange={(value) => setUnboundFormData(prev => ({ ...prev, frequency: value }))}
                                                 placeholder="เลือกความถี่"
@@ -3228,7 +3416,7 @@ export default function PMPCheckSheetPage() {
                                             <Select2
                                                 options={[
                                                     { value: '', label: 'ไม่ระบุ' },
-                                                    ...selecteOptionsAlertFormIndividual
+                                                    ...selectOptionsAlertFormIndividual
                                                 ]}
                                                 value={unboundFormData.notification}
                                                 onChange={(value) => setUnboundFormData(prev => ({ ...prev, notification: value }))}
@@ -3243,7 +3431,7 @@ export default function PMPCheckSheetPage() {
                                                 คะแนน <span className="text-red-500">*</span>
                                             </Label>
                                             <Select2
-                                                options={selecteOptionsPMScore}
+                                                options={selectOptionsPMScore}
                                                 value={unboundFormData.selectedScore}
                                                 onChange={(value) => setUnboundFormData(prev => ({ ...prev, selectedScore: value }))}
                                                 placeholder="เลือกเช็คชีท"
@@ -3253,44 +3441,72 @@ export default function PMPCheckSheetPage() {
                                     </div>
 
 
-                                <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-                                    <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
-                                        <Select2
-                                            options={selecteOptionsCompany}
-                                            value={unboundFormData.selectedCompany}
-                                            onChange={(value) => {
-                                                setUnboundFormData(prev => ({ ...prev, selectedCompany: value }))
-                                                setSelectedCompany(value)
-                                            }}
-                                            placeholder="เลือกบริษัท"
-                                            isSearchable={true}
-                                        />
-                                    </div>
+                                    <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+                                        <div className="md:col-span-3">
+                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
+                                            <Select2
+                                                options={selectOptionsCompany}
+                                                value={unboundFormData.selectedCompany}
+                                                onChange={(value) => {
+                                                    setUnboundFormData(prev => ({ ...prev, selectedCompany: value }))
+                                                    setSelectedCompany(value)
+                                                }}
+                                                placeholder="เลือกบริษัท"
+                                                isSearchable={true}
+                                            />
+                                        </div>
 
-                                    <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
-                                        <Select2
-                                            options={selecteOptionsPart}
-                                            value={unboundFormData.selectedPart}
-                                            onChange={(value) => {
-                                                setUnboundFormData(prev => ({ ...prev, selectedPart: value }))
-                                                setSelectedPart(value)
-                                            }}
-                                            placeholder="เลือกฝ่าย"
-                                            isSearchable={true}
-                                        />
-                                    </div>
+                                        <div className="md:col-span-3">
+                                            <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
+                                            <Select2
+                                                options={selectOptionsPart}
+                                                value={unboundFormData.selectedPart}
+                                                onChange={(value) => {
+                                                    setUnboundFormData(prev => ({ ...prev, selectedPart: value }))
+                                                    setSelectedPart(value)
+                                                }}
+                                                placeholder="เลือกฝ่าย"
+                                                isSearchable={true}
+                                            />
+                                        </div>
 
-                                    <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">แผนก</Label>
-                                        <Select2
-                                            options={selecteOptionsDepartment}
-                                            value={unboundFormData.selectedDepartment}
-                                            onChange={(value) => setUnboundFormData(prev => ({ ...prev, selectedDepartment: value }))}
-                                            placeholder="เลือกแผนก"
-                                            isSearchable={true}
-                                        />
+                                        <div className="md:col-span-3">
+                                            <Label className="block text-sm font-medium mb-2">แผนก</Label>
+                                            <Select2
+                                                options={selectOptionsDepartment}
+                                                value={unboundFormData.selectedDepartment}
+                                                onChange={(value) => setUnboundFormData(prev => ({ ...prev, selectedDepartment: value }))}
+                                                placeholder="เลือกแผนก"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        {/* Assignee Dropdown */}
+                                        <div className="md:col-span-3">
+                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                                ผู้รับผิดชอบ <span className="text-red-500">*</span>
+                                            </label>
+                                            <SelectAntd
+                                                value={unboundFormData.assignee || undefined}
+                                                onChange={(value: string) => setUnboundFormData(prev => ({ ...prev, assignee: value }))}
+                                                placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
+                                                className="w-full"
+                                                showSearch
+                                                loading={isLoadingAssignees}
+                                                disabled={isLoadingAssignees}
+                                                getPopupContainer={(trigger) => {
+                                                    const modal = trigger.closest('[class*="fixed"]');
+                                                    return modal || document.body;
+                                                }}
+                                                filterOption={(input, option) =>
+                                                    (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                                }
+                                                options={assignees.map(assignee => ({
+                                                    value: assignee.running_no,
+                                                    label: assignee.name
+                                                }))}
+                                            />
+                                        </div>
                                     </div>
                                 </div>
 
@@ -3310,6 +3526,7 @@ export default function PMPCheckSheetPage() {
                                                 selectedPart: '',
                                                 selectedDepartment: '',
                                                 selectedScore: '0',
+                                                assignee: '',
                                                 weekdays: []
                                             });
                                         }}
@@ -3329,21 +3546,8 @@ export default function PMPCheckSheetPage() {
                                 </div>
                             </div>
                         </div>
-
-                        {/* ตารางประวัติรายการ */}
-                        {/* <div className="mt-6">
-                                <div className="w-full inline-block align-middle overflow-x-auto">
-                                    <DataTable
-                                        columns={pmPlanColumns}
-                                        data={pmPlanList}
-                                        initialPageSize={10}
-                                    />
-                                </div>
-                            </div> */}
                     </div>
-
                 </div>
-            </div>
             )}
 
             {/* Full Screen Modal for Adding Checksheet */}
@@ -3930,6 +4134,7 @@ export default function PMPCheckSheetPage() {
                                             <th scope="col" className="px-4 py-3">ชื่อเช็คชีท</th>
                                             <th scope="col" className="px-4 py-3">ความถี่</th>
                                             <th scope="col" className="px-4 py-3">แจ้งเตือน</th>
+                                            <th scope="col" className="px-4 py-3">ผู้รับผิดชอบ</th>
                                             <th scope="col" className="px-4 py-3">คะแนน</th>
                                             <th scope="col" className="px-4 py-3 text-center">ลบ</th>
                                         </tr>
@@ -3986,7 +4191,7 @@ export default function PMPCheckSheetPage() {
                                                                     }`}
                                                             >
                                                                 <option key={`empty`} value={``}>{`ไม่ระบุ`}</option>
-                                                                {selecteOptionsFrequency.map(opt => (
+                                                                {selectOptionsFrequency.map(opt => (
                                                                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                                                                 ))}
                                                             </select>
@@ -4012,6 +4217,30 @@ export default function PMPCheckSheetPage() {
                                                         </div>
                                                     </td>
                                                     <td className="px-4 py-3 align-top">
+                                                        <SelectAntd
+                                                            value={config.assignee || undefined}
+                                                            onChange={(value: string) => handleUpdateConfig(config.id, 'assignee', value)}
+                                                            placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
+                                                            className="w-full"
+                                                            showSearch
+                                                            loading={isLoadingAssignees}
+                                                            disabled={isLoadingAssignees}
+                                                            getPopupContainer={(trigger) => {
+                                                                // Find the modal container
+                                                                const modal = trigger.closest('[class*="fixed"]');
+                                                                return modal || document.body;
+                                                            }}
+                                                            dropdownStyle={{ zIndex: 1070 }}
+                                                            filterOption={(input, option) =>
+                                                                (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                                            }
+                                                            options={assignees.map(assignee => ({
+                                                                value: assignee.running_no,
+                                                                label: assignee.name
+                                                            }))}
+                                                        />
+                                                    </td>
+                                                    <td className="px-4 py-3 align-top">
                                                         <div className={hasError ? 'min-h-[60px]' : ''}>
                                                             <select
                                                                 value={config.pmScore}
@@ -4019,7 +4248,7 @@ export default function PMPCheckSheetPage() {
                                                                 className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             >
                                                                 <option value="">ไม่ระบุ</option>
-                                                                {selecteOptionsPMScore.map(opt => (
+                                                                {selectOptionsPMScore.map(opt => (
                                                                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                                                                 ))}
                                                             </select>
@@ -4303,7 +4532,7 @@ export default function PMPCheckSheetPage() {
                             </div>
 
                             {/* เริ่มต้นตั้งแต่วันที่ - Disabled */}
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-3 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                         เริ่มต้นตั้งแต่วันที่
@@ -4321,11 +4550,6 @@ export default function PMPCheckSheetPage() {
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                         แจ้งเตือน
                                     </label>
-                                    {/* <Select 
-                                        value={editFormData.notification}
-                                        onChange={(e) => setEditFormData(prev => ({ ...prev, notification: e.target.value }))}
-                                        options={selecteOptionsAlertFormEdit}
-                                    /> */}
                                     <select
                                         value={editFormData.notification}
                                         onChange={(e) => setEditFormData(prev => ({ ...prev, notification: e.target.value }))}
@@ -4333,12 +4557,27 @@ export default function PMPCheckSheetPage() {
                                     >
                                         <option value="ไม่ระบุ">ไม่ระบุ</option>
                                         {
-                                            selecteOptionsAlertFormEdit.map(opt => {
+                                            selectOptionsAlertFormEdit.map(opt => {
                                                 return (
                                                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                                                 )
                                             })
                                         }
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        คะแนน
+                                    </label>
+                                    <select
+                                        value={editFormData.pm_score}
+                                        onChange={(e) => setEditFormData(prev => ({ ...prev, pm_score: e.target.value }))}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                    >
+                                        {selectOptionsPMScore.map(opt => (
+                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>
@@ -4354,25 +4593,38 @@ export default function PMPCheckSheetPage() {
                                         onChange={(e) => setEditFormData(prev => ({ ...prev, frequency: e.target.value }))}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                     >
-                                        {selecteOptionsFrequency.map(opt => (
+                                        {selectOptionsFrequency.map(opt => (
                                             <option key={opt.value} value={opt.value}>{opt.label}</option>
                                         ))}
                                     </select>
                                 </div>
 
+                                {/* Assignee Dropdown */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                        คะแนน
+                                        ผู้รับผิดชอบ <span className="text-red-500">*</span>
                                     </label>
-                                    <select
-                                        value={editFormData.pm_score}
-                                        onChange={(e) => setEditFormData(prev => ({ ...prev, pm_score: e.target.value }))}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                    >
-                                        {selecteOptionsPMScore.map(opt => (
-                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                        ))}
-                                    </select>
+                                    <SelectAntd
+                                        value={editFormData.assignee || undefined}
+                                        onChange={(value: string) => setEditFormData(prev => ({ ...prev, assignee: value }))}
+                                        placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
+                                        className="w-full"
+                                        size="large"
+                                        showSearch
+                                        loading={isLoadingAssignees}
+                                        disabled={isLoadingAssignees}
+                                        getPopupContainer={(trigger) => {
+                                            const modal = trigger.closest('[class*="fixed"]');
+                                            return modal || document.body;
+                                        }}
+                                        filterOption={(input, option) =>
+                                            (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                        }
+                                        options={assignees.map(assignee => ({
+                                            value: assignee.running_no,
+                                            label: assignee.name
+                                        }))}
+                                    />
                                 </div>
 
                                 {/* กำหนดวันในรอบ - Editable */}
