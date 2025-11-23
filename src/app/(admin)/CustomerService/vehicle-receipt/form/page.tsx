@@ -1259,7 +1259,132 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
+                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                    <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
+                                                        <label className="flex items-center gap-1 mr-2">
+                                                            <input type="checkbox" />ไส้กรองแอร์
+                                                        </label>
+                                                        <div className=" p-1 flex flex-grow"> <input type="text" className="w-full text-center border-b border-gray-200" placeholder='ยี่ห้อ' /></div>
+                                                    </div>
+                                                    <div className="grid max-w-[25px] w-[25px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-center border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                </div>
+                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                    <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
+                                                        <label className="flex items-center gap-1 mr-2">
+                                                            <input type="checkbox" />น้ำมันเกียร์
+                                                        </label>
+                                                        <div className=" p-1 flex flex-grow"> <input type="text" className="w-full text-center border-b border-gray-200" placeholder='ยี่ห้อ' /></div>
+                                                    </div>
+                                                    <div className="grid max-w-[25px] w-[25px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-center border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                </div>
+                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                    <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
+                                                        <label className="flex items-center gap-1 mr-2">
+                                                            <input type="checkbox" />น้ำมันเฟืองท้าย
+                                                        </label>
+                                                        <div className=" p-1 flex flex-grow"> <input type="text" className="w-full text-center border-b border-gray-200" placeholder='ยี่ห้อ' /></div>
+                                                    </div>
+                                                    <div className="grid max-w-[25px] w-[25px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-center border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                </div>
+                                            </div>
 
+                                            {/* ระบบเบรก */}
+                                            <div>
+                                                <div className="topicSection flex">
+                                                </div>
+                                                <div className="flex px-3 py-1 text-white text-sm">
+                                                    <Image
+                                                        src="/images/brakesIcon.svg"
+                                                        alt="Vehicle Receipt"
+                                                        width={22}
+                                                        height={22}
+                                                        className="mr-2"
+                                                    />
+                                                    BRAKES/ระบบเบรก
+                                                </div>
+                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                    <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
+                                                        <label className="flex items-center gap-1 mr-2">
+                                                            <input type="checkbox" />ผ้าเบรกหน้า
+                                                        </label>
+                                                        <div className=" p-1 flex flex-grow"> <input type="text" className="w-full text-center border-b border-gray-200" placeholder='ยี่ห้อ/รุ่น' /></div>
+                                                    </div>
+                                                    <div className="grid max-w-[25px] w-[25px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-center border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                </div>
+                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                    <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
+                                                        <label className="flex items-center gap-1 mr-2">
+                                                            <input type="checkbox" />ผ้าเบรกหลัง
+                                                        </label>
+                                                        <div className=" p-1 flex flex-grow"> <input type="text" className="w-full text-center border-b border-gray-200" placeholder='ยี่ห้อ/รุ่น' /></div>
+                                                    </div>
+                                                    <div className="grid max-w-[25px] w-[25px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-center border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                </div>
+                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                    <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
+                                                        <label className="flex items-center gap-1 mr-2">
+                                                            <input type="checkbox" />ตรวจเช็กทำความสะอาดเบรก
+                                                        </label>
+                                                        <label className="flex items-center gap-1 text-[6px]">
+                                                            <input type="radio" />น้ำยาล้างเบรก
+                                                        </label>
+                                                    </div>
+                                                    <div className="grid max-w-[25px] w-[25px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-center border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                </div>
+                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                    <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
+                                                        <div className="grid grids-col-2 gap-2">                                                        <div className="flex">
+                                                            <label className="flex items-center gap-1 mr-2">
+                                                                <input type="checkbox" />เจียจาน
+                                                            </label>
+                                                            <label className="flex items-center gap-1 text-[6px] mr-2">
+                                                                <input type="radio" />หน้า
+                                                            </label>
+                                                            <label className="flex items-center gap-1 text-[6px]">
+                                                                <input type="radio" />หลัง
+                                                            </label>
+                                                        </div>
+                                                            <div className="flex">
+                                                                <label className="flex items-center gap-1 mr-2">
+                                                                    <input type="checkbox" />เปลี่ยนจาน
+                                                                </label>
+                                                                <label className="flex items-center gap-1 text-[6px] mr-2">
+                                                                    <input type="radio" />หน้า
+                                                                </label>
+                                                                <label className="flex items-center gap-1 text-[6px]">
+                                                                    <input type="radio" />หลัง
+                                                                </label>
+                                                            </div>
+                                                        </div>
+
+
+                                                    </div>
+                                                    <div className="grid max-w-[25px] w-[25px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-center border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                </div>
+                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                    <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
+                                                        <label className="flex items-center gap-1 mr-2">
+                                                            <input type="checkbox" />น้ำมันเบรก DOT
+                                                        </label>
+                                                    </div>
+                                                    <div className="grid max-w-[25px] w-[25px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-center border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                    <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
+                                                </div>
                                             </div>
 
                                         </div>
