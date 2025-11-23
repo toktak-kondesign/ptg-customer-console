@@ -81,6 +81,11 @@ interface TableRecords {
   action_name: string;
 }
 
+interface SelectOption {
+  id: string;
+  text: string;
+}
+
 export default function RepairBuildingConstructPage() {
   console.log("RepairBuildingConstructPage Rendered");
   const router = useRouter();
@@ -93,6 +98,9 @@ export default function RepairBuildingConstructPage() {
 
   // Form states for Add Work Modal
   const [projects, setProjects] = useState<ProjectApiResponse[]>([]);
+  const [contractors, setContractors] = useState<SelectOption[]>([]);
+  const [workCategories, setWorkCategories] = useState<SelectOption[]>([]);
+
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
   const [selectedRepairId, setSelectedRepairId] = useState<string>("");
 
@@ -149,6 +157,8 @@ export default function RepairBuildingConstructPage() {
     project?: string;
     repair?: string;
     workers?: string;
+    contractor?: string;
+    workCategory?: string;
   }>({});
 
   // Handler for print
@@ -178,40 +188,6 @@ export default function RepairBuildingConstructPage() {
     const year = today.getFullYear() + 543; // Buddhist year
     return `${day}/${month}/${year}`;
   };
-
-  // Contractor companies
-  const contractors = [
-    { id: "1", name: "บริษัท ก่อสร้างไทยรุ่งเรือง จำกัด" },
-    { id: "2", name: "บริษัท สหวิศวกรรมก่อสร้าง จำกัด (มหาชน)" },
-    { id: "3", name: "บริษัท เอส.เค.คอนสตรัคชั่น จำกัด" },
-    { id: "4", name: "บริษัท มั่นคงพัฒนาโครงสร้าง จำกัด" },
-    { id: "5", name: "บริษัท ไฮเทคเอ็นจิเนียริ่ง แอนด์ คอนสตรัคชั่น จำกัด" },
-  ];
-
-  // Work categories
-  const workCategories = [
-    {
-      id: "1",
-      name: "งานโครงสร้าง",
-      description: "งานเสาเข็ม คานเหล็ก โครงสร้างอาคาร",
-    },
-    { id: "2", name: "งานสถาปัตยกรรม", description: "งานฝ้า ผนัง ปูพื้น ทาสี" },
-    {
-      id: "3",
-      name: "งานระบบไฟฟ้า",
-      description: "งานติดตั้งระบบไฟฟ้า ไฟส่องสว่าง",
-    },
-    {
-      id: "4",
-      name: "งานระบบสุขาภิบาล",
-      description: "งานประปา ท่อน้ำทิ้ง ระบบบำบัด",
-    },
-    {
-      id: "5",
-      name: "งานระบบปรับอากาศ",
-      description: "งานติดตั้งแอร์ ระบายอากาศ",
-    },
-  ];
 
   // Weather options
   const weatherOptions = [
@@ -375,7 +351,7 @@ export default function RepairBuildingConstructPage() {
           showConfirmButton: false,
           timer: 1500,
           timerProgressBar: true,
-        }).then(() => router.push("/daily-work-record"));
+        });
       }
     } catch (error: any) {
       showApiErrorAlert(error);
@@ -383,7 +359,7 @@ export default function RepairBuildingConstructPage() {
       setIsLoading(false);
       setSelectedProjectId("");
       setSelectedRepairId("");
-      setSelectedWeather("");
+      setSelectedWeather("1");
       setSelectedWorkerIds([]);
       setUploadedImages([]);
       setCurrentEditId(null);
@@ -397,7 +373,7 @@ export default function RepairBuildingConstructPage() {
   const handleCancelWorkRecord = () => {
     setSelectedProjectId("");
     setSelectedRepairId("");
-    setSelectedWeather("");
+    setSelectedWeather("1");
     setSelectedWorkerIds([]);
     setUploadedImages([]);
     setCurrentEditId(null);
@@ -418,33 +394,129 @@ export default function RepairBuildingConstructPage() {
     setInspectImages((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const validateInspectBeforeSubmit = (): boolean => {
+    const newErrors: {
+      project?: string;
+      repair?: string;
+      contractor?: string;
+      workCategory?: string;
+    } = {};
+    let isValid = true;
+    // 1. Validate Project
+    if (!selectedProjectId) {
+      newErrors.project = "กรุณาเลือกโครงการ";
+      isValid = false;
+    }
+    // 2. Validate Repair Ticket
+    if (!selectedRepairId) {
+      newErrors.repair = "กรุณาเลือกใบแจ้งซ่อม";
+      isValid = false;
+    }
+
+    if (!inspectContractor) {
+      newErrors.contractor = "กรุณาเลือกบริษัทผู้รับเหมา";
+      isValid = false;
+    }
+
+    if (!inspectWorkCategory) {
+      newErrors.workCategory = "กรุณาเลือกหมวดงานที่ปฏิบัติ ";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+    return isValid;
+  };
+
   // Handle submit inspect
-  const handleSubmitInspect = () => {
-    const inspectData = {
-      date: getCurrentDate(),
-      project: inspectProject,
-      contractor: inspectContractor,
-      workCategory: inspectWorkCategory,
-      notes: inspectNotes,
-      images: inspectImages,
-    };
-    console.log("Inspect Data:", inspectData);
-    // Reset form and close modal
-    setInspectProject("");
-    setInspectContractor("");
-    setInspectWorkCategory("");
-    setInspectNotes("");
-    setInspectImages([]);
-    setIsOpenInspect(false);
+  const handleSubmitInspect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ok = validateInspectBeforeSubmit();
+    if (!ok) return;
+    setIsLoading(true);
+    const todayLocalISO = (() => {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    })();
+
+    const method = "POST";
+    const url = `${API_BASE_URL}/v1/daily-work-record/insertSuppliers`;
+    const formData = new FormData();
+    formData.append("work_date", todayLocalISO);
+    formData.append(
+      "work_time",
+      new Date().toLocaleTimeString("th-TH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      })
+    );
+
+    formData.append("project_id", selectedProjectId);
+    formData.append("serviceReq_id", selectedRepairId);
+    formData.append("weather", selectedWeather);
+    formData.append("supplier_id", inspectContractor);
+    formData.append("cate_id", inspectWorkCategory);
+    formData.append("description", inspectNotes);
+    formData.append("progress", inspectProgress);
+
+    uploadedImages.forEach((file) => {
+      if (file instanceof File) {
+        formData.append("preOperation_image[]", file);
+      }
+    });
+
+    inspectImages.forEach((file) => {
+      if (file instanceof File) {
+        formData.append("afterWork_image[]", file);
+      }
+    });
+
+    try {
+      const resp = await callApi<any>(url, method, formData);
+      if (resp) {
+        Swal.fire({
+          title: "สำเร็จ!",
+          text: `${
+            workRecordMode === "update" ? "แก้ไข" : "เพิ่ม"
+          }รายการตรวจงานผู้รับเหมาเรียบร้อยแล้ว`,
+          icon: "success",
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
+        });
+      }
+    } catch (error: any) {
+      showApiErrorAlert(error);
+    } finally {
+      setIsLoading(false);
+      setSelectedProjectId("");
+      setSelectedRepairId("");
+      setInspectContractor("");
+      setInspectWorkCategory("");
+      setInspectNotes("");
+      setInspectProgress("");
+      setSelectedWeather("1");
+      setUploadedImages([]);
+      setInspectImages([]);
+      setIsOpenInspect(false);
+      setRefetchTrigger((prev) => prev + 1);
+    }
   };
 
   // Handle cancel inspect
   const handleCancelInspect = () => {
-    setInspectProject("");
+    setSelectedProjectId("");
+    setSelectedRepairId("");
     setInspectContractor("");
     setInspectWorkCategory("");
     setInspectNotes("");
+    setSelectedWeather("1");
     setInspectImages([]);
+    setUploadedImages([]);
+    setInspectProgress("");
     setIsOpenInspect(false);
   };
 
@@ -459,6 +531,16 @@ export default function RepairBuildingConstructPage() {
     loadWorkers();
   };
 
+  const prepareModalInspectForm = (
+    mode: "add" | "update",
+    id: string | number | null = null
+  ) => {
+    console.log("Preparing modal for mode:", mode, "with ID:", id);
+    setIsOpenInspect(true);
+    loadProjectOptions();
+    loadContractors();
+  };
+
   const loadProjectOptions = () => {
     callApi<ProjectApiResponse[]>(
       `${API_BASE_URL}/v1/select/project-information`,
@@ -470,6 +552,27 @@ export default function RepairBuildingConstructPage() {
       }
     ).then((data) => {
       setProjects(data);
+    });
+  };
+
+  const loadContractors = () => {
+    callApi<SelectOption[]>(`${API_BASE_URL}/v1/select/suppliers`, "POST", {
+      search: "", // Empty search to get initial list
+    }).then((data) => {
+      setContractors(data);
+    });
+  };
+
+  const loadType = (id: string) => {
+    callApi<SelectOption[]>(
+      `${API_BASE_URL}/v1/select/PJserviceReqBOQL2`,
+      "POST",
+      {
+        search: "", // Empty search to get initial list
+        serviceReq_id: id,
+      }
+    ).then((data) => {
+      setWorkCategories(data);
     });
   };
 
@@ -897,7 +1000,7 @@ export default function RepairBuildingConstructPage() {
                   <option value="">-- เลือกหมวดงาน --</option>
                   {workCategories.map((category) => (
                     <option key={category.id} value={category.id}>
-                      {category.name} - {category.description}
+                      {category.text}
                     </option>
                   ))}
                 </select>
@@ -1045,7 +1148,10 @@ export default function RepairBuildingConstructPage() {
       {/* Inspect Contractor Work Modal */}
       <Modal
         isOpen={isOpenInspect}
-        onClose={() => setIsOpenInspect(false)}
+        onClose={() => {
+          setIsOpenInspect(false);
+          handleCancelInspect();
+        }}
         disableBackdropClose={true}
         disableEscClose={true}
         className="max-w-4xl p-5 lg:p-8 max-h-[90vh] overflow-y-auto"
@@ -1091,8 +1197,29 @@ export default function RepairBuildingConstructPage() {
             </label>
             <select
               value={selectedProjectId}
-              onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              onChange={(e) => {
+                const newProjectId = e.target.value;
+                setSelectedProjectId(newProjectId);
+                const project = projects.find((p) => p.id === newProjectId);
+                if (project && project.serviceReq.length > 0) {
+                  loadType(project.serviceReq[0].serviceReq_id);
+                  setSelectedRepairId(project.serviceReq[0].serviceReq_id);
+                } else {
+                  setSelectedRepairId("");
+                }
+                if (errors.project) {
+                  setErrors((prev) => ({ ...prev, project: undefined }));
+                }
+
+                if (errors.repair) {
+                  setErrors((prev) => ({ ...prev, repair: undefined }));
+                }
+              }}
+              className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
+                errors.project
+                  ? "border-red-500 focus:border-red-500"
+                  : "border-gray-300 focus:border-blue-500"
+              }`}
             >
               <option value="">-- เลือกโครงการ --</option>
               {projects.map((project) => (
@@ -1101,7 +1228,42 @@ export default function RepairBuildingConstructPage() {
                 </option>
               ))}
             </select>
+            {errors.project && (
+              <p className="mt-1 text-xs text-red-500">{errors.project}</p>
+            )}
           </div>
+
+          {currentProject && (
+            <div className="mt-4">
+              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={selectedRepairId}
+                onChange={(e) => {
+                  setSelectedRepairId(e.target.value);
+                  loadType(e.target.value);
+                  if (errors.repair) {
+                    setErrors((prev) => ({ ...prev, repair: undefined }));
+                  }
+                }}
+                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
+                  errors.repair
+                    ? "border-red-500 focus:border-red-500"
+                    : "border-gray-300 focus:border-blue-500"
+                }`}
+              >
+                {currentProject.serviceReq.map((req: ServiceReq) => (
+                  <option key={req.serviceReq_id} value={req.serviceReq_id}>
+                    {req.ticket_no}
+                  </option>
+                ))}
+              </select>
+              {errors.repair && (
+                <p className="mt-1 text-xs text-red-500">{errors.repair}</p>
+              )}
+            </div>
+          )}
 
           {/* 3. สถานที่หน่วยงาน */}
           {currentProject && (
@@ -1119,46 +1281,97 @@ export default function RepairBuildingConstructPage() {
           )}
 
           {/* 4. บริษัทผู้รับเหมา */}
-          {inspectProject && (
+          {currentProject && (
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 บริษัทผู้รับเหมา <span className="text-red-500">*</span>
               </label>
               <select
                 value={inspectContractor}
-                onChange={(e) => setInspectContractor(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                onChange={(e) => {
+                  setInspectContractor(e.target.value);
+                  if (errors.contractor) {
+                    setErrors((prev) => ({ ...prev, contractor: undefined }));
+                  }
+                }}
+                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
+                  errors.contractor
+                    ? "border-red-500 focus:border-red-500"
+                    : "border-gray-300 focus:border-blue-500"
+                }`}
               >
                 <option value="">-- เลือกบริษัทผู้รับเหมา --</option>
                 {contractors.map((contractor) => (
                   <option key={contractor.id} value={contractor.id}>
-                    {contractor.name}
+                    {contractor.text}
                   </option>
                 ))}
               </select>
+              {errors.contractor && (
+                <p className="mt-1 text-xs text-red-500">{errors.contractor}</p>
+              )}
             </div>
           )}
 
           {/* 5. หมวดงานที่ปฏิบัติ */}
-          {inspectProject && (
+          {selectedRepairId && (
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 หมวดงานที่ปฏิบัติ <span className="text-red-500">*</span>
               </label>
               <select
                 value={inspectWorkCategory}
-                onChange={(e) => setInspectWorkCategory(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                onChange={(e) => {
+                  setInspectWorkCategory(e.target.value);
+                  if (errors.workCategory) {
+                    setErrors((prev) => ({ ...prev, workCategory: undefined }));
+                  }
+                }}
+                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
+                  errors.workCategory
+                    ? "border-red-500 focus:border-red-500"
+                    : "border-gray-300 focus:border-blue-500"
+                }`}
               >
                 <option value="">-- เลือกหมวดงาน --</option>
                 {workCategories.map((category) => (
                   <option key={category.id} value={category.id}>
-                    {category.name} - {category.description}
+                    {category.text}
                   </option>
                 ))}
               </select>
+              {errors.workCategory && (
+                <p className="mt-1 text-xs text-red-500">
+                  {errors.workCategory}
+                </p>
+              )}
             </div>
           )}
+
+          {/* 6. สภาพอากาศ */}
+          <div>
+            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              สภาพอากาศ <span className="text-red-500">*</span>
+            </label>
+            <div className="space-y-2 grid grid-cols-4 gap-4">
+              {weatherOptions.map((weather) => (
+                <label
+                  key={weather.value}
+                  className={`flex cursor-pointer items-center gap-3 rounded-md px-4 py-2 h-full ${weather.bgColor} ${weather.textColor}`}
+                >
+                  <input
+                    type="radio"
+                    name="weather"
+                    value={weather.value}
+                    checked={selectedWeather === weather.value}
+                    onChange={(e) => setSelectedWeather(e.target.value)}
+                    className="h-4 w-4"
+                  />
+                  <span className="font-medium">{weather.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
 
           {/* 6. หมายเหตุ/ผลการตรวจงาน */}
           <div>
@@ -1185,6 +1398,50 @@ export default function RepairBuildingConstructPage() {
             />
           </div>
 
+          <div>
+            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              รูปภาพก่อนปฏิบัติงาน
+            </label>
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            />
+            {uploadedImages.length > 0 && (
+              <div className="mt-3 grid grid-cols-4 gap-3">
+                {uploadedImages.map((file, index) => (
+                  <div key={index} className="relative">
+                    <img
+                      src={URL.createObjectURL(file)}
+                      alt={`Preview ${index + 1}`}
+                      className="h-24 w-full rounded-md object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                    >
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           {/* 6. รูปภาพผลการตรวจงาน */}
           <div>
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -1462,7 +1719,7 @@ export default function RepairBuildingConstructPage() {
               size="sm"
               variant="secondary"
               className="mt-0 mb-4 !bg-[#98d2ff] !border-[#333333] hover:!bg-[#16a2ff] !font-bold"
-              onClick={() => setIsOpenInspect(true)}
+              onClick={() => prepareModalInspectForm("add", null)}
             >
               <svg
                 fill="#000000"
@@ -1584,7 +1841,7 @@ export default function RepairBuildingConstructPage() {
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) =>
-                  row.status === "ส่งงานแล้ว" ? (
+                  row.work_statusName === "ส่งงานแล้ว" ? (
                     <TableActions
                       id={encryptId(row.id)} // Encrypt the ID for security in URLs
                       viewHref={`/daily-work-record/view`}
