@@ -23,7 +23,7 @@ interface VehicleDetail {
 }
 
 export default function VehicleReceiptPage() {
-    const [scale, setScale] = useState(1);
+    const [scale, setScale] = useState(1.3);
     const [keysearch, setKeysearch] = useState<string>('');
     const [receiptDate, setReceiptDate] = useState<string>('');
     const [customerBirthDate, setCustomerBirthDate] = useState<string>('');
@@ -287,7 +287,7 @@ export default function VehicleReceiptPage() {
 
                         {/* Service Type */}
 
-                        <div className="grid grid-cols-12 gap-2 mb-2 pt-2">
+                        <div className="grid grid-cols-12 gap-2 mb-2 pt-2 print:pt-0 print:-mt-2">
                             <div className="col-span-12 flex items-center gap-2">
                                 <div className="flex col-span-8 w-[25ch]">
                                     <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold whitespace-nowrap">
@@ -425,23 +425,24 @@ export default function VehicleReceiptPage() {
                             {/* Left Column - Vehicle Diagram */}
                             <div className="col-span-7 space-y-2">
                                 <div className="col-span-4 border border-gray-400 p-1">
-                                    <div className="bg-green-600 text-white text-center text-[12px] font-bold py-1 -m-1 mb-1">
-                                        ตรวจสอบสภาพรถ
-                                    </div>
-                                    <div className="text-xs mb-2 grid grid-cols-3 gap-1 text-[10px]">
-                                        <div>
-                                            <div className="font-semibold mb-1">ลมยาง</div>
-                                            <div className="flex gap-2 mb-1 items-center justify-center h-[100px]">
+
+                                    <div className="mb-2 grid grid-cols-3 gap-1 text-[10px]">
+                                        <div className='flex-col'>
+                                            <div className="bg-green-600 text-white text-center text-[12px] font-bold py-1 -m-1 mb-1">
+                                                ตรวจสอบสภาพรถ
+                                            </div>
+                                            <div className="font-semibold -mb-4">ลมยาง</div>
+                                            <div className="flex gap-2 mb-1 items-center justify-center h-[80px]">
                                                 <Image
                                                     src="/images/carCheckTyre.svg"
                                                     alt="Vehicle Receipt"
-                                                    width={48}
-                                                    height={48}
+                                                    width={32}
+                                                    height={32}
                                                 />
                                             </div>
                                         </div>
                                         {/* block2 */}
-                                        <div className='text-[10px]'>
+                                        <div className='flex-col text-[10px] ml-2'>
                                             <div className="font-semibold mb-1 mt-1">สภาพรถ</div>
                                             <div className="flex gap-2">
                                                 <label className="flex items-center gap-1">
@@ -469,7 +470,6 @@ export default function VehicleReceiptPage() {
                                                     <input type="checkbox" /> ไม่ปกติ
                                                 </label>
                                             </div>
-
                                         </div>
                                         {/* block3 */}
                                         <div>
@@ -512,7 +512,7 @@ export default function VehicleReceiptPage() {
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-1 text-[12px] mb-0">
-                                    <input type="checkbox" /> ยินยอมให้ตรวจเช็กห้องโดยสารและห้องเครื่องยนต์ (ข้อ 1-24)
+                                    <input type="checkbox" /> ยินยอมให้ตรวจเช็กห้องโดยสารและห้องเครื่องยนต์ (ข้อ 1-25)
                                 </div>
                                 <div className="flex items-center gap-1 text-[12px] mt-0">
                                     <input type="checkbox" /> ไม่ทำ Safety Check (เฉพาะข้อ 1-9)

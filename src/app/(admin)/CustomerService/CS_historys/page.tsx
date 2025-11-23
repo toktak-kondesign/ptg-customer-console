@@ -309,7 +309,7 @@ export default function CS_historysPage() {
                             <div className="text-cyan-500">
                                 {value === 'receive' && (
                                     <>
-                                        <input type="checkbox" className="mr-1 mt-0.5" /><span className="text-xs">อนุมัติรับรถ</span>
+                                        <input type="checkbox" className="mr-1 mt-0.5" /><span className="text-xs">อนุมัติส่งซ่อม</span>
                                     </>
                                 )}
                             </div>
