@@ -55,7 +55,7 @@ interface CalendarPlanEquipmentItem {
     checksheet_id: string;
     checksheet_name: string;
     frequency_id: number;
-    frequency_name: string;
+    frequency_name?: string;
     pm_status_id: number;
     assignee_name?: string | null;
 }
@@ -513,11 +513,23 @@ export default function ListCheckPage() {
 
                             mappedData.push({
                                 id: idCounter++,
-                                workOrderNo: item.EquipID || '',
+                                workOrderNo: item.EquipID || item.checksheet_name || '',
                                 scheduledDate: planDate,
                                 equipmentCode: item.EquipID || '',
                                 equipmentName: item.EquipDescription || '',
-                                equipmentType: `${item.equipType_code} - ${item.equipType_name}`,
+                                equipmentType: (() => {
+                                    const code = item.equipType_code;
+                                    const name = item.equipType_name;
+                                    // ถ้าไม่มีทั้ง code และ name (null, undefined, empty string) ให้แสดง "-"
+                                    if ((!code || code === 'null' || code === 'undefined') && 
+                                        (!name || name === 'null' || name === 'undefined')) {
+                                        return '-';
+                                    }
+                                    // กรองค่าที่เป็น falsy หรือ "null" หรือ "undefined" ออก
+                                    const parts = [code, name]
+                                        .filter(val => val && val !== 'null' && val !== 'undefined');
+                                    return parts.length > 0 ? parts.join(' - ') : '-';
+                                })(),
                                 location: item.locName || '',
                                 checksheetName: item.checksheet_name || '',
                                 frequency: item.frequency_name || '',
@@ -607,7 +619,19 @@ export default function ListCheckPage() {
                         scheduledDate: planDate,
                         equipmentCode: item.EquipID || '',
                         equipmentName: item.EquipDescription || '',
-                        equipmentType: `${item.equipType_code || ''} - ${item.equipType_name || ''}`.trim(),
+                        equipmentType: (() => {
+                            const code = item.equipType_code;
+                            const name = item.equipType_name;
+                            // ถ้าไม่มีทั้ง code และ name (null, undefined, empty string) ให้แสดง "-"
+                            if ((!code || code === 'null' || code === 'undefined') && 
+                                (!name || name === 'null' || name === 'undefined')) {
+                                return '-';
+                            }
+                            // กรองค่าที่เป็น falsy หรือ "null" หรือ "undefined" ออก
+                            const parts = [code, name]
+                                .filter(val => val && val !== 'null' && val !== 'undefined');
+                            return parts.length > 0 ? parts.join(' - ') : '-';
+                        })(),
                         location: item.locName || '',
                         checksheetName: item.checksheet_name || '',
                         frequency: item.frequency_name || '',
@@ -1901,7 +1925,7 @@ export default function ListCheckPage() {
                                             rel="noopener noreferrer"
                                             className="text-blue-600 dark:text-blue-400 hover:underline"
                                         >
-                                            {selectedEvent.workOrderNo}
+                                            {selectedEvent.equipmentCode || '-'}
                                         </a>
                                     </span>
                                     {selectedEvent.status === 'pending' && shouldShowAssignButton() && !selectedEvent.assignee_name && (
@@ -1921,9 +1945,11 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">วันที่กำหนดตรวจเช็ค:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.scheduledDate && selectedEvent.scheduledDate.includes(' ')
-                                        ? selectedEvent.scheduledDate.split(' ')[0]
-                                        : dayjs(selectedEvent.scheduledDate).format('DD/MM/BBBB')
+                                    {selectedEvent.scheduledDate
+                                        ? (selectedEvent.scheduledDate.includes(' ')
+                                            ? selectedEvent.scheduledDate.split(' ')[0]
+                                            : dayjs(selectedEvent.scheduledDate).format('DD/MM/BBBB'))
+                                        : '-'
                                     }
                                 </div>
                             </div>
@@ -1948,7 +1974,7 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">รหัสอุปกรณ์:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.equipmentCode}
+                                    {selectedEvent.equipmentCode || '-'}
                                 </div>
                             </div>
 
@@ -1956,7 +1982,7 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">ชื่ออุปกรณ์:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.equipmentName}
+                                    {selectedEvent.equipmentName || '-'}
                                 </div>
                             </div>
 
@@ -1964,7 +1990,7 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">ประเภทอุปกรณ์:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.equipmentType}
+                                    {selectedEvent.equipmentType || '-'}
                                 </div>
                             </div>
 
@@ -1972,7 +1998,7 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">ตำแหน่งที่ตั้ง:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.location}
+                                    {selectedEvent.location || '-'}
                                 </div>
                             </div>
 
@@ -1980,7 +2006,7 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">ชื่อเช็คชีท:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.checksheetName}
+                                    {selectedEvent.checksheetName || '-'}
                                 </div>
                             </div>
 
@@ -1988,7 +2014,7 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">ความถี่:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.frequency}
+                                    {selectedEvent.frequency || '-'}
                                 </div>
                             </div>
 

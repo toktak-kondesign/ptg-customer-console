@@ -81,7 +81,29 @@ export default function ConstructPrintModal({
             (item: any) => item.ticket_no_assign === section1?.ticket_no_assign
           )
         : null;
-      setAssignList(matchedRow || list[0] || {});
+      let current = matchedRow || list[0] || {};
+      
+      // Map ข้อมูลสำหรับ repair_construction: EquipID → xVehicleID_c, empCode → user_part_code
+      if (section1?.source === 'repair_construction') {
+        current = {
+          ...current,
+          // Map empCode ไปที่ user_part_code สำหรับรหัสพนักงาน (ใช้ empCode ก่อน ถ้าไม่มีค่อยใช้ user_part_code)
+          // ใช้ empCode เสมอถ้ามีค่า แม้ว่าจะเป็น "0000" ก็ตาม เพราะ "0000" เป็นค่าที่ถูกต้อง
+          user_part_code: (current.empCode !== undefined && current.empCode !== null && String(current.empCode).trim() !== "") 
+            ? String(current.empCode) 
+            : (current.user_part_code || ""),
+          // Map serviceReqList ให้ EquipID ไปที่ xVehicleID_c (ใช้ xVehicleID_c ก่อน ถ้าไม่มีค่อยใช้ EquipID)
+          serviceReqList: Array.isArray(current.serviceReqList)
+            ? current.serviceReqList.map((item: any) => ({
+                ...item,
+                // ใช้ xVehicleID_c ก่อน ถ้าไม่มีค่อยใช้ EquipID (เพื่อให้หมายเลขทะเบียนใช้ xVehicleID_c)
+                xVehicleID_c: item.xVehicleID_c || item.EquipID || "",
+              }))
+            : current.serviceReqList,
+        };
+      }
+      
+      setAssignList(current);
 
       // const materialRes = await callApi<any>(
       //   `${API_BASE_URL}/v1/material/list?page=1&perPage=10&ticket_no_assign=${section1?.ticket_no_assign}&include_list=1&status=2`,
@@ -107,8 +129,7 @@ export default function ConstructPrintModal({
       // );
 
       // setSection2Data(flattened);
-      const current = matchedRow || list[0] || {};
-      setAssignList(current);
+      // current ถูก declare แล้วข้างบน ไม่ต้อง declare ซ้ำ
       // fetchWorkNotes(current?.serviceReqAssign_id);
       // fetchSuspensionList(current?.serviceReqAssign_id);
     } catch (error) {
@@ -1307,7 +1328,12 @@ export default function ConstructPrintModal({
                   >
                     <UnderlineField
                       label="รหัสพนักงาน :"
-                      value={assignList?.user_part_code}
+                      value={
+                        // สำหรับ repair_construction: ใช้ section1.user_code ก่อน ถ้าไม่มีค่อยใช้ assignList.user_part_code
+                        section1?.source === 'repair_construction' && section1?.user_code
+                          ? section1.user_code
+                          : (assignList?.user_part_code || "")
+                      }
                     />
                   </div>
                   <div
@@ -1431,9 +1457,20 @@ export default function ConstructPrintModal({
                               value={(() => {
                                 const parts: string[] = [];
 
-                                // ค่าหลัก: EquipDescription
-                                if (item.EquipDescription) {
-                                  parts.push(item.EquipDescription);
+                                // สำหรับ repair_construction: แสดง EquipID | EquipDescription
+                                if (section1?.source === 'repair_construction') {
+                                  if (item.EquipID && item.EquipDescription) {
+                                    parts.push(`${item.EquipID} | ${item.EquipDescription}`);
+                                  } else if (item.EquipID) {
+                                    parts.push(item.EquipID);
+                                  } else if (item.EquipDescription) {
+                                    parts.push(item.EquipDescription);
+                                  }
+                                } else {
+                                  // ค่าหลัก: EquipDescription (ของเก่า)
+                                  if (item.EquipDescription) {
+                                    parts.push(item.EquipDescription);
+                                  }
                                 }
 
                                 // ถ้ามีเลขไมล์ทั้งก่อนหน้าและปัจจุบัน (> 0)
@@ -1557,9 +1594,20 @@ export default function ConstructPrintModal({
                             value={(() => {
                               const parts: string[] = [];
 
-                              // ค่าหลัก: EquipDescription
-                              if (item.EquipDescription) {
-                                parts.push(item.EquipDescription);
+                              // สำหรับ repair_construction: แสดง EquipID | EquipDescription
+                              if (section1?.source === 'repair_construction') {
+                                if (item.EquipID && item.EquipDescription) {
+                                  parts.push(`${item.EquipID} | ${item.EquipDescription}`);
+                                } else if (item.EquipID) {
+                                  parts.push(item.EquipID);
+                                } else if (item.EquipDescription) {
+                                  parts.push(item.EquipDescription);
+                                }
+                              } else {
+                                // ค่าหลัก: EquipDescription (ของเก่า)
+                                if (item.EquipDescription) {
+                                  parts.push(item.EquipDescription);
+                                }
                               }
 
                               // ถ้ามีเลขไมล์ทั้งก่อนหน้าและปัจจุบัน (> 0)

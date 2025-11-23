@@ -365,16 +365,29 @@ export default function UserGroupFormPage() {
                 required={true}
               />
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-7">
               <label htmlFor="supplier_code" className="w-2/12 md:w-2/12 text-sm font-medium">
                 รหัส Supplier :<span className="text-red-500"> *</span>
               </label>
-              <div className="w-10/12 md:w-10/12">
+              <div className="w-4/12 md:w-4/12">
                 <Input
                   type="text"
                   id="supplier_code"
                   name="supplier_code"
                   defaultValue={formData.supplier_code}
+                  onChange={handleInputChange}
+                  required
+                />
+              </div>
+              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+                เลขประจำตัวผู้เสียภาษี :<span className="text-red-500"> *</span>
+              </label>
+              <div className="w-4/12 md:w-4/12">
+                <Input
+                  type="text"
+                  id="tax_id"
+                  name="tax_id"
+                  defaultValue={formData.tax_id}
                   onChange={handleInputChange}
                   required
                 />
@@ -417,21 +430,7 @@ export default function UserGroupFormPage() {
                 </select>
               </div>
             </div>
-            <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                เลขประจำตัวผู้เสียภาษี :<span className="text-red-500"> *</span>
-              </label>
-              <div className="w-6/12 md:w-6/12">
-                <Input
-                  type="text"
-                  id="tax_id"
-                  name="tax_id"
-                  defaultValue={formData.tax_id}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-            </div>
+
             <div className="flex items-center gap-4">
               <label htmlFor="address" className="w-2/12 md:w-2/12 text-sm font-medium">
                 ที่อยู่ :
