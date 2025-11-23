@@ -1065,9 +1065,19 @@ export default function PMPlistPage() {
         <>
             <div>
                 <PageBreadCrumb
-                    pageTitle="ตั้งค่าข้อมูล"
-                    pageName={['วางแผนบำรุงรักษา', 'ยานพาหนะ']}
-                    paths={['', '']}
+                    pageTitle="สร้างแผน PM"
+                    pageName={[
+                        "วางแผนการบำรุงรักษา",
+                        "สร้างแผน PM",
+                        "ตั้งค่าตามระยะการใช้งาน"
+                    ]}
+                    paths={[
+                        '',
+                        '/pm-plan',
+                        '/pm-plan/checksheet-plan/',
+                        ''
+
+                    ]}
                 />
             </div>
             <div className="mt-4">
@@ -1193,8 +1203,25 @@ export default function PMPlistPage() {
                                     <span className="flex-1">รายการตั้งค่าการแจ้งเตือนล่าสุด</span>
 
                                     <button
+                                        type="button"
+                                        onClick={() => history.back()}
+                                        className="flex items-center gap-2 px-4 py-2 mr-4 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+                                    >
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            strokeWidth={1.5}
+                                            stroke="currentColor"
+                                            className="w-5 h-5"
+                                        >
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                                        </svg>
+                                        ย้อนกลับ
+                                    </button>
+                                    <button
                                         onClick={openItemModal}
-                                        className="inline-flex items-center justify-between px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
+                                        className="inline-flex items-center justify-between px-5 py-2 mr-4 text-gray-500 bg-gray-200 border border-gray-300 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
                                     >
                                         <div className="block">
                                             <div className="text-[11px] text-gray-400 whitespace-nowrap">คลิกเพื่อเลือก</div>

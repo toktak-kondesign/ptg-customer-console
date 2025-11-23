@@ -239,7 +239,7 @@ export default function VehicleReceiptPage() {
                     className="bg-white shadow-2xl"
                 >
                     {/* A4 Paper Size: 210mm x 297mm = 794px x 1123px at 96 DPI */}
-                    <div ref={printRef} className="w-[794px] h-[1123px] p-2 relative">
+                    <div ref={printRef} className="w-[794px] min-h-[1123px] p-2 relative">
                         {/* Header */}
                         <div className="pdfPMHeader"></div>
                         <div className="flex items-start justify-between grid-cols-4 mb-4">
@@ -433,12 +433,17 @@ export default function VehicleReceiptPage() {
                                             </div>
                                             <div className="font-semibold -mb-4">ลมยาง</div>
                                             <div className="flex gap-2 mb-1 items-center justify-center h-[80px]">
+                                                <input id="frLeftTyre" type="text" className="w-full border-b border-gray-200" />
+                                                <input id="frRightTyre" type="text" className="w-full border-b border-gray-200" />
                                                 <Image
                                                     src="/images/carCheckTyre.svg"
                                                     alt="Vehicle Receipt"
                                                     width={32}
                                                     height={32}
                                                 />
+                                                <input id="bkLeftTyre" type="text" className="w-full border-b border-gray-200" />
+                                                <input id="bkRightTyre" type="text" className="w-full border-b border-gray-200" />
+                                                <input id="equipTyre" type="text" className="w-full border-b border-gray-200" />
                                             </div>
                                         </div>
                                         {/* block2 */}
