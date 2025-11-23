@@ -16,7 +16,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import callApi from '@/services/api';
 import Swal from 'sweetalert2';
-import router from "next/router";
+import { useRouter } from 'next/navigation';
 import type { SweetAlertResult } from "sweetalert2";
 import StatusBadge from '@/components/ui/badges/StatusBadge';
 import Calendar from "@/components/calendar/Calendar";
@@ -25,7 +25,6 @@ import Calendar from "@/components/calendar/Calendar";
 dayjs.extend(buddhistEra);
 dayjs.extend(customParseFormat);
 dayjs.locale('th');
-
 interface CheckSheetData {
     id: number;
     checksheetId: string; // UUID จาก checksheet_id
@@ -123,6 +122,7 @@ export interface Option {
 }
 
 export default function PMPCheckSheetPage() {
+    const router = useRouter();
     // State for active tab
     const [activeTab, setActiveTab] = useState<'checksheet' | 'pmplan'>('pmplan');
 
@@ -1598,7 +1598,7 @@ export default function PMPCheckSheetPage() {
             alert('กรุณาเลือกเครื่องจักร / อุปกรณ์');
             return;
         }
-        
+
         if (!individualFormData.selectedChecksheet) {
             alert('กรุณาเลือกชื่อเช็คชีท');
             return;
@@ -1675,7 +1675,7 @@ export default function PMPCheckSheetPage() {
             Swal.fire({
                 icon: 'success',
                 title: 'บันทึกสำเร็จ!',
-                text: 'สร้างเช็คชีท/สร้างแผน PM สำเร็จ',
+                text: 'สร้างแผน PM สำเร็จ',
             }).then(() => {
                 window.location.reload();
                 // fetchCheckSheetPlan();
@@ -2343,10 +2343,10 @@ export default function PMPCheckSheetPage() {
     return (
         <div>
             <PageBreadCrumb
-                pageTitle="สร้างเช็คชีท/สร้างแผน PM"
+                pageTitle="สร้างแผน PM"
                 pageName={[
                     "วางแผนการบำรุงรักษา",
-                    "สร้างเช็คชีท/สร้างแผน PM"
+                    "สร้างแผน PM"
                 ]}
                 paths={[
                     '',
@@ -2384,7 +2384,7 @@ export default function PMPCheckSheetPage() {
                     <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
                         สร้างแผน PM
                     </h2>
-                    <div className="grid w-6/12 gap-6 md:grid-cols-2">
+                    <div className="grid w-9/12 gap-6 md:grid-cols-3">
                         <button
                             onClick={() => {
                                 // ล้างข้อมูลเฉพาะรายการเมื่อเปลี่ยนไปแบบกลุ่ม
@@ -2452,292 +2452,315 @@ export default function PMPCheckSheetPage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                             </svg>
                         </button>
+
+                        <button
+                            onClick={() => {
+                                // console.log('ลิงก์ไปหน้า Setting');
+                                router.push('/pm-plan/vehicle/');
+                                ;
+                            }}
+                            className={`inline-flex items-center justify-between w-full px-5 py-2 border rounded-lg cursor-pointer transition-all ${pmPlanSetupType === 'individual'
+                                ? 'text-white bg-blue-600 border-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-600'
+                                : 'text-gray-500 bg-gray-200 border-gray-200 hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600'
+                                }`}
+                        >
+                            <div className="block">
+                                <div className={`w-full text-[11px]`} >
+                                    คลิกเพื่อเลือก
+                                </div>
+                                <div className="w-full text-base">ตั้งค่าตามระยะการใช้งาน</div>
+                            </div>
+                            <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            </svg>
+                        </button>
                     </div>
                     {/* ตั้งค่าแบบกลุ่ม */}
 
-                    {pmPlanSetupType === 'group' && (
-                        <div className="mt-4 w-full">
-                            {
-                                !showScheduleTable && (
-                                    <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
-                                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                                            {/* ประเภทอุปกรณ์ */}
-                                            <div className="md:col-span-3">
-                                                <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
+                    {
+                        pmPlanSetupType === 'group' && (
+                            <div className="mt-4 w-full">
+                                {
+                                    !showScheduleTable && (
+                                        <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
+                                            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                                                {/* ประเภทอุปกรณ์ */}
+                                                <div className="md:col-span-3">
+                                                    <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
+                                                    <Select2
+                                                        options={[
+                                                            { value: '', label: 'ทั้งหมด' },
+                                                            ...selecteOptionsEquipType
+                                                        ]}
+                                                        value={selectedEquipmentCategory}
+                                                        onChange={(value) => {
+                                                            setSelectedEquipmentCategory(value);
+                                                            // เคลียร์ checksheetConfigs เมื่อเปลี่ยนประเภทอุปกรณ์
+                                                            setChecksheetConfigs([]);
+                                                        }}
+                                                        placeholder="เลือกประเภทอุปกรณ์"
+                                                        isSearchable={true}
+                                                    />
+                                                </div>
+
+                                                {/* เลือกเช็คชีท */}
+                                                <div className="md:col-span-6">
+                                                    <Label className="block text-sm font-medium mb-2 overflow-auto">เลือกเช็คชีทอย่างน้อย 1 อย่าง</Label>
+                                                    <Select
+                                                        isMulti
+                                                        options={selecteOptionsCheckSheet}
+                                                        value={selectedChecksheets}
+                                                        onChange={(selected) => {
+                                                            if (selected.length > 3) {
+                                                                Swal.fire({
+                                                                    icon: 'error',
+                                                                    title: 'เกิดข้อผิดพลาด!',
+                                                                    text: 'คุณสามารถเลือกเช็คชีทได้ไม่เกิน 3 รายการ',
+                                                                })
+                                                                return
+                                                            }
+
+                                                            setSelectedChecksheets(selected);
+                                                            // เคลียร์ checksheetConfigs เมื่อเปลี่ยนเช็คชีทที่เลือก
+                                                            setChecksheetConfigs([]);
+                                                        }}
+                                                        classNamePrefix="select"
+                                                        placeholder="เลือกเช็คชีท..."
+                                                        noOptionsMessage={() => 'ไม่พบข้อมูลเช็คชีท'}
+                                                        className="basic-multi-select w-full"
+                                                    />
+                                                </div>
+
+
+
+                                                {/* ปุ่มตั้งค่า */}
+                                                <div className="md:col-span-2 flex items-end">
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="primary-root text-white w-full h-[45px]"
+                                                        onClick={handleOpenSettings}
+                                                    >
+                                                        <svg className="w-5 h-5" fill="currentColor" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M415.9 274.5C428.1 271.2 440.9 277 446.4 288.3L465 325.9C475.3 327.3 485.4 330.1 494.9 334L529.9 310.7C540.4 303.7 554.3 305.1 563.2 314L582.4 333.2C591.3 342.1 592.7 356.1 585.7 366.5L562.4 401.4C564.3 406.1 566 411 567.4 416.1C568.8 421.2 569.7 426.2 570.4 431.3L608.1 449.9C619.4 455.5 625.2 468.3 621.9 480.4L614.9 506.6C611.6 518.7 600.3 526.9 587.7 526.1L545.7 523.4C539.4 531.5 532.1 539 523.8 545.4L526.5 587.3C527.3 599.9 519.1 611.3 507 614.5L480.8 621.5C468.6 624.8 455.9 619 450.3 607.7L431.7 570.1C421.4 568.7 411.3 565.9 401.8 562L366.8 585.3C356.3 592.3 342.4 590.9 333.5 582L314.3 562.8C305.4 553.9 304 540 311 529.5L334.3 494.5C332.4 489.8 330.7 484.9 329.3 479.8C327.9 474.7 327 469.6 326.3 464.6L288.6 446C277.3 440.4 271.6 427.6 274.8 415.5L281.8 389.3C285.1 377.2 296.4 369 309 369.8L350.9 372.5C357.2 364.4 364.5 356.9 372.8 350.5L370.1 308.7C369.3 296.1 377.5 284.7 389.6 281.5L415.8 274.5zM448.4 404C424.1 404 404.4 423.7 404.5 448.1C404.5 472.4 424.2 492 448.5 492C472.8 492 492.5 472.3 492.5 448C492.4 423.6 472.7 404 448.4 404zM224.9 18.5L251.1 25.5C263.2 28.8 271.4 40.2 270.6 52.7L267.9 94.5C276.2 100.9 283.5 108.3 289.8 116.5L331.8 113.8C344.3 113 355.7 121.2 359 133.3L366 159.5C369.2 171.6 363.5 184.4 352.2 190L314.5 208.6C313.8 213.7 312.8 218.8 311.5 223.8C310.2 228.8 308.4 233.8 306.5 238.5L329.8 273.5C336.8 284 335.4 297.9 326.5 306.8L307.3 326C298.4 334.9 284.5 336.3 274 329.3L239 306C229.5 309.9 219.4 312.7 209.1 314.1L190.5 351.7C184.9 363 172.1 368.7 160 365.5L133.8 358.5C121.6 355.2 113.5 343.8 114.3 331.3L117 289.4C108.7 283 101.4 275.6 95.1 267.4L53.1 270.1C40.6 270.9 29.2 262.7 25.9 250.6L18.9 224.4C15.7 212.3 21.4 199.5 32.7 193.9L70.4 175.3C71.1 170.2 72.1 165.2 73.4 160.1C74.8 155 76.4 150.1 78.4 145.4L55.1 110.5C48.1 100 49.5 86.1 58.4 77.2L77.6 58C86.5 49.1 100.4 47.7 110.9 54.7L145.9 78C155.4 74.1 165.5 71.3 175.8 69.9L194.4 32.3C200 21 212.7 15.3 224.9 18.5zM192.4 148C168.1 148 148.4 167.7 148.4 192C148.4 216.3 168.1 236 192.4 236C216.7 236 236.4 216.3 236.4 192C236.4 167.7 216.7 148 192.4 148z" /></svg>
+                                                        ตั้งค่า
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )
+                                }
+
+                                {/* ตารางบันทึกวันที่เริ่มทำแผน PM */}
+                                {showScheduleTable && (
+                                    <div className="mt-6 bg-yellow-50 border border-orange-100 shadow-md dark:bg-gray-800 rounded-lg shadow p-6">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                                                เลือกวันที่เริ่มทำแผน PM
+                                            </h3>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm text-gray-600 dark:text-gray-400">ค้นหา:</span>
+                                                <input
+                                                    type="text"
+                                                    placeholder="ค้นหา..."
+                                                    className="px-3 py-2 border border-gray-300 rounded-lg text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                    onChange={(e) => setKeywordSearchPlanPm(e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+                                            <div className="md:col-span-4">
+                                                <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
                                                 <Select2
-                                                    options={[
-                                                        { value: '', label: 'ทั้งหมด' },
-                                                        ...selecteOptionsEquipType
-                                                    ]}
-                                                    value={selectedEquipmentCategory}
+                                                    options={selecteOptionsCompany}
+                                                    value={selectedCompany}
                                                     onChange={(value) => {
-                                                        setSelectedEquipmentCategory(value);
-                                                        // เคลียร์ checksheetConfigs เมื่อเปลี่ยนประเภทอุปกรณ์
-                                                        setChecksheetConfigs([]);
+                                                        setSelectedCompany(value);
                                                     }}
-                                                    placeholder="เลือกประเภทอุปกรณ์"
+                                                    placeholder="เลือกบริษัท"
                                                     isSearchable={true}
                                                 />
                                             </div>
 
-                                            {/* เลือกเช็คชีท */}
-                                            <div className="md:col-span-6">
-                                                <Label className="block text-sm font-medium mb-2 overflow-auto">เลือกเช็คชีทอย่างน้อย 1 อย่าง</Label>
-                                                <Select
-                                                    isMulti
-                                                    options={selecteOptionsCheckSheet}
-                                                    value={selectedChecksheets}
-                                                    onChange={(selected) => {
-                                                        if (selected.length > 3) {
-                                                            Swal.fire({
-                                                                icon: 'error',
-                                                                title: 'เกิดข้อผิดพลาด!',
-                                                                text: 'คุณสามารถเลือกเช็คชีทได้ไม่เกิน 3 รายการ',
-                                                            })
-                                                            return
-                                                        }
-
-                                                        setSelectedChecksheets(selected);
-                                                        // เคลียร์ checksheetConfigs เมื่อเปลี่ยนเช็คชีทที่เลือก
-                                                        setChecksheetConfigs([]);
+                                            <div className="md:col-span-4">
+                                                <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
+                                                <Select2
+                                                    options={selecteOptionsPart}
+                                                    value={selectedPart}
+                                                    onChange={(value) => {
+                                                        setSelectedPart(value);
                                                     }}
-                                                    classNamePrefix="select"
-                                                    placeholder="เลือกเช็คชีท..."
-                                                    noOptionsMessage={() => 'ไม่พบข้อมูลเช็คชีท'}
-                                                    className="basic-multi-select w-full"
+                                                    placeholder="เลือกฝ่าย"
+                                                    isSearchable={true}
                                                 />
                                             </div>
 
+                                            <div className="md:col-span-4">
+                                                <Label className="block text-sm font-medium mb-2">แผนก</Label>
+                                                <Select2
+                                                    options={selecteOptionsDepartment}
+                                                    value={selectedDepartment}
+                                                    onChange={(value) => {
+                                                        setSelectedDepartment(value);
+                                                    }}
+                                                    placeholder="เลือกแผนก"
+                                                    isSearchable={true}
+                                                />
+                                            </div>
+                                        </div>
 
+                                        <div className="w-full overflow-x-auto">
+                                            <table className="w-full text-sm text-left border-collapse">
+                                                <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                                                    <tr>
+                                                        <th scope="col" className="px-4 py-3 border border-gray-300 dark:border-gray-600" rowSpan={2}>
+                                                            <div className="flex items-center gap-1">
+                                                                <span>อุปกรณ์</span>
+                                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                                                                </svg>
+                                                            </div>
+                                                        </th>
+                                                        <th scope="col" className="px-4 py-3 border border-gray-300 dark:border-gray-600" rowSpan={2}>
+                                                            <div className="flex items-center gap-1">
+                                                                <span>ประเภทอุปกรณ์/เครื่องจักร</span>
+                                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                                                                </svg>
+                                                            </div>
+                                                        </th>
+                                                        <th scope="col" className="px-4 py-3 border border-gray-300 dark:border-gray-600" rowSpan={2}>
+                                                            <div className="flex items-center gap-1">
+                                                                <span>สถานที่ตั้งเครื่องจักร/อุปกรณ์</span>
+                                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                                                                </svg>
+                                                            </div>
+                                                        </th>
 
-                                            {/* ปุ่มตั้งค่า */}
-                                            <div className="md:col-span-2 flex items-end">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="primary-root text-white w-full h-[45px]"
-                                                    onClick={handleOpenSettings}
+                                                        {checksheetConfigs.map((config) => (
+                                                            <th
+                                                                key={config.id}
+                                                                scope="col"
+                                                                className="px-4 py-3 border border-gray-300 dark:border-gray-600 text-center bg-blue-50 dark:bg-blue-900/20"
+                                                                colSpan={1}
+                                                            >
+                                                                {config.name}
+                                                            </th>
+                                                        ))}
+                                                    </tr>
+                                                    <tr>
+                                                        {checksheetConfigs.map((config) => (
+                                                            <th
+                                                                key={`${config.id}-details`}
+                                                                className="px-4 py-3 border border-gray-300 dark:border-gray-600 text-left bg-blue-50 dark:bg-blue-900/20"
+                                                            >
+                                                                <div className="text-xs font-normal text-red-600 dark:text-red-400">
+                                                                    ความถี่ : {dataFrequency.find((frequency) => frequency.frequency_id == config.frequency)?.frequency_name}
+                                                                </div>
+                                                                <div className="text-xs font-normal text-red-600 dark:text-red-400">
+                                                                    แจ้งเตือน : {dataAlert.find((alert) => alert.alert_id == config.notification)?.alert_name}
+                                                                </div>
+                                                            </th>
+                                                        ))}
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="bg-white dark:bg-gray-800">
+                                                    {equipmentSchedules
+                                                        .filter((equipment) => {
+                                                            if (keywordSearchPlanPm === '') return true;
+                                                            return (
+                                                                equipment.equipCode?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
+                                                                equipment.equipmentType?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
+                                                                equipment.location?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase())
+                                                            );
+                                                        })
+                                                        .map((equipment, index) => {
+
+                                                            return (
+                                                                <tr key={equipment.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
+                                                                    <td
+                                                                        className="px-4 py-3 border border-gray-300 dark:border-gray-600"
+                                                                        dangerouslySetInnerHTML={{ __html: equipment.equipCode }}
+                                                                    />
+                                                                    <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
+                                                                        {equipment.equipmentType}
+                                                                    </td>
+                                                                    <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
+                                                                        {equipment.location}
+                                                                    </td>
+
+                                                                    {checksheetConfigs.map((config) => {
+                                                                        const storedDate = equipment.checksheetDates[config.id] || '';
+                                                                        // console.log("equipment.id => ", equipment)
+                                                                        return (
+                                                                            <td
+                                                                                key={`${equipment.id}-${config.id}`}
+                                                                                className="px-4 py-3 border border-gray-300 dark:border-gray-600"
+                                                                            >
+                                                                                <div className="relative">
+                                                                                    <input
+                                                                                        type="text"
+                                                                                        value={storedDate}
+                                                                                        readOnly
+                                                                                        onClick={() => openCalendar(equipment.equipment_id, config.id)}
+                                                                                        placeholder="วัน/เดือน/ปี"
+                                                                                        className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                                                    />
+                                                                                    <div
+                                                                                        className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                                                                        onClick={() => openCalendar(equipment.equipment_id, config.id)}
+                                                                                    >
+                                                                                        <svg
+                                                                                            xmlns="http://www.w3.org/2000/svg"
+                                                                                            width="16"
+                                                                                            height="16"
+                                                                                            fill="currentColor"
+                                                                                            viewBox="0 0 16 16"
+                                                                                        >
+                                                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                                                        </svg>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </td>
+                                                                        );
+                                                                    })}
+                                                                </tr>
+                                                            )
+                                                        })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <div className="mt-4 flex items-center justify-between">
+                                            <div className="text-sm text-gray-600 dark:text-gray-400">
+                                                แสดง 1 ถึง {equipmentSchedules.length} แถว
+                                            </div>
+                                            <div className="flex gap-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowScheduleTable(false)}
+                                                    className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
                                                 >
-                                                    <svg className="w-5 h-5" fill="currentColor" stroke="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M415.9 274.5C428.1 271.2 440.9 277 446.4 288.3L465 325.9C475.3 327.3 485.4 330.1 494.9 334L529.9 310.7C540.4 303.7 554.3 305.1 563.2 314L582.4 333.2C591.3 342.1 592.7 356.1 585.7 366.5L562.4 401.4C564.3 406.1 566 411 567.4 416.1C568.8 421.2 569.7 426.2 570.4 431.3L608.1 449.9C619.4 455.5 625.2 468.3 621.9 480.4L614.9 506.6C611.6 518.7 600.3 526.9 587.7 526.1L545.7 523.4C539.4 531.5 532.1 539 523.8 545.4L526.5 587.3C527.3 599.9 519.1 611.3 507 614.5L480.8 621.5C468.6 624.8 455.9 619 450.3 607.7L431.7 570.1C421.4 568.7 411.3 565.9 401.8 562L366.8 585.3C356.3 592.3 342.4 590.9 333.5 582L314.3 562.8C305.4 553.9 304 540 311 529.5L334.3 494.5C332.4 489.8 330.7 484.9 329.3 479.8C327.9 474.7 327 469.6 326.3 464.6L288.6 446C277.3 440.4 271.6 427.6 274.8 415.5L281.8 389.3C285.1 377.2 296.4 369 309 369.8L350.9 372.5C357.2 364.4 364.5 356.9 372.8 350.5L370.1 308.7C369.3 296.1 377.5 284.7 389.6 281.5L415.8 274.5zM448.4 404C424.1 404 404.4 423.7 404.5 448.1C404.5 472.4 424.2 492 448.5 492C472.8 492 492.5 472.3 492.5 448C492.4 423.6 472.7 404 448.4 404zM224.9 18.5L251.1 25.5C263.2 28.8 271.4 40.2 270.6 52.7L267.9 94.5C276.2 100.9 283.5 108.3 289.8 116.5L331.8 113.8C344.3 113 355.7 121.2 359 133.3L366 159.5C369.2 171.6 363.5 184.4 352.2 190L314.5 208.6C313.8 213.7 312.8 218.8 311.5 223.8C310.2 228.8 308.4 233.8 306.5 238.5L329.8 273.5C336.8 284 335.4 297.9 326.5 306.8L307.3 326C298.4 334.9 284.5 336.3 274 329.3L239 306C229.5 309.9 219.4 312.7 209.1 314.1L190.5 351.7C184.9 363 172.1 368.7 160 365.5L133.8 358.5C121.6 355.2 113.5 343.8 114.3 331.3L117 289.4C108.7 283 101.4 275.6 95.1 267.4L53.1 270.1C40.6 270.9 29.2 262.7 25.9 250.6L18.9 224.4C15.7 212.3 21.4 199.5 32.7 193.9L70.4 175.3C71.1 170.2 72.1 165.2 73.4 160.1C74.8 155 76.4 150.1 78.4 145.4L55.1 110.5C48.1 100 49.5 86.1 58.4 77.2L77.6 58C86.5 49.1 100.4 47.7 110.9 54.7L145.9 78C155.4 74.1 165.5 71.3 175.8 69.9L194.4 32.3C200 21 212.7 15.3 224.9 18.5zM192.4 148C168.1 148 148.4 167.7 148.4 192C148.4 216.3 168.1 236 192.4 236C216.7 236 236.4 216.3 236.4 192C236.4 167.7 216.7 148 192.4 148z" /></svg>
-                                                    ตั้งค่า
-                                                </Button>
+                                                    ย้อนกลับ
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        handleSavePlanEquipment()
+                                                    }}
+                                                    disabled={disabledBtnSaveGroup}
+                                                    className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
+                                                >
+                                                    บันทึก
+                                                </button>
                                             </div>
                                         </div>
                                     </div>
-                                )
-                            }
+                                )}
 
-                            {/* ตารางบันทึกวันที่เริ่มทำแผน PM */}
-                            {showScheduleTable && (
-                                <div className="mt-6 bg-yellow-50 border border-orange-100 shadow-md dark:bg-gray-800 rounded-lg shadow p-6">
-                                    <div className="flex items-center justify-between mb-4">
-                                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                                            เลือกวันที่เริ่มทำแผน PM
-                                        </h3>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-sm text-gray-600 dark:text-gray-400">ค้นหา:</span>
-                                            <input
-                                                type="text"
-                                                placeholder="ค้นหา..."
-                                                className="px-3 py-2 border border-gray-300 rounded-lg text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                onChange={(e) => setKeywordSearchPlanPm(e.target.value)}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label> 
-                                            <Select2
-                                                options={selecteOptionsCompany}
-                                                value={selectedCompany}
-                                                onChange={(value) => {
-                                                    setSelectedCompany(value);
-                                                }}
-                                                placeholder="เลือกบริษัท"
-                                                isSearchable={true}
-                                            />
-                                        </div>
-
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
-                                            <Select2
-                                                options={selecteOptionsPart}
-                                                value={selectedPart}
-                                                onChange={(value) => {
-                                                    setSelectedPart(value);
-                                                }}
-                                                placeholder="เลือกฝ่าย"
-                                                isSearchable={true}
-                                            />
-                                        </div>
-
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">แผนก</Label>
-                                            <Select2
-                                                options={selecteOptionsDepartment}
-                                                value={selectedDepartment}
-                                                onChange={(value) => {
-                                                    setSelectedDepartment(value);
-                                                }}
-                                                placeholder="เลือกแผนก"
-                                                isSearchable={true}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="w-full overflow-x-auto">
-                                        <table className="w-full text-sm text-left border-collapse">
-                                            <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
-                                                <tr>
-                                                    <th scope="col" className="px-4 py-3 border border-gray-300 dark:border-gray-600" rowSpan={2}>
-                                                        <div className="flex items-center gap-1">
-                                                            <span>อุปกรณ์</span>
-                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                                                            </svg>
-                                                        </div>
-                                                    </th>
-                                                    <th scope="col" className="px-4 py-3 border border-gray-300 dark:border-gray-600" rowSpan={2}>
-                                                        <div className="flex items-center gap-1">
-                                                            <span>ประเภทอุปกรณ์/เครื่องจักร</span>
-                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                                                            </svg>
-                                                        </div>
-                                                    </th>
-                                                    <th scope="col" className="px-4 py-3 border border-gray-300 dark:border-gray-600" rowSpan={2}>
-                                                        <div className="flex items-center gap-1">
-                                                            <span>สถานที่ตั้งเครื่องจักร/อุปกรณ์</span>
-                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                                                            </svg>
-                                                        </div>
-                                                    </th>
-
-                                                    {checksheetConfigs.map((config) => (
-                                                        <th
-                                                            key={config.id}
-                                                            scope="col"
-                                                            className="px-4 py-3 border border-gray-300 dark:border-gray-600 text-center bg-blue-50 dark:bg-blue-900/20"
-                                                            colSpan={1}
-                                                        >
-                                                            {config.name}
-                                                        </th>
-                                                    ))}
-                                                </tr>
-                                                <tr>
-                                                    {checksheetConfigs.map((config) => (
-                                                        <th
-                                                            key={`${config.id}-details`}
-                                                            className="px-4 py-3 border border-gray-300 dark:border-gray-600 text-left bg-blue-50 dark:bg-blue-900/20"
-                                                        >
-                                                            <div className="text-xs font-normal text-red-600 dark:text-red-400">
-                                                                ความถี่ : {dataFrequency.find((frequency) => frequency.frequency_id == config.frequency)?.frequency_name}
-                                                            </div>
-                                                            <div className="text-xs font-normal text-red-600 dark:text-red-400">
-                                                                แจ้งเตือน : {dataAlert.find((alert) => alert.alert_id == config.notification)?.alert_name}
-                                                            </div>
-                                                        </th>
-                                                    ))}
-                                                </tr>
-                                            </thead>
-                                            <tbody className="bg-white dark:bg-gray-800">
-                                                {equipmentSchedules
-                                                    .filter((equipment) => {
-                                                        if (keywordSearchPlanPm === '') return true;
-                                                        return (
-                                                            equipment.equipCode?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
-                                                            equipment.equipmentType?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
-                                                            equipment.location?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase())
-                                                        );
-                                                    })
-                                                    .map((equipment, index) => {
-
-                                                        return (
-                                                            <tr key={equipment.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                                                                <td
-                                                                    className="px-4 py-3 border border-gray-300 dark:border-gray-600"
-                                                                    dangerouslySetInnerHTML={{ __html: equipment.equipCode }}
-                                                                />
-                                                                <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
-                                                                    {equipment.equipmentType}
-                                                                </td>
-                                                                <td className="px-4 py-3 border border-gray-300 dark:border-gray-600">
-                                                                    {equipment.location}
-                                                                </td>
-
-                                                                {checksheetConfigs.map((config) => {
-                                                                    const storedDate = equipment.checksheetDates[config.id] || '';
-                                                                    // console.log("equipment.id => ", equipment)
-                                                                    return (
-                                                                        <td
-                                                                            key={`${equipment.id}-${config.id}`}
-                                                                            className="px-4 py-3 border border-gray-300 dark:border-gray-600"
-                                                                        >
-                                                                            <div className="relative">
-                                                                                <input
-                                                                                    type="text"
-                                                                                    value={storedDate}
-                                                                                    readOnly
-                                                                                    onClick={() => openCalendar(equipment.equipment_id, config.id)}
-                                                                                    placeholder="วัน/เดือน/ปี"
-                                                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                                                                />
-                                                                                <div
-                                                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                                                    onClick={() => openCalendar(equipment.equipment_id, config.id)}
-                                                                                >
-                                                                                    <svg
-                                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                                        width="16"
-                                                                                        height="16"
-                                                                                        fill="currentColor"
-                                                                                        viewBox="0 0 16 16"
-                                                                                    >
-                                                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                                                    </svg>
-                                                                                </div>
-                                                                            </div>
-                                                                        </td>
-                                                                    );
-                                                                })}
-                                                            </tr>
-                                                        )
-                                                    })}
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    <div className="mt-4 flex items-center justify-between">
-                                        <div className="text-sm text-gray-600 dark:text-gray-400">
-                                            แสดง 1 ถึง {equipmentSchedules.length} แถว
-                                        </div>
-                                        <div className="flex gap-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowScheduleTable(false)}
-                                                className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
-                                            >
-                                                ย้อนกลับ
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    handleSavePlanEquipment()
-                                                }}
-                                                disabled={disabledBtnSaveGroup}
-                                                className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
-                                            >
-                                                บันทึก
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* ตารางประวัติรายการ */}
-                            {/* <div className="mt-6">
+                                {/* ตารางประวัติรายการ */}
+                                {/* <div className="mt-6">
                                 <div className="w-full inline-block align-middle overflow-x-auto">
                                     <DataTable
                                         columns={pmPlanColumns}
@@ -2752,58 +2775,60 @@ export default function PMPCheckSheetPage() {
                                     />
                                 </div>
                             </div> */}
-                        </div>
-                    )}
+                            </div>
+                        )
+                    }
                     {/* ตั้งค่าแบบกลุ่ม */}
 
                     {/* ตั้งค่าเฉพาะรายการ */}
-                    {pmPlanSetupType === 'individual' && (
-                        <div className="mt-4 w-full">
-                            <div className="bg-blue-50 border border-blue-200 p-6 rounded-lg">
-                                <div className="space-y-6">
-                                    {/* เครื่องจักร / อุปกรณ์ */}
-                                    <div>
-                                        <Label className="block text-sm font-medium mb-2">
-                                            เครื่องจักร / อุปกรณ์ <span className="text-red-500">*</span>
-                                        </Label>
-                                        <Select2
-                                            options={selecteOptionsEquiptments}
-                                            value={individualFormData.selectedEquipment}
-                                            onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedEquipment: value }))}
-                                            placeholder="เลือกเครื่องจักร / อุปกรณ์"
-                                            isSearchable={true}
-                                        />
-                                    </div>
+                    {
+                        pmPlanSetupType === 'individual' && (
+                            <div className="mt-4 w-full">
+                                <div className="bg-blue-50 border border-blue-200 p-6 rounded-lg">
+                                    <div className="space-y-6">
+                                        {/* เครื่องจักร / อุปกรณ์ */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                เครื่องจักร / อุปกรณ์ <span className="text-red-500">*</span>
+                                            </Label>
+                                            <Select2
+                                                options={selecteOptionsEquiptments}
+                                                value={individualFormData.selectedEquipment}
+                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedEquipment: value }))}
+                                                placeholder="เลือกเครื่องจักร / อุปกรณ์"
+                                                isSearchable={true}
+                                            />
+                                        </div>
 
-                                    {/* ชื่อเช็คชีท */}
-                                    <div>
-                                        <Label className="block text-sm font-medium mb-2">
-                                            ชื่อเช็คชีท <span className="text-red-500">*</span>
-                                        </Label>
-                                        <Select
-                                            isMulti
-                                            options={selecteOptionsCheckSheet}
-                                            value={individualFormData.selectedChecksheet}
-                                            onChange={(selected: any) => {
-                                                if (selected.length > 3) {
-                                                    Swal.fire({
-                                                        icon: 'error',
-                                                        title: 'เกิดข้อผิดพลาด!',
-                                                        text: 'คุณสามารถเลือกเช็คชีทได้ไม่เกิน 3 รายการ',
-                                                    })
-                                                    return
-                                                }
-                                                setIndividualFormData(prev => ({ ...prev, selectedChecksheet: selected }))
-                                            }}
-                                            classNamePrefix="select"
-                                            placeholder="เลือกเช็คชีท..."
-                                            noOptionsMessage={() => 'ไม่พบข้อมูลเช็คชีท'}
-                                            className="basic-multi-select w-full"
-                                        />
-                                    </div>
+                                        {/* ชื่อเช็คชีท */}
+                                        <div>
+                                            <Label className="block text-sm font-medium mb-2">
+                                                ชื่อเช็คชีท <span className="text-red-500">*</span>
+                                            </Label>
+                                            <Select
+                                                isMulti
+                                                options={selecteOptionsCheckSheet}
+                                                value={individualFormData.selectedChecksheet}
+                                                onChange={(selected: any) => {
+                                                    if (selected.length > 3) {
+                                                        Swal.fire({
+                                                            icon: 'error',
+                                                            title: 'เกิดข้อผิดพลาด!',
+                                                            text: 'คุณสามารถเลือกเช็คชีทได้ไม่เกิน 3 รายการ',
+                                                        })
+                                                        return
+                                                    }
+                                                    setIndividualFormData(prev => ({ ...prev, selectedChecksheet: selected }))
+                                                }}
+                                                classNamePrefix="select"
+                                                placeholder="เลือกเช็คชีท..."
+                                                noOptionsMessage={() => 'ไม่พบข้อมูลเช็คชีท'}
+                                                className="basic-multi-select w-full"
+                                            />
+                                        </div>
 
-                                    {/* กำหนดวันที่ Checkbox */}
-                                    {/* <div>
+                                        {/* กำหนดวันที่ Checkbox */}
+                                        {/* <div>
                                         <div className="flex items-center">
                                             <input
                                                 type="checkbox"
@@ -2818,201 +2843,201 @@ export default function PMPCheckSheetPage() {
                                         </div>
                                     </div> */}
 
-                                    {/* Schedule Fields - แสดงเมื่อติ๊ก checkbox */}
-                                    {/* {individualFormData.enableSchedule && ( */}
-                                    <div className="bg-white dark:bg-gray-700 p-6 rounded-lg border border-gray-300 dark:border-gray-600 space-y-6">
-                                        <div className="space-y-2 grid grid-cols-4 gap-4">
-                                            {/* เริ่มต้นตั้งแต่วันที่ */}
-                                            <div>
-                                                <Label className="block text-sm font-medium mb-2">
-                                                    เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
-                                                </Label>
-                                                <div className="relative">
-                                                    <input
-                                                        type="text"
-                                                        value={individualFormData.startDate}
-                                                        readOnly
-                                                        onClick={() => setIndividualCalendarOpen(true)}
-                                                        placeholder="เลือกวันที่"
-                                                        className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                                    />
-                                                    <div
-                                                        className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                                                        onClick={() => setIndividualCalendarOpen(true)}
-                                                    >
-                                                        <svg
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            width="20"
-                                                            height="20"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 16 16"
+                                        {/* Schedule Fields - แสดงเมื่อติ๊ก checkbox */}
+                                        {/* {individualFormData.enableSchedule && ( */}
+                                        <div className="bg-white dark:bg-gray-700 p-6 rounded-lg border border-gray-300 dark:border-gray-600 space-y-6">
+                                            <div className="space-y-2 grid grid-cols-4 gap-4">
+                                                {/* เริ่มต้นตั้งแต่วันที่ */}
+                                                <div>
+                                                    <Label className="block text-sm font-medium mb-2">
+                                                        เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
+                                                    </Label>
+                                                    <div className="relative">
+                                                        <input
+                                                            type="text"
+                                                            value={individualFormData.startDate}
+                                                            readOnly
+                                                            onClick={() => setIndividualCalendarOpen(true)}
+                                                            placeholder="เลือกวันที่"
+                                                            className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                        />
+                                                        <div
+                                                            className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                                                            onClick={() => setIndividualCalendarOpen(true)}
                                                         >
-                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                        </svg>
+                                                            <svg
+                                                                xmlns="http://www.w3.org/2000/svg"
+                                                                width="20"
+                                                                height="20"
+                                                                fill="currentColor"
+                                                                viewBox="0 0 16 16"
+                                                            >
+                                                                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                            </svg>
+                                                        </div>
                                                     </div>
+                                                </div>
+
+                                                {/* ความถี่ (วัน) */}
+                                                <div>
+                                                    <Label className="block text-sm font-medium mb-2">
+                                                        ความถี่ (วัน) <span className="text-red-500">*</span>
+                                                    </Label>
+                                                    <Select2
+                                                        options={selecteOptionsFrequency}
+                                                        value={individualFormData.frequency}
+                                                        onChange={(value) => setIndividualFormData(prev => ({ ...prev, frequency: value }))}
+                                                        placeholder="เลือกความถี่"
+                                                        isSearchable={false}
+                                                    />
+                                                </div>
+
+                                                {/* แจ้งเตือน */}
+                                                <div>
+                                                    <Label className="block text-sm font-medium mb-2">
+                                                        แจ้งเตือน <span className="text-red-500">*</span>
+                                                    </Label>
+                                                    <Select2
+                                                        options={[
+                                                            { value: '', label: 'ไม่ระบุ' },
+                                                            ...selecteOptionsAlertFormIndividual
+                                                        ]}
+                                                        value={individualFormData.notification}
+                                                        onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
+                                                        placeholder="เลือกการแจ้งเตือน"
+                                                        isSearchable={false}
+                                                    />
+                                                </div>
+
+                                                {/* คะแนน */}
+                                                <div>
+                                                    <Label className="block text-sm font-medium mb-2">
+                                                        คะแนน <span className="text-red-500">*</span>
+                                                    </Label>
+                                                    <Select2
+                                                        options={selecteOptionsPMScore}
+                                                        value={individualFormData.selectedScore}
+                                                        onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedScore: value }))}
+                                                        placeholder="เลือกเช็คชีท"
+                                                        isSearchable={true}
+                                                    />
                                                 </div>
                                             </div>
 
-                                            {/* ความถี่ (วัน) */}
-                                            <div>
-                                                <Label className="block text-sm font-medium mb-2">
-                                                    ความถี่ (วัน) <span className="text-red-500">*</span>
-                                                </Label>
+                                            {/* กำหนดวันในรอบ - แสดงเมื่อเลือก specify_weekday */}
+                                            {individualFormData.frequency === 'specify_weekday' && (
+                                                <div>
+                                                    <Label className="block text-sm font-medium mb-2">
+                                                        กำหนดวันในรอบ <span className="text-red-500">*</span>
+                                                    </Label>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {[
+                                                            { value: 'Monday', label: 'จ' },
+                                                            { value: 'Tuesday', label: 'อ' },
+                                                            { value: 'Wednesday', label: 'พ' },
+                                                            { value: 'Thursday', label: 'พฤ' },
+                                                            { value: 'Friday', label: 'ศ' },
+                                                            { value: 'Saturday', label: 'ส' },
+                                                            { value: 'Sunday', label: 'อา' }
+                                                        ].map((day) => (
+                                                            <button
+                                                                key={day.value}
+                                                                type="button"
+                                                                onClick={() => handleToggleIndividualWeekday(day.value)}
+                                                                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${individualFormData.weekdays.includes(day.value)
+                                                                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                                                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500'
+                                                                    }`}
+                                                            >
+                                                                {day.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                        {/* )} */}
+
+                                        <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+                                            <div className="md:col-span-4">
+                                                <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
                                                 <Select2
-                                                    options={selecteOptionsFrequency}
-                                                    value={individualFormData.frequency}
-                                                    onChange={(value) => setIndividualFormData(prev => ({ ...prev, frequency: value }))}
-                                                    placeholder="เลือกความถี่"
-                                                    isSearchable={false}
+                                                    options={selecteOptionsCompany}
+                                                    value={individualFormData.selectedCompany}
+                                                    onChange={(value) => {
+                                                        setIndividualFormData(prev => ({ ...prev, selectedCompany: value }))
+                                                        setSelectedCompany(value)
+                                                    }}
+                                                    placeholder="เลือกบริษัท"
+                                                    isSearchable={true}
                                                 />
                                             </div>
 
-                                            {/* แจ้งเตือน */}
-                                            <div>
-                                                <Label className="block text-sm font-medium mb-2">
-                                                    แจ้งเตือน <span className="text-red-500">*</span>
-                                                </Label>
+                                            <div className="md:col-span-4">
+                                                <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
                                                 <Select2
-                                                    options={[
-                                                        { value: '', label: 'ไม่ระบุ' },
-                                                        ...selecteOptionsAlertFormIndividual
-                                                    ]}
-                                                    value={individualFormData.notification}
-                                                    onChange={(value) => setIndividualFormData(prev => ({ ...prev, notification: value }))}
-                                                    placeholder="เลือกการแจ้งเตือน"
-                                                    isSearchable={false}
+                                                    options={selecteOptionsPart}
+                                                    value={individualFormData.selectedPart}
+                                                    onChange={(value) => {
+                                                        setIndividualFormData(prev => ({ ...prev, selectedPart: value }))
+                                                        setSelectedPart(value)
+                                                    }}
+                                                    placeholder="เลือกฝ่าย"
+                                                    isSearchable={true}
                                                 />
                                             </div>
 
-                                            {/* คะแนน */}
-                                            <div>
-                                                <Label className="block text-sm font-medium mb-2">
-                                                    คะแนน <span className="text-red-500">*</span>
-                                                </Label>
+                                            <div className="md:col-span-4">
+                                                <Label className="block text-sm font-medium mb-2">แผนก</Label>
                                                 <Select2
-                                                    options={selecteOptionsPMScore}
-                                                    value={individualFormData.selectedScore}
-                                                    onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedScore: value }))}
-                                                    placeholder="เลือกเช็คชีท"
+                                                    options={selecteOptionsDepartment}
+                                                    value={individualFormData.selectedDepartment}
+                                                    onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedDepartment: value }))}
+                                                    placeholder="เลือกแผนก"
                                                     isSearchable={true}
                                                 />
                                             </div>
                                         </div>
 
-                                        {/* กำหนดวันในรอบ - แสดงเมื่อเลือก specify_weekday */}
-                                        {individualFormData.frequency === 'specify_weekday' && (
-                                            <div>
-                                                <Label className="block text-sm font-medium mb-2">
-                                                    กำหนดวันในรอบ <span className="text-red-500">*</span>
-                                                </Label>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {[
-                                                        { value: 'Monday', label: 'จ' },
-                                                        { value: 'Tuesday', label: 'อ' },
-                                                        { value: 'Wednesday', label: 'พ' },
-                                                        { value: 'Thursday', label: 'พฤ' },
-                                                        { value: 'Friday', label: 'ศ' },
-                                                        { value: 'Saturday', label: 'ส' },
-                                                        { value: 'Sunday', label: 'อา' }
-                                                    ].map((day) => (
-                                                        <button
-                                                            key={day.value}
-                                                            type="button"
-                                                            onClick={() => handleToggleIndividualWeekday(day.value)}
-                                                            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${individualFormData.weekdays.includes(day.value)
-                                                                ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500'
-                                                                }`}
-                                                        >
-                                                            {day.label}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                    {/* )} */}
-
-                                    <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
-                                            <Select2
-                                                options={selecteOptionsCompany}
-                                                value={individualFormData.selectedCompany}
-                                                onChange={(value) => {
-                                                    setIndividualFormData(prev => ({ ...prev, selectedCompany: value }))
-                                                    setSelectedCompany(value)
+                                        {/* Submit Button */}
+                                        <div className="flex justify-end gap-3 pt-4">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => {
+                                                    setIndividualFormData({
+                                                        selectedEquipment: '',
+                                                        selectedChecksheet: [],
+                                                        enableSchedule: false,
+                                                        startDate: '',
+                                                        frequency: '',
+                                                        notification: '',
+                                                        selectedCompany: '',
+                                                        selectedPart: '',
+                                                        selectedDepartment: '',
+                                                        selectedScore: '0',
+                                                        weekdays: []
+                                                    });
                                                 }}
-                                                placeholder="เลือกบริษัท"
-                                                isSearchable={true}
-                                            />
+                                                className="px-6 py-2.5"
+                                            >
+                                                ล้างข้อมูล
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="primary"
+                                                onClick={handleSubmitIndividualForm}
+                                                disabled={!isIndividualFormValid() || disabledBtnSaveIndividual}
+                                                className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                                            >
+                                                บันทึก
+                                            </Button>
                                         </div>
-
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
-                                            <Select2
-                                                options={selecteOptionsPart}
-                                                value={individualFormData.selectedPart}
-                                                onChange={(value) => {
-                                                    setIndividualFormData(prev => ({ ...prev, selectedPart: value }))
-                                                    setSelectedPart(value)
-                                                }}
-                                                placeholder="เลือกฝ่าย"
-                                                isSearchable={true}
-                                            />
-                                        </div>
-
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">แผนก</Label>
-                                            <Select2
-                                                options={selecteOptionsDepartment}
-                                                value={individualFormData.selectedDepartment}
-                                                onChange={(value) => setIndividualFormData(prev => ({ ...prev, selectedDepartment: value }))}
-                                                placeholder="เลือกแผนก"
-                                                isSearchable={true}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Submit Button */}
-                                    <div className="flex justify-end gap-3 pt-4">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => {
-                                                setIndividualFormData({
-                                                    selectedEquipment: '',
-                                                    selectedChecksheet: [],
-                                                    enableSchedule: false,
-                                                    startDate: '',
-                                                    frequency: '',
-                                                    notification: '',
-                                                    selectedCompany: '',
-                                                    selectedPart: '',
-                                                    selectedDepartment: '',
-                                                    selectedScore: '0',
-                                                    weekdays: []
-                                                });
-                                            }}
-                                            className="px-6 py-2.5"
-                                        >
-                                            ล้างข้อมูล
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="primary"
-                                            onClick={handleSubmitIndividualForm}
-                                            disabled={!isIndividualFormValid() || disabledBtnSaveIndividual}
-                                            className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                            บันทึก
-                                        </Button>
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* ตารางประวัติรายการ */}
-                            {/* <div className="mt-6">
+                                {/* ตารางประวัติรายการ */}
+                                {/* <div className="mt-6">
                                 <div className="w-full inline-block align-middle overflow-x-auto">
                                     <DataTable
                                         columns={pmPlanColumns}
@@ -3021,8 +3046,9 @@ export default function PMPCheckSheetPage() {
                                     />
                                 </div>
                             </div> */}
-                        </div>
-                    )}
+                            </div>
+                        )
+                    }
                     {/* ตั้งค่าเฉพาะรายการ */}
 
                     <div className="mt-6">
@@ -3136,7 +3162,7 @@ export default function PMPCheckSheetPage() {
                             />
                         </div>
                     </div>
-                </div>
+                </div >
             ) : (
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-sm">
                     <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
@@ -3253,85 +3279,85 @@ export default function PMPCheckSheetPage() {
                                     </div>
 
 
-                                <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-                                    <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
-                                        <Select2
-                                            options={selecteOptionsCompany}
-                                            value={unboundFormData.selectedCompany}
-                                            onChange={(value) => {
-                                                setUnboundFormData(prev => ({ ...prev, selectedCompany: value }))
-                                                setSelectedCompany(value)
+                                    <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+                                        <div className="md:col-span-4">
+                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
+                                            <Select2
+                                                options={selecteOptionsCompany}
+                                                value={unboundFormData.selectedCompany}
+                                                onChange={(value) => {
+                                                    setUnboundFormData(prev => ({ ...prev, selectedCompany: value }))
+                                                    setSelectedCompany(value)
+                                                }}
+                                                placeholder="เลือกบริษัท"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        <div className="md:col-span-4">
+                                            <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
+                                            <Select2
+                                                options={selecteOptionsPart}
+                                                value={unboundFormData.selectedPart}
+                                                onChange={(value) => {
+                                                    setUnboundFormData(prev => ({ ...prev, selectedPart: value }))
+                                                    setSelectedPart(value)
+                                                }}
+                                                placeholder="เลือกฝ่าย"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+
+                                        <div className="md:col-span-4">
+                                            <Label className="block text-sm font-medium mb-2">แผนก</Label>
+                                            <Select2
+                                                options={selecteOptionsDepartment}
+                                                value={unboundFormData.selectedDepartment}
+                                                onChange={(value) => setUnboundFormData(prev => ({ ...prev, selectedDepartment: value }))}
+                                                placeholder="เลือกแผนก"
+                                                isSearchable={true}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Submit Button */}
+                                    <div className="flex justify-end gap-3 pt-4">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => {
+                                                setUnboundFormData({
+                                                    selectedChecksheet: [],
+                                                    enableSchedule: false,
+                                                    startDate: '',
+                                                    frequency: '',
+                                                    notification: '',
+                                                    selectedCompany: '',
+                                                    selectedPart: '',
+                                                    selectedDepartment: '',
+                                                    selectedScore: '0',
+                                                    weekdays: []
+                                                });
                                             }}
-                                            placeholder="เลือกบริษัท"
-                                            isSearchable={true}
-                                        />
+                                            className="px-6 py-2.5"
+                                        >
+                                            ล้างข้อมูล
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="primary"
+                                            onClick={handleSubmitUnboundForm}
+                                            disabled={!isUnboundFormValid() || disabledBtnSaveUnbound}
+                                            className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            บันทึก
+                                        </Button>
                                     </div>
-
-                                    <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
-                                        <Select2
-                                            options={selecteOptionsPart}
-                                            value={unboundFormData.selectedPart}
-                                            onChange={(value) => {
-                                                setUnboundFormData(prev => ({ ...prev, selectedPart: value }))
-                                                setSelectedPart(value)
-                                            }}
-                                            placeholder="เลือกฝ่าย"
-                                            isSearchable={true}
-                                        />
-                                    </div>
-
-                                    <div className="md:col-span-4">
-                                        <Label className="block text-sm font-medium mb-2">แผนก</Label>
-                                        <Select2
-                                            options={selecteOptionsDepartment}
-                                            value={unboundFormData.selectedDepartment}
-                                            onChange={(value) => setUnboundFormData(prev => ({ ...prev, selectedDepartment: value }))}
-                                            placeholder="เลือกแผนก"
-                                            isSearchable={true}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Submit Button */}
-                                <div className="flex justify-end gap-3 pt-4">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() => {
-                                            setUnboundFormData({
-                                                selectedChecksheet: [],
-                                                enableSchedule: false,
-                                                startDate: '',
-                                                frequency: '',
-                                                notification: '',
-                                                selectedCompany: '',
-                                                selectedPart: '',
-                                                selectedDepartment: '',
-                                                selectedScore: '0',
-                                                weekdays: []
-                                            });
-                                        }}
-                                        className="px-6 py-2.5"
-                                    >
-                                        ล้างข้อมูล
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="primary"
-                                        onClick={handleSubmitUnboundForm}
-                                        disabled={!isUnboundFormValid() || disabledBtnSaveUnbound}
-                                        className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        บันทึก
-                                    </Button>
                                 </div>
                             </div>
-                        </div>
 
-                        {/* ตารางประวัติรายการ */}
-                        {/* <div className="mt-6">
+                            {/* ตารางประวัติรายการ */}
+                            {/* <div className="mt-6">
                                 <div className="w-full inline-block align-middle overflow-x-auto">
                                     <DataTable
                                         columns={pmPlanColumns}
@@ -3340,211 +3366,213 @@ export default function PMPCheckSheetPage() {
                                     />
                                 </div>
                             </div> */}
-                    </div>
-
-                </div>
-            </div>
-            )}
-
-            {/* Full Screen Modal for Adding Checksheet */}
-            {showModal && (
-                <div className="fixed inset-0 z-[999999] flex items-start justify-center bg-gray-900/50 backdrop-blur-sm overflow-y-auto">
-                    <div className="w-full max-w-[98%] min-h-screen bg-white dark:bg-gray-800 p-6 m-4">
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between mb-6 border-b pb-4">
-                            <h3 className="text-2xl font-semibold text-gray-900 dark:text-white">
-                                {editingChecksheetId ? 'แก้ไขเช็คชีท' : 'เพิ่มเช็คชีทใหม่'}
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={handleModalClose}
-                                className="text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
-                            >
-                                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                </svg>
-                            </button>
                         </div>
 
-                        {/* Form */}
-                        <form onSubmit={handleSubmit} className="space-y-6">
-                            {/* Row 1: Name and Revision No */}
-                            <div className="grid grid-cols-3 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                        ชื่อเช็คชีท <span className="text-red-500">*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        value={formData.name}
-                                        onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                                        onBlur={(e) => setFormData(prev => ({ ...prev, name: e.target.value.trim() }))}
-                                        required
-                                        placeholder="ระบุชื่อเช็คชีท"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                        Revision No. <span className="text-red-500">*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        value={formData.revisionNo}
-                                        onChange={(e) => setFormData(prev => ({ ...prev, revisionNo: e.target.value }))}
-                                        onBlur={(e) => setFormData(prev => ({ ...prev, revisionNo: e.target.value.trim() }))}
-                                        required
-                                        placeholder="ระบุ Revision No."
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                        เลขที่เอกสารควบคุม
-                                    </label>
-                                    <input
-                                        type="text"
-                                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                        value={formData.documentNo}
-                                        onChange={(e) => setFormData(prev => ({ ...prev, documentNo: e.target.value }))}
-                                        onBlur={(e) => setFormData(prev => ({ ...prev, documentNo: e.target.value.trim() }))}
-                                        required
-                                        placeholder="ระบุ เลขที่ควบคุมเอกสาร"
-                                    />
-                                </div>
+                    </div>
+                </div>
+            )
+            }
+
+            {/* Full Screen Modal for Adding Checksheet */}
+            {
+                showModal && (
+                    <div className="fixed inset-0 z-[999999] flex items-start justify-center bg-gray-900/50 backdrop-blur-sm overflow-y-auto">
+                        <div className="w-full max-w-[98%] min-h-screen bg-white dark:bg-gray-800 p-6 m-4">
+                            {/* Modal Header */}
+                            <div className="flex items-center justify-between mb-6 border-b pb-4">
+                                <h3 className="text-2xl font-semibold text-gray-900 dark:text-white">
+                                    {editingChecksheetId ? 'แก้ไขเช็คชีท' : 'เพิ่มเช็คชีทใหม่'}
+                                </h3>
+                                <button
+                                    type="button"
+                                    onClick={handleModalClose}
+                                    className="text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                >
+                                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                    </svg>
+                                </button>
                             </div>
 
-                            {/* Row 2: Inspection Image */}
-                            <div>
-                                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                    ภาพจุดตรวจสอบ
-                                </label>
-                                {inspectionImagePreview ? (
-                                    <div className="flex items-start gap-4">
-                                        <div className="relative">
-                                            <Image
-                                                src={inspectionImagePreview}
-                                                alt="Preview"
-                                                width={200}
-                                                height={200}
-                                                className="rounded-lg border border-gray-300 object-cover"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={removeInspectionImage}
-                                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
-                                            >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="text-sm text-gray-600 dark:text-gray-400">{formData.inspectionImage?.name}</p>
-                                            <button
-                                                type="button"
-                                                onClick={removeInspectionImage}
-                                                className="text-sm text-red-600 hover:text-red-700 mt-2"
-                                            >
-                                                เปลี่ยนรูปภาพ
-                                            </button>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <>
+                            {/* Form */}
+                            <form onSubmit={handleSubmit} className="space-y-6">
+                                {/* Row 1: Name and Revision No */}
+                                <div className="grid grid-cols-3 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                            ชื่อเช็คชีท <span className="text-red-500">*</span>
+                                        </label>
                                         <input
-                                            type="file"
-                                            accept="image/*"
-                                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            onChange={handleInspectionImageChange}
+                                            type="text"
+                                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                            value={formData.name}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                                            onBlur={(e) => setFormData(prev => ({ ...prev, name: e.target.value.trim() }))}
+                                            required
+                                            placeholder="ระบุชื่อเช็คชีท"
                                         />
-                                        <p className="text-xs text-gray-500 mt-1">รองรับเฉพาะไฟล์รูปภาพ (JPG, PNG, GIF)</p>
-                                    </>
-                                )}
-                            </div>
-
-                            {/* Row 3: Inspection Items */}
-                            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                                <div className="flex justify-between items-center mb-4">
-                                    <label className="block text-base font-semibold text-gray-900 dark:text-white">
-                                        รายการตรวจสอบ <span className="text-red-500">*</span>
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={addInspectionItem}
-                                        className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
-                                    >
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                                        </svg>
-                                        เพิ่มรายการตรวจสอบ
-                                    </button>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                            Revision No. <span className="text-red-500">*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                            value={formData.revisionNo}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, revisionNo: e.target.value }))}
+                                            onBlur={(e) => setFormData(prev => ({ ...prev, revisionNo: e.target.value.trim() }))}
+                                            required
+                                            placeholder="ระบุ Revision No."
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                            เลขที่เอกสารควบคุม
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                            value={formData.documentNo}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, documentNo: e.target.value }))}
+                                            onBlur={(e) => setFormData(prev => ({ ...prev, documentNo: e.target.value.trim() }))}
+                                            required
+                                            placeholder="ระบุ เลขที่ควบคุมเอกสาร"
+                                        />
+                                    </div>
                                 </div>
 
-                                <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse min-w-[1800px]">
-                                        <thead>
-                                            <tr className="bg-gray-100 dark:bg-gray-700">
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-12">ลำดับ</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">จุดที่ต้องการตรวจสอบ</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">มาตรฐานการตรวจสอบ</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">วิธีการตรวจสอบและเครื่องมือ</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">ข้อปฏิบัติเมื่อผิดปกติ</th>
-                                                {/* <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-24">ลำดับความสำคัญ</th> */}
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">ผลการตรวจสอบ</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">รูปถ่าย</th>
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-40">บังคับถ่ายรูป</th>
-                                                {/* <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">บังคับระบุวัด</th> */}
-                                                <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-20">ดำเนินการ</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {formData.inspectionItems.map((item, index) => (
-                                                <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-sm text-gray-900 dark:text-white">
-                                                        {index + 1}
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
-                                                        <input
-                                                            type="text"
-                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            value={item.point}
-                                                            onChange={(e) => updateInspectionItem(item.id, 'point', e.target.value)}
-                                                            onBlur={(e) => updateInspectionItem(item.id, 'point', e.target.value.trim())}
-                                                            placeholder="ระบุจุดที่ต้องการตรวจสอบ"
-                                                        />
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
-                                                        <input
-                                                            type="text"
-                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            value={item.standard}
-                                                            onChange={(e) => updateInspectionItem(item.id, 'standard', e.target.value)}
-                                                            onBlur={(e) => updateInspectionItem(item.id, 'standard', e.target.value.trim())}
-                                                            placeholder="ระบุมาตรฐาน"
-                                                        />
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
-                                                        <input
-                                                            type="text"
-                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            value={item.method}
-                                                            onChange={(e) => updateInspectionItem(item.id, 'method', e.target.value)}
-                                                            onBlur={(e) => updateInspectionItem(item.id, 'method', e.target.value.trim())}
-                                                            placeholder="ระบุวิธีการและเครื่องมือ"
-                                                        />
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
-                                                        <input
-                                                            type="text"
-                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            value={item.abnormalAction}
-                                                            onChange={(e) => updateInspectionItem(item.id, 'abnormalAction', e.target.value)}
-                                                            onBlur={(e) => updateInspectionItem(item.id, 'abnormalAction', e.target.value.trim())}
-                                                            placeholder="ระบุข้อปฏิบัติ"
-                                                        />
-                                                    </td>
-                                                    {/* <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                {/* Row 2: Inspection Image */}
+                                <div>
+                                    <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                        ภาพจุดตรวจสอบ
+                                    </label>
+                                    {inspectionImagePreview ? (
+                                        <div className="flex items-start gap-4">
+                                            <div className="relative">
+                                                <Image
+                                                    src={inspectionImagePreview}
+                                                    alt="Preview"
+                                                    width={200}
+                                                    height={200}
+                                                    className="rounded-lg border border-gray-300 object-cover"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={removeInspectionImage}
+                                                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-sm text-gray-600 dark:text-gray-400">{formData.inspectionImage?.name}</p>
+                                                <button
+                                                    type="button"
+                                                    onClick={removeInspectionImage}
+                                                    className="text-sm text-red-600 hover:text-red-700 mt-2"
+                                                >
+                                                    เปลี่ยนรูปภาพ
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                                onChange={handleInspectionImageChange}
+                                            />
+                                            <p className="text-xs text-gray-500 mt-1">รองรับเฉพาะไฟล์รูปภาพ (JPG, PNG, GIF)</p>
+                                        </>
+                                    )}
+                                </div>
+
+                                {/* Row 3: Inspection Items */}
+                                <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <label className="block text-base font-semibold text-gray-900 dark:text-white">
+                                            รายการตรวจสอบ <span className="text-red-500">*</span>
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={addInspectionItem}
+                                            className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                            </svg>
+                                            เพิ่มรายการตรวจสอบ
+                                        </button>
+                                    </div>
+
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full border-collapse min-w-[1800px]">
+                                            <thead>
+                                                <tr className="bg-gray-100 dark:bg-gray-700">
+                                                    <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-12">ลำดับ</th>
+                                                    <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">จุดที่ต้องการตรวจสอบ</th>
+                                                    <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">มาตรฐานการตรวจสอบ</th>
+                                                    <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">วิธีการตรวจสอบและเครื่องมือ</th>
+                                                    <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[180px]">ข้อปฏิบัติเมื่อผิดปกติ</th>
+                                                    {/* <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-24">ลำดับความสำคัญ</th> */}
+                                                    <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">ผลการตรวจสอบ</th>
+                                                    <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 min-w-[200px]">รูปถ่าย</th>
+                                                    <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-40">บังคับถ่ายรูป</th>
+                                                    {/* <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-32">บังคับระบุวัด</th> */}
+                                                    <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 w-20">ดำเนินการ</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {formData.inspectionItems.map((item, index) => (
+                                                    <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-sm text-gray-900 dark:text-white">
+                                                            {index + 1}
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                            <input
+                                                                type="text"
+                                                                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                value={item.point}
+                                                                onChange={(e) => updateInspectionItem(item.id, 'point', e.target.value)}
+                                                                onBlur={(e) => updateInspectionItem(item.id, 'point', e.target.value.trim())}
+                                                                placeholder="ระบุจุดที่ต้องการตรวจสอบ"
+                                                            />
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                            <input
+                                                                type="text"
+                                                                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                value={item.standard}
+                                                                onChange={(e) => updateInspectionItem(item.id, 'standard', e.target.value)}
+                                                                onBlur={(e) => updateInspectionItem(item.id, 'standard', e.target.value.trim())}
+                                                                placeholder="ระบุมาตรฐาน"
+                                                            />
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                            <input
+                                                                type="text"
+                                                                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                value={item.method}
+                                                                onChange={(e) => updateInspectionItem(item.id, 'method', e.target.value)}
+                                                                onBlur={(e) => updateInspectionItem(item.id, 'method', e.target.value.trim())}
+                                                                placeholder="ระบุวิธีการและเครื่องมือ"
+                                                            />
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                            <input
+                                                                type="text"
+                                                                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                value={item.abnormalAction}
+                                                                onChange={(e) => updateInspectionItem(item.id, 'abnormalAction', e.target.value)}
+                                                                onBlur={(e) => updateInspectionItem(item.id, 'abnormalAction', e.target.value.trim())}
+                                                                placeholder="ระบุข้อปฏิบัติ"
+                                                            />
+                                                        </td>
+                                                        {/* <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
                                                         <input
                                                             type="text"
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
@@ -3553,61 +3581,61 @@ export default function PMPCheckSheetPage() {
                                                             placeholder="เช่น 1, 2, 3"
                                                         />
                                                     </td> */}
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
-                                                        <select
-                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            value={item.inspectionType}
-                                                            onChange={(e) => updateInspectionItem(item.id, 'inspectionType', e.target.value)}
-                                                        >
-                                                            <option value="">เลือก</option>
-                                                            <option value="choice">ปกติ/ไม่ปกติ</option>
-                                                            <option value="textNote">ระบุค่า</option>
-                                                        </select>
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
-                                                        {item.photo ? (
-                                                            <div className="flex items-center gap-2">
-                                                                <div className="relative flex-shrink-0">
-                                                                    <Image
-                                                                        src={URL.createObjectURL(item.photo)}
-                                                                        alt="Photo preview"
-                                                                        width={60}
-                                                                        height={60}
-                                                                        className="rounded border border-gray-300 object-cover"
-                                                                    />
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => removeInspectionItemPhoto(item.id)}
-                                                                        className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600"
-                                                                    >
-                                                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                                        </svg>
-                                                                    </button>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                            <select
+                                                                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                value={item.inspectionType}
+                                                                onChange={(e) => updateInspectionItem(item.id, 'inspectionType', e.target.value)}
+                                                            >
+                                                                <option value="">เลือก</option>
+                                                                <option value="choice">ปกติ/ไม่ปกติ</option>
+                                                                <option value="textNote">ระบุค่า</option>
+                                                            </select>
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                            {item.photo ? (
+                                                                <div className="flex items-center gap-2">
+                                                                    <div className="relative flex-shrink-0">
+                                                                        <Image
+                                                                            src={URL.createObjectURL(item.photo)}
+                                                                            alt="Photo preview"
+                                                                            width={60}
+                                                                            height={60}
+                                                                            className="rounded border border-gray-300 object-cover"
+                                                                        />
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => removeInspectionItemPhoto(item.id)}
+                                                                            className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600"
+                                                                        >
+                                                                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                                            </svg>
+                                                                        </button>
+                                                                    </div>
+                                                                    <span className="text-xs text-gray-600 dark:text-gray-400 truncate">{item.photo.name}</span>
                                                                 </div>
-                                                                <span className="text-xs text-gray-600 dark:text-gray-400 truncate">{item.photo.name}</span>
-                                                            </div>
-                                                        ) : (
-                                                            <input
-                                                                type="file"
-                                                                accept="image/*"
-                                                                className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                                onChange={(e) => handleInspectionItemPhotoChange(item.id, e.target.files?.[0] || null)}
-                                                            />
-                                                        )}
-                                                    </td>
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
-                                                        <select
-                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            value={item.photoRequired}
-                                                            onChange={(e) => updateInspectionItem(item.id, 'photoRequired', e.target.value)}
-                                                        >
-                                                            <option value="ไม่บังคับ">ไม่บังคับ</option>
-                                                            <option value="บังคับเฉพาะกรณีไม่ผ่าน">บังคับเฉพาะกรณีไม่ผ่าน</option>
-                                                            <option value="บังคับ">บังคับ</option>
-                                                        </select>
-                                                    </td>
-                                                    {/* <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 w-[75px]">
+                                                            ) : (
+                                                                <input
+                                                                    type="file"
+                                                                    accept="image/*"
+                                                                    className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                    onChange={(e) => handleInspectionItemPhotoChange(item.id, e.target.files?.[0] || null)}
+                                                                />
+                                                            )}
+                                                        </td>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
+                                                            <select
+                                                                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                value={item.photoRequired}
+                                                                onChange={(e) => updateInspectionItem(item.id, 'photoRequired', e.target.value)}
+                                                            >
+                                                                <option value="ไม่บังคับ">ไม่บังคับ</option>
+                                                                <option value="บังคับเฉพาะกรณีไม่ผ่าน">บังคับเฉพาะกรณีไม่ผ่าน</option>
+                                                                <option value="บังคับ">บังคับ</option>
+                                                            </select>
+                                                        </td>
+                                                        {/* <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 w-[75px]">
                                                         <select
                                                             className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                             value={item.measurementRequired}
@@ -3617,88 +3645,88 @@ export default function PMPCheckSheetPage() {
                                                             <option value="ไม่บังคับ">ไม่บังคับ</option>
                                                         </select>
                                                     </td> */}
-                                                    <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center">
-                                                        {formData.inspectionItems.length > 1 && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => removeInspectionItem(item.id)}
-                                                                className="text-red-600 hover:text-red-700 p-1"
-                                                                title="ลบรายการ"
-                                                            >
-                                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                                </svg>
-                                                            </button>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            {/* Row 4: Spare Parts */}
-                            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                                <div className="flex justify-between items-center mb-4">
-                                    <label className="block text-base font-semibold text-gray-900 dark:text-white">
-                                        อะไหล่ที่ใช้
-                                    </label>
-                                    <button
-                                        type="button"
-                                        onClick={addSparePart}
-                                        className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
-                                    >
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                                        </svg>
-                                        เพิ่มอะไหล่
-                                    </button>
+                                                        <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center">
+                                                            {formData.inspectionItems.length > 1 && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => removeInspectionItem(item.id)}
+                                                                    className="text-red-600 hover:text-red-700 p-1"
+                                                                    title="ลบรายการ"
+                                                                >
+                                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                    </svg>
+                                                                </button>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
 
-                                <div className="space-y-3">
-                                    {formData.spareParts.map((part) => (
-                                        <div key={part.id} className="flex items-center gap-3 bg-gray-50 dark:bg-gray-700/50 p-3 rounded-lg">
-                                            <div className="flex-1">
-                                                <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">อะไหล่ที่ใช้</label>
-                                                <input
-                                                    type="text"
-                                                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                    value={part.name}
-                                                    onChange={(e) => updateSparePart(part.id, 'name', e.target.value)}
-                                                    onBlur={(e) => updateSparePart(part.id, 'name', e.target.value.trim())}
-                                                    placeholder="ระบุชื่ออะไหล่"
-                                                />
+                                {/* Row 4: Spare Parts */}
+                                <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <label className="block text-base font-semibold text-gray-900 dark:text-white">
+                                            อะไหล่ที่ใช้
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={addSparePart}
+                                            className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
+                                        >
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                            </svg>
+                                            เพิ่มอะไหล่
+                                        </button>
+                                    </div>
+
+                                    <div className="space-y-3">
+                                        {formData.spareParts.map((part) => (
+                                            <div key={part.id} className="flex items-center gap-3 bg-gray-50 dark:bg-gray-700/50 p-3 rounded-lg">
+                                                <div className="flex-1">
+                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">อะไหล่ที่ใช้</label>
+                                                    <input
+                                                        type="text"
+                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                        value={part.name}
+                                                        onChange={(e) => updateSparePart(part.id, 'name', e.target.value)}
+                                                        onBlur={(e) => updateSparePart(part.id, 'name', e.target.value.trim())}
+                                                        placeholder="ระบุชื่ออะไหล่"
+                                                    />
+                                                </div>
+                                                <div className="w-40">
+                                                    <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">จำนวน</label>
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                        value={part.quantity}
+                                                        onChange={(e) => updateSparePart(part.id, 'quantity', parseInt(e.target.value) || 0)}
+                                                        placeholder="0"
+                                                    />
+                                                </div>
+                                                {formData.spareParts.length > 1 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeSparePart(part.id)}
+                                                        className="text-red-600 hover:text-red-700 mt-5"
+                                                    >
+                                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                        </svg>
+                                                    </button>
+                                                )}
                                             </div>
-                                            <div className="w-40">
-                                                <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">จำนวน</label>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                    value={part.quantity}
-                                                    onChange={(e) => updateSparePart(part.id, 'quantity', parseInt(e.target.value) || 0)}
-                                                    placeholder="0"
-                                                />
-                                            </div>
-                                            {formData.spareParts.length > 1 && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => removeSparePart(part.id)}
-                                                    className="text-red-600 hover:text-red-700 mt-5"
-                                                >
-                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                    </svg>
-                                                </button>
-                                            )}
-                                        </div>
-                                    ))}
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
 
-                            {/* Row 5: Estimated Time */}
-                            {/* <div>
+                                {/* Row 5: Estimated Time */}
+                                {/* <div>
                                 <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                     เวลาที่คาดว่าจะทำเสร็จ (ชั่วโมง : นาที)
                                 </label>
@@ -3736,296 +3764,300 @@ export default function PMPCheckSheetPage() {
                                 </div>
                             </div> */}
 
-                            {/* Form Actions */}
-                            <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
-                                <button
-                                    type="submit"
-                                    disabled={!isMainFormValid()}
-                                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
-                                >
-                                    {editingChecksheetId ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleModalClose}
-                                    className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 font-medium"
-                                >
-                                    ยกเลิก
-                                </button>
-                            </div>
-                        </form>
+                                {/* Form Actions */}
+                                <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+                                    <button
+                                        type="submit"
+                                        disabled={!isMainFormValid()}
+                                        className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
+                                    >
+                                        {editingChecksheetId ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleModalClose}
+                                        className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 font-medium"
+                                    >
+                                        ยกเลิก
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Details Modal - View Checksheet Items */}
-            {showDetailsModal && selectedCheckSheet && (
-                <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
-                    <div className="w-full max-w-[95%] max-h-[90vh] bg-white dark:bg-gray-800 rounded-lg shadow-xl overflow-hidden flex flex-col">
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                                รายละเอียดเช็คชีท
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={() => setShowDetailsModal(false)}
-                                className="text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
-                            >
-                                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                </svg>
-                            </button>
-                        </div>
+            {
+                showDetailsModal && selectedCheckSheet && (
+                    <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
+                        <div className="w-full max-w-[95%] max-h-[90vh] bg-white dark:bg-gray-800 rounded-lg shadow-xl overflow-hidden flex flex-col">
+                            {/* Modal Header */}
+                            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                    รายละเอียดเช็คชีท
+                                </h3>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDetailsModal(false)}
+                                    className="text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                >
+                                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
 
-                        {/* Modal Body */}
-                        <div className="flex-1 overflow-y-auto px-6 py-4">
-                            {/* Checksheet Info */}
-                            <div className="mb-4">
-                                <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                                    {selectedCheckSheet.name}
-                                </h4>
-                                <div className="flex gap-4 text-sm text-gray-600 dark:text-gray-400">
-                                    <span>จำนวนรายการ: <strong className="text-gray-900 dark:text-white">{selectedCheckSheet.itemCount}</strong></span>
-                                    <span>สร้างโดย: <strong className="text-gray-900 dark:text-white">{selectedCheckSheet.createdBy}</strong></span>
-                                    <span>วันที่สร้าง: <strong className="text-gray-900 dark:text-white">
-                                        {(() => {
-                                            // ถ้าเป็น format จาก API (DD/MM/BBBB HH:mm) แล้ว ให้ใช้ตรงๆ
-                                            if (typeof selectedCheckSheet.createdDate === 'string' && selectedCheckSheet.createdDate.match(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)) {
+                            {/* Modal Body */}
+                            <div className="flex-1 overflow-y-auto px-6 py-4">
+                                {/* Checksheet Info */}
+                                <div className="mb-4">
+                                    <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                                        {selectedCheckSheet.name}
+                                    </h4>
+                                    <div className="flex gap-4 text-sm text-gray-600 dark:text-gray-400">
+                                        <span>จำนวนรายการ: <strong className="text-gray-900 dark:text-white">{selectedCheckSheet.itemCount}</strong></span>
+                                        <span>สร้างโดย: <strong className="text-gray-900 dark:text-white">{selectedCheckSheet.createdBy}</strong></span>
+                                        <span>วันที่สร้าง: <strong className="text-gray-900 dark:text-white">
+                                            {(() => {
+                                                // ถ้าเป็น format จาก API (DD/MM/BBBB HH:mm) แล้ว ให้ใช้ตรงๆ
+                                                if (typeof selectedCheckSheet.createdDate === 'string' && selectedCheckSheet.createdDate.match(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)) {
+                                                    return selectedCheckSheet.createdDate;
+                                                }
+                                                // ถ้าไม่ใช่ ให้แปลงด้วย dayjs
+                                                try {
+                                                    let parsedDate = dayjs(selectedCheckSheet.createdDate, 'DD/MM/BBBB HH:mm', true);
+                                                    if (!parsedDate.isValid()) {
+                                                        parsedDate = dayjs(selectedCheckSheet.createdDate);
+                                                    }
+                                                    if (parsedDate.isValid()) {
+                                                        return parsedDate.format('DD/MM/BBBB HH:mm');
+                                                    }
+                                                } catch (error) {
+                                                    console.error('Error parsing date:', error);
+                                                }
                                                 return selectedCheckSheet.createdDate;
-                                            }
-                                            // ถ้าไม่ใช่ ให้แปลงด้วย dayjs
-                                            try {
-                                                let parsedDate = dayjs(selectedCheckSheet.createdDate, 'DD/MM/BBBB HH:mm', true);
-                                                if (!parsedDate.isValid()) {
-                                                    parsedDate = dayjs(selectedCheckSheet.createdDate);
-                                                }
-                                                if (parsedDate.isValid()) {
-                                                    return parsedDate.format('DD/MM/BBBB HH:mm');
-                                                }
-                                            } catch (error) {
-                                                console.error('Error parsing date:', error);
-                                            }
-                                            return selectedCheckSheet.createdDate;
-                                        })()}
-                                    </strong></span>
+                                            })()}
+                                        </strong></span>
+                                    </div>
                                 </div>
-                            </div>
 
-                            {/* Inspection Items Table */}
-                            <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
-                                <table className="w-full border-collapse">
-                                    <thead>
-                                        <tr className="bg-gray-100 dark:bg-gray-700">
-                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[250px]">
-                                                จุดที่ต้องการตรวจสอบ
-                                            </th>
-                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[200px]">
-                                                มาตรฐานการตรวจสอบ
-                                            </th>
-                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[250px]">
-                                                วิธีการตรวจสอบและเครื่องจักร/อุปกรณ์ที่ใช้
-                                            </th>
-                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[200px]">
-                                                ข้อปฏิบัติเมื่อผิดปกติ
-                                            </th>
-                                            <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-center w-[150px]">
-                                                บังคับถ่ายรูป
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {/* ใช้ข้อมูลจริงจาก checksheetList */}
-                                        {selectedCheckSheet.rawData?.checksheetList && selectedCheckSheet.rawData.checksheetList.length > 0 ? (
-                                            selectedCheckSheet.rawData.checksheetList.map((item: any, index: number) => {
-                                                // แปลง is_require_images เป็นข้อความ
-                                                const getPhotoRequiredText = (value: number): string => {
-                                                    if (value === 1) return 'ไม่บังคับ';
-                                                    if (value === 2) return 'บังคับเฉพาะกรณีไม่ผ่าน';
-                                                    if (value === 3) return 'บังคับ';
-                                                    return 'ไม่บังคับ';
-                                                };
-
-                                                return (
-                                                    <tr key={item.checksheetList_id || index} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
-                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
-                                                            {item.checkpoint_name || '-'}
-                                                        </td>
-                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
-                                                            {item.standards || '-'}
-                                                        </td>
-                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
-                                                            {item.inspection_methods || '-'}
-                                                        </td>
-                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
-                                                            {item.abnormal_behavior || '-'}
-                                                        </td>
-                                                        <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white text-center">
-                                                            {getPhotoRequiredText(item.is_require_images || 1)}
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })
-                                        ) : (
-                                            <tr>
-                                                <td colSpan={5} className="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center text-gray-500 dark:text-gray-400">
-                                                    ไม่มีรายการตรวจสอบ
-                                                </td>
+                                {/* Inspection Items Table */}
+                                <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+                                    <table className="w-full border-collapse">
+                                        <thead>
+                                            <tr className="bg-gray-100 dark:bg-gray-700">
+                                                <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[250px]">
+                                                    จุดที่ต้องการตรวจสอบ
+                                                </th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[200px]">
+                                                    มาตรฐานการตรวจสอบ
+                                                </th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[250px]">
+                                                    วิธีการตรวจสอบและเครื่องจักร/อุปกรณ์ที่ใช้
+                                                </th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-left min-w-[200px]">
+                                                    ข้อปฏิบัติเมื่อผิดปกติ
+                                                </th>
+                                                <th className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 text-center w-[150px]">
+                                                    บังคับถ่ายรูป
+                                                </th>
                                             </tr>
-                                        )}
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            {/* ใช้ข้อมูลจริงจาก checksheetList */}
+                                            {selectedCheckSheet.rawData?.checksheetList && selectedCheckSheet.rawData.checksheetList.length > 0 ? (
+                                                selectedCheckSheet.rawData.checksheetList.map((item: any, index: number) => {
+                                                    // แปลง is_require_images เป็นข้อความ
+                                                    const getPhotoRequiredText = (value: number): string => {
+                                                        if (value === 1) return 'ไม่บังคับ';
+                                                        if (value === 2) return 'บังคับเฉพาะกรณีไม่ผ่าน';
+                                                        if (value === 3) return 'บังคับ';
+                                                        return 'ไม่บังคับ';
+                                                    };
+
+                                                    return (
+                                                        <tr key={item.checksheetList_id || index} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                                                            <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                                {item.checkpoint_name || '-'}
+                                                            </td>
+                                                            <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                                {item.standards || '-'}
+                                                            </td>
+                                                            <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                                {item.inspection_methods || '-'}
+                                                            </td>
+                                                            <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white">
+                                                                {item.abnormal_behavior || '-'}
+                                                            </td>
+                                                            <td className="border border-gray-300 dark:border-gray-600 px-4 py-3 text-sm text-gray-900 dark:text-white text-center">
+                                                                {getPhotoRequiredText(item.is_require_images || 1)}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })
+                                            ) : (
+                                                <tr>
+                                                    <td colSpan={5} className="border border-gray-300 dark:border-gray-600 px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                                                        ไม่มีรายการตรวจสอบ
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {/* Additional Info */}
+                                {selectedCheckSheet.useSpareParts && (
+                                    <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                                        <p className="text-sm text-blue-800 dark:text-blue-300">
+                                            <span className="font-semibold">หมายเหตุ:</span> เช็คชีทนี้ใช้อะไหล่ในการบำรุงรักษา
+                                        </p>
+                                    </div>
+                                )}
                             </div>
 
-                            {/* Additional Info */}
-                            {selectedCheckSheet.useSpareParts && (
-                                <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                                    <p className="text-sm text-blue-800 dark:text-blue-300">
-                                        <span className="font-semibold">หมายเหตุ:</span> เช็คชีทนี้ใช้อะไหล่ในการบำรุงรักษา
-                                    </p>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Modal Footer */}
-                        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-                            <button
-                                type="button"
-                                onClick={() => setShowDetailsModal(false)}
-                                className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
-                            >
-                                ปิด
-                            </button>
+                            {/* Modal Footer */}
+                            <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDetailsModal(false)}
+                                    className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
+                                >
+                                    ปิด
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Settings Modal ตั้งค่าแบบกลุ่ม หน้าสร้างแผน PM */}
-            {showSettingsModal && (
-                <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm">
-                    <div className="w-full max-w-[95%] bg-white dark:bg-gray-800 rounded-lg shadow-xl m-4 max-h-[90vh] overflow-hidden flex flex-col">
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                            <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                                ข้อมูลเช็คชีท
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={() => setShowSettingsModal(false)}
-                                className="text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
-                            >
-                                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                                </svg>
-                            </button>
-                        </div>
+            {
+                showSettingsModal && (
+                    <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm">
+                        <div className="w-full max-w-[95%] bg-white dark:bg-gray-800 rounded-lg shadow-xl m-4 max-h-[90vh] overflow-hidden flex flex-col">
+                            {/* Modal Header */}
+                            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                    ข้อมูลเช็คชีท
+                                </h3>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSettingsModal(false)}
+                                    className="text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                >
+                                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
 
-                        {/* Modal Body */}
-                        <div className="flex-1 overflow-y-auto px-6 py-4">
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm text-left">
-                                    <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
-                                        <tr>
-                                            <th scope="col" className="px-4 py-3">ชื่อเช็คชีท</th>
-                                            <th scope="col" className="px-4 py-3">ความถี่</th>
-                                            <th scope="col" className="px-4 py-3">แจ้งเตือน</th>
-                                            <th scope="col" className="px-4 py-3">คะแนน</th>
-                                            <th scope="col" className="px-4 py-3 text-center">ลบ</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {checksheetConfigs.map((config) => {
-                                            const hasError = hasValidationError(config);
-                                            return (
-                                                <tr key={config.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
-                                                    <td className="px-4 py-3 font-medium text-gray-900 dark:text-white align-top">
-                                                        <div className={`${hasError ? 'min-h-[60px]' : ''} flex items-center`}>
-                                                            {config.name}
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-4 py-3 align-top">
-                                                        <div className={hasError ? 'min-h-[60px]' : ''}>
-                                                            <select
-                                                                value={config.frequency}
-                                                                onChange={(e) => {
-                                                                    handleUpdateConfig(config.id, 'frequency', e.target.value)
+                            {/* Modal Body */}
+                            <div className="flex-1 overflow-y-auto px-6 py-4">
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm text-left">
+                                        <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                                            <tr>
+                                                <th scope="col" className="px-4 py-3">ชื่อเช็คชีท</th>
+                                                <th scope="col" className="px-4 py-3">ความถี่</th>
+                                                <th scope="col" className="px-4 py-3">แจ้งเตือน</th>
+                                                <th scope="col" className="px-4 py-3">คะแนน</th>
+                                                <th scope="col" className="px-4 py-3 text-center">ลบ</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {checksheetConfigs.map((config) => {
+                                                const hasError = hasValidationError(config);
+                                                return (
+                                                    <tr key={config.id} className="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
+                                                        <td className="px-4 py-3 font-medium text-gray-900 dark:text-white align-top">
+                                                            <div className={`${hasError ? 'min-h-[60px]' : ''} flex items-center`}>
+                                                                {config.name}
+                                                            </div>
+                                                        </td>
+                                                        <td className="px-4 py-3 align-top">
+                                                            <div className={hasError ? 'min-h-[60px]' : ''}>
+                                                                <select
+                                                                    value={config.frequency}
+                                                                    onChange={(e) => {
+                                                                        handleUpdateConfig(config.id, 'frequency', e.target.value)
 
-                                                                    const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == e.target.value)?.num_days;
+                                                                        const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == e.target.value)?.num_days;
 
-                                                                    const filterAlert = dataAlert.filter((item) => {
-                                                                        if (item.alert_num_days < frequencyNumDays) {
+                                                                        const filterAlert = dataAlert.filter((item) => {
+                                                                            if (item.alert_num_days < frequencyNumDays) {
+                                                                                return {
+                                                                                    value: item.alert_id,
+                                                                                    label: item.alert_name
+                                                                                }
+                                                                            }
+                                                                        });
+
+                                                                        const optionsAlerts = filterAlert.map((item) => {
                                                                             return {
                                                                                 value: item.alert_id,
                                                                                 label: item.alert_name
                                                                             }
-                                                                        }
-                                                                    });
-
-                                                                    const optionsAlerts = filterAlert.map((item) => {
-                                                                        return {
-                                                                            value: item.alert_id,
-                                                                            label: item.alert_name
-                                                                        }
-                                                                    });
-                                                                    setChecksheetConfigs((prev) => {
-                                                                        return prev.map((item) => {
-                                                                            if (item.id == config.id) {
-                                                                                return {
-                                                                                    ...item,
-                                                                                    optionsAlert: optionsAlerts,
+                                                                        });
+                                                                        setChecksheetConfigs((prev) => {
+                                                                            return prev.map((item) => {
+                                                                                if (item.id == config.id) {
+                                                                                    return {
+                                                                                        ...item,
+                                                                                        optionsAlert: optionsAlerts,
+                                                                                    }
                                                                                 }
-                                                                            }
-                                                                            return item;
+                                                                                return item;
+                                                                            })
                                                                         })
-                                                                    })
-                                                                }}
-                                                                className={`w-full px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white ${hasError
-                                                                    ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
-                                                                    : 'border-gray-300 dark:border-gray-600'
-                                                                    }`}
-                                                            >
-                                                                <option key={`empty`} value={``}>{`ไม่ระบุ`}</option>
-                                                                {selecteOptionsFrequency.map(opt => (
-                                                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                                                ))}
-                                                            </select>
-                                                            {hasError && (
-                                                                <p className="text-red-500 text-xs mt-1">
-                                                                    ความถี่ต้องไม่น้อยกว่าแจ้งเตือน
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-4 py-3 align-top">
-                                                        <div className={hasError ? 'min-h-[60px]' : ''}>
-                                                            <select
-                                                                value={config.notification}
-                                                                onChange={(e) => handleUpdateConfig(config.id, 'notification', e.target.value)}
-                                                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            >
-                                                                <option value="ไม่ระบุ">ไม่ระบุ</option>
-                                                                {config.optionsAlert.map(opt => (
-                                                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                                                ))}
-                                                            </select>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-4 py-3 align-top">
-                                                        <div className={hasError ? 'min-h-[60px]' : ''}>
-                                                            <select
-                                                                value={config.pmScore}
-                                                                onChange={(e) => handleUpdateConfig(config.id, 'pmScore', e.target.value)}
-                                                                className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            >
-                                                                <option value="">ไม่ระบุ</option>
-                                                                {selecteOptionsPMScore.map(opt => (
-                                                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                                                ))}
-                                                            </select>
-                                                        </div>
-                                                    </td>
-                                                    {/* <td className="px-4 py-3">
+                                                                    }}
+                                                                    className={`w-full px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:text-white ${hasError
+                                                                        ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+                                                                        : 'border-gray-300 dark:border-gray-600'
+                                                                        }`}
+                                                                >
+                                                                    <option key={`empty`} value={``}>{`ไม่ระบุ`}</option>
+                                                                    {selecteOptionsFrequency.map(opt => (
+                                                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                                                    ))}
+                                                                </select>
+                                                                {hasError && (
+                                                                    <p className="text-red-500 text-xs mt-1">
+                                                                        ความถี่ต้องไม่น้อยกว่าแจ้งเตือน
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td className="px-4 py-3 align-top">
+                                                            <div className={hasError ? 'min-h-[60px]' : ''}>
+                                                                <select
+                                                                    value={config.notification}
+                                                                    onChange={(e) => handleUpdateConfig(config.id, 'notification', e.target.value)}
+                                                                    className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                >
+                                                                    <option value="ไม่ระบุ">ไม่ระบุ</option>
+                                                                    {config.optionsAlert.map(opt => (
+                                                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                                                    ))}
+                                                                </select>
+                                                            </div>
+                                                        </td>
+                                                        <td className="px-4 py-3 align-top">
+                                                            <div className={hasError ? 'min-h-[60px]' : ''}>
+                                                                <select
+                                                                    value={config.pmScore}
+                                                                    onChange={(e) => handleUpdateConfig(config.id, 'pmScore', e.target.value)}
+                                                                    className="w-full px-2 py-1 border border-gray-300 rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                >
+                                                                    <option value="">ไม่ระบุ</option>
+                                                                    {selecteOptionsPMScore.map(opt => (
+                                                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                                                    ))}
+                                                                </select>
+                                                            </div>
+                                                        </td>
+                                                        {/* <td className="px-4 py-3">
                                                         {config.frequency === 'ทุกวัน(ยกเว้นเสาร์-อาทิตย์)' || config.frequency === 'ระบุวันในสัปดาห์' ? (
                                                             <div className="flex gap-2 flex-wrap">
                                                                 {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => (
@@ -4050,333 +4082,341 @@ export default function PMPCheckSheetPage() {
                                                             </div>
                                                         )}
                                                     </td> */}
-                                                    <td className="px-4 py-3 text-center align-top">
-                                                        <div className={`${hasError ? 'min-h-[60px]' : ''} flex items-center justify-center`}>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleDeleteConfig(config.id)}
-                                                                className="text-red-600 hover:text-red-700 dark:text-red-500 dark:hover:text-red-400"
-                                                            >
-                                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                                </svg>
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                                <div className="mt-4 text-sm text-gray-600 dark:text-gray-400">
-                                    แสดง 1 ถึง {checksheetConfigs.length} จาก {checksheetConfigs.length} แถว
+                                                        <td className="px-4 py-3 text-center align-top">
+                                                            <div className={`${hasError ? 'min-h-[60px]' : ''} flex items-center justify-center`}>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleDeleteConfig(config.id)}
+                                                                    className="text-red-600 hover:text-red-700 dark:text-red-500 dark:hover:text-red-400"
+                                                                >
+                                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                    </svg>
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                    <div className="mt-4 text-sm text-gray-600 dark:text-gray-400">
+                                        แสดง 1 ถึง {checksheetConfigs.length} จาก {checksheetConfigs.length} แถว
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        {/* Modal Footer */}
-                        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-                            <button
-                                type="button"
-                                onClick={() => setShowSettingsModal(false)}
-                                className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
-                            >
-                                ปิด
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSaveSettings}
-                                disabled={checksheetConfigs.some(config => hasValidationError(config))}
-                                className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
-                            >
-                                ตกลง
-                            </button>
+                            {/* Modal Footer */}
+                            <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSettingsModal(false)}
+                                    className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
+                                >
+                                    ปิด
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleSaveSettings}
+                                    disabled={checksheetConfigs.some(config => hasValidationError(config))}
+                                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
+                                >
+                                    ตกลง
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Error Modal */}
-            {showErrorModal && (
-                <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
-                        {/* Header */}
-                        <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-700">
-                            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                                แจ้งเตือน
-                            </h2>
-                            <button
-                                onClick={() => setShowErrorModal(false)}
-                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
+            {
+                showErrorModal && (
+                    <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
+                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
+                            {/* Header */}
+                            <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-700">
+                                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                    แจ้งเตือน
+                                </h2>
+                                <button
+                                    onClick={() => setShowErrorModal(false)}
+                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
 
-                        {/* Body */}
-                        <div className="p-6">
-                            <div className="flex items-start gap-3">
-                                <svg className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <p className="text-gray-700 dark:text-gray-300">
-                                    {errorMessage}
-                                </p>
+                            {/* Body */}
+                            <div className="p-6">
+                                <div className="flex items-start gap-3">
+                                    <svg className="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <p className="text-gray-700 dark:text-gray-300">
+                                        {errorMessage}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Footer */}
+                            <div className="flex justify-end gap-3 p-3  border-t border-gray-200 dark:border-gray-700">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowErrorModal(false)}
+                                    className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
+                                >
+                                    ตกลง
+                                </button>
                             </div>
                         </div>
-
-                        {/* Footer */}
-                        <div className="flex justify-end gap-3 p-3  border-t border-gray-200 dark:border-gray-700">
-                            <button
-                                type="button"
-                                onClick={() => setShowErrorModal(false)}
-                                className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
-                            >
-                                ตกลง
-                            </button>
-                        </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Close Plan Modal ปิดแผน หน้าสร้างแผน PM */}
-            {showClosePlanModal && (
-                <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
-                        {/* Header */}
-                        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-                            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                                โปรดกรอกเหตุผล
-                            </h2>
-                            <button
-                                onClick={() => setShowClosePlanModal(false)}
-                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
+            {
+                showClosePlanModal && (
+                    <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
+                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
+                            {/* Header */}
+                            <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                    โปรดกรอกเหตุผล
+                                </h2>
+                                <button
+                                    onClick={() => setShowClosePlanModal(false)}
+                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
 
-                        {/* Body */}
-                        <div className="p-6">
-                            <textarea
-                                value={closePlanReason}
-                                onChange={(e) => setClosePlanReason(e.target.value)}
-                                onBlur={(e) => setClosePlanReason(e.target.value.trim())}
-                                placeholder="กรอกเหตุผล..."
-                                rows={4}
-                                className="w-full px-3 py-2 border border-blue-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white resize-none"
-                            />
-                        </div>
+                            {/* Body */}
+                            <div className="p-6">
+                                <textarea
+                                    value={closePlanReason}
+                                    onChange={(e) => setClosePlanReason(e.target.value)}
+                                    onBlur={(e) => setClosePlanReason(e.target.value.trim())}
+                                    placeholder="กรอกเหตุผล..."
+                                    rows={4}
+                                    className="w-full px-3 py-2 border border-blue-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white resize-none"
+                                />
+                            </div>
 
-                        {/* Footer */}
-                        <div className="flex justify-center gap-3 p-6 pt-0">
-                            <button
-                                type="button"
-                                onClick={handleConfirmClosePlan}
-                                className="px-8 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
-                            >
-                                บันทึก
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setShowClosePlanModal(false)}
-                                className="px-8 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
-                            >
-                                ยกเลิก
-                            </button>
+                            {/* Footer */}
+                            <div className="flex justify-center gap-3 p-6 pt-0">
+                                <button
+                                    type="button"
+                                    onClick={handleConfirmClosePlan}
+                                    className="px-8 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
+                                >
+                                    บันทึก
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowClosePlanModal(false)}
+                                    className="px-8 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
+                                >
+                                    ยกเลิก
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Delete Checksheet Modal ลบเช็คชีท */}
-            {showDeleteChecksheetModal && (
-                <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
-                        {/* Header */}
-                        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-                            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                                โปรดกรอกเหตุผล
-                            </h2>
-                            <button
-                                onClick={() => {
-                                    setShowDeleteChecksheetModal(false);
-                                    setDeletingChecksheetId(null);
-                                    setDeleteReason('');
-                                }}
-                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
+            {
+                showDeleteChecksheetModal && (
+                    <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
+                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md mx-4">
+                            {/* Header */}
+                            <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                    โปรดกรอกเหตุผล
+                                </h2>
+                                <button
+                                    onClick={() => {
+                                        setShowDeleteChecksheetModal(false);
+                                        setDeletingChecksheetId(null);
+                                        setDeleteReason('');
+                                    }}
+                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
 
-                        {/* Body */}
-                        <div className="p-6">
-                            <textarea
-                                value={deleteReason}
-                                onChange={(e) => setDeleteReason(e.target.value)}
-                                onBlur={(e) => setDeleteReason(e.target.value.trim())}
-                                placeholder="กรอกเหตุผล..."
-                                rows={4}
-                                className="w-full px-3 py-2 border border-blue-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white resize-none"
-                            />
-                        </div>
+                            {/* Body */}
+                            <div className="p-6">
+                                <textarea
+                                    value={deleteReason}
+                                    onChange={(e) => setDeleteReason(e.target.value)}
+                                    onBlur={(e) => setDeleteReason(e.target.value.trim())}
+                                    placeholder="กรอกเหตุผล..."
+                                    rows={4}
+                                    className="w-full px-3 py-2 border border-blue-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white resize-none"
+                                />
+                            </div>
 
-                        {/* Footer */}
-                        <div className="flex justify-center gap-3 p-6 pt-0">
-                            <button
-                                type="button"
-                                onClick={handleConfirmDeleteChecksheet}
-                                disabled={!deleteReason.trim()}
-                                className="px-8 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
-                            >
-                                บันทึก
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setShowDeleteChecksheetModal(false);
-                                    setDeletingChecksheetId(null);
-                                    setDeleteReason('');
-                                }}
-                                className="px-8 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
-                            >
-                                ยกเลิก
-                            </button>
+                            {/* Footer */}
+                            <div className="flex justify-center gap-3 p-6 pt-0">
+                                <button
+                                    type="button"
+                                    onClick={handleConfirmDeleteChecksheet}
+                                    disabled={!deleteReason.trim()}
+                                    className="px-8 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
+                                >
+                                    บันทึก
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowDeleteChecksheetModal(false);
+                                        setDeletingChecksheetId(null);
+                                        setDeleteReason('');
+                                    }}
+                                    className="px-8 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
+                                >
+                                    ยกเลิก
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Edit PM Plan Modal Modal แก้ไขหน้า สร้างแผน PM */}
-            {showEditModal && editingPlan && (
-                <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
-                        {/* Header */}
-                        <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-                            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                                แก้ไขแผน PM
-                            </h2>
-                            <button
-                                onClick={() => setShowEditModal(false)}
-                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                            >
-                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        {/* Body */}
-                        <div className="p-6 space-y-4">
-
-                            {/* เครื่องจักร / อุปกรณ์ - Disabled */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                    เครื่องจักร / อุปกรณ์
-                                </label>
-                                <input
-                                    type="text"
-                                    value={editingPlan.machineName}
-                                    disabled
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600"
-                                />
+            {
+                showEditModal && editingPlan && (
+                    <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
+                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+                            {/* Header */}
+                            <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                                    แก้ไขแผน PM
+                                </h2>
+                                <button
+                                    onClick={() => setShowEditModal(false)}
+                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
                             </div>
 
-                            {/* ชื่อเช็คชีท - Disabled */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                    ชื่อเช็คชีท
-                                </label>
-                                <input
-                                    type="text"
-                                    value={editingPlan.checksheetName}
-                                    disabled
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600"
-                                />
-                            </div>
+                            {/* Body */}
+                            <div className="p-6 space-y-4">
 
-                            {/* เริ่มต้นตั้งแต่วันที่ - Disabled */}
-                            <div className="grid grid-cols-2 gap-4">
+                                {/* เครื่องจักร / อุปกรณ์ - Disabled */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                        เริ่มต้นตั้งแต่วันที่
+                                        เครื่องจักร / อุปกรณ์
                                     </label>
                                     <input
                                         type="text"
-                                        value={editingPlan.startDate}
+                                        value={editingPlan.machineName}
                                         disabled
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600"
                                     />
                                 </div>
 
-                                {/* แจ้งเตือน - Editable */}
+                                {/* ชื่อเช็คชีท - Disabled */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                        แจ้งเตือน
+                                        ชื่อเช็คชีท
                                     </label>
-                                    {/* <Select 
+                                    <input
+                                        type="text"
+                                        value={editingPlan.checksheetName}
+                                        disabled
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600"
+                                    />
+                                </div>
+
+                                {/* เริ่มต้นตั้งแต่วันที่ - Disabled */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            เริ่มต้นตั้งแต่วันที่
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={editingPlan.startDate}
+                                            disabled
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600"
+                                        />
+                                    </div>
+
+                                    {/* แจ้งเตือน - Editable */}
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            แจ้งเตือน
+                                        </label>
+                                        {/* <Select 
                                         value={editFormData.notification}
                                         onChange={(e) => setEditFormData(prev => ({ ...prev, notification: e.target.value }))}
                                         options={selecteOptionsAlertFormEdit}
                                     /> */}
-                                    <select
-                                        value={editFormData.notification}
-                                        onChange={(e) => setEditFormData(prev => ({ ...prev, notification: e.target.value }))}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                    >
-                                        <option value="ไม่ระบุ">ไม่ระบุ</option>
-                                        {
-                                            selecteOptionsAlertFormEdit.map(opt => {
-                                                return (
-                                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                                )
-                                            })
-                                        }
-                                    </select>
-                                </div>
-                            </div>
-
-                            {/* ความถี่ (วัน) - Editable */}
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                        ความถี่ (วัน)
-                                    </label>
-                                    <select
-                                        value={editFormData.frequency}
-                                        onChange={(e) => setEditFormData(prev => ({ ...prev, frequency: e.target.value }))}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                    >
-                                        {selecteOptionsFrequency.map(opt => (
-                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                        ))}
-                                    </select>
+                                        <select
+                                            value={editFormData.notification}
+                                            onChange={(e) => setEditFormData(prev => ({ ...prev, notification: e.target.value }))}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                        >
+                                            <option value="ไม่ระบุ">ไม่ระบุ</option>
+                                            {
+                                                selecteOptionsAlertFormEdit.map(opt => {
+                                                    return (
+                                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                                    )
+                                                })
+                                            }
+                                        </select>
+                                    </div>
                                 </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                        คะแนน
-                                    </label>
-                                    <select
-                                        value={editFormData.pm_score}
-                                        onChange={(e) => setEditFormData(prev => ({ ...prev, pm_score: e.target.value }))}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                    >
-                                        {selecteOptionsPMScore.map(opt => (
-                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
+                                {/* ความถี่ (วัน) - Editable */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            ความถี่ (วัน)
+                                        </label>
+                                        <select
+                                            value={editFormData.frequency}
+                                            onChange={(e) => setEditFormData(prev => ({ ...prev, frequency: e.target.value }))}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                        >
+                                            {selecteOptionsFrequency.map(opt => (
+                                                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
 
-                                {/* กำหนดวันในรอบ - Editable */}
-                                {/* <div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            คะแนน
+                                        </label>
+                                        <select
+                                            value={editFormData.pm_score}
+                                            onChange={(e) => setEditFormData(prev => ({ ...prev, pm_score: e.target.value }))}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                        >
+                                            {selecteOptionsPMScore.map(opt => (
+                                                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    {/* กำหนดวันในรอบ - Editable */}
+                                    {/* <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                         กำหนดวันในรอบ
                                     </label>
@@ -4401,185 +4441,194 @@ export default function PMPCheckSheetPage() {
                                         )}
                                     </div>
                                 </div> */}
-                            </div>
-
-                            {/* Weekday toggle buttons */}
-                            {(editFormData.frequency === 'ทุกวัน(ยกเว้นเสาร์-อาทิตย์)' || editFormData.frequency === 'ระบุวันในสัปดาห์') && (
-                                <div className="flex gap-2 flex-wrap">
-                                    {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => (
-                                        <button
-                                            key={day}
-                                            type="button"
-                                            onClick={() => handleToggleEditWeekday(day)}
-                                            className={`px-3 py-1 text-xs rounded border ${editFormData.weekdays.includes(day)
-                                                ? 'bg-blue-500 text-white border-blue-500'
-                                                : 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'
-                                                }`}
-                                        >
-                                            {day}
-                                        </button>
-                                    ))}
                                 </div>
-                            )}
 
-                            {/* Warning Message */}
-                            <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                                <p className="text-sm text-red-600">
-                                    * ระบบจะลบงานที่ยังไม่เสร็จและวางแผนใหม่ กรุณาเลือกทันที่เริ่มใหม่
-                                </p>
-                            </div>
+                                {/* Weekday toggle buttons */}
+                                {(editFormData.frequency === 'ทุกวัน(ยกเว้นเสาร์-อาทิตย์)' || editFormData.frequency === 'ระบุวันในสัปดาห์') && (
+                                    <div className="flex gap-2 flex-wrap">
+                                        {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => (
+                                            <button
+                                                key={day}
+                                                type="button"
+                                                onClick={() => handleToggleEditWeekday(day)}
+                                                className={`px-3 py-1 text-xs rounded border ${editFormData.weekdays.includes(day)
+                                                    ? 'bg-blue-500 text-white border-blue-500'
+                                                    : 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'
+                                                    }`}
+                                            >
+                                                {day}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
 
-                            {/* เลือกวันที่เริ่มใหม่ - Editable */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                    เลือกวันที่เริ่มใหม่
-                                </label>
-                                <div className="relative">
-                                    <input
-                                        type="text"
-                                        value={editFormData.newStartDate}
-                                        readOnly
-                                        onClick={() => setEditModalCalendarOpen(true)}
-                                        placeholder="วัน/เดือน/ปี"
-                                        className="w-full px-3 py-2 border border-gray-300 !bg-white rounded-lg cursor-pointer bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                    />
-                                    <div
-                                        className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                        onClick={() => setEditModalCalendarOpen(true)}
-                                    >
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="16"
-                                            height="16"
-                                            fill="currentColor"
-                                            viewBox="0 0 16 16"
+                                {/* Warning Message */}
+                                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                                    <p className="text-sm text-red-600">
+                                        * ระบบจะลบงานที่ยังไม่เสร็จและวางแผนใหม่ กรุณาเลือกทันที่เริ่มใหม่
+                                    </p>
+                                </div>
+
+                                {/* เลือกวันที่เริ่มใหม่ - Editable */}
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        เลือกวันที่เริ่มใหม่
+                                    </label>
+                                    <div className="relative">
+                                        <input
+                                            type="text"
+                                            value={editFormData.newStartDate}
+                                            readOnly
+                                            onClick={() => setEditModalCalendarOpen(true)}
+                                            placeholder="วัน/เดือน/ปี"
+                                            className="w-full px-3 py-2 border border-gray-300 !bg-white rounded-lg cursor-pointer bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                        />
+                                        <div
+                                            className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                            onClick={() => setEditModalCalendarOpen(true)}
                                         >
-                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                        </svg>
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                width="16"
+                                                height="16"
+                                                fill="currentColor"
+                                                viewBox="0 0 16 16"
+                                            >
+                                                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                            </svg>
+                                        </div>
                                     </div>
                                 </div>
+
+                                {/* Info Message */}
+                                <div className="space-y-1">
+                                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                                        วันที่แผนสุดท้ายที่ทำเสร็จ : {editingPlan.startDate}
+                                    </p>
+                                    <p className="text-sm text-orange-600">
+                                        ระบบจะปรับแผน PM รอบถัดไปภายในเวลา 14.30 น. - 16.30 น.
+                                    </p>
+                                </div>
                             </div>
 
-                            {/* Info Message */}
-                            <div className="space-y-1">
-                                <p className="text-sm text-gray-600 dark:text-gray-400">
-                                    วันที่แผนสุดท้ายที่ทำเสร็จ : {editingPlan.startDate}
-                                </p>
-                                <p className="text-sm text-orange-600">
-                                    ระบบจะปรับแผน PM รอบถัดไปภายในเวลา 14.30 น. - 16.30 น.
-                                </p>
+                            {/* Footer */}
+                            <div className="flex justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowEditModal(false)}
+                                    className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
+                                >
+                                    ยกเลิก
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleSaveEdit}
+                                    className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
+                                >
+                                    บันทึก
+                                </button>
                             </div>
-                        </div>
-
-                        {/* Footer */}
-                        <div className="flex justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700">
-                            <button
-                                type="button"
-                                onClick={() => setShowEditModal(false)}
-                                className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
-                            >
-                                ยกเลิก
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleSaveEdit}
-                                className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
-                            >
-                                บันทึก
-                            </button>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Calendar Popup - Using Portal to render at body level */}
-            {calendarOpen && typeof document !== 'undefined' && createPortal(
-                <>
-                    {/* Backdrop */}
-                    <div
-                        className="fixed inset-0 bg-black/20 z-[9998]"
-                        onClick={() => setCalendarOpen(false)}
-                    />
-                    {/* Calendar */}
-                    <div
-                        ref={calendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
-                    >
-                        <DatePickerCalendar
-                            onSelect={handleDateSelect}
+            {
+                calendarOpen && typeof document !== 'undefined' && createPortal(
+                    <>
+                        {/* Backdrop */}
+                        <div
+                            className="fixed inset-0 bg-black/20 z-[9998]"
+                            onClick={() => setCalendarOpen(false)}
                         />
-                    </div>
-                </>,
-                document.body
-            )}
+                        {/* Calendar */}
+                        <div
+                            ref={calendarRef}
+                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                            style={{ position: 'fixed', minWidth: '280px' }}
+                        >
+                            <DatePickerCalendar
+                                onSelect={handleDateSelect}
+                            />
+                        </div>
+                    </>,
+                    document.body
+                )
+            }
 
             {/* Edit Modal Calendar Popup - Using Portal to render at body level */}
-            {editModalCalendarOpen && typeof document !== 'undefined' && createPortal(
-                <>
-                    {/* Backdrop */}
-                    <div
-                        className="fixed inset-0 bg-black/20 z-[9998]"
-                        onClick={() => setEditModalCalendarOpen(false)}
-                    />
-                    {/* Calendar */}
-                    <div
-                        ref={editModalCalendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
-                    >
-                        <DatePickerCalendar
-                            onSelect={handleEditModalDateSelect}
+            {
+                editModalCalendarOpen && typeof document !== 'undefined' && createPortal(
+                    <>
+                        {/* Backdrop */}
+                        <div
+                            className="fixed inset-0 bg-black/20 z-[9998]"
+                            onClick={() => setEditModalCalendarOpen(false)}
                         />
-                    </div>
-                </>,
-                document.body
-            )}
+                        {/* Calendar */}
+                        <div
+                            ref={editModalCalendarRef}
+                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                            style={{ position: 'fixed', minWidth: '280px' }}
+                        >
+                            <DatePickerCalendar
+                                onSelect={handleEditModalDateSelect}
+                            />
+                        </div>
+                    </>,
+                    document.body
+                )
+            }
 
             {/* Individual Form Calendar Popup - Using Portal to render at body level */}
-            {individualCalendarOpen && typeof document !== 'undefined' && createPortal(
-                <>
-                    {/* Backdrop */}
-                    <div
-                        className="fixed inset-0 bg-black/20 z-[9998]"
-                        onClick={() => setIndividualCalendarOpen(false)}
-                    />
-                    {/* Calendar */}
-                    <div
-                        ref={individualCalendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
-                    >
-                        <DatePickerCalendar
-                            onSelect={handleIndividualDateSelect}
+            {
+                individualCalendarOpen && typeof document !== 'undefined' && createPortal(
+                    <>
+                        {/* Backdrop */}
+                        <div
+                            className="fixed inset-0 bg-black/20 z-[9998]"
+                            onClick={() => setIndividualCalendarOpen(false)}
                         />
-                    </div>
-                </>,
-                document.body
-            )}
+                        {/* Calendar */}
+                        <div
+                            ref={individualCalendarRef}
+                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                            style={{ position: 'fixed', minWidth: '280px' }}
+                        >
+                            <DatePickerCalendar
+                                onSelect={handleIndividualDateSelect}
+                            />
+                        </div>
+                    </>,
+                    document.body
+                )
+            }
 
             {/* Unbound Form Calendar Popup - Using Portal to render at body level */}
-            {unboundCalendarOpen && typeof document !== 'undefined' && createPortal(
-                <>
-                    {/* Backdrop */}
-                    <div
-                        className="fixed inset-0 bg-black/20 z-[9998]"
-                        onClick={() => setUnboundCalendarOpen(false)}
-                    />
-                    {/* Calendar */}
-                    <div
-                        ref={unboundCalendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
-                    >
-                        <DatePickerCalendar
-                            onSelect={handleUnboundDateSelect}
+            {
+                unboundCalendarOpen && typeof document !== 'undefined' && createPortal(
+                    <>
+                        {/* Backdrop */}
+                        <div
+                            className="fixed inset-0 bg-black/20 z-[9998]"
+                            onClick={() => setUnboundCalendarOpen(false)}
                         />
-                    </div>
-                </>,
-                document.body
-            )}
-        </div>
+                        {/* Calendar */}
+                        <div
+                            ref={unboundCalendarRef}
+                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                            style={{ position: 'fixed', minWidth: '280px' }}
+                        >
+                            <DatePickerCalendar
+                                onSelect={handleUnboundDateSelect}
+                            />
+                        </div>
+                    </>,
+                    document.body
+                )
+            }
+        </div >
     );
 }
 

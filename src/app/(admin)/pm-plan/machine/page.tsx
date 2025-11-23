@@ -1551,9 +1551,19 @@ export default function PMPlistPage() {
         <>
             <div>
                 <PageBreadCrumb
-                    pageTitle="ตั้งค่าข้อมูล"
-                    pageName={['วางแผนบำรุงรักษา', 'เครื่องจักรโรงงาน']}
-                    paths={['', '']}
+                    pageTitle="สร้างแผน PM"
+                    pageName={[
+                        "วางแผนการบำรุงรักษา",
+                        "สร้างแผน PM",
+                        "ตั้งค่าตามระยะการใช้งาน"
+                    ]}
+                    paths={[
+                        '',
+                        '/pm-plan',
+                        '/pm-plan/checksheet-plan/',
+                        ''
+
+                    ]}
                 />
             </div>
             <div className="mt-4">
@@ -1578,6 +1588,24 @@ export default function PMPlistPage() {
                         <h1 className="flex text-lg dark:text-white/90 border-b pb-4">
                             <div className="flex-1"><span className="font-medium">วางแผนการบำรุงรักษา </span>:: หมวดเครื่องจักรโรงงาน</div>
                             <div className="flex gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => history.back()}
+                                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+                                >
+                                    <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        strokeWidth={1.5}
+                                        stroke="currentColor"
+                                        className="w-5 h-5"
+                                    >
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                                    </svg>
+                                    ย้อนกลับ
+                                </button>
+
                                 <button
                                     onClick={() => setActiveTab('item')}
                                     className={`flex items-center px-6 py-2 rounded-lg font-medium transition-all ${activeTab === 'item'
@@ -1721,10 +1749,9 @@ export default function PMPlistPage() {
                                     <div className="flex justify-end">
 
                                         <div className="w-4/12 gap-6 md:grid-cols-2 flex justify-end -mb-4">
-
                                             <button
                                                 onClick={openItemModal}
-                                                className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
+                                                className="inline-flex items-center justify-between w-full px-5 py-2 mr-4 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
                                             >
                                                 <div className="block">
                                                     <div className="w-full text-[11px] text-gray-400">คลิกเพื่อเลือก</div>
