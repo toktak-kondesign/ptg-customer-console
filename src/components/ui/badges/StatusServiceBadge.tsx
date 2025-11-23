@@ -27,6 +27,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
         return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ";
       case "check in เข้างาน":
         return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300 ";
+      case "เข้าทำงานแล้ว":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300 ";
       case "ส่งงานแล้ว":
         return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ";
       case "อนุมัติ":
