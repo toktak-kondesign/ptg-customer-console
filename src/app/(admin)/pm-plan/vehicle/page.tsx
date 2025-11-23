@@ -1073,10 +1073,8 @@ export default function PMPlistPage() {
                     ]}
                     paths={[
                         '',
-                        '/pm-plan',
                         '/pm-plan/checksheet-plan/',
-                        ''
-
+                        '',
                     ]}
                 />
             </div>
@@ -1205,7 +1203,7 @@ export default function PMPlistPage() {
                                     <button
                                         type="button"
                                         onClick={() => history.back()}
-                                        className="flex items-center gap-2 px-4 py-2 mr-4 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+                                        className="flex items-center gap-2 px-4 py-5 mr-4 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
                                     >
                                         <svg
                                             xmlns="http://www.w3.org/2000/svg"
