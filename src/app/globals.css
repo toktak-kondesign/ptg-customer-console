@@ -247,6 +247,26 @@ background-color: var(--color-gray-200) !important;
 	transform: skewX(25deg);
 	transform-origin: right top;
 }
+
+.topicSection {
+	background-color: #e4f2ff;
+	padding: 4px;
+	z-index: -1;
+	height: 26px;
+	position: relative;
+	margin-bottom: -26px;
+}
+.topicSection::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	background-color: #0e4575;
+	clip-path: polygon(70% 0%, 75% 100%, 0% 100%, 0% 0%);
+}
+
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
