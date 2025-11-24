@@ -16,11 +16,12 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import callApi from '@/services/api';
 import Swal from 'sweetalert2';
-import router from "next/router";
+// import router from "next/router";
 import type { SweetAlertResult } from "sweetalert2";
 import StatusBadge from '@/components/ui/badges/StatusBadge';
 import Calendar from "@/components/calendar/Calendar";
 import { Select as SelectAntd } from "antd";
+import { useRouter } from "next/navigation";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -125,6 +126,7 @@ export interface Option {
 }
 
 export default function PMPCheckSheetPage() {
+    const router = useRouter();
     // State for active tab
     const [activeTab, setActiveTab] = useState<'checksheet' | 'pmplan'>('pmplan');
 
@@ -2595,9 +2597,7 @@ export default function PMPCheckSheetPage() {
 
                         <button
                             onClick={() => {
-                                // console.log('ลิงก์ไปหน้า Setting');
                                 router.push('/pm-plan/vehicle/');
-                                ;
                             }}
                             className={`inline-flex items-center justify-between w-full px-5 py-2 border rounded-lg cursor-pointer transition-all ${pmPlanSetupType === 'individual'
                                 ? 'text-white bg-blue-600 border-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-600'
