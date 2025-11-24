@@ -511,9 +511,12 @@ export async function downloadEvaluationScoreReport(
             right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        // ค่าเฉลี่ยทั้งหมด
-        const totalDays = section.vehicles.length * dayCount;
-        const averageScore = totalDays > 0 ? (totalScore / totalDays).toFixed(1) : '0.0';
+        // ค่าเฉลี่ยทั้งหมด: ใช้จำนวนวันที่มีคะแนนจริงเหมือนหน้าบ้าน
+        const totalWorkingDays = section.vehicles.reduce((total, vehicle) => {
+            if (!vehicle || !vehicle.dailyScores) return total;
+            return total + vehicle.dailyScores.filter(score => score > 0).length;
+        }, 0);
+        const averageScore = totalWorkingDays > 0 ? (totalScore / totalWorkingDays).toFixed(1) : '0.0';
         ws.getCell(`${averageCol}${currentRow}`).value = averageScore;
         ws.getCell(`${averageCol}${currentRow}`).font = { bold: true };
         ws.getCell(`${averageCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
