@@ -2444,7 +2444,7 @@ export default function PMPCheckSheetPage() {
             const optionsSelect = response.data.map((item: any) => {
                 return {
                     value: item.equipment_id,
-                    label: item.equipment_description
+                    label: `${item.equipment_id} | ${item.equipment_description}`
                 }
             })
             setSelectOptionsEquipmentsSearch(optionsSelect)
@@ -3113,7 +3113,7 @@ export default function PMPCheckSheetPage() {
                                         {/* Assignee Dropdown */}
                                         <div className="md:col-span-3">
                                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                                ผู้รับผิดชอบ <span className="text-red-500">*</span>
+                                                ผู้รับผิดชอบ
                                             </label>
                                             <SelectAntd
                                                 value={individualFormData.assignee || undefined}
@@ -3484,7 +3484,7 @@ export default function PMPCheckSheetPage() {
                                         {/* Assignee Dropdown */}
                                         <div className="md:col-span-3">
                                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                                ผู้รับผิดชอบ <span className="text-red-500">*</span>
+                                                ผู้รับผิดชอบ
                                             </label>
                                             <SelectAntd
                                                 value={unboundFormData.assignee || undefined}
@@ -4602,7 +4602,7 @@ export default function PMPCheckSheetPage() {
                                 {/* Assignee Dropdown */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                        ผู้รับผิดชอบ <span className="text-red-500">*</span>
+                                        ผู้รับผิดชอบ
                                     </label>
                                     <SelectAntd
                                         value={editFormData.assignee || undefined}
