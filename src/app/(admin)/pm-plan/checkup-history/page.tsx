@@ -51,6 +51,8 @@ interface CheckupHistoryApiItem {
   recorder_name: string | null;
   operator_name: string | null;
   pass_status: string;
+  serviceReqRunning_no: number;
+  ticket_no: string;
 }
 
 interface CheckupHistoryData extends RowData {
@@ -67,6 +69,8 @@ interface CheckupHistoryData extends RowData {
   totalItems: number;
   status: string;
   performedBy: string;
+  serviceReqRunning_no: number;
+  ticket_no: string;
 }
 
 export default function PMPCheckupHistory() {
@@ -112,6 +116,8 @@ export default function PMPCheckupHistory() {
       totalItems: item.qty_all || 0,
       status: String(item.pm_status_id || 1), // 1=รอดำเนินการตามแผน, 2=ดำเนินการเรียบร้อย, 3=ไม่ได้ดำเนินการ
       performedBy: item.recorder_name || item.operator_name || '-',
+      serviceReqRunning_no: item.serviceReqRunning_no || 0,
+      ticket_no: item.ticket_no || '',
     }));
   };
 
@@ -578,7 +584,11 @@ export default function PMPCheckupHistory() {
       nowrap: true,
       renderCell: (value, row) => (
         <div className="flex justify-center gap-2">
-          {row.passedItems == row.totalItems ? (
+          {row.serviceReqRunning_no != null && Number(row.serviceReqRunning_no) > 0 ? (
+            <span className="px-3 py-1.5 text-xs font-medium text-white bg-green-600 rounded-md">
+              {row.ticket_no}
+            </span>
+          ) : row.passedItems == row.totalItems ? (
             <div></div>
           ) : (
             <button
