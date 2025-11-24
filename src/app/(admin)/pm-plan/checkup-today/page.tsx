@@ -951,11 +951,7 @@ export default function PMCheckupToday() {
         );
 
         console.log('[บันทึก] API Response:', response);
-        const planId = response?.data?.plan_id;
-
-        if (planId !== undefined && planId !== null) {
-          router.push(`/repair-service-records/formPlan/${planId}`);
-        }
+        router.push(`/repair-service-records/formPlan/${selectedTask.planId}`);
 
         // return response;
       } catch (error: any) {
