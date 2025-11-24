@@ -2523,7 +2523,7 @@ export default function PMPCheckSheetPage() {
                     <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
                         สร้างแผน PM
                     </h2>
-                    <div className="grid w-6/12 gap-6 md:grid-cols-2">
+                    <div className="grid w-9/12 gap-6 md:grid-cols-3">
                         <button
                             onClick={() => {
                                 // ล้างข้อมูลเฉพาะรายการเมื่อเปลี่ยนไปแบบกลุ่ม
@@ -2587,6 +2587,28 @@ export default function PMPCheckSheetPage() {
                                     คลิกเพื่อเลือก
                                 </div>
                                 <div className="w-full text-base">ตั้งค่าเฉพาะรายการ</div>
+                            </div>
+                            <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            </svg>
+                        </button>
+
+                        <button
+                            onClick={() => {
+                                // console.log('ลิงก์ไปหน้า Setting');
+                                router.push('/pm-plan/vehicle/');
+                                ;
+                            }}
+                            className={`inline-flex items-center justify-between w-full px-5 py-2 border rounded-lg cursor-pointer transition-all ${pmPlanSetupType === 'individual'
+                                ? 'text-white bg-blue-600 border-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-600'
+                                : 'text-gray-500 bg-gray-200 border-gray-200 hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600'
+                                }`}
+                        >
+                            <div className="block">
+                                <div className={`w-full text-[11px]`} >
+                                    คลิกเพื่อเลือก
+                                </div>
+                                <div className="w-full text-base">ตั้งค่าตามระยะการใช้งาน</div>
                             </div>
                             <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
