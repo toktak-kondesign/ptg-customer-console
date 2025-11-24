@@ -283,7 +283,8 @@ export default function PMCheckupReportView() {
             <div className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
                 <div className="p-3 text-xs text-end">
                     <span className="font-medium">เลขที่ใบ PM : </span>
-                    <span>{reportData.workOrderNo}</span>
+                    <span>-</span>
+                    {/* <span>{reportData.workOrderNo}</span> */}
                 </div>
                 <div className="-mt-3 p-8 print:p-6">
                     {/* Header */}
