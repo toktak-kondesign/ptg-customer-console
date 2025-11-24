@@ -405,7 +405,7 @@ const DataTable: React.FC<DataTableProps> = ({
             </tr>
           ) : data.length === 0 ? (
             <tr key="empty-row">
-              <td colSpan={leafColumns.length} className="text-center py-4">
+              <td colSpan={leafColumns.length} style={{zIndex: 0}} className="text-center py-4">
                 {emptyMessage}
               </td>
             </tr>
