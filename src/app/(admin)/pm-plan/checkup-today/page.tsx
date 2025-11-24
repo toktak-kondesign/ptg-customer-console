@@ -245,8 +245,11 @@ export default function PMCheckupToday() {
                         }
                     }
 
-                    // Check if assignee exists (not null and not empty)
-                    const hasAssignee = item.assignee !== null && item.assignee !== undefined && item.assignee !== '';
+                    // Check if assignee exists (not null, not undefined, not empty string, and not 0)
+                    const hasAssignee = item.assignee !== null && 
+                                       item.assignee !== undefined && 
+                                       item.assignee !== '' && 
+                                       Number(item.assignee) !== 0;
 
                     return {
                         id: item.running_no || index + 1,
@@ -929,6 +932,7 @@ export default function PMCheckupToday() {
 
         // ตรวจสอบว่ามีรายการผิดปกติหรือไม่
         const hasAbnormalItems = summary.fail > 0;
+        let shouldSendRepair = false; // เก็บสถานะว่าต้องการส่งซ่อมหรือไม่
 
         // ถ้ามีรายการผิดปกติ ให้แสดงแจ้งเตือนเพื่อยืนยันก่อนบันทึก
         if (hasAbnormalItems) {
@@ -944,14 +948,21 @@ export default function PMCheckupToday() {
                 reverseButtons: true
             });
 
-            // ถ้าผู้ใช้กดยกเลิก (ไม่ส่งซ่อม) ให้หยุดการบันทึก
-            if (!confirmResult.isConfirmed) {
-                console.log('[บันทึก] ผู้ใช้ยกเลิกการบันทึก');
-                return;
+            // ไม่ว่าจะเลือก 'ใช่, ส่งซ่อม' หรือ 'ไม่ส่ง' ทั้งคู่จะบันทึกข้อมูล
+            // แต่จะแยกแยะว่าเลือกส่งซ่อมหรือไม่
+            if (confirmResult.isConfirmed) {
+                // กด 'ใช่, ส่งซ่อม'
+                shouldSendRepair = true;
+                console.log('[บันทึก] ผู้ใช้เลือกส่งซ่อม - จะบันทึกข้อมูลและส่งซ่อม');
+            } else {
+                // กด 'ไม่ส่ง' - ยังคงบันทึกข้อมูล แต่ไม่ส่งซ่อม
+                shouldSendRepair = false;
+                console.log('[บันทึก] ผู้ใช้เลือกไม่ส่งซ่อม - จะบันทึกข้อมูลเท่านั้น');
             }
         }
 
-        // บันทึกข้อมูล (ทั้งกรณีปกติครบและกรณีที่ยืนยันแล้ว)
+        // บันทึกข้อมูล (ทั้งกรณีปกติครบ, กรณีที่ยืนยันส่งซ่อม, และกรณีที่เลือกไม่ส่งซ่อม)
+        // ไม่ว่าจะเลือกอะไรก็จะบันทึกข้อมูลทั้งคู่
         try {
             // Show loading
             Swal.fire({
@@ -963,11 +974,16 @@ export default function PMCheckupToday() {
                 }
             });
 
+            // ยิง API เพื่อบันทึกข้อมูล (ทั้งกรณี 'ใช่, ส่งซ่อม' และ 'ไม่ส่ง')
             await saveToApi();
 
             if (summary.fail > 0) {
-                console.log('[บันทึก] ส่งซ่อม', summary.fail, 'รายการ');
-                console.log('[บันทึก] รายการที่ผิดปกติ:', inspectionItems.filter(item => item.status === 'fail'));
+                if (shouldSendRepair) {
+                    console.log('[บันทึก] ส่งซ่อม', summary.fail, 'รายการ');
+                    console.log('[บันทึก] รายการที่ผิดปกติ:', inspectionItems.filter(item => item.status === 'fail'));
+                } else {
+                    console.log('[บันทึก] ไม่ส่งซ่อม', summary.fail, 'รายการ (บันทึกข้อมูลเท่านั้น)');
+                }
 
                 await Swal.fire(
                     "บันทึกสำเร็จ!",
