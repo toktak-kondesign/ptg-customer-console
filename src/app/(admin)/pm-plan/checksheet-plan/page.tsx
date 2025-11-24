@@ -464,9 +464,9 @@ export default function PMPCheckSheetPage() {
                         index: (page - 1) * pageSize + index + 1,
                         reasonClosePlan: item.reason_close_plan || '-',
                         autoAssign: item.is_auto_assign === 1 ? 'มอบหมายอัตโนมัติ' : 'ไม่มอบหมาย',
-                        machineType: !item.equipType_code && !item.equipType_name ? '-' : `${item.equipType_code} - ${item.equipType_name}`,
-                        machineName: !item.EquipID && !item.EquipDescription ? '-' : `${item.EquipID} | ${item.EquipDescription}`,
-                        machineLocation: item.location_name || 'N/A',
+                        machineType: !item.equipType_code && !item.equipType_name ? 'ไม่ระบุ' : `${item.equipType_code} - ${item.equipType_name}`,
+                        machineName: !item.EquipID && !item.EquipDescription ? 'ไม่ระบุ' : `${item.EquipID} | ${item.EquipDescription}`,
+                        machineLocation: item.location_name || 'ไม่ระบุ',
                         startDate: item.start_plan_date ? dayjs(item.start_plan_date).format('DD/MM/BBBB') : '-',
                         checksheetName: item.checksheet_name,
                         frequency: item.frequency_name,
@@ -2078,8 +2078,14 @@ export default function PMPCheckSheetPage() {
             id: 'machineName',
             label: 'ชื่อเครื่องจักร',
             align: 'left',
-            renderCell: (value: string | number) => (
-                <div className="whitespace-nowrap">{value}</div>
+            renderCell: (value: string | number, row: any) => (
+                <div 
+                    style={{color: "blue", cursor: "pointer", display: "inline"}} 
+                    className="whitespace-nowrap" 
+                    onClick={() => router.push(`/pm-plan/checksheet-plan/view-checksheet-pm/${row.ckByEquipments_id}`)}
+                >
+                    {value}
+                </div>
             ),
             sortable: true,
             nowrap: true
@@ -4851,7 +4857,7 @@ export default function PMPCheckSheetPage() {
                     >
                         <DatePickerCalendar
                             onSelect={handleUnboundDateSelect}
-                            minDate={dayjs().format('YYYY-MM-DD')}
+                            // minDate={dayjs().format('YYYY-MM-DD')}
                         />
                     </div>
                 </>,
