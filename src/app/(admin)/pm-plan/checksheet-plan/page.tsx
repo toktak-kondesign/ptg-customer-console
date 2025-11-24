@@ -4791,6 +4791,7 @@ export default function PMPCheckSheetPage() {
                     >
                         <DatePickerCalendar
                             onSelect={handleDateSelect}
+                            minDate={dayjs()}
                         />
                     </div>
                 </>,
@@ -4813,6 +4814,7 @@ export default function PMPCheckSheetPage() {
                     >
                         <DatePickerCalendar
                             onSelect={handleEditModalDateSelect}
+                            minDate={dayjs()}
                         />
                     </div>
                 </>,
@@ -4835,6 +4837,7 @@ export default function PMPCheckSheetPage() {
                     >
                         <DatePickerCalendar
                             onSelect={handleIndividualDateSelect}
+                            minDate={dayjs()}
                         />
                     </div>
                 </>,
@@ -4857,7 +4860,7 @@ export default function PMPCheckSheetPage() {
                     >
                         <DatePickerCalendar
                             onSelect={handleUnboundDateSelect}
-                            // minDate={dayjs().format('YYYY-MM-DD')}
+                            minDate={dayjs()}
                         />
                     </div>
                 </>,
@@ -4871,7 +4874,8 @@ export default function PMPCheckSheetPage() {
 function DatePickerCalendar({ onSelect, minDate }: { onSelect: (date: dayjs.Dayjs) => void; minDate?: dayjs.Dayjs }) {
     const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(dayjs());
     const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(null);
-
+    console.log("minDate", minDate)
+    // minDate = dayjs()
     // Ensure Thai locale is applied
     dayjs.locale('th');
 
