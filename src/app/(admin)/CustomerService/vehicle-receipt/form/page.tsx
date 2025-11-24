@@ -1069,7 +1069,7 @@ export default function VehicleReceiptPage() {
                                                     />
                                                     TYRE/ยาง
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" /> ยาง
@@ -1097,7 +1097,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
 
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />สลับยาง/ถ่วงล้อ
@@ -1117,7 +1117,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ตั้งศูนย์
@@ -1132,7 +1132,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ถอดใส่ยาง
@@ -1142,7 +1142,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ปะยาง
@@ -1157,7 +1157,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />จุ๊บ
@@ -1172,7 +1172,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ยางเก่า
@@ -1186,7 +1186,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />เติมลม
@@ -1200,7 +1200,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ขันปอนด์ล้อ
@@ -1226,7 +1226,7 @@ export default function VehicleReceiptPage() {
                                                     />
                                                     MAINTENANCE/บำรุงรักษา
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />น้ำมันเครื่อง
@@ -1237,7 +1237,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ไส้กรองน้ำมันเครื่อง
@@ -1248,7 +1248,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ไส้กรองอากาศ
@@ -1259,7 +1259,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ไส้กรองแอร์
@@ -1270,7 +1270,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />น้ำมันเกียร์
@@ -1281,7 +1281,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />น้ำมันเฟืองท้าย
@@ -1308,7 +1308,7 @@ export default function VehicleReceiptPage() {
                                                     />
                                                     BRAKES/ระบบเบรก
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ผ้าเบรกหน้า
@@ -1319,7 +1319,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ผ้าเบรกหลัง
@@ -1330,7 +1330,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ตรวจเช็กทำความสะอาดเบรก
@@ -1343,7 +1343,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <div className="grid grids-col-2 gap-2">                                                        <div className="flex">
                                                             <label className="flex items-center gap-1 mr-2">
@@ -1375,7 +1375,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />น้ำมันเบรก DOT
@@ -1401,7 +1401,7 @@ export default function VehicleReceiptPage() {
                                                     />
                                                     ELECTRICITY/ไฟฟ้า
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />แบตเตอรี่
@@ -1411,7 +1411,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />น้ำกลั่น
@@ -1421,7 +1421,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />หลอดไฟ
@@ -1431,7 +1431,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />ใบปัดน้ำฝน
@@ -1457,7 +1457,7 @@ export default function VehicleReceiptPage() {
                                                     />
                                                     SUSPENSION/ช่วงล่าง
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />โช๊คอัพหน้า
@@ -1468,7 +1468,7 @@ export default function VehicleReceiptPage() {
                                                     <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                     <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75"><input type="text" className="w-full text-end border-b border-gray-200" placeholder='' /></div>
                                                 </div>
-                                                <div className="flex p-1 w-full text-[8px] -mt-1.5">
+                                                <div className="flex p-1 w-full text-[8px] ">
                                                     <div className='flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75'>
                                                         <label className="flex items-center gap-1 mr-2">
                                                             <input type="checkbox" />โช๊คอัพหลัง
