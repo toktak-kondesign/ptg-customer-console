@@ -479,6 +479,7 @@ export default function PMPCheckSheetPage() {
                         alert_id: item.alert_id,
                         plan_status_id: item.plan_status_id,
                         pm_score: item.pm_score,
+                        assignee: item.assignee || null,
                     }));
                     setPmPlanList(transformedData);
                     setTotalCheckSheetPlanList(response.total);
@@ -2474,6 +2475,8 @@ export default function PMPCheckSheetPage() {
             checksheet_id: '',
             status: '',
         })
+
+        fetchCheckSheetPlan({ page: 1, pageSize: 10, sortColumn: 'running_no', sortDirection: 'desc' });
     }
 
     return (
@@ -4826,6 +4829,7 @@ export default function PMPCheckSheetPage() {
                     >
                         <DatePickerCalendar
                             onSelect={handleUnboundDateSelect}
+                            minDate={dayjs().format('YYYY-MM-DD')}
                         />
                     </div>
                 </>,
@@ -4836,7 +4840,7 @@ export default function PMPCheckSheetPage() {
 }
 
 // Date Picker Calendar Component
-function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => void }) {
+function DatePickerCalendar({ onSelect, minDate }: { onSelect: (date: dayjs.Dayjs) => void; minDate?: dayjs.Dayjs }) {
     const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(dayjs());
     const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(null);
 
@@ -4864,17 +4868,32 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
             const isSelected =
                 selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
 
+            // Check if date is before minDate
+            const isDisabled = minDate && date.isBefore(minDate, 'day');
+
             calendarDays.push(
                 <div
                     key={`day-${day}`}
                     className={`
-                        flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${isToday ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300' : ''}
-                        ${isSelected ? 'bg-blue-500 text-white' : 'hover:bg-gray-100 dark:hover:bg-gray-700'}
+                        flex items-center justify-center h-8 w-8 rounded-full
+                        ${isDisabled
+                            ? 'text-gray-300 cursor-not-allowed'
+                            : 'cursor-pointer'
+                        }
+                        ${isToday && !isDisabled
+                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+                            : ''
+                        }
+                        ${isSelected && !isDisabled
+                            ? 'bg-blue-500 text-white'
+                            : !isDisabled ? 'hover:bg-gray-100 dark:hover:bg-gray-700' : ''
+                        }
                     `}
                     onClick={() => {
-                        setSelectedDate(date);
-                        onSelect(date);
+                        if (!isDisabled) {
+                            setSelectedDate(date);
+                            onSelect(date);
+                        }
                     }}
                 >
                     {day}
@@ -5000,3 +5019,167 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
         </div>
     );
 }
+// function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => void }) {
+//     const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(dayjs());
+//     const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(null);
+
+//     // Ensure Thai locale is applied
+//     dayjs.locale('th');
+
+//     // Generate calendar days
+//     const generateCalendarDays = () => {
+//         const startOfMonth = currentMonth.startOf('month');
+//         const endOfMonth = currentMonth.endOf('month');
+//         const startDay = startOfMonth.day(); // Day of week (0-6)
+//         const daysInMonth = endOfMonth.date();
+
+//         const calendarDays = [];
+
+//         // Add empty cells for days before the first day of month
+//         for (let i = 0; i < startDay; i++) {
+//             calendarDays.push(<div key={`empty-${i}`} className="h-8 w-8"></div>);
+//         }
+
+//         // Add cells for each day in the month
+//         for (let day = 1; day <= daysInMonth; day++) {
+//             const date = currentMonth.date(day);
+//             const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
+//             const isSelected =
+//                 selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
+
+//             calendarDays.push(
+//                 <div
+//                     key={`day-${day}`}
+//                     className={`
+//                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
+//                         ${isToday ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300' : ''}
+//                         ${isSelected ? 'bg-blue-500 text-white' : 'hover:bg-gray-100 dark:hover:bg-gray-700'}
+//                     `}
+//                     onClick={() => {
+//                         setSelectedDate(date);
+//                         onSelect(date);
+//                     }}
+//                 >
+//                     {day}
+//                 </div>,
+//             );
+//         }
+
+//         return calendarDays;
+//     };
+
+//     // Previous month
+//     const prevMonth = () => {
+//         setCurrentMonth(currentMonth.subtract(1, 'month'));
+//     };
+
+//     // Next month
+//     const nextMonth = () => {
+//         setCurrentMonth(currentMonth.add(1, 'month'));
+//     };
+
+//     // Thai month names manually defined
+//     const thMonths = [
+//         'มกราคม',
+//         'กุมภาพันธ์',
+//         'มีนาคม',
+//         'เมษายน',
+//         'พฤษภาคม',
+//         'มิถุนายน',
+//         'กรกฎาคม',
+//         'สิงหาคม',
+//         'กันยายน',
+//         'ตุลาคม',
+//         'พฤศจิกายน',
+//         'ธันวาคม',
+//     ];
+
+//     // Day names
+//     const dayNames = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+//     return (
+//         <div className="select-none">
+//             <div className="flex justify-between items-center mb-4">
+//                 <button
+//                     data-calendar-nav="prev"
+//                     onClick={(e) => {
+//                         e.stopPropagation();
+//                         e.preventDefault();
+//                         prevMonth();
+//                     }}
+//                     className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+//                 >
+//                     <svg
+//                         xmlns="http://www.w3.org/2000/svg"
+//                         width="16"
+//                         height="16"
+//                         fill="currentColor"
+//                         viewBox="0 0 16 16"
+//                     >
+//                         <path
+//                             fillRule="evenodd"
+//                             d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"
+//                         />
+//                     </svg>
+//                 </button>
+
+//                 <h3 className="text-lg font-medium">
+//                     {/* Display month name and Buddhist year */}
+//                     {thMonths[currentMonth.month()]} {parseInt(currentMonth.format('YYYY')) + 543}
+//                 </h3>
+
+//                 <button
+//                     data-calendar-nav="next"
+//                     onClick={(e) => {
+//                         e.stopPropagation();
+//                         e.preventDefault();
+//                         nextMonth();
+//                     }}
+//                     className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+//                 >
+//                     <svg
+//                         xmlns="http://www.w3.org/2000/svg"
+//                         width="16"
+//                         height="16"
+//                         fill="currentColor"
+//                         viewBox="0 0 16 16"
+//                     >
+//                         <path
+//                             fillRule="evenodd"
+//                             d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"
+//                         />
+//                     </svg>
+//                 </button>
+//             </div>
+
+//             <div className="grid grid-cols-7 gap-1 mb-2">
+//                 {dayNames.map((day, index) => (
+//                     <div
+//                         key={`dayname-${index}`}
+//                         className="text-center text-xs text-gray-500 dark:text-gray-400"
+//                     >
+//                         {day}
+//                     </div>
+//                 ))}
+//             </div>
+
+//             <div className="grid grid-cols-7 gap-1">{generateCalendarDays()}</div>
+
+//             <div className="mt-4 text-right">
+//                 <button
+//                     data-calendar-nav="today"
+//                     onClick={(e) => {
+//                         e.stopPropagation();
+//                         e.preventDefault();
+//                         const today = dayjs();
+//                         setSelectedDate(today);
+//                         onSelect(today);
+//                     }}
+//                     className="px-3 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600"
+//                 >
+//                     วันนี้
+//                 </button>
+//             </div>
+//         </div>
+//     );
+// }
