@@ -46,6 +46,7 @@ interface CheckupReportData {
     calculatedTime: string;
     inspectionItems: InspectionItem[];
     signature: string;
+    company_name: string;
 }
 
 interface CheckpointItem {
@@ -102,7 +103,8 @@ export default function PMCheckupReportView() {
         usedTime: '-',
         calculatedTime: '-',
         inspectionItems: [],
-        signature: ''
+        signature: '',
+        company_name: ''
     });
 
     useEffect(() => {
@@ -127,6 +129,7 @@ export default function PMCheckupReportView() {
                         department: '-',
                         checksheetName: data.checksheet_name || 'ไม่ระบุ',
                         operatedBy: '-',
+                        company_name: data.company_name || '-',
                         employee: data.assign_by ? String(data.assign_by) : '-',
                         performedBy: '-',
                         completionDate: '-',
@@ -203,12 +206,13 @@ export default function PMCheckupReportView() {
             <div className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
                 <div className="p-3 text-xs text-end">
                     <span className="font-medium">เลขที่ใบ PM : </span>
-                    <span>{reportData.workOrderNo}</span>
+                    <span>-</span>
+                    {/* <span>{reportData.workOrderNo}</span> */}
                 </div>
                 <div className="-mt-3 p-8 print:p-6">
                     {/* Header */}
                     <div className="text-center mb-6">
-                        <h1 className="text-2xl font-bold text-gray-900 mb-2">ผาทองทุ่งสง จำกัด</h1>
+                        <h1 className="text-2xl font-bold text-gray-900 mb-2">{ reportData.company_name }</h1>
                         <h2 className="text-lg font-semibold text-cyan-600">ใบบันทึกผล PM</h2>
                     </div>
 
