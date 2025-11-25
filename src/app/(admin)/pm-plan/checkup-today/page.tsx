@@ -951,9 +951,8 @@ export default function PMCheckupToday() {
         );
 
         console.log('[บันทึก] API Response:', response);
-        router.push(`/repair-service-records/formPlan/${selectedTask.planId}`);
 
-        // return response;
+        return response;
       } catch (error: any) {
         console.error('[บันทึก] Error saving data:', error);
         throw error;
@@ -1014,6 +1013,7 @@ export default function PMCheckupToday() {
             '[บันทึก] รายการที่ผิดปกติ:',
             inspectionItems.filter((item) => item.status === 'fail'),
           );
+          router.push(`/repair-service-records/formPlan/${selectedTask.planId}`);
         } else {
           console.log('[บันทึก] ไม่ส่งซ่อม', summary.fail, 'รายการ (บันทึกข้อมูลเท่านั้น)');
         }
