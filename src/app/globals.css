@@ -254,7 +254,7 @@ background-color: var(--color-gray-200) !important;
 	z-index: -1;
 	height: 30px;
 	position: relative;
-	margin-bottom: -30px;
+	margin-bottom: -28px;
 }
 .topicSection::after {
 	content: "";
@@ -266,7 +266,23 @@ background-color: var(--color-gray-200) !important;
 	background-color: #0e4575;
 	clip-path: polygon(70% 0%, 75% 100%, 0% 100%, 0% 0%);
 }
-
+.footerlabel{
+  padding: 4px;
+	z-index: -1;
+	height: 22px;
+	position: relative;
+	margin-bottom: -20px;
+}
+.footerlabel::after{
+  	content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #0e4575;
+    clip-path: polygon(70% 0%, 65% 100%, 100% 100%, 100% 0%);
+  }
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
