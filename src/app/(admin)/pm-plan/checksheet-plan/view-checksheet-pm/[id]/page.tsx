@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi, { API_BASE_URL } from "@/services/api";
+import { useRouter } from "next/navigation";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -80,6 +81,7 @@ interface ApiResponse {
 
 export default function PMCheckupReportView() {
     const params = useParams();
+    const router = useRouter();
     const id = params?.id as string;
     const [isLoading, setIsLoading] = useState(true);
     const [reportData, setReportData] = useState<CheckupReportData>({
@@ -166,7 +168,7 @@ export default function PMCheckupReportView() {
     };
 
     const handleClose = () => {
-        window.close();
+        router.push('/pm-plan/checksheet-plan/');
     };
 
     return (

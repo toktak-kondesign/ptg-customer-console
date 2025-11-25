@@ -4874,8 +4874,7 @@ export default function PMPCheckSheetPage() {
 function DatePickerCalendar({ onSelect, minDate }: { onSelect: (date: dayjs.Dayjs) => void; minDate?: dayjs.Dayjs }) {
     const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(dayjs());
     const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(null);
-    console.log("minDate", minDate)
-    // minDate = dayjs()
+
     // Ensure Thai locale is applied
     dayjs.locale('th');
 
