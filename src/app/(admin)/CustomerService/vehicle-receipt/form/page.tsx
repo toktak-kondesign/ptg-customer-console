@@ -825,7 +825,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist14" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>14.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>น้ำหล่อเย็น</div>
-                                            <div className='border-b border-r border-gray-200 items-center px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
+                                            <div className='border-b border-r border-gray-200 flex items-center px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex gap-1">
                                                     <input type="checkbox" /> ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
