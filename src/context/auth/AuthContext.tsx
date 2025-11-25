@@ -119,18 +119,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const handleTokenExpired = useCallback(async () => {
     // Prevent concurrent refresh attempts
     if (isRefreshingRef.current) {
-      console.log('Already refreshing token, skipping...');
+      // console.log('Already refreshing token, skipping...');
       return;
     }
 
     isRefreshingRef.current = true;
-    console.warn('Token expired, attempting to refresh...');
+    // console.warn('Token expired, attempting to refresh...');
 
     const refreshToken = getRefreshToken();
 
     if (!refreshToken) {
       // No refresh token, logout immediately
-      console.warn('No refresh token available, logging out...');
+      // console.warn('No refresh token available, logging out...');
       isRefreshingRef.current = false;
       clearAllTokens();
       setUser(null);
@@ -192,7 +192,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
       }
 
-      console.log('Token refreshed successfully');
+      // console.log('Token refreshed successfully');
       isRefreshingRef.current = false;
     } catch (error) {
       // Refresh failed, logout
@@ -227,7 +227,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const isPublicPath = publicPaths.some((path) => currentPath.startsWith(path));
 
     if (isPublicPath) {
-      console.log('[AuthContext] Public path, skipping token check');
+      // console.log('[AuthContext] Public path, skipping token check');
       return;
     }
 
@@ -235,11 +235,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const accessToken = getAccessToken();
       const refreshToken = getRefreshToken();
 
-      console.log('[AuthContext] Checking token expiration...', {
-        hasAccessToken: !!accessToken,
-        hasRefreshToken: !!refreshToken,
-        path: currentPath,
-      });
+      // console.log('[AuthContext] Checking token expiration...', {
+      //   hasAccessToken: !!accessToken,
+      //   hasRefreshToken: !!refreshToken,
+      //   path: currentPath,
+      // });
 
       // If no token at all, redirect to login
       if (!accessToken && !refreshToken) {
@@ -253,15 +253,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       if (accessToken && isTokenExpired(accessToken)) {
-        console.log('[AuthContext] Token expired, handling...');
+        // console.log('[AuthContext] Token expired, handling...');
         await handleTokenExpired();
       } else {
-        console.log('[AuthContext] Token is valid');
+        // console.log('[AuthContext] Token is valid');
       }
     };
 
     // Check immediately
-    console.log('[AuthContext] Starting token expiration monitoring');
+    // console.log('[AuthContext] Starting token expiration monitoring');
     checkTokenExpiration();
 
     // Check every minute
@@ -272,7 +272,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Check when user returns to the tab
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        console.log('[AuthContext] Tab visible, checking token...');
+        // console.log('[AuthContext] Tab visible, checking token...');
         checkTokenExpiration();
       }
     };
@@ -304,7 +304,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const login = async (credentials: Credentials): Promise<boolean> => {
-    console.log('Using API_BASE_URL for login:', API_BASE_URL);
+    // console.log('Using API_BASE_URL for login:', API_BASE_URL);
     const loginEndpoint = `${API_BASE_URL}/v1/auth/login`;
     const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
 
@@ -323,7 +323,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       const data: LoginResponse = await response.json();
-      console.log('Login successful. Data:', data);
+      // console.log('Login successful. Data:', data);
 
       const domain = window.location.hostname;
 
@@ -334,7 +334,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         'Content-Type': 'application/json',
       });
 
-      console.log('Verification data:', verifyResponse);
+      // console.log('Verification data:', verifyResponse);
       if (!verifyResponse.valid) {
         console.error('Token verification failed.');
         return false;
@@ -396,7 +396,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       const data: LoginResponse = responseData;
-      console.log('AD Login successful. Data:', data);
+      // console.log('AD Login successful. Data:', data);
 
       const domain = window.location.hostname;
 
@@ -407,7 +407,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         'Content-Type': 'application/json',
       });
 
-      console.log('Verification data:', verifyResponse);
+      // console.log('Verification data:', verifyResponse);
       if (!verifyResponse.valid) {
         console.error('Token verification failed.');
         return false;
@@ -513,7 +513,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const updateUser = (updatedData: Partial<User>) => {
     if (user) {
       const updatedUser = { ...user, ...updatedData };
-      console.log('update user in context :::', updatedUser);
+      // console.log('update user in context :::', updatedUser);
       localStorage.setItem('user', JSON.stringify(updatedUser));
       Cookies.set('user', JSON.stringify(updatedUser), { expires: 7 });
       setUser(updatedUser);
