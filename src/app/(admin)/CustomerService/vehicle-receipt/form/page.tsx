@@ -269,7 +269,7 @@ export default function VehicleReceiptPage() {
                         <div className="flex items-start justify-between grid-cols-4 mb-4">
                             <div className="flex items-center gap-2 w-[150px] col-span-1">
                                 <span className="text-white p-4">
-                                    <Image
+                                    {/* <Image
                                         className="dark:hidden"
                                         src={logoUrl}
                                         // src="/images/logo/logo.svg"
@@ -278,7 +278,7 @@ export default function VehicleReceiptPage() {
                                         height={40}
                                         priority
                                         style={{ height: 'auto' }}
-                                    />
+                                    /> */}
                                 </span>
                             </div>
                             <div className="text-center col-span-2 flex-grow">
