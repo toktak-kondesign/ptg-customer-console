@@ -111,7 +111,6 @@ export default function RepairBuildingConstructPage() {
   const [uploadedImages, setUploadedImages] = useState<File[]>([]);
   const [selectAllWorkers, setSelectAllWorkers] = useState(false);
   // Form states for Inspect Modal
-  const [inspectProject, setInspectProject] = useState("");
   const [inspectContractor, setInspectContractor] = useState("");
   const [inspectWorkCategory, setInspectWorkCategory] = useState("");
   const [inspectNotes, setInspectNotes] = useState("");
@@ -1843,13 +1842,13 @@ export default function RepairBuildingConstructPage() {
                 renderCell: (_, row) =>
                   row.work_statusName === "ส่งงานแล้ว" ? (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      id={row.work_id} // Encrypt the ID for security in URLs
                       viewHref={`/daily-work-record/view`}
                       onPrint={(id) => handlePrint(id)}
                     />
                   ) : (
                     <TableActions
-                      id={encryptId(row.id)} // Encrypt the ID for security in URLs
+                      id={row.work_id} // Encrypt the ID for security in URLs
                       viewHref={`/daily-work-record/view`}
                       onSaveed={(id) => handleSaved(id)}
                       onPrint={(id) => handlePrint(id)}
