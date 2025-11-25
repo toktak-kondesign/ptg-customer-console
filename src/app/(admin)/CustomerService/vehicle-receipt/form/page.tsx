@@ -30,6 +30,7 @@ export default function VehicleReceiptPage() {
     const [receiptDate, setReceiptDate] = useState<string>('');
     const [customerBirthDate, setCustomerBirthDate] = useState<string>('');
     const [receiptTime, setReceiptTime] = useState<string>('');
+    const [fuelLevel, setFuelLevel] = useState<number>(0);
     const printRef = useRef<HTMLDivElement>(null);
     const [logoUrl, setLogoUrl] = useState<string>('/images/logo/logo.png');
     const handleZoomIn = () => {
@@ -431,36 +432,47 @@ export default function VehicleReceiptPage() {
                                 </div>
 
                                 <div className="col-span-3">
-                                    <label className="font-semibold">หมู่/บ้านเลขที่:</label>
+                                    <label className="font-semibold text-[10px]">หมู่/บ้านเลขที่:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
                                 <div className="col-span-4">
-                                    <label className="font-semibold">ตรอก/ซอย:</label>
+                                    <label className="font-semibold text-[10px]">ตรอก/ซอย:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
                                 <div className="col-span-3">
-                                    <label className="font-semibold">ถนน/ตำบล:</label>
+                                    <label className="font-semibold text-[10px]">ถนน/ตำบล:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
                                 <div className="col-span-2">
-                                    <label className="font-semibold">อำเภอ/เขต:</label>
+                                    <label className="font-semibold text-[10px]">อำเภอ/เขต:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
                                 <div className="col-span-2">
-                                    <label className="font-semibold">จังหวัด:</label>
+                                    <label className="font-semibold text-[10px]">จังหวัด:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
                                 <div className="col-span-2">
-                                    <label className="font-semibold">รหัสไปรษณีย์:</label>
+                                    <label className="font-semibold text-[10px]">รหัสไปรษณีย์:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
                                 <div className="col-span-2">
-                                    <label className="font-semibold">โทรศัพท์:</label>
+                                    <label className="font-semibold text-[10px]">โทรศัพท์:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
                                 </div>
                                 <div className="col-span-2">
-                                    <label className="font-semibold">อีเมล:</label>
+                                    <label className="font-semibold text-[10px]">อีเมล:</label>
                                     <input type="text" className="w-full border-b border-gray-200" />
+                                </div>
+                                <div className="col-span-4">
+                                    <label className="font-semibold text-[10px]">ประวัติการเข้ารับบริการ</label>
+                                    <div className="flex w-full items-center gap-2">
+                                        <label className="flex items-center gap-1 mr-2">
+                                            <input type="checkbox" /> เคย
+                                        </label>
+                                        <label className="flex items-center gap-1">
+                                            <input type="checkbox" /> ไม่เคย
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -542,9 +554,31 @@ export default function VehicleReceiptPage() {
                                             <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง</div>
 
                                             <div className="flex gap-1 items-end">
-                                                <div className="w-32 h-2 bg-gray-300 hover:bg-gray-500 scale-y-30 origin-bottom" />
-                                                <div className="w-32 h-2 bg-gray-300 hover:bg-gray-500 scale-y-75 origin-bottom" />
-                                                <div className="w-32 h-2 bg-blue-500 hover:bg-blue-500 scale-y-100 origin-bottom" />
+                                                <div
+                                                    onClick={() => setFuelLevel(1)}
+                                                    className={`w-32 h-1 scale-y-30 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 1 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                                                        }`}
+                                                />
+                                                <div
+                                                    onClick={() => setFuelLevel(2)}
+                                                    className={`w-32 h-2 scale-y-75 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 2 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                                                        }`}
+                                                />
+                                                <div
+                                                    onClick={() => setFuelLevel(3)}
+                                                    className={`w-32 h-3 scale-y-100 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 3 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                                                        }`}
+                                                />
+                                                <div
+                                                    onClick={() => setFuelLevel(4)}
+                                                    className={`w-32 h-4 scale-y-100 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 4 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                                                        }`}
+                                                />
+                                                <div
+                                                    onClick={() => setFuelLevel(5)}
+                                                    className={`w-32 h-5 scale-y-100 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 5 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                                                        }`}
+                                                />
                                             </div>
 
 
@@ -593,7 +627,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist01" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 p-1 w-[3ch]'>1.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>ระบบไฟฟ้ารอบคัน</div>
-                                            <div className='border-b border-r border-gray-200 p-1 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200  p-1 w-[5ch]'><input type="checkbox" /> </div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> ไฟ  <input type="text" className="w-[100px] border-b border-gray-200 " /> ไม่ติด
@@ -603,7 +637,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist02" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>2.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>ระบบไฟฟ้าหน้าปัด</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> ไฟ  <input type="text" className="w-[100px] border-b border-gray-200 " />ติดค้าง
@@ -613,7 +647,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist03" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>3.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>ทดสอบปัดน้ำฝน</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> ปัดไม่สะอาด
@@ -623,7 +657,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist04" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>4.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>สภาพยางรถยนต์ คู่หน้า</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> แตกลายงา
@@ -639,7 +673,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist05" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>5.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>สภาพยางรถยนต์ คู่หลัง</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> แตกลายงา
@@ -655,7 +689,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist06" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>6.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>ผ้าเบรก คู่หน้า</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> ร้าว
@@ -671,7 +705,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist07" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>7.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>ผ้าเบรก คู่หลัง</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> ร้าว
@@ -687,7 +721,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist08" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>8.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>จานเบรก คู่หน้า</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> ร้าว
@@ -703,7 +737,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist09" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>9.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>จานเบรก คู่หลัง</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> ร้าว
@@ -727,7 +761,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist10" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>10.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>ระบบไฟฟ้ารอบคัน</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> ควรเปลี่ยนเนื่องจาก
@@ -745,7 +779,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist11" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>11.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>แบตเตอรี่</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> เติมน้ำกลั่น
@@ -763,7 +797,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist12" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>12.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>น้ำมันเบรก/คลัตซ์ (ถ้ามี)</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> พร่องควรเช็กระบบ
@@ -777,7 +811,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist13" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>13.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>กรองอากาศ</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /> </div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> สกปรก (ทำความสะอาดเรียบร้อย)
@@ -791,7 +825,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist14" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>14.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>น้ำหล่อเย็น</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 items-center px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex gap-1">
                                                     <input type="checkbox" /> ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
@@ -809,7 +843,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist15" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>15.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>น้ำมันเครื่อง</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex gap-1 items-center">
                                                     <input type="checkbox" /> รั่วซึม
@@ -823,7 +857,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist16" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>16.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>น้ำมันพวงมาลัยพาวเวอร์</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex gap-1 items-center">
                                                     <input type="checkbox" /> รั่วซึม
@@ -844,7 +878,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist17" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>17.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>น้ำมันเกียร์อัตโนมัติ (ถ้ามี)</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex gap-1 items-center">
                                                     <input type="checkbox" /> รั่วซึม
@@ -865,7 +899,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist18" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>18.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>สายพานหน้าเครื่อง/ลูกรอก</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex gap-1 items-center">
                                                     <input type="checkbox" /> ควรเปลี่ยน
@@ -894,7 +928,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist19" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>19.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>ลูกปืนล้อ</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> คู่หน้า
@@ -910,7 +944,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist20" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>20.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>โช๊คอัพ</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <label className="flex items-center gap-1">
                                                     <input type="checkbox" /> คู่หน้า
@@ -934,7 +968,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist21" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>21.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>ลูกหมากปีกนก</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <div className='flex-col'>
                                                     <div className='flex gap-1'>
@@ -970,7 +1004,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist22" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>22.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>ลูกหมากบังคับเลี้ยว</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
                                                 <div className='flex-col'>
                                                     <div className='flex gap-1'>
@@ -1006,7 +1040,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist23" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>23.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>เพลาขับ/หน้า/หลัง(ถ้ามี)</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
 
                                                 <label className="flex items-center gap-1 mx-1">
@@ -1021,7 +1055,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist24" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>24.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>กากบาทเพลากลาง/ลูกปืน</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
 
                                                 <label className="flex items-center gap-1 mx-1">
@@ -1044,7 +1078,7 @@ export default function VehicleReceiptPage() {
                                         <div id="checklist25" className="flex text-[10px] ml-4">
                                             <div className='bg-green-50 px-1 py-0.75 w-[3ch]'>25.</div>
                                             <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis'>บูชต่างๆ</div>
-                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'></div>
+                                            <div className='border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]'><input type="checkbox" /></div>
                                             <div className='border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]'>
 
                                                 <label className="flex items-center gap-1 mx-1">
