@@ -6,8 +6,8 @@ export default function ServiceType({
   keysearch,
   // equipmentsVehicleReceiptOptions,
   onEquipmentsSelect,
-  onFetchEquipmentsVehicleReceiptOptions,
-  equipmentsData = {},
+  onFetchEquipments,
+  equipmentsDetail = {},
   onVehicleDataChange,
 }: ServiceTypeProps) {
   const fuelTypes = [
@@ -26,7 +26,8 @@ export default function ServiceType({
   const handleCheckboxChange = (field: string, value: string, checked: boolean) => {
     if (!onVehicleDataChange) return;
 
-    const currentValues = (equipmentsData[field as keyof typeof equipmentsData] as string[]) || [];
+    const currentValues =
+      (equipmentsDetail[field as keyof typeof equipmentsDetail] as string[]) || [];
     const newValues = checked
       ? [...currentValues, value]
       : currentValues.filter((v) => v !== value);
@@ -51,7 +52,7 @@ export default function ServiceType({
                 value={keysearch}
                 onChange={onEquipmentsSelect}
                 options={[]}
-                fetchOptions={onFetchEquipmentsVehicleReceiptOptions}
+                fetchOptions={onFetchEquipments}
                 isSearchable={true}
                 placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
                 required={false}
@@ -66,7 +67,7 @@ export default function ServiceType({
               ยี่ห้อรถ
               <input
                 type="text"
-                value={equipmentsData.brand || ''}
+                value={equipmentsDetail?.Brand || ''}
                 onChange={(e) => handleInputChange('brand', e.target.value)}
                 className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
               />
@@ -75,7 +76,7 @@ export default function ServiceType({
               รุ่น
               <input
                 type="text"
-                value={equipmentsData.model || ''}
+                value={equipmentsDetail?.xBrand_c || ''}
                 onChange={(e) => handleInputChange('model', e.target.value)}
                 className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
               />
@@ -84,7 +85,7 @@ export default function ServiceType({
               สี
               <input
                 type="text"
-                value={equipmentsData.color || ''}
+                value={equipmentsDetail?.xColor_c || ''}
                 onChange={(e) => handleInputChange('color', e.target.value)}
                 className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
               />
@@ -100,7 +101,7 @@ export default function ServiceType({
               <React.Fragment key={fuelType.id}>
                 <input
                   type="checkbox"
-                  checked={(equipmentsData.fuelType || []).includes(fuelType.id)}
+                  checked={(equipmentsDetail?.xFuelType_c || []).includes(fuelType.id)}
                   onChange={(e) => handleCheckboxChange('fuelType', fuelType.id, e.target.checked)}
                 />
                 {fuelType.label}
@@ -115,7 +116,7 @@ export default function ServiceType({
               <React.Fragment key={vehicleType.id}>
                 <input
                   type="checkbox"
-                  checked={(equipmentsData.vehicleType || []).includes(vehicleType.id)}
+                  checked={(equipmentsDetail?.xFuelType_c || []).includes(vehicleType.id)}
                   onChange={(e) =>
                     handleCheckboxChange('vehicleType', vehicleType.id, e.target.checked)
                   }

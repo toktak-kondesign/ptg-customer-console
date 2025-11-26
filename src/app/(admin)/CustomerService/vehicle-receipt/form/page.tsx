@@ -10,7 +10,9 @@ import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import TimeOnlyPicker from '@/components/form/input/TimeOnlyPicker';
 import { useAuth } from '@/context/auth/AuthContext';
 
+//New Import
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
+import { EquipmentsProps } from '@/types/vehicle-receipt';
 
 import ZoomController from '@/components/vehicle-receipt/ZoomController';
 import Header from '@/components/vehicle-receipt/Header';
@@ -40,16 +42,8 @@ export default function VehicleReceiptPage() {
 
   // New State
   const [equipmentsID, setEquipmentsID] = useState<string>('');
-  const [equipmentsOptions, setEquipmentsOptions] = useState<
-    Array<{
-      id: string;
-      EquipID: string;
-      equipType_code: string;
-      Description: string;
-      text: string;
-      repair_type_id: string;
-    }>
-  >([]);
+  const [equipmentsOptions, setEquipmentsOptions] = useState<EquipmentsProps[]>([]);
+  const [equipmentsDetail, setEquipmentsDetail] = useState<EquipmentsProps | null>(null);
   const [serviceTypeData, setServiceTypeData] = useState({
     brand: '',
     model: '',
@@ -252,18 +246,21 @@ export default function VehicleReceiptPage() {
   );
   // เริ่มสร้างใหม่
 
-  const fetchEquipmentsVehicleReceiptOptions = useCallback(async (query: string) => {
-    const data = await VehicleReceiptApi.fetchEquipmentsVehicleReceiptOptions(query);
+  const fetchEquipments = useCallback(async (query: string) => {
+    const data = await VehicleReceiptApi.fetchEquipments(query);
     setEquipmentsOptions(data);
     return data.map((item) => ({
       value: item.EquipID,
-      label: `${item.text} | ${item.Description}`,
+      label: `${item.xVehicleID_c} | ${item.Description}`,
     }));
   }, []);
 
   const handlEquipmentsSelect = (value: string) => {
     console.log('Selected EquipID:', value);
     setEquipmentsID(value);
+    const equipmentsSelect = equipmentsOptions.find((item) => item.EquipID === value);
+    console.log(`equipmentsSelect :: `, equipmentsSelect);
+    setEquipmentsDetail(equipmentsSelect || null);
   };
 
   return (
@@ -302,8 +299,8 @@ export default function VehicleReceiptPage() {
               keysearch={equipmentsID}
               // equipmentsVehicleReceiptOptions={equipmentsVehicleReceiptOptions}
               onEquipmentsSelect={handlEquipmentsSelect}
-              onFetchEquipmentsVehicleReceiptOptions={fetchEquipmentsVehicleReceiptOptions}
-              equipmentsData={serviceTypeData}
+              onFetchEquipments={fetchEquipments}
+              equipmentsDetail={equipmentsDetail}
               onVehicleDataChange={handleServiceTypeDataChange}
             ></ServiceType>
 

@@ -1,5 +1,5 @@
 import callApi, { API_BASE_URL } from '@/services/api';
-import { EquipmentOption, EquipmentsVehicleReceipt } from '@/types/vehicle-receipt';
+import { EquipmentOption, EquipmentsProps } from '@/types/vehicle-receipt';
 export class VehicleReceiptApi {
   static async fetchEquipmentOptions(query: string): Promise<EquipmentOption[]> {
     try {
@@ -23,12 +23,10 @@ export class VehicleReceiptApi {
     }
   }
 
-  static async fetchEquipmentsVehicleReceiptOptions(
-    query: string,
-  ): Promise<EquipmentsVehicleReceipt[]> {
+  static async fetchEquipments(query: string): Promise<EquipmentsProps[]> {
     try {
       const url = `${API_BASE_URL}/v1/select/equipmentsVehicleReceipt`;
-      const response = await callApi<EquipmentsVehicleReceipt[]>(
+      const response = await callApi<EquipmentsProps[]>(
         url,
         'POST',
         {

@@ -43,24 +43,27 @@ export interface ServiceTypeProps {
   keysearch: string;
   // equipmentsVehicleReceiptOptions: Array<{ value: string; label: string }>;
   onEquipmentsSelect: (value: string) => void;
-  onVehicleSelect: (value: string) => void;
-  onFetchEquipmentsVehicleReceiptOptions: (query: string) => Promise<any>;
-  equipmentsData?: {
-    brand?: string;
-    model?: string;
-    color?: string;
-    fuelType?: string[];
-    vehicleType?: string[];
-  };
+  onFetchEquipments: (query: string) => Promise<select2Props[]>;
+  equipmentsDetail?: EquipmentsProps;
   onVehicleDataChange?: (field: string, value: string | string[]) => void;
 }
 
 // เริ่มสร้างข้อมูลใหม่
-export interface EquipmentsVehicleReceipt {
-  id: string;
-  EquipID: string;
-  equipType_code: string;
-  Description: string;
-  text: string;
-  repair_type_id: string;
+export interface select2Props {
+  value: string;
+  label: string;
+}
+export interface EquipmentsProps {
+  EquipID?: string;
+  Description?: string;
+  xVehicleID_c?: string;
+  Brand?: string;
+  xBrand_c?: string;
+  equipType_code?: string;
+  xFuelType_c?: string;
+  xColor_c?: string;
+  repair_type_id?: string;
+
+  fuelTypes?: string[];
+  vehicleTypes?: string[];
 }
