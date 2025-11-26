@@ -1264,7 +1264,7 @@ export default function RepairBuildingConstructPage() {
                       }
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
                       onCancel={
-                        update_p && row.serviceStatus_id <= 3
+                        update_p && row.serviceStatus_id <= 1
                           ? (id) => onCancel(row)
                           : undefined
                       }
