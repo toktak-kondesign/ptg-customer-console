@@ -514,7 +514,8 @@ export default function ListCheckPage() {
 
                             mappedData.push({
                                 id: idCounter++,
-                                workOrderNo: item.EquipID || item.checksheet_name || '',
+                                // ใช้ชื่ออุปกรณ์เป็นหลักในปฏิทิน ถ้าไม่มีให้ใช้ชื่อเช็คชีทแทน
+                                workOrderNo: item.EquipDescription || item.checksheet_name || '',
                                 scheduledDate: planDate,
                                 equipmentCode: item.EquipID || '',
                                 equipmentName: item.EquipDescription || '',
@@ -522,7 +523,7 @@ export default function ListCheckPage() {
                                     const code = item.equipType_code;
                                     const name = item.equipType_name;
                                     // ถ้าไม่มีทั้ง code และ name (null, undefined, empty string) ให้แสดง "-"
-                                    if ((!code || code === 'null' || code === 'undefined') && 
+                                    if ((!code || code === 'null' || code === 'undefined') &&
                                         (!name || name === 'null' || name === 'undefined')) {
                                         return '-';
                                     }
@@ -625,7 +626,7 @@ export default function ListCheckPage() {
                             const code = item.equipType_code;
                             const name = item.equipType_name;
                             // ถ้าไม่มีทั้ง code และ name (null, undefined, empty string) ให้แสดง "-"
-                            if ((!code || code === 'null' || code === 'undefined') && 
+                            if ((!code || code === 'null' || code === 'undefined') &&
                                 (!name || name === 'null' || name === 'undefined')) {
                                 return '-';
                             }
