@@ -1546,6 +1546,7 @@ export default function BuildingNConstructionFormPage() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isLightboxOpen, currentImageIndex, closeLightbox, prevImage, nextImage]);
 
+
     // Image attachments (เอกสารแนบ) lightbox state
     const [isAttachmentLightboxOpen, setIsAttachmentLightboxOpen] = useState(false);
     const [currentAttachmentIndex, setCurrentAttachmentIndex] = useState(0);
@@ -1636,30 +1637,26 @@ export default function BuildingNConstructionFormPage() {
         }
     }, [startDateObj, endDateObj]);
 
-    // Position the calendar popup at center of viewport
+    // Position the calendar popup relative to input
     useEffect(() => {
         if (!calendarOpen || !activeCalendar) {
-            console.log('Calendar positioning skipped:', { calendarOpen, activeCalendar });
             return;
         }
 
-        console.log('Positioning calendar at center...');
         const positionCalendar = () => {
             const calendarElement = calendarRef.current;
+            // Determine which input ref to use
+            const inputRef = activeCalendar === 'start' ? startDateRef : (activeCalendar === 'end' ? endDateRef : null);
+            const inputElement = inputRef?.current;
 
-            console.log('Calendar element:', !!calendarElement);
+            if (calendarElement && inputElement) {
+                const inputRect = inputElement.getBoundingClientRect();
 
-            if (calendarElement) {
-                // Center the calendar on screen
-                const top = '50%';
-                const left = '50%';
-
-                console.log('Setting centered position');
-
-                calendarElement.style.top = top;
-                calendarElement.style.left = left;
-                calendarElement.style.transform = 'translate(-50%, -50%)';
-                calendarElement.style.width = '320px';
+                // Use viewport coordinates directly since we are using position: fixed
+                calendarElement.style.top = `${inputRect.bottom}px`;
+                calendarElement.style.left = `${inputRect.left}px`;
+                calendarElement.style.transform = 'none';
+                calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
             }
         };
 
@@ -1669,9 +1666,11 @@ export default function BuildingNConstructionFormPage() {
         }, 10);
 
         window.addEventListener('resize', positionCalendar);
+        window.addEventListener('scroll', positionCalendar, { capture: true });
 
         return () => {
             window.removeEventListener('resize', positionCalendar);
+            window.removeEventListener('scroll', positionCalendar, { capture: true });
         };
     }, [calendarOpen, activeCalendar]);
 
@@ -3838,6 +3837,65 @@ export default function BuildingNConstructionFormPage() {
                     document.body
                 )
             }
+
+            {/* Lightbox for Attachments */}
+            {isAttachmentLightboxOpen && typeof document !== 'undefined' && createPortal(
+                <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black bg-opacity-90">
+                    {/* Close button */}
+                    <button
+                        onClick={closeAttachmentLightbox}
+                        className="absolute top-4 right-4 text-white text-4xl hover:text-gray-300 z-10"
+                        aria-label="Close"
+                    >
+                        ×
+                    </button>
+
+                    {/* Previous button */}
+                    <button
+                        onClick={prevAttachmentImage}
+                        className="absolute left-4 text-white text-6xl hover:text-gray-300 z-10"
+                        aria-label="Previous"
+                    >
+                        ‹
+                    </button>
+
+                    {/* Image */}
+                    <div className="relative max-w-7xl max-h-screen p-4">
+                        {(() => {
+                            const currentFile = attachmentImageFiles[currentAttachmentIndex] as any;
+                            const fileUrl = currentFile?.linkFile || '';
+                            const fileName = currentFile?.file_name || currentFile?.name || '';
+                            return (
+                                <>
+                                    <img
+                                        src={fileUrl}
+                                        alt={fileName}
+                                        className="max-w-full max-h-[90vh] object-contain"
+                                    />
+                                    <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-white text-lg bg-black bg-opacity-50 px-4 py-2 rounded">
+                                        {currentAttachmentIndex + 1} / {attachmentImageFiles.length}
+                                    </div>
+                                </>
+                            );
+                        })()}
+                    </div>
+
+                    {/* Next button */}
+                    <button
+                        onClick={nextAttachmentImage}
+                        className="absolute right-4 text-white text-6xl hover:text-gray-300 z-10"
+                        aria-label="Next"
+                    >
+                        ›
+                    </button>
+
+                    {/* Keyboard navigation hint */}
+                    <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-sm opacity-50">
+                        กดลูกศร ← → เพื่อเปลี่ยนภาพ | กด ESC เพื่อปิด
+                    </div>
+                </div>,
+                document.body
+            )}
         </div >
     );
 }

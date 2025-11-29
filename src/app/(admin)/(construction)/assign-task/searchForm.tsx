@@ -204,17 +204,20 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
 
       if (calendarElement && inputElement) {
         const inputRect = inputElement.getBoundingClientRect();
-        calendarElement.style.top = `${inputRect.bottom + window.scrollY}px`;
-        calendarElement.style.left = `${inputRect.left + window.scrollX}px`;
+        // Use viewport coordinates directly since we are using position: fixed
+        calendarElement.style.top = `${inputRect.bottom}px`;
+        calendarElement.style.left = `${inputRect.left}px`;
         calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
       }
     };
 
     positionCalendar();
     window.addEventListener('resize', positionCalendar);
+    window.addEventListener('scroll', positionCalendar, { capture: true });
 
     return () => {
       window.removeEventListener('resize', positionCalendar);
+      window.removeEventListener('scroll', positionCalendar, { capture: true });
     };
   }, [calendarOpen, activeCalendar]);
   // Handle reset form
