@@ -187,7 +187,7 @@ export default function AssignTaskPage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
-      
+
       // If status is explicitly set to undefined, remove it from params
       if (newParams.status === undefined) {
         const { status, ...paramsWithoutStatus } = updatedParams;
@@ -210,7 +210,7 @@ export default function AssignTaskPage() {
   const handlePrint = (id: string | number) => {
     // หา record จาก raw data ก่อน (ข้อมูลจาก API โดยตรง)
     let found = rawData.find((item: any) => item.serviceReq_id === id);
-    
+
     // ถ้าไม่เจอใน raw data ลองหาใน transformed data (ซึ่งมี raw data spread ไว้แล้ว)
     if (!found) {
       const foundTransformed = assignTaskData.find((item) => item.serviceReq_id === id);
@@ -356,15 +356,15 @@ export default function AssignTaskPage() {
               (selectedPrintRecord as any)?.serviceReq_assignList
             )
               ? (selectedPrintRecord as any).serviceReq_assignList.map((item: any) => ({
-                  ...item,
-                  xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
-                }))
+                ...item,
+                xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
+              }))
               : Array.isArray(selectedPrintRecord?.serviceReqList)
-              ? selectedPrintRecord.serviceReqList.map((item: any) => ({
+                ? selectedPrintRecord.serviceReqList.map((item: any) => ({
                   ...item,
                   xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
                 }))
-              : [],
+                : [],
             diagnosis:
               (selectedPrintRecord as any)?.diagnosis ??
               selectedPrintRecord?.diagnosis ??
@@ -376,8 +376,8 @@ export default function AssignTaskPage() {
             serviceReq_date: selectedPrintRecord?.serviceReq_date || selectedPrintRecord?.create_date || "-",
             staff_list: Array.isArray((selectedPrintRecord as any)?.staff_list)
               ? (selectedPrintRecord as any).staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
-                )
+                (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+              )
               : [],
           },
           section2: rawData.map((item: any) => ({
@@ -387,9 +387,9 @@ export default function AssignTaskPage() {
             // Map serviceReqList ให้ EquipID ไปที่ xVehicleID_c
             serviceReqList: Array.isArray(item.serviceReqList)
               ? item.serviceReqList.map((reqItem: any) => ({
-                  ...reqItem,
-                  xVehicleID_c: reqItem.EquipID || reqItem.xVehicleID_c || "",
-                }))
+                ...reqItem,
+                xVehicleID_c: reqItem.EquipID || reqItem.xVehicleID_c || "",
+              }))
               : item.serviceReqList,
           })),
         }}
@@ -466,7 +466,7 @@ export default function AssignTaskPage() {
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
-                id: 'engineer',
+                id: 'engineer_name',
                 label: 'วิศวกร',
                 align: 'left',
                 nowrap: true,

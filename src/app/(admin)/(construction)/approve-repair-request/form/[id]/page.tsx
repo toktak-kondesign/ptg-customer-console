@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, useParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
@@ -170,18 +171,27 @@ interface RepairRequestDetailResponse {
   approve_by_step2: string | null;
   part_name_step2: string | null;
   approve_remark_step2: string | null;
+  approve_by_name_step2: string | null;
   approve_date_step3: string | null;
   approve_by_step3: string | null;
   part_name_step3: string | null;
   approve_remark_step3: string | null;
+  approve_by_name_step3: string | null;
+  approve_date_step4: string | null;
+  approve_by_step4: string | null;
+  approve_by_name_step4: string | null;
+  part_name_step4: string | null;
+  approve_remark_step4: string | null;
   approve_date_step5: string | null;
   approve_by_step5: string | null;
   part_name_step5: string | null;
   approve_remark_step5: string | null;
+  approve_by_name_step5: string | null;
   approve_date_step6: string | null;
   approve_by_step6: string | null;
   part_name_step6: string | null;
   approve_remark_step6: string | null;
+  approve_by_name_step6: string | null;
   get_job_date: string | null;
   engineer: string | null;
   part_name_engineer: string | null;
@@ -210,6 +220,8 @@ interface RepairRequestDetailResponse {
       update_by: number | null;
       file_type: string;
       file_size: number | null;
+      // URL ของไฟล์จาก API (เช่น https://.../uploads/...)
+      linkFile?: string | null;
     }>;
   }>;
 }
@@ -239,6 +251,10 @@ export default function BuildingNConstructionFormPage() {
   const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Lightbox state for image attachments
+  const [isImageLightboxOpen, setIsImageLightboxOpen] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // ข้อมูล options สำหรับ โครงการ
   const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
@@ -664,7 +680,7 @@ export default function BuildingNConstructionFormPage() {
       {
         stepNumber: 2,
         title: "ผู้จัดการฝ่าย",
-        name: repairRequestData?.approve_by_step2 || undefined,
+        name: repairRequestData?.approve_by_name_step2 ?? '-',
         position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
         isActive: stepDone >= 2,
@@ -672,7 +688,7 @@ export default function BuildingNConstructionFormPage() {
       {
         stepNumber: 3,
         title: "ผู้จัดการฝ่ายอำนวยการ",
-        name: repairRequestData?.approve_by_step3 || undefined,
+        name: repairRequestData?.approve_by_name_step3 || undefined,
         position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
         isActive: repairRequestData?.approve_by_step2 ? true : stepDone >= 3,
@@ -680,15 +696,15 @@ export default function BuildingNConstructionFormPage() {
       {
         stepNumber: 4,
         title: "วิศวกรที่ได้รับมอบหมาย",
-        name: repairRequestData?.engineer || undefined,
-        position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
+        name: repairRequestData?.approve_by_name_step4 || undefined,
+        position: repairRequestData?.part_name_step4 ? `(${repairRequestData.part_name_step4})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
         isActive: stepDone >= 4,
       },
       {
         stepNumber: 5,
         title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
-        name: repairRequestData?.approve_by_step5 || undefined,
+        name: repairRequestData?.approve_by_name_step5 || undefined,
         position: repairRequestData?.part_name_step5 ? `(${repairRequestData.part_name_step5})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step5),
         isActive: stepDone >= 5,
@@ -696,7 +712,7 @@ export default function BuildingNConstructionFormPage() {
       {
         stepNumber: 6,
         title: "MD อนุมัติ BOQ",
-        name: repairRequestData?.approve_by_step6 || undefined,
+        name: repairRequestData?.approve_by_name_step6 || undefined,
         position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
         isActive: stepDone >= 6,
@@ -705,6 +721,72 @@ export default function BuildingNConstructionFormPage() {
   };
 
   const serviceRequestSteps = getServiceRequestSteps();
+
+  // Prepare image files list from attachments (for lightbox preview)
+  const imageFiles =
+    (repairRequestData?.serviceReqList?.[0]?.fileData ?? []).filter(
+      (file: any) => {
+        const name =
+          'file_name' in file
+            ? file.file_name
+            : file.name ||
+            (file.linkFile
+              ? String(file.linkFile).split('/').pop()
+              : '');
+        const extension = name
+          .split('.')
+          .pop()
+          ?.toLowerCase();
+        return (
+          ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(
+            extension || '',
+          ) && !!file.linkFile
+        );
+      },
+    );
+
+  const openImageLightbox = (index: number) => {
+    if (index >= 0 && index < imageFiles.length) {
+      setCurrentImageIndex(index);
+      setIsImageLightboxOpen(true);
+    }
+  };
+
+  const closeImageLightbox = () => {
+    setIsImageLightboxOpen(false);
+  };
+
+  const nextImage = () => {
+    setCurrentImageIndex(prev =>
+      imageFiles.length > 0 ? (prev + 1) % imageFiles.length : 0,
+    );
+  };
+
+  const prevImage = () => {
+    setCurrentImageIndex(prev =>
+      imageFiles.length > 0
+        ? (prev - 1 + imageFiles.length) % imageFiles.length
+        : 0,
+    );
+  };
+
+  // Keyboard navigation for lightbox
+  useEffect(() => {
+    if (!isImageLightboxOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeImageLightbox();
+      } else if (e.key === 'ArrowLeft') {
+        prevImage();
+      } else if (e.key === 'ArrowRight') {
+        nextImage();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isImageLightboxOpen, imageFiles.length]);
 
 
   return (
@@ -890,43 +972,119 @@ export default function BuildingNConstructionFormPage() {
                 <div className="mt-4">
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
                     {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).map((file: any, index: number) => {
-                      const fileName = 'file_name' in file ? file.file_name : file.name;                    // Determine file type and icon
-                      const getFileIcon = () => {
-                        const extension = fileName.split('.').pop()?.toLowerCase();
+                      const fileName =
+                        'file_name' in file
+                          ? file.file_name
+                          : file.name ||
+                          (file.linkFile
+                            ? String(file.linkFile).split('/').pop()
+                            : '');
+                      const fileUrl: string | undefined =
+                        (file.linkFile as string | undefined) || undefined;
 
+                      const extension = fileName.split('.').pop()?.toLowerCase();
+                      const isImage =
+                        ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(
+                          extension || '',
+                        ) && !!fileUrl;
+
+                      // Determine file type and icon (for non-image files)
+                      const getFileIcon = () => {
                         if (extension === 'pdf') {
                           return (
-                            <svg className="h-8 w-8 text-red-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                              <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                            <svg
+                              className="h-8 w-8 text-red-500"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                                clipRule="evenodd"
+                              />
                             </svg>
                           );
-                        } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension || '')) {
+                        } else if (
+                          ['doc', 'docx', 'txt', 'rtf'].includes(
+                            extension || '',
+                          )
+                        ) {
                           return (
-                            <svg className="h-8 w-8 text-blue-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                              <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                            <svg
+                              className="h-8 w-8 text-blue-700"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                                clipRule="evenodd"
+                              />
                             </svg>
                           );
-                        } else if (['doc', 'docx', 'txt', 'rtf'].includes(extension || '')) {
+                        } else if (
+                          ['xls', 'xlsx', 'csv'].includes(extension || '')
+                        ) {
                           return (
-                            <svg className="h-8 w-8 text-blue-700" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                              <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
-                            </svg>
-                          );
-                        } else if (['xls', 'xlsx', 'csv'].includes(extension || '')) {
-                          return (
-                            <svg className="h-8 w-8 text-green-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                              <path fillRule="evenodd" d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z" clipRule="evenodd" />
+                            <svg
+                              className="h-8 w-8 text-green-600"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z"
+                                clipRule="evenodd"
+                              />
                             </svg>
                           );
                         } else {
                           return (
-                            <svg className="h-8 w-8 text-gray-500" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                              <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
+                            <svg
+                              className="h-8 w-8 text-gray-500"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+                                clipRule="evenodd"
+                              />
                             </svg>
                           );
                         }
                       };
 
+                      // If image file with URL -> show thumbnail + lightbox (no new tab)
+                      if (isImage && fileUrl) {
+                        const imageIndex = imageFiles.findIndex(
+                          (img: any) => img.file_id === file.file_id,
+                        );
+
+                        return (
+                          <Tooltip key={index} content={fileName}>
+                            <button
+                              type="button"
+                              onClick={() => openImageLightbox(imageIndex)}
+                              className="block w-full"
+                            >
+                              <div className="bg-white border rounded-lg p-1 shadow-sm flex items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
+                                <img
+                                  src={fileUrl}
+                                  alt={fileName}
+                                  className="max-h-full max-w-full object-contain"
+                                />
+                              </div>
+                            </button>
+                          </Tooltip>
+                        );
+                      }
+
+                      // Non-image files -> use icon + name
                       return (
                         <Tooltip key={index} content={fileName}>
                           <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
@@ -1016,6 +1174,58 @@ export default function BuildingNConstructionFormPage() {
         }
         onSave={handleAddNewProject}
       />
-    </div >
+      {/* Image Lightbox for attachment previews */}
+      {isImageLightboxOpen &&
+        imageFiles.length > 0 &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black bg-opacity-90">
+            {/* Close button */}
+            <button
+              onClick={closeImageLightbox}
+              className="absolute top-4 right-4 text-white text-4xl hover:text-gray-300 z-10"
+              aria-label="Close"
+            >
+              ×
+            </button>
+
+            {/* Previous button */}
+            <button
+              onClick={prevImage}
+              className="absolute left-4 text-white text-6xl hover:text-gray-300 z-10"
+              aria-label="Previous"
+            >
+              ‹
+            </button>
+
+            {/* Image */}
+            <div className="relative max-w-7xl max-h-screen p-4">
+              <img
+                src={imageFiles[currentImageIndex]?.linkFile as string}
+                alt={`ไฟล์แนบ ${currentImageIndex + 1}`}
+                className="max-w-full max-h-[90vh] object-contain"
+              />
+              <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-white text-lg bg-black bg-opacity-50 px-4 py-2 rounded">
+                {currentImageIndex + 1} / {imageFiles.length}
+              </div>
+            </div>
+
+            {/* Next button */}
+            <button
+              onClick={nextImage}
+              className="absolute right-4 text-white text-6xl hover:text-gray-300 z-10"
+              aria-label="Next"
+            >
+              ›
+            </button>
+
+            {/* Keyboard navigation hint */}
+            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-sm opacity-50">
+              กดลูกศร ← → เพื่อเปลี่ยนภาพ | กด ESC เพื่อปิด
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
   );
 }

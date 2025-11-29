@@ -317,6 +317,8 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     callback(filtered);
   };
 
+  const [supervisorDefaultOptions, setSupervisorDefaultOptions] = useState<ReactSelectOption[]>([]);
+
   const loadSupervisorOptions = (
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void
@@ -350,6 +352,30 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       callback([{ value: 'all', label: 'ทั้งหมด' }]);
     });
   };
+
+  // preload supervisor options once user data is ready (so first open already has list)
+  useEffect(() => {
+    if (!user?.company_id) return;
+
+    callApi<any[]>(
+      `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user.company_id}&group_position=1`,
+      'GET'
+    )
+      .then((data) => {
+        const baseOptions: ReactSelectOption[] = [
+          { value: 'all', label: 'ทั้งหมด' },
+          ...(data || []).map((u: any) => ({
+            value: u.user_id,
+            label: `${u.firstName_th} ${u.lastName_th}`,
+          })),
+        ];
+        setSupervisorDefaultOptions(baseOptions);
+      })
+      .catch((error) => {
+        console.error('Error preloading supervisor options:', error);
+        setSupervisorDefaultOptions([{ value: 'all', label: 'ทั้งหมด' }]);
+      });
+  }, [user?.company_id]);
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form key={formKey}>
@@ -410,7 +436,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
             <AsyncSelect<ReactSelectOption, false>
               instanceId="supervisor-select"
               cacheOptions
-              defaultOptions
+              defaultOptions={supervisorDefaultOptions}
               loadOptions={loadSupervisorOptions}
               onChange={(option) => {
                 setSelectedOptionSupervisor(option);

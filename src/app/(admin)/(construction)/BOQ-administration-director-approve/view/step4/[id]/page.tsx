@@ -319,6 +319,7 @@ interface RepairRequestDetailResponse {
             update_by: number | null;
             file_type: string;
             file_size: number | null;
+            linkFile?: string | null;
         }>;
     }>;
 }
@@ -1418,9 +1419,13 @@ export default function BuildingNConstructionFormPage() {
     const [endDateObj, setEndDateObj] = React.useState<dayjs.Dayjs | null>(null);
     const [selectedWorkDateObj, setSelectedWorkDateObj] = React.useState<dayjs.Dayjs | null>(null);
 
-    // Lightbox state
+    // Lightbox state (Daily work)
     const [isLightboxOpen, setIsLightboxOpen] = useState(false);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+    // Lightbox state (Attachment images)
+    const [isAttachmentLightboxOpen, setIsAttachmentLightboxOpen] = useState(false);
+    const [currentAttachmentIndex, setCurrentAttachmentIndex] = useState(0);
 
     // Mock daily work images
     const dailyWorkImages = [
@@ -1441,6 +1446,22 @@ export default function BuildingNConstructionFormPage() {
     // Combined all images for lightbox
     const allDailyWorkImages = [...dailyWorkImages, ...dailyWorkImagesAfter];
 
+    // Attachment image list (from fileData with linkFile)
+    const attachmentImageFiles = React.useMemo(() => {
+        const files = repairRequestData?.serviceReqList?.[0]?.fileData ?? [];
+        return files.filter((file: any) => {
+            const rawName =
+                (file && typeof file === 'object' && 'file_name' in file && file.file_name) ||
+                (file && typeof file === 'object' && 'name' in file && file.name) ||
+                '';
+            const ext = String(rawName).split('.').pop()?.toLowerCase();
+            const hasImageExt = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(
+                ext || ''
+            );
+            return hasImageExt && file.linkFile;
+        });
+    }, [repairRequestData?.serviceReqList]);
+
     const openLightbox = useCallback((index: number) => {
         setCurrentImageIndex(index);
         setIsLightboxOpen(true);
@@ -1457,6 +1478,30 @@ export default function BuildingNConstructionFormPage() {
     const prevImage = useCallback(() => {
         setCurrentImageIndex((prev) => (prev - 1 + allDailyWorkImages.length) % allDailyWorkImages.length);
     }, [allDailyWorkImages.length]);
+
+    // Attachment lightbox handlers
+    const openAttachmentLightbox = useCallback((index: number) => {
+        setCurrentAttachmentIndex(index);
+        setIsAttachmentLightboxOpen(true);
+    }, []);
+
+    const closeAttachmentLightbox = useCallback(() => {
+        setIsAttachmentLightboxOpen(false);
+    }, []);
+
+    const nextAttachmentImage = useCallback(() => {
+        setCurrentAttachmentIndex((prev) =>
+            attachmentImageFiles.length > 0 ? (prev + 1) % attachmentImageFiles.length : 0
+        );
+    }, [attachmentImageFiles.length]);
+
+    const prevAttachmentImage = useCallback(() => {
+        setCurrentAttachmentIndex((prev) =>
+            attachmentImageFiles.length > 0
+                ? (prev - 1 + attachmentImageFiles.length) % attachmentImageFiles.length
+                : 0
+        );
+    }, [attachmentImageFiles.length]);
 
 
     const mockWorkDetail = `วันนี้ทีมงานได้เริ่มดำเนินการเทพื้นปูนในพื้นที่โครงการตามแผนงานที่วางไว้ โดยได้เริ่มทำการเตรียมพื้นที่ตั้งแต่เวลา 08:00 น. \n\nขั้นตอนการทำงาน:\n1. ทำความสะอาดพื้นที่และปรับระดับพื้น\n2. วางเหล็กเส้นและติดตั้งตาข่ายเหล็ก\n3. ตรวจสอบระดับความสูงก่อนเทปูน\n4. ผสมปูนตามสูตรที่กำหนด (อัตราส่วน 1:2:4)\n5. เทปูนและปาดให้เรียบ\n\nพื้นที่ที่ดำเนินการเสร็จในวันนี้ประมาณ 150 ตารางเมตร ใช้ปูนซีเมนต์ไป 45 ถุง ทราย 3 คิว และหินเล็ก 3 คิว ทีมงานทำงานด้วยความเรียบร้อย ปลอดภัย และได้มาตรฐาน คาดว่าจะทำการบ่มปูนเป็นเวลา 7 วัน ก่อนดำเนินการในขั้นตอนถัดไป`;
@@ -1478,6 +1523,24 @@ export default function BuildingNConstructionFormPage() {
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isLightboxOpen, currentImageIndex, closeLightbox, prevImage, nextImage]);
+
+    // Keyboard navigation for attachment lightbox
+    useEffect(() => {
+        if (!isAttachmentLightboxOpen) return;
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                closeAttachmentLightbox();
+            } else if (e.key === 'ArrowLeft') {
+                prevAttachmentImage();
+            } else if (e.key === 'ArrowRight') {
+                nextAttachmentImage();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isAttachmentLightboxOpen, currentAttachmentIndex, closeAttachmentLightbox, prevAttachmentImage, nextAttachmentImage]);
 
     // Calculate work days when both dates are selected
     useEffect(() => {
@@ -2134,15 +2197,17 @@ export default function BuildingNConstructionFormPage() {
                                 <div className="mt-4">
                                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
                                         {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).map((file: any, index: number) => {
-                                            const fileName = 'file_name' in file ? file.file_name : file.name;
-                                            // Determine file type and icon
-                                            const getFileIcon = () => {
-                                                const extension = fileName
-                                                    .split(".")
-                                                    .pop()
-                                                    ?.toLowerCase();
+                                            const rawName =
+                                                (file && typeof file === 'object' && 'file_name' in file && file.file_name) ||
+                                                (file && typeof file === 'object' && 'name' in file && file.name) ||
+                                                '';
+                                            const fileName = String(rawName);
+                                            const fileUrl = file?.linkFile ? String(file.linkFile) : '';
+                                            const extension = fileName.split('.').pop()?.toLowerCase();
+                                            const isImage = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension || '');
 
-                                                if (extension === "pdf") {
+                                            const getFileIcon = () => {
+                                                if (extension === 'pdf') {
                                                     return (
                                                         <svg
                                                             className="h-8 w-8 text-red-500"
@@ -2157,11 +2222,8 @@ export default function BuildingNConstructionFormPage() {
                                                             />
                                                         </svg>
                                                     );
-                                                } else if (
-                                                    ["jpg", "jpeg", "png", "gif", "bmp", "webp"].includes(
-                                                        extension || ""
-                                                    )
-                                                ) {
+                                                }
+                                                if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(extension || '')) {
                                                     return (
                                                         <svg
                                                             className="h-8 w-8 text-blue-500"
@@ -2176,9 +2238,8 @@ export default function BuildingNConstructionFormPage() {
                                                             />
                                                         </svg>
                                                     );
-                                                } else if (
-                                                    ["doc", "docx", "txt", "rtf"].includes(extension || "")
-                                                ) {
+                                                }
+                                                if (['doc', 'docx', 'txt', 'rtf'].includes(extension || '')) {
                                                     return (
                                                         <svg
                                                             className="h-8 w-8 text-blue-700"
@@ -2193,9 +2254,8 @@ export default function BuildingNConstructionFormPage() {
                                                             />
                                                         </svg>
                                                     );
-                                                } else if (
-                                                    ["xls", "xlsx", "csv"].includes(extension || "")
-                                                ) {
+                                                }
+                                                if (['xls', 'xlsx', 'csv'].includes(extension || '')) {
                                                     return (
                                                         <svg
                                                             className="h-8 w-8 text-green-600"
@@ -2210,34 +2270,70 @@ export default function BuildingNConstructionFormPage() {
                                                             />
                                                         </svg>
                                                     );
-                                                } else {
-                                                    return (
-                                                        <svg
-                                                            className="h-8 w-8 text-gray-500"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 20 20"
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                        >
-                                                            <path
-                                                                fillRule="evenodd"
-                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-                                                                clipRule="evenodd"
-                                                            />
-                                                        </svg>
-                                                    );
                                                 }
+                                                return (
+                                                    <svg
+                                                        className="h-8 w-8 text-gray-500"
+                                                        fill="currentColor"
+                                                        viewBox="0 0 20 20"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                    >
+                                                        <path
+                                                            fillRule="evenodd"
+                                                            d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+                                                            clipRule="evenodd"
+                                                        />
+                                                    </svg>
+                                                );
                                             };
+
+                                            // Image with thumbnail & lightbox
+                                            if (isImage && fileUrl) {
+                                                // Find index in attachmentImageFiles for lightbox navigation
+                                                const imageIndex = attachmentImageFiles.findIndex((imgFile: any) => imgFile.file_id === file.file_id);
+
+                                                return (
+                                                    <div
+                                                        key={index}
+                                                        className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg h-24 w-full"
+                                                        onClick={() => openAttachmentLightbox(imageIndex >= 0 ? imageIndex : 0)}
+                                                    >
+                                                        <img
+                                                            src={fileUrl}
+                                                            alt={fileName}
+                                                            className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                                        />
+                                                        <div className="absolute inset-0 transition-all flex items-center justify-center">
+                                                            <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            }
+
+                                            // Non-image or missing URL → icon card (click to open new tab if URL exists)
+                                            const content = (
+                                                <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
+                                                    {getFileIcon()}
+                                                    <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
+                                                        {fileName.length > 15 ? `${fileName.substring(0, 12)}...` : fileName}
+                                                    </span>
+                                                </div>
+                                            );
 
                                             return (
                                                 <Tooltip key={index} content={fileName}>
-                                                    <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
-                                                        {getFileIcon()}
-                                                        <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
-                                                            {fileName.length > 15
-                                                                ? `${fileName.substring(0, 12)}...`
-                                                                : fileName}
-                                                        </span>
-                                                    </div>
+                                                    {fileUrl ? (
+                                                        <a
+                                                            href={fileUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="block"
+                                                        >
+                                                            {content}
+                                                        </a>
+                                                    ) : (
+                                                        content
+                                                    )}
                                                 </Tooltip>
                                             );
                                         })}
@@ -3612,6 +3708,61 @@ export default function BuildingNConstructionFormPage() {
                 </div>,
                 document.body
             )}
+
+            {/* Lightbox for Attachment Images */}
+            {isAttachmentLightboxOpen &&
+                typeof document !== 'undefined' &&
+                attachmentImageFiles.length > 0 &&
+                createPortal(
+                    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black bg-opacity-90">
+                        {/* Close button */}
+                        <button
+                            onClick={closeAttachmentLightbox}
+                            className="absolute top-4 right-4 text-white text-4xl hover:text-gray-300 z-10"
+                            aria-label="Close"
+                        >
+                            ×
+                        </button>
+
+                        {/* Previous button */}
+                        <button
+                            onClick={prevAttachmentImage}
+                            className="absolute left-4 text-white text-6xl hover:text-gray-300 z-10"
+                            aria-label="Previous"
+                        >
+                            ‹
+                        </button>
+
+                        {/* Image */}
+                        <div className="relative max-w-7xl max-h-screen p-4">
+                            <img
+                                src={String(attachmentImageFiles[currentAttachmentIndex]?.linkFile || '')}
+                                alt={String(
+                                    attachmentImageFiles[currentAttachmentIndex]?.file_name || 'รูปภาพเอกสารแนบ'
+                                )}
+                                className="max-w-full max-h-[90vh] object-contain"
+                            />
+                            <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-white text-lg bg-black bg-opacity-50 px-4 py-2 rounded">
+                                {currentAttachmentIndex + 1} / {attachmentImageFiles.length}
+                            </div>
+                        </div>
+
+                        {/* Next button */}
+                        <button
+                            onClick={nextAttachmentImage}
+                            className="absolute right-4 text-white text-6xl hover:text-gray-300 z-10"
+                            aria-label="Next"
+                        >
+                            ›
+                        </button>
+
+                        {/* Keyboard navigation hint */}
+                        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-sm opacity-50">
+                            กดลูกศร ← → เพื่อเปลี่ยนภาพ | กด ESC เพื่อปิด
+                        </div>
+                    </div>,
+                    document.body
+                )}
         </div>
     );
 }
