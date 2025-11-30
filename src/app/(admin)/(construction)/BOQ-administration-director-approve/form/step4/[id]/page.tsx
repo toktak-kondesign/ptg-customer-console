@@ -2009,7 +2009,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 2,
                 title: "ผู้จัดการฝ่าย",
-                name: repairRequestData?.approve_by_step2 || undefined,
+                name: repairRequestData?.approve_by_name_step2 || undefined,
                 position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
                 isActive: repairRequestData?.part_name ? true : stepDone >= 2,
@@ -2017,7 +2017,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 3,
                 title: "ผู้จัดการฝ่ายอำนวยการ",
-                name: repairRequestData?.approve_by_step3 || undefined,
+                name: repairRequestData?.approve_by_name_step3 || undefined,
                 position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
                 isActive: repairRequestData?.part_name_step2 ? true : stepDone >= 3,
@@ -2025,7 +2025,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 4,
                 title: "วิศวกรที่ได้รับมอบหมาย",
-                name: repairRequestData?.engineer || undefined,
+                name: repairRequestData?.engineer_name || undefined,
                 position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
                 isActive: repairRequestData?.approve_by_step3 ? true : stepDone >= 4,
@@ -2033,7 +2033,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 5,
                 title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
-                name: repairRequestData?.approve_by_step5 || undefined,
+                name: repairRequestData?.approve_by_name_step5 || undefined,
                 position: repairRequestData?.part_name_step5 ? `(${repairRequestData.part_name_step5})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step5),
                 isActive: repairRequestData?.part_name_engineer ? true : stepDone >= 5,
@@ -2041,7 +2041,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 6,
                 title: "MD อนุมัติ BOQ",
-                name: repairRequestData?.approve_by_step6 || undefined,
+                name: repairRequestData?.approve_by_name_step6 || undefined,
                 position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
                 isActive: repairRequestData?.part_name_step5 ? true : stepDone >= 6,
