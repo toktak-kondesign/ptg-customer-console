@@ -211,14 +211,13 @@ const DailyWorkDetailView = ({
       >
         <div className="space-y-6">
           {/* Header & Date */}
-          <div className="mt-4 mb-4 flex justify-between items-center">
-            <div
-              className="flex items-center gap-4 text-lg px-4 py-2 w-full border rounded-sm"
-              style={{
-                backgroundColor: isPrintMode ? "#f3f4f6" : "#93c5fd",
-                borderColor: isPrintMode ? "#9ca3af" : "#3b82f6",
-              }}
-            >
+          <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
+            <div className="flex items-center gap-4 text-lg py-2 w-full rounded-sm">
+              <label className="font-bold">การปฏิบัติงานประจำวัน</label>
+            </div>
+
+            {/* Changed items-end to items-center and added justify-end */}
+            <div className="flex items-center justify-end gap-4 text-lg py-2 w-full rounded-sm">
               <label className="font-bold">
                 วันที่ : {formattedRequestDate}
               </label>
@@ -226,359 +225,287 @@ const DailyWorkDetailView = ({
           </div>
 
           {/* Project Information */}
-          <div className="rounded-md border border-[#d1d5db] p-4">
-            <h2 className="mb-4 text-lg font-bold -m-4 p-2 bg-[#e5e7eb] flex justify-between border-b border-[#d1d5db]">
-              <span>ข้อมูลโครงการ</span>
-            </h2>
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              <div className="py-1 space-y-1">
-                <div>
-                  <span className="text-sm font-bold text-[#374151]">
-                    ชื่อโครงการ:
-                  </span>
-                  <span className="ml-2 text-sm text-[#111827]">
-                    {data.Projectinformation.project_name}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-[#16a34a]">
-                    เลขที่แจ้งซ่อม:
-                  </span>
-                  <span className="ml-2 text-sm text-[#111827]">
-                    {project?.serviceReq.find(
-                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.ticket_no || "-"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-[#374151]">
-                    สถานที่หน่วยงาน:
-                  </span>
-                  <span className="ml-2 text-sm text-[#111827]">
-                    {project?.fullAddress || "-"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-[#374151]">
-                    พนักงานบริหารโครงการ:
-                  </span>
-                  <span className="ml-2 text-sm text-[#111827]">
-                    {project?.serviceReq.find(
-                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.engineerName || "-"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-[#374151]">
-                    ผู้ควบคุมงาน:
-                  </span>
-                  <span className="ml-2 text-sm text-[#111827]">
-                    {project?.serviceReq.find(
-                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.foremanName || "-"}
-                  </span>
-                </div>
+          <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
+            <div className="py-2 text-lg font-bold flex justify-between">
+              <label className="font-bold">ข้อมูลโครงการ</label>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            <div className="py-1 space-y-1">
+              <div>
+                <span className="text-sm font-bold text-[#374151]">
+                  ชื่อโครงการ:
+                </span>
+                <span className="ml-2 text-sm text-[#111827]">
+                  {data.Projectinformation.project_name}
+                </span>
+              </div>
+              <div>
+                <span className="text-sm font-bold text-[#16a34a]">
+                  เลขที่แจ้งซ่อม:
+                </span>
+                <span className="ml-2 text-sm text-[#111827]">
+                  {project?.serviceReq.find(
+                    (opt) => opt.serviceReq_id === String(data.serviceReq_id)
+                  )?.ticket_no || "-"}
+                </span>
+              </div>
+              <div>
+                <span className="text-sm font-bold text-[#374151]">
+                  สถานที่หน่วยงาน:
+                </span>
+                <span className="ml-2 text-sm text-[#111827]">
+                  {project?.fullAddress || "-"}
+                </span>
+              </div>
+              <div>
+                <span className="text-sm font-bold text-[#374151]">
+                  พนักงานบริหารโครงการ:
+                </span>
+                <span className="ml-2 text-sm text-[#111827]">
+                  {project?.serviceReq.find(
+                    (opt) => opt.serviceReq_id === String(data.serviceReq_id)
+                  )?.engineerName || "-"}
+                </span>
+              </div>
+              <div>
+                <span className="text-sm font-bold text-[#374151]">
+                  ผู้ควบคุมงาน:
+                </span>
+                <span className="ml-2 text-sm text-[#111827]">
+                  {project?.serviceReq.find(
+                    (opt) => opt.serviceReq_id === String(data.serviceReq_id)
+                  )?.foremanName || "-"}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Daily Work Operation */}
-          <div className="rounded-md border border-[#d1d5db] p-4">
-            <h2 className="mb-4 text-lg font-bold -m-4 p-2 bg-[#e5e7eb] flex justify-between border-b border-[#d1d5db]">
-              <span>การปฏิบัติงานประจำวัน</span>
-            </h2>
+          {/* Tabs */}
 
-            {/* Tabs */}
-            {!isPrintMode ? (
-              <div className="mt-4 border-b border-[#e5e7eb]">
-                <nav className="flex space-x-4">
-                  {activeDailyWorkTab === "worker" && (
-                    <button
-                      type="button"
-                      className="px-4 py-2 text-sm font-bold border-b-2 transition-colors border-[#3b82f6] text-[#2563eb]"
-                    >
-                      การปฏิบัติงานของช่าง
-                    </button>
-                  )}
-                  {activeDailyWorkTab === "engineer" && (
-                    <button
-                      type="button"
-                      className="px-4 py-2 text-sm font-bold border-b-2 transition-colors border-[#3b82f6] text-[#2563eb]"
-                    >
-                      วิศวกรตรวจงานผู้รับเหมา
-                    </button>
-                  )}
-                </nav>
-              </div>
-            ) : (
-              <div className="mt-4 mb-2 pb-1 border-b border-[#9ca3af]">
-                <span className="text-lg font-bold underline">
-                  {activeDailyWorkTab === "worker"
-                    ? "การปฏิบัติงานของช่าง"
-                    : "วิศวกรตรวจงานผู้รับเหมา"}
-                </span>
-              </div>
-            )}
-
-            {/* --- WORKER TAB CONTENT --- */}
-            {activeDailyWorkTab === "worker" && (
-              <div className="mt-4 mb-4">
-                {/* Technician Table */}
-                {data.technicians?.length > 0 && (
-                  <div className="overflow-x-auto mt-4">
-                    <table
-                      className={`w-full border-collapse ${tableBorderClass} text-xs`}
-                    >
-                      <thead className={tableHeaderBg}>
-                        <tr>
-                          <th
-                            rowSpan={2}
-                            className={`${tableBorderClass} px-2 py-2 w-[5%]`}
-                          >
-                            no.
-                          </th>
-                          <th
-                            rowSpan={2}
-                            className={`${tableBorderClass} px-2 py-2 w-[20%]`}
-                          >
-                            รายชื่อ
-                          </th>
-                          <th
-                            rowSpan={2}
-                            className={`${tableBorderClass} px-2 py-2 w-[10%]`}
-                          >
-                            ค่าแรง
-                          </th>
-                          <th
-                            colSpan={2}
-                            className={`${tableBorderClass} px-2 py-2 w-[20%]`}
-                          >
-                            เวลาทำงานปกติ
-                          </th>
-                          <th
-                            colSpan={2}
-                            className={`${tableBorderClass} px-2 py-2 w-[20%]`}
-                          >
-                            ต่อ OT
-                          </th>
-                          <th
-                            rowSpan={2}
-                            className={`${tableBorderClass} px-2 py-2 w-[10%]`}
-                          >
-                            จำนวน ชม.
-                          </th>
-                          <th
-                            rowSpan={2}
-                            className={`${tableBorderClass} px-2 py-2 w-[15%]`}
-                          >
-                            ค่าแรง / กิจกรรม
-                          </th>
-                        </tr>
-                        <tr>
-                          <th className={`${tableBorderClass} px-1 py-1`}>
-                            เริ่ม
-                          </th>
-                          <th className={`${tableBorderClass} px-1 py-1`}>
-                            สิ้นสุด
-                          </th>
-                          <th className={`${tableBorderClass} px-1 py-1`}>
-                            เริ่ม
-                          </th>
-                          <th className={`${tableBorderClass} px-1 py-1`}>
-                            สิ้นสุด
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.technicians.map((row, index) => (
-                          <tr
-                            key={row.running_no}
-                            className={
-                              index % 2 === 0 ? "bg-[#ffffff]" : "bg-[#f9fafb]"
-                            }
-                          >
-                            <td
-                              className={`${tableBorderClass} px-2 py-2 text-center`}
-                            >
-                              {index + 1}
-                            </td>
-                            <td className={`${tableBorderClass} px-2 py-2`}>
-                              {row.staff_name}
-                            </td>
-                            <td
-                              className={`${tableBorderClass} px-2 py-2 text-center`}
-                            >
-                              {row.labor_costs}
-                            </td>
-                            <td
-                              className={`${tableBorderClass} px-2 py-2 text-center`}
-                            >
-                              {row.start_time}
-                            </td>
-                            <td
-                              className={`${tableBorderClass} px-2 py-2 text-center`}
-                            >
-                              {row.end_time}
-                            </td>
-                            <td
-                              className={`${tableBorderClass} px-2 py-2 text-center`}
-                            >
-                              {row.start_ot_time}
-                            </td>
-                            <td
-                              className={`${tableBorderClass} px-2 py-2 text-center`}
-                            >
-                              {row.end_ot_time}
-                            </td>
-                            <td
-                              className={`${tableBorderClass} px-2 py-2 text-center`}
-                            >
-                              {row.working_hours}
-                            </td>
-                            <td
-                              className={`${tableBorderClass} px-2 py-2 text-right`}
-                            >
-                              {row.labor_costs_day.toLocaleString("th-TH")}
-                            </td>
-                          </tr>
-                        ))}
-                        <tr className="bg-[#e5e7eb] font-bold">
+          <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
+            <div className="py-2 text-lg font-bold flex justify-between">
+              <label className="font-bold">
+                {activeDailyWorkTab === "worker"
+                  ? "การปฏิบัติงานของช่าง"
+                  : "วิศวกรตรวจงานผู้รับเหมา"}
+              </label>
+            </div>
+          </div>
+          {/* --- WORKER TAB CONTENT --- */}
+          {activeDailyWorkTab === "worker" && (
+            <div className="mt-4 mb-4">
+              {/* Technician Table */}
+              {data.technicians?.length > 0 && (
+                <div className="overflow-x-auto mt-4">
+                  <table
+                    className={`w-full border-collapse ${tableBorderClass} text-xs`}
+                  >
+                    <thead className={tableHeaderBg}>
+                      <tr>
+                        <th
+                          rowSpan={2}
+                          className={`${tableBorderClass} px-2 py-2 w-[5%] text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          no.
+                        </th>
+                        <th
+                          rowSpan={2}
+                          className={`${tableBorderClass} px-2 py-2 w-[20%] text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          รายชื่อ
+                        </th>
+                        <th
+                          rowSpan={2}
+                          className={`${tableBorderClass} px-2 py-2 w-[10%] text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          ค่าแรง
+                        </th>
+                        <th
+                          colSpan={2}
+                          className={`${tableBorderClass} px-2 py-2 w-[20%] text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          เวลาทำงานปกติ
+                        </th>
+                        <th
+                          colSpan={2}
+                          className={`${tableBorderClass} px-2 py-2 w-[20%] text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          ต่อ OT
+                        </th>
+                        <th
+                          rowSpan={2}
+                          className={`${tableBorderClass} px-2 py-2 w-[10%] text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          จำนวน ชม.
+                        </th>
+                        <th
+                          rowSpan={2}
+                          className={`${tableBorderClass} px-2 py-2 w-[15%] text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          ค่าแรง / กิจกรรม
+                        </th>
+                      </tr>
+                      <tr>
+                        {/* Normal Time Start */}
+                        <th
+                          className={`${tableBorderClass} px-1 py-1 text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          เริ่ม
+                        </th>
+                        {/* Normal Time End */}
+                        <th
+                          className={`${tableBorderClass} px-1 py-1 text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          สิ้นสุด
+                        </th>
+                        {/* OT Start */}
+                        <th
+                          className={`${tableBorderClass} px-1 py-1 text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          เริ่ม
+                        </th>
+                        {/* OT End */}
+                        <th
+                          className={`${tableBorderClass} px-1 py-1 text-center`}
+                          style={{
+                            textAlign: "center",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          สิ้นสุด
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.technicians.map((row, index) => (
+                        <tr
+                          key={row.running_no}
+                          className={
+                            index % 2 === 0 ? "bg-[#ffffff]" : "bg-[#f9fafb]"
+                          }
+                        >
                           <td
-                            colSpan={8}
                             className={`${tableBorderClass} px-2 py-2 text-center`}
                           >
-                            รวม
+                            {index + 1}
+                          </td>
+                          <td className={`${tableBorderClass} px-2 py-2`}>
+                            {row.staff_name}
+                          </td>
+                          <td
+                            className={`${tableBorderClass} px-2 py-2 text-center`}
+                          >
+                            {row.labor_costs}
+                          </td>
+                          <td
+                            className={`${tableBorderClass} px-2 py-2 text-center`}
+                          >
+                            {row.start_time}
+                          </td>
+                          <td
+                            className={`${tableBorderClass} px-2 py-2 text-center`}
+                          >
+                            {row.end_time}
+                          </td>
+                          <td
+                            className={`${tableBorderClass} px-2 py-2 text-center`}
+                          >
+                            {row.start_ot_time}
+                          </td>
+                          <td
+                            className={`${tableBorderClass} px-2 py-2 text-center`}
+                          >
+                            {row.end_ot_time}
+                          </td>
+                          <td
+                            className={`${tableBorderClass} px-2 py-2 text-center`}
+                          >
+                            {row.working_hours}
                           </td>
                           <td
                             className={`${tableBorderClass} px-2 py-2 text-right`}
                           >
-                            {totalLaborCost.toLocaleString("th-TH", {
-                              minimumFractionDigits: 2,
-                            })}
+                            {row.labor_costs_day.toLocaleString("th-TH")}
                           </td>
                         </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {/* Work Details */}
-                <h4 className="mt-6 mb-2 text-lg font-bold border-b border-[#e5e7eb] pb-1">
-                  รายละเอียดการปฏิบัติงาน
-                </h4>
-
-                <div className="mt-2">
-                  <h5 className="text-md font-bold mb-3 flex items-center gap-2">
-                    สภาพอากาศ :
-                    <span
-                      className="px-3 py-1 rounded border"
-                      style={weather?.style || {}}
-                    >
-                      {weather?.label || "-"}
-                    </span>
-                  </h5>
-
-                  {/* Pre-Op Images */}
-                  <h5 className="text-md font-bold mb-3">
-                    รูปภาพก่อนการปฏิบัติงาน
-                  </h5>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                    {data.preOperation_image_array.map((image, index) => (
-                      <div
-                        key={`pre-${index}`}
-                        className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db] break-inside-avoid"
-                      >
-                        <img
-                          src={image}
-                          alt={`Pre-Op ${index + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                      <tr className="bg-[#e5e7eb] font-bold">
+                        <td
+                          colSpan={8}
+                          className={`${tableBorderClass} px-2 py-2 text-center`}
+                        >
+                          รวม
+                        </td>
+                        <td
+                          className={`${tableBorderClass} px-2 py-2 text-right`}
+                        >
+                          {totalLaborCost.toLocaleString("th-TH", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
+              )}
 
-                {/* Work Records List */}
-                {data.workRecordsList.map((record, recordIndex) => {
-                  return (
-                    <div
-                      key={`record-${recordIndex}`}
-                      className="mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
-                    >
-                      {/* Header Work List */}
-                      <div
-                        className="text-white p-2 rounded-t-md mb-0"
-                        style={{ backgroundColor: "#06b6d4" }}
-                      >
-                        <div className="flex flex-wrap justify-between items-center gap-2">
-                          <span className="font-bold">
-                            หมวดงาน:{" "}
-                            {workCategories.find(
-                              (c) => String(c.id) === String(record.cate_id)
-                            )?.text || "-"}
-                          </span>
-                          <div className="flex items-center gap-4 text-sm">
-                            <span>
-                              ปริมาณ:{" "}
-                              <span className="font-bold text-lg">
-                                {record.work_qty}
-                              </span>{" "}
-                              {
-                                UNITS.find(
-                                  (u) => String(u.id) === String(record.units)
-                                )?.name
-                              }
-                            </span>
-                            <span className="text-[#fef08a]">
-                              ความคืบหน้า:{" "}
-                              <span className="font-bold text-lg">
-                                {record.progress}%
-                              </span>
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="bg-[#f9fafb] p-4 border border-t-0 border-[#e5e7eb] rounded-b-md mb-3">
-                        <p className="text-sm text-[#1f2937] whitespace-pre-line leading-relaxed">
-                          {record.description || "-"}
-                        </p>
-                      </div>
-
-                      {/* Post-Op Images */}
-                      <h5 className="text-md font-bold mb-2">
-                        รูปภาพหลังการปฏิบัติงาน
-                      </h5>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                        {record.afterWork_image_array.map((image, imgIndex) => (
-                          <div
-                            key={`post-${recordIndex}-${imgIndex}`}
-                            className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db] break-inside-avoid"
-                          >
-                            <img
-                              src={image}
-                              alt={`Post-Op ${recordIndex}-${imgIndex}`}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
+                <div className="py-2 text-lg font-bold flex justify-between">
+                  <label className="font-bold">รายละเอียดการปฏิบัติงาน</label>
+                </div>
               </div>
-            )}
 
-            {/* --- ENGINEER TAB CONTENT --- */}
-            {activeDailyWorkTab === "engineer" && (
-              <div className="mt-4 mb-4">
-                <h4 className="mt-4 mb-2 text-lg font-bold border-b border-[#e5e7eb] pb-1">
-                  รายละเอียดการปฏิบัติงาน
-                </h4>
-                <div className="px-3 py-2 bg-[#f0fdf4] border border-[#86efac] mb-4 rounded">
-                  <span className="font-bold">บริษัท:</span>{" "}
-                  {data?.supplier_name}
-                </div>
+              <div className="mt-2">
+                <h5 className="text-md font-bold mb-3 flex items-center gap-2">
+                  สภาพอากาศ :
+                  <span
+                    className="px-3 py-1 rounded border"
+                    style={weather?.style || {}}
+                  >
+                    {weather?.label || "-"}
+                  </span>
+                </h5>
 
                 {/* Pre-Op Images */}
                 <h5 className="text-md font-bold mb-3">
@@ -587,8 +514,8 @@ const DailyWorkDetailView = ({
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                   {data.preOperation_image_array.map((image, index) => (
                     <div
-                      key={`pre-eng-${index}`}
-                      className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db]"
+                      key={`pre-${index}`}
+                      className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db] break-inside-avoid"
                     >
                       <img
                         src={image}
@@ -598,68 +525,168 @@ const DailyWorkDetailView = ({
                     </div>
                   ))}
                 </div>
+              </div>
 
-                {/* Work Records */}
-                {data.workRecordsList.map((record, recordIndex) => {
-                  return (
+              {/* Work Records List */}
+              {data.workRecordsList.map((record, recordIndex) => {
+                return (
+                  <div
+                    key={`record-${recordIndex}`}
+                    className="mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
+                  >
+                    {/* Header Work List */}
                     <div
-                      key={`eng-record-${recordIndex}`}
-                      className="mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
+                      className="text-white p-2 rounded-t-md mb-0"
+                      style={{ backgroundColor: "#06b6d4" }}
                     >
-                      <div
-                        className="text-white p-2 rounded-t-md mb-0"
-                        style={{ backgroundColor: "#0891b2" }} // cyan-600
-                      >
-                        <div className="flex flex-wrap justify-between items-center gap-2">
-                          <span className="font-bold">
-                            หมวดงาน:{" "}
-                            {workCategories.find(
-                              (c) => String(c.id) === String(record.cate_id)
-                            )?.text || "-"}
+                      <div className="flex flex-wrap justify-between items-center gap-2">
+                        <span className="font-bold">
+                          หมวดงาน:{" "}
+                          {workCategories.find(
+                            (c) => String(c.id) === String(record.cate_id)
+                          )?.text || "-"}
+                        </span>
+                        <div className="flex items-center gap-4 text-sm">
+                          <span>
+                            ปริมาณ:{" "}
+                            <span className="font-bold text-lg">
+                              {record.work_qty}
+                            </span>{" "}
+                            {
+                              UNITS.find(
+                                (u) => String(u.id) === String(record.units)
+                              )?.name
+                            }
                           </span>
-                          <div className="flex items-center gap-4 text-sm">
-                            <span>
-                              ปริมาณ: {record.work_qty}{" "}
-                              {
-                                UNITS.find(
-                                  (u) => String(u.id) === String(record.units)
-                                )?.name
-                              }
+                          <span className="text-[#fef08a]">
+                            ความคืบหน้า:{" "}
+                            <span className="font-bold text-lg">
+                              {record.progress}%
                             </span>
-                            <span className="text-[#fef08a]">
-                              ความคืบหน้า: {record.progress}%
-                            </span>
-                          </div>
+                          </span>
                         </div>
                       </div>
-                      <div className="bg-[#f9fafb] p-4 border border-t-0 border-[#e5e7eb] rounded-b-md mb-3">
-                        <p className="text-sm text-[#1f2937] whitespace-pre-line">
-                          {record.description}
-                        </p>
-                      </div>
-                      <h5 className="text-md font-bold mb-2">
-                        รูปภาพหลังการปฏิบัติงาน
-                      </h5>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                        {record.afterWork_image_array.map((image, imgIndex) => (
-                          <div
-                            key={`eng-post-${recordIndex}-${imgIndex}`}
-                            className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db]"
-                          >
-                            <img
-                              src={image}
-                              alt={`Post-Op ${recordIndex}-${imgIndex}`}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        ))}
+                    </div>
+
+                    <div className="bg-[#f9fafb] p-4 border border-t-0 border-[#e5e7eb] rounded-b-md mb-3">
+                      <p className="text-sm text-[#1f2937] whitespace-pre-line leading-relaxed">
+                        {record.description || "-"}
+                      </p>
+                    </div>
+
+                    {/* Post-Op Images */}
+                    <h5 className="text-md font-bold mb-2">
+                      รูปภาพหลังการปฏิบัติงาน
+                    </h5>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                      {record.afterWork_image_array.map((image, imgIndex) => (
+                        <div
+                          key={`post-${recordIndex}-${imgIndex}`}
+                          className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db] break-inside-avoid"
+                        >
+                          <img
+                            src={image}
+                            alt={`Post-Op ${recordIndex}-${imgIndex}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* --- ENGINEER TAB CONTENT --- */}
+          {activeDailyWorkTab === "engineer" && (
+            <div className="mt-4 mb-4">
+              <h4 className="mt-4 mb-2 text-lg font-bold border-b border-[#e5e7eb] pb-1">
+                รายละเอียดการปฏิบัติงาน
+              </h4>
+              <div className="px-3 py-2 bg-[#f0fdf4] border border-[#86efac] mb-4 rounded">
+                <span className="font-bold">บริษัท:</span> {data?.supplier_name}
+              </div>
+
+              {/* Pre-Op Images */}
+              <h5 className="text-md font-bold mb-3">
+                รูปภาพก่อนการปฏิบัติงาน
+              </h5>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                {data.preOperation_image_array.map((image, index) => (
+                  <div
+                    key={`pre-eng-${index}`}
+                    className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db]"
+                  >
+                    <img
+                      src={image}
+                      alt={`Pre-Op ${index + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Work Records */}
+              {data.workRecordsList.map((record, recordIndex) => {
+                return (
+                  <div
+                    key={`eng-record-${recordIndex}`}
+                    className="mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
+                  >
+                    <div
+                      className="text-white p-2 rounded-t-md mb-0"
+                      style={{ backgroundColor: "#0891b2" }} // cyan-600
+                    >
+                      <div className="flex flex-wrap justify-between items-center gap-2">
+                        <span className="font-bold">
+                          หมวดงาน:{" "}
+                          {workCategories.find(
+                            (c) => String(c.id) === String(record.cate_id)
+                          )?.text || "-"}
+                        </span>
+                        <div className="flex items-center gap-4 text-sm">
+                          <span>
+                            ปริมาณ: {record.work_qty}{" "}
+                            {
+                              UNITS.find(
+                                (u) => String(u.id) === String(record.units)
+                              )?.name
+                            }
+                          </span>
+                          <span className="text-[#fef08a]">
+                            ความคืบหน้า: {record.progress}%
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                    <div className="bg-[#f9fafb] p-4 border border-t-0 border-[#e5e7eb] rounded-b-md mb-3">
+                      <p className="text-sm text-[#1f2937] whitespace-pre-line">
+                        {record.description}
+                      </p>
+                    </div>
+                    <h5 className="text-md font-bold mb-2">
+                      รูปภาพหลังการปฏิบัติงาน
+                    </h5>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                      {record.afterWork_image_array.map((image, imgIndex) => (
+                        <div
+                          key={`eng-post-${recordIndex}-${imgIndex}`}
+                          className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db]"
+                        >
+                          <img
+                            src={image}
+                            alt={`Post-Op ${recordIndex}-${imgIndex}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>
