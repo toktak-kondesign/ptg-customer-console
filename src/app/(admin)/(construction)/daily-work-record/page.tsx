@@ -1819,7 +1819,7 @@ export default function RepairBuildingConstructPage() {
                 sortable: true,
               },
               {
-                id: "supplier",
+                id: "supplier_name",
                 label: "บริษัทผู้รับเหมา",
                 align: "center",
                 nowrap: true,

@@ -28,6 +28,7 @@ export interface DailyWorkRecord {
   update_date: string;
   update_by: number;
   ticket_no: string;
+  supplier_name: string;
   preOperation_image_array: string[];
   Projectinformation: Projectinformation;
   technicians: Technician[];
@@ -575,8 +576,8 @@ const DailyWorkDetailView = ({
                   รายละเอียดการปฏิบัติงาน
                 </h4>
                 <div className="px-3 py-2 bg-[#f0fdf4] border border-[#86efac] mb-4 rounded">
-                  <span className="font-bold">บริษัท:</span> บริษัท ผาทองทุ่งสง
-                  จำกัด
+                  <span className="font-bold">บริษัท:</span>{" "}
+                  {data?.supplier_name}
                 </div>
 
                 {/* Pre-Op Images */}
@@ -824,7 +825,7 @@ export default function DailyWorkPrintModal({
           className="modal-body bg-white rounded-lg h-full flex flex-col"
           style={{ maxHeight: "90vh" }}
         >
-          <div className="flex justify-between items-center p-4 border-b">
+          {/* <div className="flex justify-between items-center p-4 border-b">
             <h3 className="text-xl font-bold"></h3>
             <div className="flex gap-2">
               <button
@@ -842,6 +843,32 @@ export default function DailyWorkPrintModal({
                 ปิด
               </button>
             </div>
+          </div> */}
+          <div
+            style={{
+              marginInline: "35px",
+              marginTop: 20,
+              textAlign: "center",
+              display: "flex",
+              justifyContent: "center",
+              gap: 12,
+            }}
+          >
+            <button
+              className="bg-blue-500 text-white px-4 py-2 rounded-md"
+              onClick={handleDownloadPdf}
+              disabled={isLoadingPdf} // Disable button when loading
+            >
+              {isLoadingPdf ? "Generating PDF..." : "Print"}
+            </button>
+
+            <button
+              className="bg-gray-300 text-gray-800 px-4 py-2 rounded-md"
+              onClick={onClose}
+              disabled={isLoadingPdf} // Disable close button when loading
+            >
+              ปิด
+            </button>
           </div>
 
           <div className="overflow-y-auto p-4 flex-1">

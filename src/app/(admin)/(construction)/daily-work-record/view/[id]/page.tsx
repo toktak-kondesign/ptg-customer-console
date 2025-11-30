@@ -31,6 +31,7 @@ export interface DailyWorkRecord {
   update_date: string;
   update_by: number;
   ticket_no: string;
+  supplier_name: string;
   preOperation_image_array: string[];
   Projectinformation: Projectinformation;
   technicians: Technician[];
@@ -392,7 +393,8 @@ export default function BuildingNConstructionFormPage() {
                       {
                         project?.serviceReq.find(
                           (opt) =>
-                            opt.serviceReq_id === String(dailyWorkData?.serviceReq_id)
+                            opt.serviceReq_id ===
+                            String(dailyWorkData?.serviceReq_id)
                         )?.ticket_no
                       }
                     </span>
@@ -770,7 +772,7 @@ export default function BuildingNConstructionFormPage() {
                             บริษัท:
                           </span>
                           <span className="ml-2 text-base font-medium text-gray-900">
-                            บริษัท ผาทองทุ่งสง จำกัด
+                            {dailyWorkData?.supplier_name}
                           </span>
                         </div>
                       </div>
