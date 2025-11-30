@@ -266,6 +266,7 @@ export default function DailyWorkRecordFormPage() {
       const filesArray = Array.from(e.target.files);
       setCurrentImages((prev) => [...prev, ...filesArray]);
     }
+    e.target.value = "";
   };
 
   const removeImage = (index: number) => {

@@ -248,6 +248,7 @@ export default function RepairBuildingConstructPage() {
       const filesArray = Array.from(e.target.files);
       setUploadedImages((prev) => [...prev, ...filesArray]);
     }
+    e.target.value = "";
   };
 
   // Remove uploaded image
