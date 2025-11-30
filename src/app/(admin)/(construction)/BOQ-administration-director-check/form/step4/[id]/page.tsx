@@ -267,10 +267,12 @@ interface RepairRequestDetailResponse {
     company_id: string;
     part_id: string;
     department_id: string;
+    estimate_days: number;
     serviceStatus_id: number;
     repair_type_id: string;
     project_id: string | null;
     bill_company_id: string | null;
+    projectStatus_id?: number | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     actual_start_date: string | null;
@@ -556,10 +558,10 @@ export default function BuildingNConstructionFormPage() {
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
-        { value: 'work-in-progress', label: 'รออนุมัติโครงการ' },
-        { value: 'in-progress', label: 'อยู่ระหว่างดำเนินการ' },
-        { value: 'completed', label: 'แล้วเสร็จ' },
-        { value: 'cancelled', label: 'ยกเลิก' },
+        { value: 1, label: 'รออนุมัติโครงการ' },
+        { value: 2, label: 'อยู่ระหว่างดำเนินงาน' },
+        { value: 3, label: 'แล้วเสร็จ' },
+        { value: 4, label: 'ยกเลิก' },
     ];
     // ข้อมูล options สำหรับ โครงการ
     const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
@@ -598,6 +600,55 @@ export default function BuildingNConstructionFormPage() {
                 if (response.create_date) {
                     setFormattedRequestDate(response.create_date);
                 }
+                
+                // Set default building type from projectStatus_id
+                if (response.projectStatus_id) {
+                    setBuildingType(response.projectStatus_id);
+                }
+                
+                // Populate Estimated Work Duration from API
+                if (response.estimate_start_date) {
+                    // Format expected: "DD/MM/YYYY HH:mm" (Buddhist Year)
+                    const parts = response.estimate_start_date.split(' ');
+                    if (parts.length > 0) {
+                        const dateParts = parts[0].split('/');
+                        if (dateParts.length === 3) {
+                            const day = parseInt(dateParts[0]);
+                            const month = parseInt(dateParts[1]);
+                            const yearBE = parseInt(dateParts[2]);
+                            const yearAD = yearBE - 543;
+                            const d = dayjs(`${yearAD}-${month}-${day}`);
+                            if (d.isValid()) {
+                                setStartDateObj(d);
+                                setStartDate(d.format('DD MMMM BBBB')); // BBBB is Buddhist year in Thai
+                            }
+                        }
+                    }
+                }
+
+                if (response.estimate_end_date) {
+                    // Format expected: "DD/MM/YYYY HH:mm" (Buddhist Year)
+                    const parts = response.estimate_end_date.split(' ');
+                    if (parts.length > 0) {
+                        const dateParts = parts[0].split('/');
+                        if (dateParts.length === 3) {
+                            const day = parseInt(dateParts[0]);
+                            const month = parseInt(dateParts[1]);
+                            const yearBE = parseInt(dateParts[2]);
+                            const yearAD = yearBE - 543;
+                            const d = dayjs(`${yearAD}-${month}-${day}`);
+                            if (d.isValid()) {
+                                setEndDateObj(d);
+                                setEndDate(d.format('DD MMMM BBBB')); // BBBB is Buddhist year in Thai
+                            }
+                        }
+                    }
+                }
+
+                if (response.estimate_days) {
+                    setWorkDays(response.estimate_days.toString());
+                }
+                
                 handleSelectResult(response.ticket_no);
             }
         } catch (err: any) {
@@ -1144,17 +1195,22 @@ export default function BuildingNConstructionFormPage() {
     }, [isViewMode]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
-    const [buildingType, setBuildingType] = useState<string>('work-in-progress');
+    const [buildingType, setBuildingType] = useState(1);
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
+    const [actualStartDate, setActualStartDate] = useState<string>('');
+    const [actualEndDate, setActualEndDate] = useState<string>('');
     const [workDays, setWorkDays] = useState<string>('');
+    const [actualWorkDays, setActualWorkDays] = useState<string>('');
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
-    const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | 'work' | null>(null);
+    const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | 'actual-start' | 'actual-end' | 'work' | null>(null);
     const [selectedEquipment, setSelectedEquipment] = useState<string>('');
 
     // Refs for calendar positioning
     const startDateRef = useRef<HTMLInputElement>(null);
     const endDateRef = useRef<HTMLInputElement>(null);
+    const actualStartDateRef = useRef<HTMLInputElement>(null);
+    const actualEndDateRef = useRef<HTMLInputElement>(null);
     const calendarRef = useRef<HTMLDivElement>(null);
     const [equipmentDetails, setEquipmentDetails] = useState<EquipmentData | null>(null);
     const [problemDetails, setProblemDetails] = useState<Problem[]>([]);
@@ -1393,6 +1449,47 @@ export default function BuildingNConstructionFormPage() {
                 setEquipmentDetail(equip);
             })();
         }
+
+        // Load actual_start_date and actual_end_date from API
+        if (repairRequestData) {
+            if (repairRequestData.actual_start_date) {
+                // Format expected: "DD/MM/YYYY HH:mm" (Buddhist Year)
+                const parts = repairRequestData.actual_start_date.split(' ');
+                if (parts.length > 0) {
+                    const dateParts = parts[0].split('/');
+                    if (dateParts.length === 3) {
+                        const day = parseInt(dateParts[0]);
+                        const month = parseInt(dateParts[1]);
+                        const yearBE = parseInt(dateParts[2]);
+                        const yearAD = yearBE - 543;
+                        const d = dayjs(`${yearAD}-${month}-${day}`);
+                        if (d.isValid()) {
+                            setActualStartDateObj(d);
+                            setActualStartDate(formatToBuddhistDate(d));
+                        }
+                    }
+                }
+            }
+
+            if (repairRequestData.actual_end_date) {
+                // Format expected: "DD/MM/YYYY HH:mm" (Buddhist Year)
+                const parts = repairRequestData.actual_end_date.split(' ');
+                if (parts.length > 0) {
+                    const dateParts = parts[0].split('/');
+                    if (dateParts.length === 3) {
+                        const day = parseInt(dateParts[0]);
+                        const month = parseInt(dateParts[1]);
+                        const yearBE = parseInt(dateParts[2]);
+                        const yearAD = yearBE - 543;
+                        const d = dayjs(`${yearAD}-${month}-${day}`);
+                        if (d.isValid()) {
+                            setActualEndDateObj(d);
+                            setActualEndDate(formatToBuddhistDate(d));
+                        }
+                    }
+                }
+            }
+        }
     }, [repairRequestData]);
 
     // Update repairItems when repairOptions are loaded
@@ -1450,6 +1547,12 @@ export default function BuildingNConstructionFormPage() {
         } else if (activeCalendar === 'end') {
             setEndDate(formatToBuddhistDate(date));
             setEndDateObj(date);
+        } else if (activeCalendar === 'actual-start') {
+            setActualStartDate(formatToBuddhistDate(date));
+            setActualStartDateObj(date);
+        } else if (activeCalendar === 'actual-end') {
+            setActualEndDate(formatToBuddhistDate(date));
+            setActualEndDateObj(date);
         } else if (activeCalendar === 'work') {
             setSelectedWorkDateObj(date);
         }
@@ -1459,7 +1562,7 @@ export default function BuildingNConstructionFormPage() {
     };
 
     // Open calendar for specific input
-    const openCalendar = (type: 'start' | 'end' | 'work') => {
+    const openCalendar = (type: 'start' | 'end' | 'actual-start' | 'actual-end' | 'work') => {
         console.log('Opening calendar for:', type);
         console.log('Current calendarOpen state:', calendarOpen);
         setActiveCalendar(type);
@@ -1494,6 +1597,8 @@ export default function BuildingNConstructionFormPage() {
     // Store actual dayjs objects for date comparison
     const [startDateObj, setStartDateObj] = React.useState<dayjs.Dayjs | null>(null);
     const [endDateObj, setEndDateObj] = React.useState<dayjs.Dayjs | null>(null);
+    const [actualStartDateObj, setActualStartDateObj] = React.useState<dayjs.Dayjs | null>(null);
+    const [actualEndDateObj, setActualEndDateObj] = React.useState<dayjs.Dayjs | null>(null);
     const [selectedWorkDateObj, setSelectedWorkDateObj] = React.useState<dayjs.Dayjs | null>(null);
 
     // Lightbox state for daily work images
@@ -1638,6 +1743,23 @@ export default function BuildingNConstructionFormPage() {
         }
     }, [startDateObj, endDateObj]);
 
+    // Calculate actual work days when both actual dates are selected
+    useEffect(() => {
+        if (actualStartDateObj && actualEndDateObj) {
+            console.log('Calculating actual work days...');
+            console.log('Actual start date:', actualStartDateObj.format('YYYY-MM-DD'));
+            console.log('Actual end date:', actualEndDateObj.format('YYYY-MM-DD'));
+
+            if (actualStartDateObj.isValid() && actualEndDateObj.isValid()) {
+                const days = actualEndDateObj.diff(actualStartDateObj, 'day') + 1; // +1 to include both start and end date
+                setActualWorkDays(days.toString());
+                console.log('Calculated actual work days:', days);
+            }
+        } else {
+            console.log('Missing actual dates:', { actualStartDateObj: !!actualStartDateObj, actualEndDateObj: !!actualEndDateObj });
+        }
+    }, [actualStartDateObj, actualEndDateObj]);
+
     // Position the calendar popup relative to input
     useEffect(() => {
         if (!calendarOpen || !activeCalendar) {
@@ -1647,7 +1769,16 @@ export default function BuildingNConstructionFormPage() {
         const positionCalendar = () => {
             const calendarElement = calendarRef.current;
             // Determine which input ref to use
-            const inputRef = activeCalendar === 'start' ? startDateRef : (activeCalendar === 'end' ? endDateRef : null);
+            let inputRef = null;
+            if (activeCalendar === 'start') {
+                inputRef = startDateRef;
+            } else if (activeCalendar === 'end') {
+                inputRef = endDateRef;
+            } else if (activeCalendar === 'actual-start') {
+                inputRef = actualStartDateRef;
+            } else if (activeCalendar === 'actual-end') {
+                inputRef = actualEndDateRef;
+            }
             const inputElement = inputRef?.current;
 
             if (calendarElement && inputElement) {
@@ -1799,19 +1930,19 @@ export default function BuildingNConstructionFormPage() {
 
         try {
             // Case 1: Normal save (no checkboxes checked)
-            if (!acceptTerms && !acceptTermsEdit) {
-                // Handle normal save - keep existing behavior or implement normal save logic
-                Swal.fire({
-                    title: 'บันทึกสำเร็จ!',
-                    text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-                    icon: 'success',
-                    confirmButtonText: 'ตกลง',
-                }).then(() => {
-                    // Navigate back to the list page
-                    router.push('/BOQ-administration-director-check');
-                });
-                return;
-            }
+            // if (!acceptTerms && !acceptTermsEdit) {
+            //     // Handle normal save - keep existing behavior or implement normal save logic
+            //     Swal.fire({
+            //         title: 'บันทึกสำเร็จ!',
+            //         text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
+            //         icon: 'success',
+            //         confirmButtonText: 'ตกลง',
+            //     }).then(() => {
+            //         // Navigate back to the list page
+            //         router.push('/BOQ-administration-director-check');
+            //     });
+            //     return;
+            // }
 
             // Case 2: Send back for revision (ส่งกลับแก้ไข BOQ)
             if (acceptTermsEdit) {
@@ -1844,28 +1975,37 @@ export default function BuildingNConstructionFormPage() {
             }
 
             // Case 3: Send for approval (ส่งอนุมัติ BOQ)
+            // if (acceptTerms) {
+            const actualStartDateFormatted = actualStartDateObj && actualStartDateObj.format('YYYY-MM-DD');
+            const actualEndDateFormatted = actualEndDateObj && actualEndDateObj.format('YYYY-MM-DD');
+           
+            let reqBoyApprove:any = {
+                serviceReq_id: serviceReqId,
+                ticket_no: ticketNo,
+                project_id: repairRequestData.project_id || '',
+                bill_company_id: repairRequestData.bill_company_id || '',
+                projectStatus_id: buildingType || 1,
+                actual_start_date: actualStartDateFormatted || '',
+                actual_end_date: actualEndDateFormatted || '',
+                actual_days: Number(actualWorkDays),
+            };
             if (acceptTerms) {
-                await callApi('/v1/brc/assign-task-request-approve', 'POST', {
-                    serviceReq_id: serviceReqId,
-                    ticket_no: ticketNo,
-                    project_id: repairRequestData.project_id || '',
-                    bill_company_id: repairRequestData.bill_company_id || '',
-                    projectStatus_id: 1,
-                    actual_start_date: repairRequestData.actual_start_date || '',
-                    actual_end_date: repairRequestData.actual_end_date || '',
-                    actual_days: '',
-                });
-
-                Swal.fire({
-                    title: 'บันทึกสำเร็จ!',
-                    text: 'ส่งอนุมัติ BOQ เรียบร้อยแล้ว',
-                    icon: 'success',
-                    confirmButtonText: 'ตกลง',
-                }).then(() => {
-                    router.push('/BOQ-administration-director-check');
-                });
-                return;
+                reqBoyApprove.serviceStatus_id = 7;
+                reqBoyApprove.estimated_cost = repairRequestData.estimated_cost != 0 ? Number(repairRequestData.estimated_cost) : 999;
             }
+            console.log(" acceptTerms : ", acceptTerms)
+            await callApi('/v1/brc/assign-task-request-approve', 'POST', reqBoyApprove);
+
+            Swal.fire({
+                title: 'บันทึกสำเร็จ!',
+                text: 'ส่งอนุมัติ BOQ เรียบร้อยแล้ว',
+                icon: 'success',
+                confirmButtonText: 'ตกลง',
+            }).then(() => {
+                router.push('/BOQ-administration-director-check');
+            });
+            return;
+            // }
         } catch (error: any) {
             console.error('Error saving data:', error);
             Swal.fire({
@@ -2265,7 +2405,7 @@ export default function BuildingNConstructionFormPage() {
                                             <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
                                             <input
                                                 type="number"
-                                                value={'30'}
+                                                value={workDays}
                                                 readOnly
                                                 disabled={true}
                                                 onChange={(e) => setWorkDays(e.target.value)}
@@ -2285,16 +2425,16 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="relative mt-1">
                                                     <input
                                                         type="text"
-                                                        ref={startDateRef}
-                                                        value={startDate}
-                                                        onClick={() => !isViewMode && openCalendar('start')}
+                                                        ref={actualStartDateRef}
+                                                        value={actualStartDate}
+                                                        onClick={() => !isViewMode && openCalendar('actual-start')}
                                                         placeholder={'วัน/เดือน/ปี'}
                                                         disabled={false}
                                                         className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm cursor-pointer bg-white`}
                                                     />
                                                     <div
                                                         className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                        onClick={() => openCalendar('start')}
+                                                        onClick={() => openCalendar('actual-start')}
                                                     >
                                                         <svg
                                                             xmlns="http://www.w3.org/2000/svg"
@@ -2313,16 +2453,16 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="relative mt-1">
                                                     <input
                                                         type="text"
-                                                        ref={endDateRef}
-                                                        value={endDate}
-                                                        onClick={() => !isViewMode && openCalendar('end')}
+                                                        ref={actualEndDateRef}
+                                                        value={actualEndDate}
+                                                        onClick={() => !isViewMode && openCalendar('actual-end')}
                                                         placeholder={'วัน/เดือน/ปี'}
                                                         disabled={false}
                                                         className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white cursor-pointer`}
                                                     />
                                                     <div
                                                         className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                        onClick={() => openCalendar('end')}
+                                                        onClick={() => openCalendar('actual-end')}
                                                     >
                                                         <svg
                                                             xmlns="http://www.w3.org/2000/svg"
@@ -2340,10 +2480,10 @@ export default function BuildingNConstructionFormPage() {
                                                 <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
                                                 <input
                                                     type="number"
-                                                    value={workDays}
+                                                    value={actualWorkDays}
                                                     readOnly
                                                     disabled={isViewMode}
-                                                    onChange={(e) => setWorkDays(e.target.value)}
+                                                    onChange={(e) => setActualWorkDays(e.target.value)}
                                                     className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
                                                 />
                                             </div>
@@ -3781,7 +3921,11 @@ export default function BuildingNConstructionFormPage() {
                         >
                             <DatePickerCalendar
                                 onSelect={handleDateSelect}
-                                minDate={activeCalendar === 'end' && startDateObj ? startDateObj : undefined}
+                                minDate={
+                                    activeCalendar === 'end' && startDateObj ? startDateObj :
+                                        activeCalendar === 'actual-end' && actualStartDateObj ? actualStartDateObj :
+                                            undefined
+                                }
                             />
                         </div>
                     </>,
