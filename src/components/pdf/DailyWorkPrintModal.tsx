@@ -198,7 +198,6 @@ const DailyWorkDetailView = ({
 
   return (
     <div
-      // เพิ่ม padding ให้รูปภาพตอน capture ด้วย เพื่อความสวยงามภายใน
       className={`w-full font-sarabun text-[#000000] bg-[#ffffff] ${
         isPrintMode ? "p-4" : "p-4"
       }`}
@@ -211,12 +210,11 @@ const DailyWorkDetailView = ({
       >
         <div className="space-y-6">
           {/* Header & Date */}
-          <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
+          <div className="print-break-avoid mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
             <div className="flex items-center gap-4 text-lg py-2 w-full rounded-sm">
               <label className="font-bold">การปฏิบัติงานประจำวัน</label>
             </div>
 
-            {/* Changed items-end to items-center and added justify-end */}
             <div className="flex items-center justify-end gap-4 text-lg py-2 w-full rounded-sm">
               <label className="font-bold">
                 วันที่ : {formattedRequestDate}
@@ -225,65 +223,66 @@ const DailyWorkDetailView = ({
           </div>
 
           {/* Project Information */}
-          <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
-            <div className="py-2 text-lg font-bold flex justify-between">
-              <label className="font-bold">ข้อมูลโครงการ</label>
+          <div className="print-break-avoid">
+            <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
+              <div className="py-2 text-lg font-bold flex justify-between">
+                <label className="font-bold">ข้อมูลโครงการ</label>
+              </div>
             </div>
-          </div>
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            <div className="py-1 space-y-1">
-              <div>
-                <span className="text-sm font-bold text-[#374151]">
-                  ชื่อโครงการ:
-                </span>
-                <span className="ml-2 text-sm text-[#111827]">
-                  {data.Projectinformation.project_name}
-                </span>
-              </div>
-              <div>
-                <span className="text-sm font-bold text-[#16a34a]">
-                  เลขที่แจ้งซ่อม:
-                </span>
-                <span className="ml-2 text-sm text-[#111827]">
-                  {project?.serviceReq.find(
-                    (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                  )?.ticket_no || "-"}
-                </span>
-              </div>
-              <div>
-                <span className="text-sm font-bold text-[#374151]">
-                  สถานที่หน่วยงาน:
-                </span>
-                <span className="ml-2 text-sm text-[#111827]">
-                  {project?.fullAddress || "-"}
-                </span>
-              </div>
-              <div>
-                <span className="text-sm font-bold text-[#374151]">
-                  พนักงานบริหารโครงการ:
-                </span>
-                <span className="ml-2 text-sm text-[#111827]">
-                  {project?.serviceReq.find(
-                    (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                  )?.engineerName || "-"}
-                </span>
-              </div>
-              <div>
-                <span className="text-sm font-bold text-[#374151]">
-                  ผู้ควบคุมงาน:
-                </span>
-                <span className="ml-2 text-sm text-[#111827]">
-                  {project?.serviceReq.find(
-                    (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                  )?.foremanName || "-"}
-                </span>
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              <div className="py-1 space-y-1">
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    ชื่อโครงการ:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {data.Projectinformation.project_name}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#16a34a]">
+                    เลขที่แจ้งซ่อม:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.serviceReq.find(
+                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
+                    )?.ticket_no || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    สถานที่หน่วยงาน:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.fullAddress || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    พนักงานบริหารโครงการ:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.serviceReq.find(
+                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
+                    )?.engineerName || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    ผู้ควบคุมงาน:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.serviceReq.find(
+                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
+                    )?.foremanName || "-"}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Tabs */}
-
-          <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
+          <div className="print-break-avoid mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
             <div className="py-2 text-lg font-bold flex justify-between">
               <label className="font-bold">
                 {activeDailyWorkTab === "worker"
@@ -292,12 +291,13 @@ const DailyWorkDetailView = ({
               </label>
             </div>
           </div>
+
           {/* --- WORKER TAB CONTENT --- */}
           {activeDailyWorkTab === "worker" && (
             <div className="mt-4 mb-4">
               {/* Technician Table */}
               {data.technicians?.length > 0 && (
-                <div className="overflow-x-auto mt-4">
+                <div className="print-break-avoid overflow-x-auto mt-4">
                   <table
                     className={`w-full border-collapse ${tableBorderClass} text-xs`}
                   >
@@ -375,7 +375,6 @@ const DailyWorkDetailView = ({
                         </th>
                       </tr>
                       <tr>
-                        {/* Normal Time Start */}
                         <th
                           className={`${tableBorderClass} px-1 py-1 text-center`}
                           style={{
@@ -385,7 +384,6 @@ const DailyWorkDetailView = ({
                         >
                           เริ่ม
                         </th>
-                        {/* Normal Time End */}
                         <th
                           className={`${tableBorderClass} px-1 py-1 text-center`}
                           style={{
@@ -395,7 +393,6 @@ const DailyWorkDetailView = ({
                         >
                           สิ้นสุด
                         </th>
-                        {/* OT Start */}
                         <th
                           className={`${tableBorderClass} px-1 py-1 text-center`}
                           style={{
@@ -405,7 +402,6 @@ const DailyWorkDetailView = ({
                         >
                           เริ่ม
                         </th>
-                        {/* OT End */}
                         <th
                           className={`${tableBorderClass} px-1 py-1 text-center`}
                           style={{
@@ -490,13 +486,13 @@ const DailyWorkDetailView = ({
                 </div>
               )}
 
-              <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
+              <div className="print-break-avoid mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
                 <div className="py-2 text-lg font-bold flex justify-between">
                   <label className="font-bold">รายละเอียดการปฏิบัติงาน</label>
                 </div>
               </div>
 
-              <div className="mt-2">
+              <div className="print-break-avoid mt-2">
                 <h5 className="text-md font-bold mb-3 flex items-center gap-2">
                   สภาพอากาศ :
                   <span
@@ -532,7 +528,7 @@ const DailyWorkDetailView = ({
                 return (
                   <div
                     key={`record-${recordIndex}`}
-                    className="mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
+                    className="print-break-avoid mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
                   >
                     {/* Header Work List */}
                     <div
@@ -601,30 +597,33 @@ const DailyWorkDetailView = ({
           {/* --- ENGINEER TAB CONTENT --- */}
           {activeDailyWorkTab === "engineer" && (
             <div className="mt-4 mb-4">
-              <h4 className="mt-4 mb-2 text-lg font-bold border-b border-[#e5e7eb] pb-1">
-                รายละเอียดการปฏิบัติงาน
-              </h4>
-              <div className="px-3 py-2 bg-[#f0fdf4] border border-[#86efac] mb-4 rounded">
-                <span className="font-bold">บริษัท:</span> {data?.supplier_name}
-              </div>
+              <div className="print-break-avoid">
+                <h4 className="mt-4 mb-2 text-lg font-bold border-b border-[#e5e7eb] pb-1">
+                  รายละเอียดการปฏิบัติงาน
+                </h4>
+                <div className="px-3 py-2 bg-[#f0fdf4] border border-[#86efac] mb-4 rounded">
+                  <span className="font-bold">บริษัท:</span>{" "}
+                  {data?.supplier_name}
+                </div>
 
-              {/* Pre-Op Images */}
-              <h5 className="text-md font-bold mb-3">
-                รูปภาพก่อนการปฏิบัติงาน
-              </h5>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                {data.preOperation_image_array.map((image, index) => (
-                  <div
-                    key={`pre-eng-${index}`}
-                    className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db]"
-                  >
-                    <img
-                      src={image}
-                      alt={`Pre-Op ${index + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ))}
+                {/* Pre-Op Images */}
+                <h5 className="text-md font-bold mb-3">
+                  รูปภาพก่อนการปฏิบัติงาน
+                </h5>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {data.preOperation_image_array.map((image, index) => (
+                    <div
+                      key={`pre-eng-${index}`}
+                      className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db]"
+                    >
+                      <img
+                        src={image}
+                        alt={`Pre-Op ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
 
               {/* Work Records */}
@@ -632,7 +631,7 @@ const DailyWorkDetailView = ({
                 return (
                   <div
                     key={`eng-record-${recordIndex}`}
-                    className="mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
+                    className="print-break-avoid mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
                   >
                     <div
                       className="text-white p-2 rounded-t-md mb-0"
@@ -775,13 +774,73 @@ export default function DailyWorkPrintModal({
     });
   };
 
+  // --- PAGE BREAK HELPER (AGGRESSIVE FIX) ---
+  const handleAutoPageBreak = () => {
+    const printContent = printContentRef.current;
+    if (!printContent) return;
+
+    // 1. Reset margins from previous prints
+    const elements = printContent.querySelectorAll(".print-break-avoid");
+    elements.forEach((el: any) => {
+      el.style.marginTop = "0px";
+    });
+
+    // 2. Define Page Constants
+    // A4 height @ 1024px width is approx 1448px.
+    // We set this LOW (1100) to create a large "Safety Zone" at the bottom.
+    const PAGE_HEIGHT = 1365;
+
+    let pageHeightAccumulator = 0;
+
+    elements.forEach((el: any) => {
+      const elementHeight = el.offsetHeight;
+
+      // Special Case: If the element is enormous (bigger than a whole page),
+      // we can't keep it together. Just let it flow and reset the counter.
+      if (elementHeight > PAGE_HEIGHT) {
+        pageHeightAccumulator = elementHeight % PAGE_HEIGHT;
+        return;
+      }
+
+      // 3. LOGIC: Check if it fits
+      // Condition A: Does adding this make it go over the limit?
+      // Condition B: Are we already very low on the page (> 900px)?
+      // If we are low, don't risk starting a new block (like a header).
+      const isNearBottom = pageHeightAccumulator > 900;
+
+      if (pageHeightAccumulator + elementHeight > PAGE_HEIGHT || isNearBottom) {
+        // Calculate space needed to push to next page
+        const spaceToFill = PAGE_HEIGHT - pageHeightAccumulator;
+
+        // Add margin to push this element to the top of the NEXT page
+        // We add +50px buffer to clear any PDF artifacts
+        if (spaceToFill > 0) {
+          el.style.marginTop = `${spaceToFill + 50}px`;
+        } else {
+          el.style.marginTop = "50px";
+        }
+
+        // Reset accumulator to the height of this element (now at top of new page)
+        pageHeightAccumulator = elementHeight;
+      } else {
+        // It fits safely
+        pageHeightAccumulator += elementHeight;
+      }
+    });
+  };
+
   // --- PDF GENERATION ---
   const handleDownloadPdf = async () => {
     if (!printContentRef.current) return;
 
     setIsLoadingPdf(true);
     setIsPdfMode(true);
+
+    // Wait for render
     await new Promise((r) => setTimeout(r, 200));
+
+    // Calculate Page Breaks
+    handleAutoPageBreak();
 
     try {
       if ((document as any).fonts && (document as any).fonts.ready) {
@@ -833,6 +892,13 @@ export default function DailyWorkPrintModal({
     } catch (error) {
       console.error("Error generating PDF:", error);
     } finally {
+      // Cleanup: Reset margins so it doesn't look weird if printed again
+      const elements =
+        printContentRef.current?.querySelectorAll(".print-break-avoid");
+      if (elements) {
+        elements.forEach((el: any) => (el.style.marginTop = "0px"));
+      }
+
       setIsLoadingPdf(false);
       setIsPdfMode(false);
     }
@@ -852,25 +918,6 @@ export default function DailyWorkPrintModal({
           className="modal-body bg-white rounded-lg h-full flex flex-col"
           style={{ maxHeight: "90vh" }}
         >
-          {/* <div className="flex justify-between items-center p-4 border-b">
-            <h3 className="text-xl font-bold"></h3>
-            <div className="flex gap-2">
-              <button
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md shadow flex items-center gap-2"
-                onClick={handleDownloadPdf}
-                disabled={isLoadingPdf}
-              >
-                {isLoadingPdf ? "กำลังสร้าง PDF..." : "🖨️ พิมพ์ / PDF"}
-              </button>
-              <button
-                className="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded-md shadow"
-                onClick={onClose}
-                disabled={isLoadingPdf}
-              >
-                ปิด
-              </button>
-            </div>
-          </div> */}
           <div
             style={{
               marginInline: "35px",
@@ -884,7 +931,7 @@ export default function DailyWorkPrintModal({
             <button
               className="bg-blue-500 text-white px-4 py-2 rounded-md"
               onClick={handleDownloadPdf}
-              disabled={isLoadingPdf} // Disable button when loading
+              disabled={isLoadingPdf}
             >
               {isLoadingPdf ? "Generating PDF..." : "Print"}
             </button>
@@ -892,7 +939,7 @@ export default function DailyWorkPrintModal({
             <button
               className="bg-gray-300 text-gray-800 px-4 py-2 rounded-md"
               onClick={onClose}
-              disabled={isLoadingPdf} // Disable close button when loading
+              disabled={isLoadingPdf}
             >
               ปิด
             </button>
@@ -915,14 +962,17 @@ export default function DailyWorkPrintModal({
         </div>
       </Modal>
 
+      {/* Hidden Container for Print Calculation */}
       <div
         style={{
-          position: "fixed",
+          position: "absolute",
           top: 0,
-          left: isPdfMode ? 0 : -10000,
+          left: 0,
           width: "1024px",
-          zIndex: -1,
-          visibility: isPdfMode ? "visible" : "hidden",
+          // Hide behind (-9999) normally, bring to front (9999) when printing
+          zIndex: isPdfMode ? 9999 : -9999,
+          visibility: "visible", // Always render for DOM calculation
+          opacity: isPdfMode ? 1 : 0, // Visual hide
           backgroundColor: "#ffffff",
         }}
       >
