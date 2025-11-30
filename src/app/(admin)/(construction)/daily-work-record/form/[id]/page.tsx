@@ -567,6 +567,55 @@ export default function DailyWorkRecordFormPage() {
     });
   };
 
+  // 1. Helper function to format input while typing (The Mask)
+  const formatTimeInput = (value: string) => {
+    // Remove non-numbers
+    const v = value.replace(/\D/g, "");
+
+    // Limit to 4 digits (HHMM)
+    if (v.length > 4) return v.slice(0, 4);
+
+    // Add colon after 2 digits
+    if (v.length > 2) {
+      return `${v.slice(0, 2)}:${v.slice(2)}`;
+    }
+
+    return v;
+  };
+
+  // 2. Helper function to validate time on Blur (The Fixer)
+  const validateAndFixTime = (timeString: string) => {
+    if (!timeString) return "";
+
+    // Split by colon or just take raw digits
+    const clean = timeString.replace(":", "");
+
+    // If user typed 1 digit (e.g. "9") -> "09:00"
+    // If user typed 3 digits (e.g. "930") -> "09:30"
+    let h = 0,
+      m = 0;
+
+    if (clean.length === 1) {
+      h = parseInt(clean);
+    } else if (clean.length === 2) {
+      h = parseInt(clean);
+    } else if (clean.length === 3) {
+      h = parseInt(clean.substring(0, 1));
+      m = parseInt(clean.substring(1));
+    } else {
+      // 4 digits
+      h = parseInt(clean.substring(0, 2));
+      m = parseInt(clean.substring(2));
+    }
+
+    // Validate 24h Limits
+    if (h > 23) h = 23;
+    if (m > 59) m = 59;
+
+    // Return formatted HH:mm
+    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
+  };
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -817,19 +866,49 @@ export default function DailyWorkRecordFormPage() {
                       </td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">
                         {selectedWorkers.includes(worker.running_no) ? (
+                          // <input
+                          //   type="time"
+                          //   value={
+                          //     worker.end_time
+                          //       ? worker.end_time.replace(".", ":")
+                          //       : ""
+                          //   }
+                          //   onChange={(e) =>
+                          //     handleWorkerTimeChange(
+                          //       worker.running_no,
+                          //       e.target.value
+                          //     )
+                          //   }
+                          //   className="mx-auto block w-[110px] rounded border border-blue-400 bg-white px-1 py-1 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          // />
                           <input
-                            type="time"
-                            value={
-                              worker.end_time
-                                ? worker.end_time.replace(".", ":")
-                                : ""
-                            }
-                            onChange={(e) =>
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="HH:mm"
+                            maxLength={5} // Max length including colon (e.g. 12:30)
+                            value={worker.end_time || ""}
+                            onChange={(e) => {
+                              // Apply the mask immediately
+                              const maskedValue = formatTimeInput(
+                                e.target.value
+                              );
                               handleWorkerTimeChange(
                                 worker.running_no,
+                                maskedValue
+                              );
+                            }}
+                            onBlur={(e) => {
+                              // Fix invalid numbers when user leaves the box
+                              const fixedValue = validateAndFixTime(
                                 e.target.value
-                              )
-                            }
+                              );
+                              if (fixedValue !== e.target.value) {
+                                handleWorkerTimeChange(
+                                  worker.running_no,
+                                  fixedValue
+                                );
+                              }
+                            }}
                             className="mx-auto block w-[110px] rounded border border-blue-400 bg-white px-1 py-1 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                           />
                         ) : (
