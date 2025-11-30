@@ -210,6 +210,7 @@ interface RepairRequestDetailResponse {
     get_job_date: string | null;
     engineer: string | null;
     engineer_name: string | null;
+    foreman?: number | null;
     serviceReqList: Array<{
         running_no: number;
         serviceReqList_id: string;
@@ -695,7 +696,7 @@ export default function BuildingNConstructionFormPage() {
         try {
             const url = `/v1/brc/management-list-by-servicereq_id/${serviceReqId}`;
             const response = await callApi<RepairRequestDetailResponse>(url, 'GET');
-
+            console.log("response : ", response);
             if (response) {
                 setRepairRequestData(response);
 
@@ -1033,6 +1034,16 @@ export default function BuildingNConstructionFormPage() {
             fetchUnderTakerList();
         }
     }, [user]);
+
+    // Set default selectedOptions based on response.foreman
+    useEffect(() => {
+        if (repairRequestData?.foreman && options.length > 0) {
+            const foremanOption = options.find(opt => opt.running_no === repairRequestData.foreman);
+            if (foremanOption) {
+                setSelectedOptions([foremanOption]);
+            }
+        }
+    }, [repairRequestData?.foreman, options]);
 
     // Set mock data for View Mode
     useEffect(() => {
@@ -1738,19 +1749,72 @@ export default function BuildingNConstructionFormPage() {
                 return;
             }
 
-            // Call API - status 6 if "ส่งตรวจสอบ" is checked, status 5 if not
-            await callApi('/v1/brc/assign-task-inspection', 'POST', {
-                serviceReq_id: serviceReqId,
-                status: acceptTerms ? 6 : 5,
-                ticket_no: ticketNo,
-                estimate_start_date: '',
-                estimate_end_date: '',
-                estimate_days: 0,
-                repair_list_id: '',
-                problem_detail: '',
-                foreman: '',
+            const estimateStartDate = startDateObj && startDateObj.format('YYYY-MM-DD');
+            const estimateEndDate = endDateObj && endDateObj.format('YYYY-MM-DD');
+            const foreman = selectedOptions[0]?.running_no;
 
-            });
+            // Create FormData for file upload
+            const formData = new FormData();
+            formData.append('serviceReq_id', serviceReqId);
+            formData.append('ticket_no', ticketNo);
+            formData.append('estimate_start_date', estimateStartDate || '');
+            formData.append('estimate_end_date', estimateEndDate || '');
+            formData.append('estimate_days', workDays);
+            formData.append('repair_list_id', '');
+            formData.append('problem_detail', '');
+            formData.append('foreman', foreman?.toString() || '');
+            formData.append('status', acceptTerms ? '6' : '5');
+
+            // Add construction documents to FormData
+            let docIndex = 0;
+
+            // 1. BOQ - docType_id = 1
+            if (constructionDocs.boq.checked && constructionDocs.boq.file) {
+                formData.append(`PJ_serviceReq_doc[${docIndex}][file]`, constructionDocs.boq.file);
+                formData.append(`PJ_serviceReq_doc[${docIndex}][docType_id]`, '1');
+                formData.append(`PJ_serviceReq_doc[${docIndex}][serviceReq_id]`, serviceReqId);
+                docIndex++;
+            }
+
+            // 2. Work Plan - docType_id = 2
+            if (constructionDocs.workPlan.checked && constructionDocs.workPlan.file) {
+                formData.append(`PJ_serviceReq_doc[${docIndex}][file]`, constructionDocs.workPlan.file);
+                formData.append(`PJ_serviceReq_doc[${docIndex}][docType_id]`, '2');
+                formData.append(`PJ_serviceReq_doc[${docIndex}][serviceReq_id]`, serviceReqId);
+                docIndex++;
+            }
+
+            // 3. Safety Plan (แบบแปลนก่อสร้าง) - docType_id = 3
+            if (constructionDocs.safetyPlan.checked && constructionDocs.safetyPlan.file) {
+                formData.append(`PJ_serviceReq_doc[${docIndex}][file]`, constructionDocs.safetyPlan.file);
+                formData.append(`PJ_serviceReq_doc[${docIndex}][docType_id]`, '3');
+                formData.append(`PJ_serviceReq_doc[${docIndex}][serviceReq_id]`, serviceReqId);
+                docIndex++;
+            }
+
+            // 4. Certificate (สำเนาสัญญาจ้าง) - docType_id = 4
+            if (constructionDocs.certificate.checked && constructionDocs.certificate.file) {
+                formData.append(`PJ_serviceReq_doc[${docIndex}][file]`, constructionDocs.certificate.file);
+                formData.append(`PJ_serviceReq_doc[${docIndex}][docType_id]`, '4');
+                formData.append(`PJ_serviceReq_doc[${docIndex}][serviceReq_id]`, serviceReqId);
+                docIndex++;
+            }
+
+            // 5. Other (อื่นๆ) - docType_id = 5 (หลายไฟล์)
+            if (constructionDocs.other.checked && constructionDocs.other.files.length > 0) {
+                constructionDocs.other.files.forEach((file) => {
+                    formData.append(`PJ_serviceReq_doc[${docIndex}][file]`, file);
+                    formData.append(`PJ_serviceReq_doc[${docIndex}][docType_id]`, '5');
+                    formData.append(`PJ_serviceReq_doc[${docIndex}][serviceReq_id]`, serviceReqId);
+                    if (constructionDocs.other.description) {
+                        formData.append(`PJ_serviceReq_doc[${docIndex}][description]`, constructionDocs.other.description);
+                    }
+                    docIndex++;
+                });
+            }
+
+            // Call API with FormData
+            await callApi('/v1/brc/assign-task-inspection', 'POST', formData);
 
             // Show success message
             Swal.fire({
@@ -1760,7 +1824,7 @@ export default function BuildingNConstructionFormPage() {
                 confirmButtonText: 'ตกลง',
             }).then(() => {
                 // Navigate back to the list page
-                router.push('/assign-task');
+                // router.push('/assign-task');
             });
         } catch (err: any) {
             console.error('Error submitting form:', err);
