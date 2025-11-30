@@ -301,6 +301,7 @@ interface RepairRequestDetailResponse {
     engineer: string | null;
     part_name_engineer: string | null;
     engineer_name: string | null;
+    serviceReqLog?: TicketLogItem[];
     serviceReqList: Array<{
         running_no: number;
         serviceReqList_id: string;
@@ -3530,13 +3531,15 @@ export default function BuildingNConstructionFormPage() {
                                     <h3 className="text-md mb-2 font-semibold">
                                         ติดตามสถานะแจ้งซ่อม
                                     </h3>
-                                    {ticketDetails?.reqLog &&
-                                        ticketDetails.reqLog.length > 0 ? (
+                                    {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0) || (ticketDetails?.reqLog && ticketDetails.reqLog.length > 0) ? (
                                         <ul
                                             aria-label="Activity feed"
                                             className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
                                         >
-                                            {ticketDetails.reqLog.map((log) => (
+                                            {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0
+                                                ? repairRequestData.serviceReqLog
+                                                : ticketDetails?.reqLog || []
+                                            ).map((log) => (
                                                 <li
                                                     key={log.serviceReqLog_id}
                                                     className="relative pl-8"

@@ -170,6 +170,7 @@ interface RepairRequestDetailResponse {
     bill_company_id: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
+    estimate_days?: number | null;
     actual_start_date: string | null;
     actual_end_date: string | null;
     estimated_cost: number;
@@ -211,6 +212,15 @@ interface RepairRequestDetailResponse {
     engineer: string | null;
     engineer_name: string | null;
     foreman?: number | null;
+    serviceReqLog?: TicketLogItem[];
+    PJ_serviceReq_doc?: Array<{
+        id: number;
+        serviceReq_id: string;
+        docType_id: number;
+        file_name: string;
+        file_url: string;
+        description?: string;
+    }>;
     serviceReqList: Array<{
         running_no: number;
         serviceReqList_id: string;
@@ -1059,16 +1069,18 @@ export default function BuildingNConstructionFormPage() {
             setConstructionDocs({
                 boq: {
                     checked: true,
-                    file: new File([''], 'BOQ_โครงการปรับปรุงอาคาร_2024.xlsx', { type: 'application/vnd.ms-excel' })
+                    file: new File([''], 'BOQ_โครงการปรับปรุงอาคาร_2024.xlsx', { type: 'application/vnd.ms-excel' }),
+                    existingFile: null
                 },
                 workPlan: {
                     checked: true,
-                    file: new File([''], 'แผนการดำเนินงาน_ปี2568.pdf', { type: 'application/pdf' })
+                    file: new File([''], 'แผนการดำเนินงาน_ปี2568.pdf', { type: 'application/pdf' }),
+                    existingFile: null
                 },
-                safetyPlan: { checked: false, file: null },
-                certificate: { checked: false, file: null },
+                safetyPlan: { checked: false, file: null, existingFile: null },
+                certificate: { checked: false, file: null, existingFile: null },
                 // layout: { checked: false, file: null },
-                other: { checked: false, files: [] as File[], description: '' },
+                other: { checked: false, files: [] as File[], existingFiles: [], description: '' },
             });
         }
     }, [isViewMode]);
@@ -1104,11 +1116,11 @@ export default function BuildingNConstructionFormPage() {
 
     // State for construction documents
     const [constructionDocs, setConstructionDocs] = useState({
-        boq: { checked: false, file: null as File | null },
-        workPlan: { checked: false, file: null as File | null },
-        safetyPlan: { checked: false, file: null as File | null },
-        certificate: { checked: false, file: null as File | null },
-        other: { checked: false, files: [] as File[], description: '' }
+        boq: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
+        workPlan: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
+        safetyPlan: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
+        certificate: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
+        other: { checked: false, files: [] as File[], existingFiles: [] as { id: number, name: string, url: string, description?: string }[], description: '' }
     });
     // ข้อมูลอุปกรณ์สมมติ (แทนที่ด้วยข้อมูลจริงจาก API หรือฐานข้อมูล)
     const equipmentOptions = [
@@ -1322,6 +1334,118 @@ export default function BuildingNConstructionFormPage() {
                 );
                 setEquipmentDetail(equip);
             })();
+        }
+
+        // Populate Estimated Work Duration from API
+        if (repairRequestData) {
+            if (repairRequestData.estimate_start_date) {
+                // Format expected: "DD/MM/YYYY HH:mm" (Buddhist Year)
+                const parts = repairRequestData.estimate_start_date.split(' ');
+                if (parts.length > 0) {
+                    const dateParts = parts[0].split('/');
+                    if (dateParts.length === 3) {
+                        const day = parseInt(dateParts[0]);
+                        const month = parseInt(dateParts[1]);
+                        const yearBE = parseInt(dateParts[2]);
+                        const yearAD = yearBE - 543;
+                        const d = dayjs(`${yearAD}-${month}-${day}`);
+                        if (d.isValid()) {
+                            setStartDateObj(d);
+                            setStartDate(formatToBuddhistDate(d));
+                        }
+                    }
+                }
+            }
+
+            if (repairRequestData.estimate_end_date) {
+                // Format expected: "DD/MM/YYYY HH:mm" (Buddhist Year)
+                const parts = repairRequestData.estimate_end_date.split(' ');
+                if (parts.length > 0) {
+                    const dateParts = parts[0].split('/');
+                    if (dateParts.length === 3) {
+                        const day = parseInt(dateParts[0]);
+                        const month = parseInt(dateParts[1]);
+                        const yearBE = parseInt(dateParts[2]);
+                        const yearAD = yearBE - 543;
+                        const d = dayjs(`${yearAD}-${month}-${day}`);
+                        if (d.isValid()) {
+                            setEndDateObj(d);
+                            setEndDate(formatToBuddhistDate(d));
+                        }
+                    }
+                }
+            }
+
+            if (repairRequestData.estimate_days) {
+                setWorkDays(repairRequestData.estimate_days.toString());
+            }
+
+            // Populate Construction Documents from PJ_serviceReq_doc
+            if (repairRequestData.PJ_serviceReq_doc && repairRequestData.PJ_serviceReq_doc.length > 0) {
+                const docs = repairRequestData.PJ_serviceReq_doc;
+
+                const newConstructionDocs = { ...constructionDocs };
+
+                // Helper to remove duplicate extension if present (e.g. file.xlsx.xlsx -> file.xlsx)
+                const cleanFileName = (name: string) => name.replace(/(\.[a-zA-Z0-9]+)\1$/i, '$1');
+
+                // 1. BOQ
+                const boqDoc = docs.find(d => d.docType_id === 1);
+                if (boqDoc) {
+                    newConstructionDocs.boq = {
+                        ...newConstructionDocs.boq,
+                        checked: true,
+                        existingFile: { name: cleanFileName(boqDoc.file_name), url: boqDoc.file_url }
+                    };
+                }
+
+                // 2. Work Plan
+                const workPlanDoc = docs.find(d => d.docType_id === 2);
+                if (workPlanDoc) {
+                    newConstructionDocs.workPlan = {
+                        ...newConstructionDocs.workPlan,
+                        checked: true,
+                        existingFile: { name: cleanFileName(workPlanDoc.file_name), url: workPlanDoc.file_url }
+                    };
+                }
+
+                // 3. Safety Plan (แบบแปลนก่อสร้าง)
+                const safetyPlanDoc = docs.find(d => d.docType_id === 3);
+                if (safetyPlanDoc) {
+                    newConstructionDocs.safetyPlan = {
+                        ...newConstructionDocs.safetyPlan,
+                        checked: true,
+                        existingFile: { name: cleanFileName(safetyPlanDoc.file_name), url: safetyPlanDoc.file_url }
+                    };
+                }
+
+                // 4. Certificate (สำเนาสัญญาจ้าง)
+                const certificateDoc = docs.find(d => d.docType_id === 4);
+                if (certificateDoc) {
+                    newConstructionDocs.certificate = {
+                        ...newConstructionDocs.certificate,
+                        checked: true,
+                        existingFile: { name: cleanFileName(certificateDoc.file_name), url: certificateDoc.file_url }
+                    };
+                }
+
+                // 5. Other
+                const otherDocs = docs.filter(d => d.docType_id === 5);
+                if (otherDocs.length > 0) {
+                    newConstructionDocs.other = {
+                        ...newConstructionDocs.other,
+                        checked: true,
+                        existingFiles: otherDocs.map(d => ({
+                            id: d.id,
+                            name: cleanFileName(d.file_name),
+                            url: d.file_url,
+                            description: d.description
+                        }))
+                    };
+                }
+
+                setConstructionDocs(newConstructionDocs);
+            }
         }
     }, [repairRequestData]);
 
@@ -2357,13 +2481,19 @@ export default function BuildingNConstructionFormPage() {
                                                     className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                                                 />
                                             )}
-                                            {constructionDocs.boq.file && (
+                                            {constructionDocs.boq.file ? (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
                                                         ไฟล์: {constructionDocs.boq.file.name}
                                                     </a>
                                                 </p>
-                                            )}
+                                            ) : constructionDocs.boq.existingFile ? (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    <a href={constructionDocs.boq.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                                                        ไฟล์: {constructionDocs.boq.existingFile.name}
+                                                    </a>
+                                                </p>
+                                            ) : null}
                                         </div>
                                     )}
                                 </div>
@@ -2393,13 +2523,19 @@ export default function BuildingNConstructionFormPage() {
                                                     className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                                                 />
                                             )}
-                                            {constructionDocs.workPlan.file && (
+                                            {constructionDocs.workPlan.file ? (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
                                                         ไฟล์: {constructionDocs.workPlan.file.name}
                                                     </a>
                                                 </p>
-                                            )}
+                                            ) : constructionDocs.workPlan.existingFile ? (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    <a href={constructionDocs.workPlan.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                                                        ไฟล์: {constructionDocs.workPlan.existingFile.name}
+                                                    </a>
+                                                </p>
+                                            ) : null}
                                         </div>
                                     )}
                                 </div>
@@ -2421,19 +2557,27 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.safetyPlan.checked && (
                                         <div className="flex-1">
-                                            <input
-                                                type="file"
-                                                accept=".pdf,.doc,.docx"
-                                                onChange={(e) => handleSingleFileUpload('safetyPlan', e.target.files?.[0] || null)}
-                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            />
-                                            {constructionDocs.safetyPlan.file && (
+                                            {!isViewMode && (
+                                                <input
+                                                    type="file"
+                                                    accept=".pdf,.doc,.docx"
+                                                    onChange={(e) => handleSingleFileUpload('safetyPlan', e.target.files?.[0] || null)}
+                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                                />
+                                            )}
+                                            {constructionDocs.safetyPlan.file ? (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
                                                         ไฟล์: {constructionDocs.safetyPlan.file.name}
                                                     </a>
                                                 </p>
-                                            )}
+                                            ) : constructionDocs.safetyPlan.existingFile ? (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    <a href={constructionDocs.safetyPlan.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                                                        ไฟล์: {constructionDocs.safetyPlan.existingFile.name}
+                                                    </a>
+                                                </p>
+                                            ) : null}
                                         </div>
                                     )}
                                 </div>
@@ -2455,19 +2599,27 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.certificate.checked && (
                                         <div className="flex-1">
-                                            <input
-                                                type="file"
-                                                accept=".pdf,.jpg,.jpeg,.png"
-                                                onChange={(e) => handleSingleFileUpload('certificate', e.target.files?.[0] || null)}
-                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            />
-                                            {constructionDocs.certificate.file && (
+                                            {!isViewMode && (
+                                                <input
+                                                    type="file"
+                                                    accept=".pdf,.jpg,.jpeg,.png"
+                                                    onChange={(e) => handleSingleFileUpload('certificate', e.target.files?.[0] || null)}
+                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                                />
+                                            )}
+                                            {constructionDocs.certificate.file ? (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
                                                         ไฟล์: {constructionDocs.certificate.file.name}
                                                     </a>
                                                 </p>
-                                            )}
+                                            ) : constructionDocs.certificate.existingFile ? (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    <a href={constructionDocs.certificate.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                                                        ไฟล์: {constructionDocs.certificate.existingFile.name}
+                                                    </a>
+                                                </p>
+                                            ) : null}
                                         </div>
                                     )}
                                 </div>
@@ -2502,29 +2654,40 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.other.checked && (
                                         <div className="flex-1">
-                                            <input
-                                                type="file"
-                                                multiple
-                                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                                onChange={(e) => handleOtherFilesUpload(e.target.files)}
-                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            />
-                                            {constructionDocs.other.files.length > 0 && (
-                                                <div className="mt-2 space-y-1">
-                                                    {constructionDocs.other.files.map((file, index) => (
-                                                        <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
-                                                            <span className="text-sm text-gray-600">{file.name}</span>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleRemoveOtherFile(index)}
-                                                                className="text-red-600 hover:text-red-800 text-sm"
-                                                            >
-                                                                ลบ
-                                                            </button>
-                                                        </div>
-                                                    ))}
-                                                </div>
+                                            {!isViewMode && (
+                                                <input
+                                                    type="file"
+                                                    multiple
+                                                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                                                    onChange={(e) => handleOtherFilesUpload(e.target.files)}
+                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                                />
                                             )}
+                                            {/* Combined Files List */}
+                                            <div className="mt-2 space-y-1">
+                                                {/* Existing Other Files */}
+                                                {constructionDocs.other.existingFiles && constructionDocs.other.existingFiles.map((file) => (
+                                                    <div key={file.id} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                                                        <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline truncate">
+                                                            {file.name} {file.description ? `(${file.description})` : ''}
+                                                        </a>
+                                                    </div>
+                                                ))}
+
+                                                {/* New Other Files */}
+                                                {constructionDocs.other.files.map((file, index) => (
+                                                    <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                                                        <span className="text-sm text-gray-600">{file.name}</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleRemoveOtherFile(index)}
+                                                            className="text-red-600 hover:text-red-800 text-sm"
+                                                        >
+                                                            ลบ
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
                                     )}
                                 </div>
@@ -3160,13 +3323,12 @@ export default function BuildingNConstructionFormPage() {
                                     <h3 className="text-md mb-2 font-semibold">
                                         ติดตามสถานะแจ้งซ่อม
                                     </h3>
-                                    {ticketDetails?.reqLog &&
-                                        ticketDetails.reqLog.length > 0 ? (
+                                    {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0) || (ticketDetails?.reqLog && ticketDetails.reqLog.length > 0) ? (
                                         <ul
                                             aria-label="Activity feed"
                                             className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
                                         >
-                                            {ticketDetails.reqLog.map((log) => (
+                                            {(repairRequestData?.serviceReqLog || ticketDetails?.reqLog || []).map((log) => (
                                                 <li
                                                     key={log.serviceReqLog_id}
                                                     className="relative pl-8"
@@ -3264,6 +3426,7 @@ export default function BuildingNConstructionFormPage() {
                         <DatePickerCalendar
                             onSelect={handleDateSelect}
                             minDate={activeCalendar === 'end' && startDateObj ? startDateObj : undefined}
+                            currentDate={activeCalendar === 'start' ? startDateObj : endDateObj}
                         />
                     </div>
                 </>,
@@ -3383,12 +3546,19 @@ export default function BuildingNConstructionFormPage() {
 }
 
 // Date Picker Calendar Component
-function DatePickerCalendar({ onSelect, minDate }: { onSelect: (date: dayjs.Dayjs) => void; minDate?: dayjs.Dayjs }) {
-    const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(dayjs());
-    const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(null);
+function DatePickerCalendar({ onSelect, minDate, currentDate }: { onSelect: (date: dayjs.Dayjs) => void; minDate?: dayjs.Dayjs, currentDate?: dayjs.Dayjs | null }) {
+    const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(currentDate || dayjs());
+    const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(currentDate || null);
 
     // Ensure Thai locale is applied
     dayjs.locale('th');
+
+    useEffect(() => {
+        if (currentDate) {
+            setCurrentMonth(currentDate);
+            setSelectedDate(currentDate);
+        }
+    }, [currentDate]);
 
     // Generate calendar days
     const generateCalendarDays = () => {

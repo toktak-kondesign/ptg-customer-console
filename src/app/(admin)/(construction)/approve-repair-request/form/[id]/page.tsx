@@ -195,6 +195,7 @@ interface RepairRequestDetailResponse {
   get_job_date: string | null;
   engineer: string | null;
   part_name_engineer: string | null;
+  serviceReqLog?: any[];
   serviceReqList: Array<{
     running_no: number;
     serviceReqList_id: string;
